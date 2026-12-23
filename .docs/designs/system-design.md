@@ -1,11 +1,11 @@
 # Draf: architecture proposal
 
 **Status:** Approved by the owner on 2026-12-23. Open questions keep their proposed defaults until answered
-**Date:** 2026-12-23. **Facilitator:** Lead. **Input:** Frontend, Backend, Cloud, Security, Tester.
+**Date:** 2026-12-23
 
 The owner approved this proposal. Unanswered questions retain their proposed defaults until the owner answers them.
 
-**Persistence amendment:** [ADR 002](../adr/adr-002-azure-storage-persistence.md)
+**Persistence amendment:** [ADR 002: Azure Storage persistence](../adr/adr-002-azure-storage-persistence.md)
 supersedes the proposal's PostgreSQL persistence details. The selected
 mechanism is Azure Storage, with Azurite locally. Detailed table, blob, and
 queue layouts remain to be designed.
@@ -45,23 +45,24 @@ flowchart LR
 |---|---|---|---|
 | D1 | React Native for the tracking app | Owner decision. A PWA was rejected: it stops GPS with the screen off (partly sourced) | Screens are not shared with the web app. Fallback if background recording fails: a paid library or own Kotlin code |
 | D2 | Whole backend on Azure Functions (Flex Consumption), several functions in one project | Owner decision: lowest hosting cost and scalable | Cold starts; Azure Storage throughput and cost require validation |
-| D3 | Explicit queue message after upload | Flex supports only the Event Grid blob trigger (Cloud: verified), and an explicit message is easier to run locally | The API must handle a failed enqueue; the timer sweep covers it |
+| D3 | Explicit queue message after upload | Flex Consumption storage integration does not replace the explicit work queue; a queue message is easier to run locally | The API must handle a failed enqueue; the timer sweep covers it |
 | D4 | One upload endpoint for app and GPX | One pipeline, so the owner's GPX files exercise the production path | Two parsers |
 | D5 | Keep raw uploads; version the algorithm | Runs can be reprocessed when filters change | Storage holds location data that deletion must also cover |
 | D6 | OIDC code flow with PKCE: Keycloak locally, Microsoft Entra External ID on Azure | Same protocol in both places | Provider behaviour differs; Entra setup to be verified |
-| D7 | Dashboard hosting and web sign-in: **to be redesigned** | The earlier plan (API container serves the dashboard) no longer applies | Cloud and Security to compare Static Web Apps options and their cost |
+| D7 | Dashboard hosting and web sign-in: **to be redesigned** | The earlier plan (API container serves the dashboard) no longer applies | Compare Static Web Apps and other hosting options and their cost |
 
 Initial filters: drop points with accuracy worse than 30 m or implied speed above 10 m/s, and apply hysteresis to elevation. GPX usually has no accuracy value, so that filter is then skipped.
 
 ## 3. Resolved disagreements
 
-These are the Lead's rulings, open to challenge at approval.
+These resolved disagreements are accepted proposals, open to revision through
+a subsequent ADR.
 
-1. **API hosting. Azure Functions, decided by the owner** (replaces the Lead's ruling for Container Apps).
-2. **Battery (Frontend: 8% per hour; Tester: 10%). Pass at 10% or less.** The spike is mainly a reliability gate and neither figure is measured. Record the actual value and tighten the limit later if wanted.
+1. **API hosting.** Azure Functions is the owner-approved hosting choice.
+2. **Battery.** Pass at 10% drain per hour or less. The spike is mainly a reliability gate and neither the target nor the measured result is established.
 3. **Body type (GPX or JSON). Both, on the same endpoint,** selected by `Content-Type`. Each parser maps to one internal model.
-4. **Compression (Frontend and Backend: gzip; Security: no gzip uploads).** Allow `Content-Encoding: gzip` as transport only, decompressed as a stream with a hard size cap. Zip or gzip *files* as payload are rejected.
-5. **Blob reference (Cloud: path in the queue message; Security: IDs only). IDs only.** The message is `{ "v": 1, "runId": "..." }`. The blob name is server-generated and stored on the run row.
+4. **Compression.** Allow `Content-Encoding: gzip` as transport only, decompressed as a stream with a hard size cap. Zip or gzip *files* as payload are rejected.
+5. **Blob reference.** Queue messages carry IDs only: `{ "v": 1, "runId": "..." }`. The blob name is server-generated and stored with the run entity.
 6. **"Invalid upload creates no visible run" against asynchronous processing.** Errors the API can detect immediately return 4xx and create nothing. Errors found by the processor leave a `failed` run that is visible with a reason, has no statistics and is excluded from totals.
 
 ## 4. API contract (to be written as OpenAPI)
@@ -166,19 +167,19 @@ Owner GPX files stay outside the repository (`DRAF_GPX_DIR`); `*.gpx` is ignored
 
 **Slice 1: GPX in, statistics on screen, locally in Docker.** Accepted when fixtures pass; 20 or more owner files upload with no lost runs; a duplicate upload yields one run; invalid input behaves as in ruling 6; failures are visible; and the dashboard matches the API.
 
-| Step | Work | Owners |
+| Step | Work | Area |
 |---|---|---|
-| 0 | Approve proposal, answer blocking questions | Owner |
-| 0a | GPX test screen: upload a file, see statistics. No persistent storage, queue or login, local only | Frontend, Backend, Tester |
-| 1 | Android spike (can run alongside 2-5) | Frontend, Tester; Security for `url` |
-| 2 | OpenAPI contract and upload schema | Backend, Frontend, Lead |
-| 3 | Compose environment and CI | Cloud |
-| 4 | Processing library and fixtures | Backend, Tester |
-| 5 | API, processor, authentication | Backend, Security |
-| 6 | Minimal dashboard: run list, detail, weekly and monthly totals | Frontend |
-| 7 | Replay CLI and slice 1 acceptance | Tester |
-| 8 | Slice 2: app recording and sync | Frontend, Security, Tester |
-| 9 | Slice 3: Azure deployment and smoke test | Cloud, Security |
+| 0 | Approve proposal, answer blocking questions | Project |
+| 0a | GPX test screen: upload a file, see statistics. No persistent storage, queue or login, local only | Web, API, processing |
+| 1 | Android spike (can run alongside 2-5) | Android, testing |
+| 2 | OpenAPI contract and upload schema | API, web |
+| 3 | Compose environment and CI | Infrastructure |
+| 4 | Processing library and fixtures | Processing, testing |
+| 5 | API, processor, authentication | API, security |
+| 6 | Minimal dashboard: run list, detail, weekly and monthly totals | Web |
+| 7 | Replay CLI and slice 1 acceptance | Testing |
+| 8 | Slice 2: app recording and sync | Android, security, testing |
+| 9 | Slice 3: Azure deployment and smoke test | Infrastructure, security |
 
 ## 10. Unverified
 

@@ -1,4 +1,4 @@
-# ADR 002: Azure Storage persistence
+# ADR 001: Azure Storage persistence
 
 - **Status:** Accepted
 - **Decision date:** 2026-12-23
@@ -53,5 +53,5 @@ Android, web, or processing decisions.
 ## Supersession
 
 This ADR supersedes the PostgreSQL persistence portions of the earlier
-[architecture proposal](../designs/architecture-proposal.md). PostgreSQL
+[architecture proposal](../designs/system-design.md). PostgreSQL
 references in historical proposals should be read only as superseded context.

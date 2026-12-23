@@ -36,6 +36,8 @@ and signing an APK.
 ## Documentation
 
 - [Architecture overview](.docs/adr/_architecture-overview.md)
+- [Architecture proposal](.docs/designs/system-design.md)
+- [ADR 002: Azure Storage persistence](.docs/adr/adr-002-azure-storage-persistence.md)
 - [Web development](src/web/README.md)
 - [Android development](src/app/README.md)
 - [Android Docker build](docker/android-build/README.md)

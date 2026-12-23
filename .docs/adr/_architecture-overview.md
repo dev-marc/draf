@@ -24,13 +24,13 @@ and implementation work unless an ADR says otherwise.
   records the persistence mechanism for run metadata, raw files, queues, and
   processing state.
 - The Android-first recorder and React web interface follow the
-  [architecture proposal](../designs/architecture-proposal.md).
+  [architecture proposal](../designs/system-design.md).
 - The interface is Dutch first and uses existing translation files.
 - Android distribution is by directly installed APK.
 
 ## Architecture details
 
-The [architecture proposal](../designs/architecture-proposal.md) describes the
+The [architecture proposal](../designs/system-design.md) describes the
 intended component boundaries and processing flow. The
 [Android app v1 build contract](../designs/android-app-v1.md) defines the
 first recorder behavior and build constraints.
