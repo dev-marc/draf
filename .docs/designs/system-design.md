@@ -1,4 +1,4 @@
-# Draf: System Desugb
+# Draf: System Design
 
 **Status:** Approved by the owner on 2026-12-23. Open questions keep their proposed defaults until answered
 **Date:** 2026-12-23
