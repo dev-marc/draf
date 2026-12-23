@@ -1,0 +1,74 @@
+{
+  "assignment_cast_snapshots": {
+    "cli-cast-r2-2026-12-23T09:25:40.495Z": {
+      "created_at": "2026-12-23T09:25:40.495Z",
+      "agents": [
+        "frontend-developer"
+      ],
+      "universe": "cli-cast"
+    },
+    "cli-cast-r3-2026-12-23T09:25:41.458Z": {
+      "created_at": "2026-12-23T09:25:41.458Z",
+      "agents": [
+        "backend-developer"
+      ],
+      "universe": "cli-cast"
+    },
+    "cli-cast-r4-2026-12-23T09:25:42.438Z": {
+      "created_at": "2026-12-23T09:25:42.438Z",
+      "agents": [
+        "cloud-architect"
+      ],
+      "universe": "cli-cast"
+    },
+    "cli-cast-r5-2026-12-23T09:25:43.405Z": {
+      "created_at": "2026-12-23T09:25:43.405Z",
+      "agents": [
+        "security-specialist"
+      ],
+      "universe": "cli-cast"
+    },
+    "cli-cast-r6-2026-12-23T09:26:50.201Z": {
+      "created_at": "2026-12-23T09:26:50.201Z",
+      "agents": [
+        "lead"
+      ],
+      "universe": "cli-cast"
+    },
+    "cli-cast-r7-2026-12-23T09:26:51.155Z": {
+      "created_at": "2026-12-23T09:26:51.155Z",
+      "agents": [
+        "tester"
+      ],
+      "universe": "cli-cast"
+    }
+  },
+  "universe_usage_history": [
+    {
+      "universe": "cli-cast",
+      "used_at": "2026-12-23T09:25:40.495Z"
+    },
+    {
+      "universe": "cli-cast",
+      "used_at": "2026-12-23T09:25:41.458Z"
+    },
+    {
+      "universe": "cli-cast",
+      "used_at": "2026-12-23T09:25:42.438Z"
+    },
+    {
+      "universe": "cli-cast",
+      "used_at": "2026-12-23T09:25:43.405Z"
+    },
+    {
+      "universe": "cli-cast",
+      "used_at": "2026-12-23T09:26:50.201Z"
+    },
+    {
+      "universe": "cli-cast",
+      "used_at": "2026-12-23T09:26:51.155Z"
+    }
+  ],
+  "transaction_id": "745019e2-b5f6-45ca-9f3e-99c722663e1c",
+  "registry_revision": 7
+}
