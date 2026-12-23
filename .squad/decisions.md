@@ -60,3 +60,23 @@ No decisions recorded yet.
 - The logo uses the green header style of the style guide (read as: the DRAF wordmark in lime; awaiting the owner's confirmation on screen).
 - The route is plotted on an OpenStreetMap map. This answers open question 12 on the map provider for now.
 **Why:** Owner's request after trying the GPX test screen.
+
+### 2026-12-23: Behaviour of POST /api/v1/analyze (proposed by Backend-Developer)
+**By:** Backend-Developer (proposed; not approved by the owner)
+**What:**
+- Added error: 400 {code: invalid_time_zone}. 500 is {code: internal_error}.
+- splits[].index is 1-based; splits[].durationS is moving time; the last split may be under 1 km.
+- points[].segment is 0-based. Segments are never bridged; a lasting GPS jump also starts a new segment.
+- Limits: 20 MiB, 200,000 points, 10,000 segments (413 too_large). Content-Encoding other than identity gives 415.
+- Filters: speed above 10 m/s; elevation smoothed (+/-7 s) with 2 m hysteresis; standing still = within 5 m for 10 s or more.
+- Plausibility limits (422 invalid_gpx): elapsed over 30 days or distance over 2,000 km; stationary detection has a work budget.
+- Bodies over 100 MiB are rejected by the Functions host itself with an empty 500.
+**Why:** No reason was given in the proposal.
+
+### 2026-12-23: Logo confirmed, Polar reference accepted, other open questions deferred
+**By:** Marc M. (owner)
+**What:**
+- The lime DRAF wordmark is confirmed. This settles the "awaiting the owner's confirmation on screen" note in the earlier decision "Logo colour and route map".
+- Open question 6 of `docs/design/architecture-proposal.md`: the owner said "Polar test is fine", read as accepting the proposed default (Polar's figures are the reference for distance and elevation; a measured course or the Polar watch for the spike). The figures themselves have not been supplied yet.
+- The owner will handle the other open questions later. Until then they keep their proposed defaults.
+**Why:** Owner's answers to the project status report.
