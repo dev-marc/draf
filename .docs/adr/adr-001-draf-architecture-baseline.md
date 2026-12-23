@@ -55,7 +55,7 @@ The existing application includes the GPX analysis screen and Android
 recorder; the larger ingestion and multi-account architecture remains a
 proposal and must not be assumed complete. Recording with the screen off and
 after removal from recents remains unproven until the
-[device checklist](../testing/android-a56-checklist.md) is performed. The
+device checklist is planned but not yet recorded. The
 proposal's unanswered questions, including deployment and identity details,
 remain open under their stated defaults.
 

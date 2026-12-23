@@ -1,12 +1,12 @@
 // Writes tests/fixtures/synthetic/app-two-segments.gpx from the fixed input next to this file.
-// Deliberately independent of mobile/src: it is a second implementation of section 5 of the contract.
-// Run: node mobile/tests/golden/generate.mjs
+// Deliberately independent of src/app/src: it is a second implementation of section 5 of the contract.
+// Run: node src/app/tests/golden/generate.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const path = (relative) => fileURLToPath(new URL(relative, import.meta.url));
 export const INPUT = path('./app-two-segments.input.json');
-export const OUTPUT = path('../../../tests/fixtures/synthetic/app-two-segments.gpx');
+export const OUTPUT = path('../../../../tests/fixtures/synthetic/app-two-segments.gpx');
 
 const allowed = (code) => code === 9 || code === 10 || code === 13 || (code >= 0x20 && code <= 0xd7ff)
   || (code >= 0xe000 && code <= 0xfffd) || code >= 0x10000;

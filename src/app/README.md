@@ -1,6 +1,6 @@
 # Draf for Android
 
-Records a run with GPS and shares it as a GPX file. The build contract is `docs/design/android-app-v1.md`.
+Records a run with GPS and shares it as a GPX file. The build contract is [`.docs/design/android-app-v1.md`](../../.docs/design/android-app-v1.md).
 
 ## Commands
 

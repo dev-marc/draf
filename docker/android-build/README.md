@@ -52,13 +52,13 @@ Only if there is no backup at all:
 
 ## How it works
 
-1. The app folder `mobile/` is mounted read-only and copied into the container. `npm ci`, `expo prebuild` and Gradle run on that copy, so nothing is written to the source folder.
+1. The app folder `src/app/` is mounted read-only and copied into the container. `npm ci`, `expo prebuild` and Gradle run on that copy, so nothing is written to the source folder.
 2. A second container, without network access, signs and checks the APK. The key is only available there, not to npm packages or Gradle plugins. The key is compared with the recorded fingerprint before the build and again on the finished APK.
 
 ## Maintenance
 
 - The toolchain versions are pinned in `Dockerfile` for Expo SDK 58 (React Native 0.88). Check them when upgrading Expo.
-- The build fails if the APK differs from `docs/design/android-app-v1.md`. `sign.sh` checks the permissions; `check-manifest.mjs` checks that backup and phone-to-phone transfer are off for all data, which components other apps can reach, that no cleartext setting is present, and the type of the location service. Change these lists only together with the design.
+- The build fails if the APK differs from [`.docs/design/android-app-v1.md`](../../.docs/design/android-app-v1.md). `sign.sh` checks the permissions; `check-manifest.mjs` checks that backup and phone-to-phone transfer are off for all data, which components other apps can reach, that no cleartext setting is present, and the type of the location service. Change these lists only together with the design.
 - Google's Android CLI, used only to install the SDK in the image, runs with `--no-metrics`.
 - To test the script without touching the real key, pass `-SigningDir`, `-FingerprintFile` and `-OutputDir` with temporary paths. The first two only work together.
 - The Android SDK in the image is read-only. If Gradle reports a missing SDK component, add it to the `sdkmanager` list in `Dockerfile`.

@@ -30,7 +30,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $image = 'draf-android-build'
 # Otherwise a test key could end up in the real fingerprint file, or the real key in a test file.
 if ([bool]$SigningDir -ne [bool]$FingerprintFile) { throw 'Use -SigningDir and -FingerprintFile together.' }
-if (-not $AppDir) { $AppDir = Join-Path $root 'mobile' }
+if (-not $AppDir) { $AppDir = Join-Path $root 'src\app' }
 if (-not $OutputDir) { $OutputDir = Join-Path $root 'dist\android' }
 if (-not $SigningDir) { $SigningDir = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.draf-signing' }
 if (-not $FingerprintFile) { $FingerprintFile = Join-Path $root 'docker\android-build\signing-certificate.sha256' }

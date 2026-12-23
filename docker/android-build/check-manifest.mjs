@@ -1,4 +1,4 @@
-// Checks the manifest of the built APK against docs/design/android-app-v1.md (sections 2, 8 and 9).
+// Checks the manifest of the built APK against .docs/design/android-app-v1.md (sections 2, 8 and 9).
 // Usage: node check-manifest.mjs <aapt2> <apk>. Permissions are checked in sign.sh.
 import { execFileSync } from 'node:child_process';
 

@@ -8,10 +8,10 @@
 
 | Choice | Value | Reason |
 |---|---|---|
-| Folder | `mobile/`, own `package.json` and lockfile (npm); no workspace link with `web/` | React versions differ (web 19.3.1, app 19.3.0) |
+| Folder | `src/app/`, own `package.json` and lockfile (npm); no workspace link with `src/web/` | React versions differ (web 19.3.1, app 19.3.0) |
 | Framework | **Expo with prebuild.** Not bare, not Expo Go | Native config stays in one reviewed file. Cost: native changes need a config plugin |
 | Versions | **Expo SDK 58** (`expo ~58.1.5`), **React Native 0.88.2**, **React 19.3.0**, TypeScript ~6.0.3, Node 22.13+ | The set SDK 58 bundles. Do not take npm `latest` (React Native 0.89.1). Compile SDK 37, target SDK 36 |
-| Native project | `mobile/android/` comes from `npx expo prebuild --platform android --clean` and is **gitignored** (`mobile/.gitignore`) | Never edit it; use `app.config.ts` and `mobile/plugins/` |
+| Native project | `src/app/android/` comes from `npx expo prebuild --platform android --clean` and is **gitignored** (`src/app/.gitignore`) | Never edit it; use `src/app/app.config.ts` and `src/app/plugins/` |
 | Application id | `nl.draf.app`, label `Draf` | Changing it later makes Android treat it as a different app |
 | APK [owner: container build] | Signed release APK, stable key outside git | Prebuild signs release with the **debug** key by default, so the build must override it and check the certificate with `apksigner` |
 
@@ -108,7 +108,7 @@ Any other combination is ignored without error (double taps, late fixes). STOP i
 
 ## 6. Screens and copy
 
-One screen, two modes, dark theme only. Copy the values of `web/src/tokens.css` into `mobile/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
+One screen, two modes, dark theme only. Copy the values of `src/web/src/tokens.css` into `src/app/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
 
 | Mode | Content |
 |---|---|
@@ -116,7 +116,7 @@ One screen, two modes, dark theme only. Copy the values of `web/src/tokens.css` 
 | Recording | Time and distance (large), GPS status, **Pauze** |
 | Paused | As above with "Gepauzeerd", **Verder**, and **Stop** where Pauze was |
 
-Keys in `mobile/src/locales/nl.json`:
+Keys in `src/app/src/locales/nl.json`:
 
 | Key | Text | Key | Text |
 |---|---|---|---|
@@ -214,14 +214,14 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 ## 8. Privacy
 
 - Location stays on the phone. The release APK has no `INTERNET` permission, so the app itself cannot send anything. The only way out is the share button.
-- `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `mobile/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
+- `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `src/app/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
 - Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. No crash reporting service.
 - The database is private to the app but not separately encrypted. Accepted for a personal phone.
 
 ## 9. Acceptance criteria
 
 **Provable here**
-1. `npm run typecheck` and `npm test` pass in `mobile/`, also with an empty Jest cache; `src/core` and `src/data` have no React Native or Expo imports.
+1. `npm run typecheck` and `npm test` pass in `src/app/`, also with an empty Jest cache; `src/core` and `src/data` within the app have no React Native or Expo imports.
 2. Every transition in section 4, and every ignored combination, is tested; elapsed time and distance stand still while paused. Live and recovered distance are equal after every fix, also in the middle of a lasting jump.
 3. With `node:sqlite` on a file: kill the process (`SIGKILL`) during recording; every fix whose insert returned is present and recovery gives `paused`.
 4. A failed insert loses no fix once storage works again.
@@ -256,8 +256,8 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 | Owner | Work | Files |
 |---|---|---|
-| Frontend-Developer | Types and ports first, then core, store, platform adapters, UI, config plugins, test tool setup | `mobile/**` except `mobile/tests/**` |
-| Tester | Tests from sections 4, 5, 7 and 9: Vitest for core and data, `jest-expo` for UI; golden GPX plus a .NET parse test; A56 checklist | `mobile/tests/**`, `tests/fixtures/synthetic/app-*.gpx`, `tests/Draf.Processing.Tests/AppGpxTests.cs`, `docs/testing/android-a56-checklist.md` |
+| Frontend-Developer | Types and ports first, then core, store, platform adapters, UI, config plugins, test tool setup | `src/app/**` except `src/app/tests/**` |
+| Tester | Tests from sections 4, 5, 7 and 9: Vitest for core and data, `jest-expo` for UI; golden GPX plus a .NET parse test; A56 checklist | `src/app/tests/**`, `tests/fixtures/synthetic/app-*.gpx`, `tests/Draf.Processing.Tests/AppGpxTests.cs`, `.docs/testing/android-a56-checklist.md` |
 | Cloud-Architect | Container, signing, manifest and signature checks (criterion 9) | `docker/android-build/`, `scripts/build-android.ps1` |
 
-Frontend-Developer sets `npm test` to run `vitest run` on `tests/core` and `tests/data`, and `jest` on `tests/ui`. The golden GPX is generated by a Tester script from fixed input; Vitest compares `writeGpx` with it and .NET parses it. The Tester reports bugs instead of editing `mobile/src`. Signature changes go through the Lead.
+Frontend-Developer sets `npm test` to run `vitest run` on `tests/core` and `tests/data`, and `jest` on `tests/ui`. The golden GPX is generated by a Tester script from fixed input; Vitest compares `writeGpx` with it and .NET parses it. The Tester reports bugs instead of editing `src/app/src`. Signature changes go through the Lead.

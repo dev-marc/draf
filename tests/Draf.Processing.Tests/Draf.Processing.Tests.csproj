@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Draf.Processing\Draf.Processing.csproj" />
+    <ProjectReference Include="..\..\src\functions\Draf.Processing\Draf.Processing.csproj" />
     <None Include="..\fixtures\synthetic\*.gpx" Link="fixtures\%(Filename).gpx" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

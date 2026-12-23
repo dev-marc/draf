@@ -25,7 +25,7 @@ flowchart LR
 | Component | Proposal |
 |---|---|
 | Android app | React Native (owner decision). A native Android foreground service records the run; the library, or an own Kotlin module, is chosen in the spike. Uploads after the run finishes. |
-| Dashboard | React, Vite, TanStack Query, Recharts, MapLibre. Statistics are computed server-side. Styled from `docs/design/style-guide.html`, under the name Draf. |
+| Dashboard | React, Vite, TanStack Query, Recharts, MapLibre. Statistics are computed server-side. Styled from [`.docs/design/style-guide.html`](style-guide.html), under the name Draf. |
 | Languages | Dutch first in the web app and the Android app. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
 | GPX test screen | A page in the web app: upload a GPX file and view its statistics. Uses the same `Draf.Processing` library but stores nothing and creates no run (assumed meaning of "outside of the ingress"). |
 | API | .NET 10, Azure Functions (isolated worker) with HTTP triggers. Authenticates, validates cheaply, stores, enqueues, serves queries. |

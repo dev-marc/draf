@@ -1,4 +1,4 @@
-/** Dark theme, copied from web/src/tokens.css. */
+/** Dark theme, copied from src/web/src/tokens.css. */
 export const colors = {
   bg: '#0B0B0C',
   surface: '#161618',

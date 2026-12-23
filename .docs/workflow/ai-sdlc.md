@@ -7,7 +7,7 @@ automatically, and a conversation is not a substitute for the recorded artifacts
 
 ## For every change
 
-Create a folder under `intent/` using the next available sequential identifier:
+Create a folder under `.docs/intent/` using the next available sequential identifier:
 `intent-001`, `intent-002`, and so on. Never reuse an existing identifier. Place
 the following files in that folder. Keep them brief for small changes, but do
 not skip a stage. Link an issue or incident when one exists. Questions or
@@ -50,7 +50,7 @@ or external automation without the user's authorization.
 
 ## Architecture decisions
 
-Keep significant decisions in [`adr/`](adr/). Before work, read applicable ADRs
+Keep significant decisions in [`.docs/adr/`](../adr/). Before work, read applicable ADRs
 and distinguish accepted decisions, proposed defaults, and implemented
 behavior. For a new or changed major decision, draft an ADR named
 `adr-NNN-<short-title>.md`, using the next available three-digit number from
@@ -63,5 +63,5 @@ the old and new records and mark the old one superseded after approval.
 
 Tell the assistant what you want in your own words. It will prepare the intent,
 ask for review, and guide the spec and plan gates. For an existing change,
-provide its `intent/intent-NNN/` path so the assistant can resume from
+provide its `.docs/intent/intent-NNN/` path so the assistant can resume from
 the recorded status.

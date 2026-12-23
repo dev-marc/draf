@@ -25,7 +25,7 @@ grep -qx 'assets/index.android.bundle' <<<"$files" || fail "No embedded JavaScri
 badging=$("$tools/aapt2" dump badging "$apk")
 ! grep -q '^application-debuggable' <<<"$badging" || fail "The APK is debuggable."
 
-# Manifest checks from docs/design/android-app-v1.md (sections 2 and 9). A dependency can add
+# Manifest checks from .docs/design/android-app-v1.md (sections 2 and 9). A dependency can add
 # permissions, so the list must match exactly. Change it together with the design.
 allowed=$(sort <<'LIST'
 android.permission.ACCESS_COARSE_LOCATION

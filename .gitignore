@@ -11,10 +11,10 @@ local.settings.json
 !tests/fixtures/synthetic/*.gpx
 
 # Android app: generated folders, build output and signing material
-/mobile/node_modules/
-/mobile/.expo/
-/mobile/android/
-/mobile/ios/
+/src/app/node_modules/
+/src/app/.expo/
+/src/app/android/
+/src/app/ios/
 /dist/
 *.apk
 *.aab
