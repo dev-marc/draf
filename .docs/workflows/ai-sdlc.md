@@ -7,11 +7,15 @@ automatically, and a conversation is not a substitute for the recorded artifacts
 
 ## For every change
 
-Create a folder under `.docs/intent/` using the next available sequential identifier:
-`intent-001`, `intent-002`, and so on. Never reuse an existing identifier. Place
-the following files in that folder. Keep them brief for small changes, but do
-not skip a stage. Link an issue or incident when one exists. Questions or
-explanations that do not change the repository do not need artifacts.
+Create a folder under `.docs/intents/` named `intent-NNN-<slug>`, for example
+`intent-001-ai-sdlc`. Use the next available sequential three-digit number from
+001 to 999 and a short, descriptive, lowercase slug of letters and numbers
+separated by hyphens. The identifier remains `intent-NNN`: never reuse a number,
+even with a different slug. If the range is exhausted, ask the owner how to
+proceed. Place the following files in that folder. Keep them brief for small
+changes, but do not skip a stage. Link an issue or incident when one exists.
+Questions or explanations that do not change the repository do not need
+artifacts.
 
 1. **Intent:** Write `intent.md` in the requester's terms: problem, desired
    outcome, affected users or systems, constraints, exclusions, and open
@@ -53,8 +57,9 @@ or external automation without the user's authorization.
 Keep significant decisions in [`.docs/adr/`](../adr/). Before work, read applicable ADRs
 and distinguish accepted decisions, proposed defaults, and implemented
 behavior. For a new or changed major decision, draft an ADR named
-`adr-NNN-<short-title>.md`, using the next available three-digit number from
-001 to 999 without reuse. If the range is exhausted, ask the owner how to
+`adr-NNN-<slug>.md`, using the next available sequential three-digit number from
+001 to 999 and the same short slug format as intents. Never reuse an ADR number,
+even with a different slug. If the range is exhausted, ask the owner how to
 proceed. Record context, decision, alternatives, consequences, status, date,
 and sources. The owner approves it; when replacing an accepted decision, link
 the old and new records and mark the old one superseded after approval.
@@ -63,5 +68,5 @@ the old and new records and mark the old one superseded after approval.
 
 Tell the assistant what you want in your own words. It will prepare the intent,
 ask for review, and guide the spec and plan gates. For an existing change,
-provide its `.docs/intent/intent-NNN/` path so the assistant can resume from
+provide its `.docs/intent/intent-NNN-<slug>/` path so the assistant can resume from
 the recorded status.

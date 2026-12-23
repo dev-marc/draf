@@ -9,3 +9,10 @@ services:
     ports:
       # Loopback only: the endpoint has no login.
       - "127.0.0.1:7071:80"
+
+  web:
+    build: ./src/web
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:5173:80"

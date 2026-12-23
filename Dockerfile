@@ -2,7 +2,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY src/ src/
-RUN dotnet publish src/Draf.Api/Draf.Api.csproj -c Release -o /app
+RUN dotnet publish src/functions/Draf.Api/Draf.Api.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/azure-functions/dotnet-isolated:4.1056.260-0-dotnet-isolated10.0
 ENV AzureWebJobsScriptRoot=/home/site/wwwroot \

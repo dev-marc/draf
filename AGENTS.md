@@ -3,7 +3,7 @@
 For every requested repository change, follow the process in
 [`.docs/workflow/ai-sdlc.md`](.docs/workflow/ai-sdlc.md): write and obtain human approval for
 `intent.md`, then `spec.md`, then `plan.md` before implementation. Keep the
-three artifacts together in `.docs/intent/intent-NNN/`, and update the plan if
+three artifacts together in `.docs/intents/intent-NNN-<slug>/`, and update the plan if
 implementation changes. 
 
 Read [`.docs/adr/`](.docs/adr/) before architectural work. Propose a new ADR

@@ -2,6 +2,10 @@
 !src/**
 **/bin/
 **/obj/
+**/node_modules/
+**/dist/
+**/.expo/
 **/*.gpx
 **/.env
+**/.env.*
 **/local.settings.json
