@@ -40,7 +40,17 @@
     "loss": "Hoogteverlies"
   },
   "units": { "km": "km", "m": "m", "perKm": "/km" },
-  "route": { "title": "Route", "alt": "Lijn van de gelopen route, noorden boven", "start": "Start", "finish": "Finish", "none": "Geen route om te tekenen." },
+  "route": { "title": "Route", "alt": "Kaart met de gelopen route, noorden boven", "start": "Start", "finish": "Finish", "none": "Geen route om te tekenen.",
+    "attribution": "OpenStreetMap-bijdragers",
+    "privacy": "De kaarttegels komen van OpenStreetMap. OpenStreetMap kan zien welk gebied je bekijkt.",
+    "tilesFailed": "De kaartachtergrond kon niet (helemaal) worden geladen. Je route staat er wel.",
+    "mapFailed": "De kaart kon niet worden geladen. Hieronder zie je de vorm van je route.",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "gestureCtrl": "Houd Ctrl ingedrukt en scroll om te zoomen",
+    "gestureCmd": "Houd ⌘ ingedrukt en scroll om te zoomen",
+    "gestureTouch": "Gebruik twee vingers om de kaart te bewegen"
+  },
   "charts": {
     "pace": "Tempo",
     "paceHint": "Hoger is sneller. Uitschieters vallen buiten beeld.",

@@ -53,3 +53,10 @@ No decisions recorded yet.
 **By:** Marc M. (owner)
 **What:** `docs/design/architecture-proposal.md` is approved. The first thing to build is the GPX test screen, running locally. Open questions still listed there keep their proposed defaults until the owner answers them.
 **Why:** Owner approval.
+
+### 2026-12-23: Logo colour and route map
+**By:** Marc M. (owner)
+**What:**
+- The logo uses the green header style of the style guide (read as: the DRAF wordmark in lime; awaiting the owner's confirmation on screen).
+- The route is plotted on an OpenStreetMap map. This answers open question 12 on the map provider for now.
+**Why:** Owner's request after trying the GPX test screen.

@@ -36,6 +36,10 @@
   --focus: #0B0B0C;
 }
 :root {
+  /* Map tiles are light in both themes, so these do not follow the theme. */
+  --map-bg: #EBEBE6;
+  --map-line: #0B0B0C;
+  --map-casing: #C8FF00;
   --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
   --font-sans: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
   --space-1: 4px;
