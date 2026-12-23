@@ -5,6 +5,11 @@
 
 The owner approved this proposal. Unanswered questions retain their proposed defaults until the owner answers them.
 
+**Persistence amendment:** [ADR 002](../adr/adr-002-azure-storage-persistence.md)
+supersedes the proposal's PostgreSQL persistence details. The selected
+mechanism is Azure Storage, with Azurite locally. Detailed table, blob, and
+queue layouts remain to be designed.
+
 ## 1. Components and data flow
 
 ```mermaid
@@ -13,11 +18,11 @@ flowchart LR
   CLI["GPX bulk CLI"] -->|"PUT run (GPX)"| API
   Web["React dashboard"] <-->|"cookie session"| API["HTTP API<br/>Azure Functions"]
   API -->|"1. raw file"| Blob[("Blob storage")]
-  API <-->|"2. run row, queries"| DB[("PostgreSQL")]
+  API <-->|"2. run entities, queries"| Storage[("Azure Tables")]
   API -->|"3. runId"| Q[["Storage Queue"]]
   Q --> Proc["Processor<br/>Azure Function"]
   Blob --> Proc
-  Proc -->|"points, splits, stats, status"| DB
+  Proc -->|"points, splits, stats, status"| Storage
   Sweep["Timer function"] -->|"re-enqueue stuck runs"| Q
   Q -.->|"repeated failure"| Poison[["Poison queue: mark failed"]]
 ```
@@ -30,16 +35,16 @@ flowchart LR
 | GPX test screen | A page in the web app: upload a GPX file and view its statistics. Uses the same `Draf.Processing` library but stores nothing and creates no run (assumed meaning of "outside of the ingress"). |
 | API | .NET 10, Azure Functions (isolated worker) with HTTP triggers. Authenticates, validates cheaply, stores, enqueues, serves queries. |
 | Processing | Azure Functions (isolated worker), queue and timer triggers, calling a pure `Draf.Processing` library. |
-| Data | PostgreSQL (EF Core, Npgsql COPY for points). No PostGIS in v1. |
+| Data | Azure Blob Storage for raw files, Azure Table Storage for metadata and processing results, and Azure Queue Storage for work. |
 
-**Upload flow.** The API hashes the body, writes it to a blob with a server-generated name, inserts the run as `pending`, enqueues the `runId` and returns 202. The processor looks up owner and blob name in the database, parses, filters, and writes points and statistics. It is idempotent. The app deletes its local copy only when the run reports `processed`.
+**Upload flow.** The API hashes the body, writes it to a blob with a server-generated name, creates the run state as `pending`, enqueues the `runId` and returns 202. The processor looks up the owner and blob name in Azure Storage, parses, filters, and writes points and statistics. It is idempotent. The app deletes its local copy only when the run reports `processed`.
 
 ## 2. Decisions and reasons
 
 | # | Proposed decision | Reason | Cost or alternative |
 |---|---|---|---|
 | D1 | React Native for the tracking app | Owner decision. A PWA was rejected: it stops GPS with the screen off (partly sourced) | Screens are not shared with the web app. Fallback if background recording fails: a paid library or own Kotlin code |
-| D2 | Whole backend on Azure Functions (Flex Consumption), several functions in one project | Owner decision: lowest hosting cost and scalable | Cold starts. The database does not scale to zero |
+| D2 | Whole backend on Azure Functions (Flex Consumption), several functions in one project | Owner decision: lowest hosting cost and scalable | Cold starts; Azure Storage throughput and cost require validation |
 | D3 | Explicit queue message after upload | Flex supports only the Event Grid blob trigger (Cloud: verified), and an explicit message is easier to run locally | The API must handle a failed enqueue; the timer sweep covers it |
 | D4 | One upload endpoint for app and GPX | One pipeline, so the owner's GPX files exercise the production path | Two parsers |
 | D5 | Keep raw uploads; version the algorithm | Runs can be reprocessed when filters change | Storage holds location data that deletion must also cover |
@@ -87,12 +92,11 @@ Status values: `pending`, `processing`, `processed`, `failed`. The app polls run
 
 ## 5. Data model
 
-| Table | Main columns |
+| Storage area | Conceptual fields |
 |---|---|
-| `users` | `id`, `issuer`, `subject` (unique pair) |
-| `runs` | `id`, `user_id`, `status`, `failure_reason`, `source`, `content_sha256`, `blob_name`, `started_at` (UTC), `time_zone`, `distance_m`, `elapsed_s`, `moving_s`, `elevation_gain_m`, `algorithm_version`; unique (`user_id`, `content_sha256`) |
-| `run_points` | `run_id`, `seq` (primary key pair), `segment`, `time`, `lat`, `lon`, `ele`, `accuracy` |
-| `run_splits` | `run_id`, split number, distance, duration, elevation |
+| Azure Table entities | User identity, run metadata and status, failure reason, source, content hash, blob name, start time, time zone, distance, durations, elevation, algorithm version |
+| Run points | Run ID, sequence, segment, time, latitude, longitude, elevation, accuracy; layout in Tables or Blobs to be decided |
+| Run splits | Run ID, split number, distance, duration, elevation |
 
 The hash is taken over the decompressed body. The same activity recorded by two sources is not detected as a duplicate. Best efforts get their own storage in a later slice.
 
@@ -104,12 +108,12 @@ The hash is taken over the decompressed body. The same activity recorded by two 
 | Dashboard | Vite dev server with proxy | To be decided (D7) |
 | Processing | `processor` container (Functions runtime) | Functions Flex Consumption, **deployed as code** |
 | Blob and queue | Azurite | Storage account |
-| Database | `db` PostgreSQL, `migrate` job | PostgreSQL Flexible Server B1ms, same major version |
+| Blob/Table/Queue | Azurite | Azure Storage account |
 | Identity | Keycloak container | Entra External ID |
 | Secrets | gitignored `.env` | Managed identity |
 | Delivery | `docker compose up` | Bicep, GitHub Actions with OIDC |
 
-The local processor container is **not** the production artifact: Flex Consumption deploys a code package. CI must build and test that package, and an Azure smoke test must cover host settings that differ. Cap processor instances to protect the database connection limit. Cloud estimates USD 15-25 per month (not verified).
+The local processor container is **not** the production artifact: Flex Consumption deploys a code package. CI must build and test that package, and an Azure smoke test must cover host settings that differ. Cap processor instances to protect Azure Storage throughput and cost limits. Cloud estimates USD 15-25 per month (not verified).
 
 ## 7. Android spike
 
@@ -138,13 +142,13 @@ Build the smallest app that records and uploads. Run on each test phone:
 
 ## 8. Security must-haves for slice 1
 
-- Deny by default; owner from the token; 404 for other users' data; PostgreSQL row-level security as a second layer, including for the processor.
+- Deny by default; owner from the token; 404 for other users' data; storage partitioning and processor authorization provide isolation.
 - Web: backend-for-frontend with secure cookie and CSRF protection. Android (with the app slice): system browser (AppAuth), tokens protected by Keystore. An expired session never blocks recording.
 - Limits on body size (20 MB), decompressed size, point count and request rate.
 - XML parsing with `XmlReader` and DTDs prohibited.
 - Queue messages carry IDs only; no coordinates in logs.
 - No secrets in the repository; managed identity on Azure; EU region.
-- Run deletion removes database rows and the raw blob.
+- Run deletion removes stored entities, derived points and splits, and the raw blob.
 - Heart rate is health data (GDPR Art. 9): do not extract or store it as data yet. Kept raw GPX files may still contain it.
 
 Proposed for later, but required before anyone other than the owner uses Draf: account deletion and data export. Privacy zones are required before any sharing feature.
@@ -165,7 +169,7 @@ Owner GPX files stay outside the repository (`DRAF_GPX_DIR`); `*.gpx` is ignored
 | Step | Work | Owners |
 |---|---|---|
 | 0 | Approve proposal, answer blocking questions | Owner |
-| 0a | GPX test screen: upload a file, see statistics. No database, queue or login, local only | Frontend, Backend, Tester |
+| 0a | GPX test screen: upload a file, see statistics. No persistent storage, queue or login, local only | Frontend, Backend, Tester |
 | 1 | Android spike (can run alongside 2-5) | Frontend, Tester; Security for `url` |
 | 2 | OpenAPI contract and upload schema | Backend, Frontend, Lead |
 | 3 | Compose environment and CI | Cloud |
@@ -200,7 +204,7 @@ In priority order. Each default applies only if you accept it.
 | 6 | GPX files come from Polar. Can you supply distance and elevation figures from Polar, and what is the reference for spike distance? | Use Polar's figures; a measured course or the Polar watch for the spike |
 | 7 | Azure subscription and monthly budget? | Stay local until slice 3; budget USD 25 per month |
 | 8 | Which region? | West Europe, after checking availability |
-| 9 | May the Azure database have a public endpoint? Private networking adds cost and setup | Public with TLS, firewall and identity-based login for test data only; decide again before real data |
+| 9 | May Azure Storage use public service endpoints? Private networking adds cost and setup | Public endpoints with TLS and least-privilege identities for test data; decide again before real data |
 | 10 | Which sign-in methods? | Email with password |
 | 11 | Keep original uploaded files? | Yes, until the run is deleted |
 | 12 | Which map tile provider? It can see which areas you view | Decide before step 6; prefer a free EU-hosted option, to be researched |

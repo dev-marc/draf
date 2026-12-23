@@ -35,7 +35,7 @@ and signing an APK.
 
 ## Documentation
 
-- [Architecture baseline](.docs/adr/adr-001-draf-architecture-baseline.md)
+- [Architecture overview](.docs/adr/_architecture-overview.md)
 - [Web development](src/web/README.md)
 - [Android development](src/app/README.md)
 - [Android Docker build](docker/android-build/README.md)

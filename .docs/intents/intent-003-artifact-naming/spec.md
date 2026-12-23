@@ -18,8 +18,8 @@
   - `intent-001` becomes `intent-001-ai-sdlc`.
   - `intent-002` becomes `intent-002-docker-compose`.
   - This intent uses `intent-003-artifact-naming`, as confirmed by the owner.
-  - `adr-001-draf-architecture-baseline.md` already complies and stays named
-    as it is.
+  - `adr-001-draf-architecture-baseline.md` is renamed
+    `_architecture-overview.md` by intent-005.
 - Update any affected references while preserving artifact contents, status,
   approvals, and IDs.
 
