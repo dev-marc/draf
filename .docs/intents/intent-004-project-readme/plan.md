@@ -1,7 +1,9 @@
 # Plan: Write a short project README
 
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-23
+- **Approved by:** @avans-marc
+- **Approval date:** 2026-12-23
 - **Preceding:** [spec.md](spec.md)
 
 ## Affected components
@@ -34,3 +36,11 @@
 - Avoid duplicating detailed setup instructions that can drift from existing
   component documentation.
 - Avoid describing unimplemented architecture as operational behavior.
+
+## Review results
+
+- Added a concise root README with project scope, component list, local
+  startup command, and Android build links.
+- Existing relative documentation links resolve.
+- `git diff --check` passed.
+- No application build or test was needed for this documentation-only change.
