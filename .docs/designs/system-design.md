@@ -1,14 +1,5 @@
 # Draf: System Design
-
-**Status:** Approved by the owner on 2026-12-23. Open questions keep their proposed defaults until answered
-**Date:** 2026-12-23
-
-The owner approved this proposal. Unanswered questions retain their proposed defaults until the owner answers them.
-
-**Persistence amendment:** [ADR 002: Azure Storage persistence](../adr/adr-002-azure-storage-persistence.md)
-supersedes the proposal's PostgreSQL persistence details. The selected
-mechanism is Azure Storage, with Azurite locally. Detailed table, blob, and
-queue layouts remain to be designed.
+A brief overview of the system and it's components.
 
 ## 1. Components and data flow
 
