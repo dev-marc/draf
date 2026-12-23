@@ -1,0 +1,7 @@
+**
+!src/**
+**/bin/
+**/obj/
+**/*.gpx
+**/.env
+**/local.settings.json

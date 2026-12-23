@@ -1,0 +1,11 @@
+services:
+  api:
+    build: .
+    mem_limit: 1g
+    environment:
+      DRAF_LOCAL: "true"
+      # HTTP triggers only, so no storage account is needed yet.
+      AzureWebJobsSecretStorageType: files
+    ports:
+      # Loopback only: the endpoint has no login.
+      - "127.0.0.1:7071:80"

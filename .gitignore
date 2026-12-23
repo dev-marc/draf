@@ -10,3 +10,13 @@
 .squad-workstream
 # squad:claude
 .claude/worktrees/
+
+# .NET
+bin/
+obj/
+local.settings.json
+
+# Secrets and real run data (only synthetic GPX fixtures are committed)
+.env
+*.gpx
+!tests/fixtures/synthetic/*.gpx
