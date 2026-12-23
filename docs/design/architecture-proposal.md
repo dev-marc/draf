@@ -3,7 +3,7 @@
 **Status:** Approved by the owner on 2026-12-23. Open questions keep their proposed defaults until answered
 **Date:** 2026-12-23. **Facilitator:** Lead. **Input:** Frontend, Backend, Cloud, Security, Tester.
 
-Only what is recorded in `.squad/decisions.md` is an owner decision (the brief and the answers to the first version of this proposal). Everything else here is a team proposal, and the defaults under "Open questions" are not yet accepted.
+The owner approved this proposal. Unanswered questions retain their proposed defaults until the owner answers them.
 
 ## 1. Components and data flow
 

@@ -1,7 +1,0 @@
-{
-  "version": 1,
-  "claudePlugin": true,
-  "clients": [
-    "claude"
-  ]
-}
