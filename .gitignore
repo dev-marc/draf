@@ -20,3 +20,16 @@ local.settings.json
 .env
 *.gpx
 !tests/fixtures/synthetic/*.gpx
+
+# Android app: generated folders, build output and signing material
+/mobile/node_modules/
+/mobile/.expo/
+/mobile/android/
+/mobile/ios/
+/dist/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+.draf-signing*/

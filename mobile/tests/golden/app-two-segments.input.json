@@ -1,0 +1,26 @@
+{
+  "comment": "Synthetic. Segment 0 crosses the equator and the prime meridian, the last one is in the South Atlantic.",
+  "name": "Duin & <bos> \"één\" 'rondje' \ud83c\udfc3\u0001\u000b\ufffe\ud800",
+  "run": {
+    "id": "golden-1", "status": "finished", "startedAt": 1798031101007, "endedAt": 1798031220500,
+    "utcOffsetMin": 330, "timeZone": "Asia/Kolkata", "elapsedMs": 15000, "distanceM": 25.1, "pointCount": 7
+  },
+  "segments": [
+    { "seq": 0, "startedAt": 1798031101007, "endedAt": 1798031107000, "fixes": [
+      { "t": 1798031102007, "lat": -0.00003, "lon": -0.00002, "alt": 44.9, "mslAlt": -1.26, "acc": 30 },
+      { "t": 1798031103020, "lat": 0.0000001, "lon": -0.0000004, "alt": 45.1, "mslAlt": 0, "acc": null },
+      { "t": 1798031104000, "lat": 0.5, "lon": 0.5, "alt": 45.1, "mslAlt": 3, "acc": 30.5 },
+      { "t": 1798031104999, "lat": 0.00003, "lon": 0.000020049, "alt": 45.3, "mslAlt": null, "acc": 4.2 },
+      { "t": 1798031106500, "lat": 0.00006123456, "lon": 0.00004, "alt": null, "mslAlt": 12.34, "acc": 4.2 }
+    ] },
+    { "seq": 1, "startedAt": 1798031120000, "endedAt": 1798031122000, "fixes": [] },
+    { "seq": 2, "startedAt": 1798031130000, "endedAt": 1798031134000, "fixes": [
+      { "t": 1798031131000, "lat": -45.1, "lon": -30.1, "alt": 60, "mslAlt": 5, "acc": 200 }
+    ] },
+    { "seq": 3, "startedAt": 1798031210000, "endedAt": 1798031220500, "fixes": [
+      { "t": 1798031211000, "lat": -45.1234567, "lon": -30.7654321, "alt": 60, "mslAlt": 1234.56, "acc": 3 },
+      { "t": 1798031212000, "lat": -45.12343, "lon": -30.7654321, "alt": 60, "mslAlt": 1234.44, "acc": 3 },
+      { "t": 1798031213000, "lat": -45.1234, "lon": -30.7654321, "alt": 60, "mslAlt": null, "acc": 3 }
+    ] }
+  ]
+}

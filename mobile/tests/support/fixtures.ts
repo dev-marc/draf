@@ -1,0 +1,34 @@
+import type { Fix, NewRun, RunData, RunStatus, Segment } from '../../src/core/types';
+
+/** 2026-12-23T13:05:01Z */
+export const T0 = Date.UTC(2026, 11, 23, 13, 5, 1);
+
+export const newRun = (over: Partial<NewRun> = {}): NewRun => ({
+  id: 'run-1', startedAt: T0, utcOffsetMin: 330, timeZone: 'Asia/Kolkata', ...over,
+});
+
+const M_PER_DEG = 111195;
+
+/** A fix `metres` north of a synthetic point in the South Atlantic, `ms` after T0. */
+export const fixAt = (ms: number, metres: number, over: Partial<Fix> = {}): Fix => ({
+  t: T0 + ms, lat: -45 + metres / M_PER_DEG, lon: -30, alt: 52.5, mslAlt: 7.5, acc: 5, ...over,
+});
+
+export function runData(
+  status: RunStatus,
+  segments: Array<Omit<Segment, 'seq'> & { fixes: Fix[] }>,
+  run: Partial<NewRun> = {},
+): RunData {
+  return {
+    run: { ...newRun(run), status, endedAt: null, elapsedMs: 0, distanceM: 0, pointCount: 0 },
+    segments: segments.map((s, seq) => ({ ...s, seq })),
+  };
+}
+
+export function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(deepFreeze);
+  }
+  return value;
+}

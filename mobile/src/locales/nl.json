@@ -1,0 +1,46 @@
+{
+  "app": { "name": "Draf" },
+  "record": {
+    "start": "Start",
+    "pause": "Pauze",
+    "resume": "Verder",
+    "stop": "Stop",
+    "stopHint": "Houd 3 seconden vast om te stoppen",
+    "paused": "Gepauzeerd",
+    "time": "Tijd",
+    "distance": "Afstand",
+    "km": "{{value}} km",
+    "interrupted": "Je opname is onderbroken om {{time}}. Alles tot dat moment is bewaard.",
+    "batteryHint": "Zet het batterijgebruik van Draf op Onbeperkt om dit te voorkomen.",
+    "saveFailed": "Opslaan lukt niet. Controleer je opslagruimte.",
+    "startFailed": "Opnemen lukt niet. Probeer het opnieuw."
+  },
+  "stopDialog": {
+    "title": "Activiteit stoppen?",
+    "confirm": "Stoppen",
+    "cancel": "Annuleren"
+  },
+  "gps": {
+    "searching": "Zoeken naar GPS…",
+    "ok": "GPS goed",
+    "weak": "GPS zwak"
+  },
+  "permission": {
+    "location": "Draf heeft je precieze locatie nodig om je run op te nemen.",
+    "notifications": "Zonder meldingen zie je niet dat de opname loopt.",
+    "settings": "Instellingen openen"
+  },
+  "list": {
+    "title": "Activiteiten",
+    "empty": "Nog geen activiteiten.",
+    "download": "GPX downloaden",
+    "downloadLabel": "GPX downloaden van {{date}}",
+    "noPoints": "Geen GPS-punten",
+    "shareFailed": "Delen lukt niet. Probeer het opnieuw."
+  },
+  "notification": {
+    "recording": "Opname loopt",
+    "paused": "Gepauzeerd"
+  },
+  "gpx": { "name": "Activiteit {{date}}" }
+}

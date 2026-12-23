@@ -1,0 +1,29 @@
+const DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
+const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
+const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
+
+/** Shows the local time of the run, also when the phone is in another time zone by now. */
+const local = (t: number, utcOffsetMin: number, locale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(t + utcOffsetMin * 60_000);
+
+export const formatDay = (t: number, utcOffsetMin: number, locale: string): string =>
+  local(t, utcOffsetMin, locale, DAY);
+
+export const formatTime = (t: number, utcOffsetMin: number, locale: string): string =>
+  local(t, utcOffsetMin, locale, TIME);
+
+export const formatShort = (t: number, utcOffsetMin: number, locale: string): string =>
+  `${local(t, utcOffsetMin, locale, SHORT_DAY)} ${formatTime(t, utcOffsetMin, locale)}`;
+
+export function formatDuration(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+export const formatKm = (metres: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+    metres / 1000,
+  );
