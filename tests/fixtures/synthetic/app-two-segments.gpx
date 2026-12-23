@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Draf" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><time>2026-12-23T13:05:01.007Z</time></metadata>
+  <trk>
+    <name>Duin &amp; &lt;bos&gt; &quot;één&quot; &apos;rondje&apos; 🏃</name>
+    <type>running</type>
+    <trkseg>
+      <trkpt lat="-0.0000300" lon="-0.0000200"><ele>-1.3</ele><time>2026-12-23T13:05:02.007Z</time></trkpt>
+      <trkpt lat="0.0000001" lon="-0.0000004"><ele>0.0</ele><time>2026-12-23T13:05:03.020Z</time></trkpt>
+      <trkpt lat="0.0000300" lon="0.0000200"><time>2026-12-23T13:05:04.999Z</time></trkpt>
+      <trkpt lat="0.0000612" lon="0.0000400"><ele>12.3</ele><time>2026-12-23T13:05:06.500Z</time></trkpt>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="-45.1234567" lon="-30.7654321"><ele>1234.6</ele><time>2026-12-23T13:06:51.000Z</time></trkpt>
+      <trkpt lat="-45.1234300" lon="-30.7654321"><ele>1234.4</ele><time>2026-12-23T13:06:52.000Z</time></trkpt>
+      <trkpt lat="-45.1234000" lon="-30.7654321"><time>2026-12-23T13:06:53.000Z</time></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

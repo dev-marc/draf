@@ -1,0 +1,24 @@
+/** Dark theme, copied from web/src/tokens.css. */
+export const colors = {
+  bg: '#0B0B0C',
+  surface: '#161618',
+  surfaceRaised: '#222226',
+  line: '#2E2E2E',
+  lineStrong: '#6B6B72',
+  ink: '#FFFFFF',
+  inkMuted: '#B3B3B8',
+  lime: '#C8FF00',
+  limeText: '#C8FF00',
+  limeSoft: '#1C2400',
+  onLime: '#0B0B0C',
+  ctaBg: '#C8FF00',
+  ctaInk: '#0B0B0C',
+  danger: '#FF6B5E',
+  focus: '#C8FF00',
+} as const;
+
+export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 } as const;
+
+export const fonts = { display: 'Anton', sans: 'Archivo' } as const;
+
+export const skew = { display: '-8deg', bar: '-30deg' } as const;

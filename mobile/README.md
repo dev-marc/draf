@@ -1,0 +1,28 @@
+# Draf for Android
+
+Records a run with GPS and shares it as a GPX file. The build contract is `docs/design/android-app-v1.md`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Install the packages |
+| `npm run typecheck` | Check the types |
+| `npm test` | Vitest for `src/core` and `src/data`, then Jest for the interface |
+| `npm run prebuild` | Generate `android/` to inspect it; it is never edited or committed |
+
+Build the APK with `.\scripts\build-android.ps1` in the project folder (see `docker/android-build/README.md`).
+
+## Layout
+
+- `src/core`, `src/data`: rules, GPX and SQLite storage. No React Native or Expo imports.
+- `src/platform`: everything that touches native modules.
+- `src/ui`, `src/App.tsx`: the screen. All text is in `src/locales/nl.json`.
+- `app.config.ts`, `plugins/`: Android settings and permissions.
+
+## Good to know
+
+- `expo-location` is pinned to an exact version, because `expo-location/next` is a beta API. Only `src/platform/locationSource.ts` uses it for recording.
+- The release app has no network permission. Set `DRAF_DEV=1` during prebuild to allow it for a development build.
+- Raise `android.versionCode` in `app.config.ts` for every APK you hand out. Android refuses to go back to a lower one.
+- Runs are only on the phone. Uninstalling the app deletes them.

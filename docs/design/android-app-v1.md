@@ -1,0 +1,263 @@
+# Draf Android app v1: build contract
+
+**Status:** Team proposal from the Design Review of 2026-12-23 (facilitator Lead; the Lead represented the other members' viewpoints). Not owner decisions, except where marked **[owner]**.
+**Scope [owner]:** same style; Start and Pause; while paused, Pause becomes a Stop button that must be held several seconds; per activity a download button that shares the GPX file.
+**Coordinator's reading (not owner-stated):** while paused, Start resumes; the hold is 3 seconds.
+
+## 1. Folder, toolchain, build
+
+| Choice | Value | Reason |
+|---|---|---|
+| Folder | `mobile/`, own `package.json` and lockfile (npm); no workspace link with `web/` | React versions differ (web 19.3.1, app 19.3.0) |
+| Framework | **Expo with prebuild.** Not bare, not Expo Go | Native config stays in one reviewed file. Cost: native changes need a config plugin |
+| Versions | **Expo SDK 58** (`expo ~58.1.5`), **React Native 0.88.2**, **React 19.3.0**, TypeScript ~6.0.3, Node 22.13+ | The set SDK 58 bundles. Do not take npm `latest` (React Native 0.89.1). Compile SDK 37, target SDK 36 |
+| Native project | `mobile/android/` comes from `npx expo prebuild --platform android --clean` and is **gitignored** (`mobile/.gitignore`) | Never edit it; use `app.config.ts` and `mobile/plugins/` |
+| Application id | `nl.draf.app`, label `Draf` | Changing it later makes Android treat it as a different app |
+| APK [owner: container build] | Signed release APK, stable key outside git | Prebuild signs release with the **debug** key by default, so the build must override it and check the certificate with `apksigner` |
+
+Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; otherwise unused), `expo-sqlite`, `expo-file-system`, `expo-sharing`, `expo-font`, `expo-status-bar`, `react-native-safe-area-context`, `i18next`, `react-i18next`, `@expo-google-fonts/anton` and `/archivo`. Install Expo packages with `npx expo install`. No navigation library, no `expo-dev-client`.
+
+## 2. GPS recording
+
+**Decision:** `expo-location/next` first: `ensureBackgroundSessionStarted()` plus `watchPosition()`. It is free, and the source shows it passes fixes straight to our running JavaScript.
+
+| Candidate | Verdict |
+|---|---|
+| `expo-location/next` background session + watcher | **First.** Documented for this use. Cost: the API is **beta**, so pin the exact version and keep it behind `LocationSource` |
+| `startLocationUpdatesAsync` (older API, same package) | Rejected. It holds background fixes in memory and hands them over through JobScheduler. From Android 16 such jobs count against a quota even while a foreground service runs. It can also drop fixes when the queue is stuck |
+| Own Kotlin foreground service | Second, if the A56 test fails. Writes to SQLite natively, so it does not depend on JavaScript |
+| Transistorsoft | Only with the owner's approval (paid) |
+
+**How it keeps running**
+1. On Start, with the app visible: request precise location, then notifications. Wait until `AppState` is `active` (the service cannot start from the background).
+2. Start the session (`stopOnTaskRemoved: false`): a foreground service of type `location` with an ongoing notification. This type has no documented time limit.
+3. `watchPosition({ profile: FITNESS })`, then **`withInterval(1).restart()`**; the profile alone gives 2 s.
+4. Keep the watch handle in a module-level variable. The native side holds only a weak reference.
+5. **The fix callback must be synchronous**: no timers, no awaited work. React Native may pause timers when the screen is off.
+6. On a watch error: call `restart()` once at once, and again whenever the app returns to the foreground.
+
+**Manifest** (`app.config.ts`)
+- Plugin `expo-location` with `isAndroidForegroundServiceEnabled: true`, `isAndroidBackgroundLocationEnabled: false` and a white notification icon. This adds `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`.
+- **No `ACCESS_BACKGROUND_LOCATION`**: the service is started while the app is visible, so it is not needed.
+- `blockedPermissions`: `INTERNET`, `SYSTEM_ALERT_WINDOW`, `RECEIVE_BOOT_COMPLETED`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `ACCESS_BACKGROUND_LOCATION`. Allow `INTERNET` only when `DRAF_DEV=1` (Metro). Add `VIBRATE`.
+
+**Permission outcomes:** precise location denied or approximate only: do not start; explain, with a button to app settings. Notifications denied: recording still starts, with a warning. Location services off: call `enableLocationServices()`.
+
+**Samsung:** test with default battery settings first. The app does not ask for a battery exemption. After an unexpected interruption it shows a hint with a button to app settings (battery: Unrestricted). Pressing Stop in Android's list of active apps kills the whole app without a callback; section 3 covers that.
+
+## 3. Persistence and recovery
+
+**Decision:** SQLite (`expo-sqlite`), one synchronous insert per fix. WAL mode with `synchronous=FULL`, so a committed fix also survives power loss. One write per second is cheap.
+
+```sql
+runs(id TEXT PRIMARY KEY, status TEXT, started_at INTEGER, ended_at INTEGER, utc_offset_min INTEGER,
+     time_zone TEXT, elapsed_ms INTEGER, distance_m REAL, point_count INTEGER)
+segments(run_id TEXT, seq INTEGER, started_at INTEGER, ended_at INTEGER, PRIMARY KEY(run_id, seq))
+fixes(run_id TEXT, segment INTEGER, t INTEGER, lat REAL, lon REAL, alt REAL, msl_alt REAL, acc REAL,
+      PRIMARY KEY(run_id, segment, t))
+```
+
+- `status` is `recording`, `paused` or `finished`; at most one run is unfinished. Times are UTC milliseconds. Use `PRAGMA user_version` for migrations and a UUID for `id`.
+- Each transition is one transaction and is written **before** the screen changes. Totals in `runs` are written only at stop.
+- If an insert fails (for example, storage full): keep the fix in memory, retry it with the next one, and show `record.saveFailed`.
+
+**Recovery.** At launch, if the in-memory controller has no run but the database has an unfinished one:
+- `recording`: close the open segment and set `paused`. Its end is the later of the last fix's `t` and `started_at + (last t - first t)`; without fixes it is `started_at`. The second value keeps the time right when the phone clock is ahead of GPS time. Accepted limitation: if the phone clock is behind GPS time, that difference is added to the elapsed time of the interrupted segment, only after a recovery.
+- `paused`: leave it as it is.
+- The user sees the paused screen with time and distance so far and the notice "Je opname is onderbroken om 14:32. Alles tot dat moment is bewaard." They choose Verder or Stop. The gap is not counted or bridged.
+- Do not resume automatically: the app cannot know whether the user is still running.
+- No unfinished run: always call `stopBackgroundSession()`, because the library restarts a saved session by itself when the app opens.
+
+## 4. State machine
+
+| From | Event | To | Effect |
+|---|---|---|---|
+| idle | START | recording | session on, new run, segment 0, watcher on |
+| recording | FIX | recording | store, update distance |
+| recording | PAUSE | paused | close segment, watcher paused |
+| paused | RESUME | recording | open next segment, watcher resumed |
+| paused | STOP (hold completed) | idle | save totals, `finished`, watcher and session off |
+| launch | RECOVER | paused | section 3 |
+
+Any other combination is ignored without error (double taps, late fixes). STOP is **not** possible from recording.
+
+- **Elapsed time** is the sum of segment durations, calculated from timestamps, never from a counter. It stands still while paused. Negative differences (clock changed) count as 0.
+- **Distance** stands still while paused and is never measured across segments.
+- **Accepted fix:** valid coordinates and `t` later than the last fix. Everything accepted is stored.
+- **Phone clock ahead of GPS time:** the first fix of a segment that lies before the segment start is dropped, because it may be a cached position. A later fix in that segment with a higher `t` is accepted, even if it also lies before the segment start: then the positions are live and the phone clock is ahead. At most one fix per segment is lost, whatever the difference.
+- **Counted for distance:** accuracy 30 m or better (or unknown), at least 3 m from the last counted point, implied speed 10 m/s or less. The 3 m step limits drift while standing still. Haversine.
+- **Lasting jump** (for example a wrong first fix): per segment, usable fixes that need more than 10 m/s from the last counted point (at least 3 m away) form a row as long as each also fits the previous one in that row (less than 3 m apart, or 10 m/s or less). At the **5th** fix in a row the jump is believed: the jump itself is not counted, only the step from the first to the 5th fix of the row, under the normal rule. The 5th fix becomes the last counted point, or the first of the row if that step does not count.
+  - A usable fix that fits the last counted point is checked first; it is handled by the normal rule and clears the row. One that fits neither starts a new row. Inaccurate fixes change nothing. Every segment starts without a row, also in RECOVER; while paused an old row may remain in the state, because no fixes are accepted then.
+  - Known limits: with one fix per second, an error of up to about 50 m at the first fix can still be counted, and so can a larger one when the next fix comes so much later that the speed is plausible. Fixes are still all stored and exported.
+- **While paused** the service stays on with the notification "Gepauzeerd", so the app is not killed, but GPS is off to save battery.
+- **Notification:** title "Draf", text "Opname loopt" or "Gepauzeerd". Tapping opens the app. No buttons in v1.
+- **Hold:** 3,000 ms unbroken. Releasing, sliding off or leaving the app resets it; the run stays paused and a hint appears.
+- **No usable points:** the activity is saved with its duration; the download button is disabled with "Geen GPS-punten".
+
+## 5. GPX
+
+- GPX 1.1 (`xmlns="http://www.topografix.com/GPX/1/1"`), UTF-8, `creator="Draf"`. Order: `metadata/time`; `trk`: `name`, `type` (`running`), then one `trkseg` per non-empty segment; `trkpt` with `ele`, then `time`.
+- Times: UTC ISO 8601 with milliseconds and `Z`. Coordinates: 7 decimals, dot, never exponent notation. Elevation: 1 decimal.
+- `ele` uses height above sea level (`msl_alt`) only; otherwise leave it out. The other value (`alt`) is about 45 m off in the Netherlands, and mixing both creates false climbs. Both are stored.
+- Export leaves out fixes with accuracy worse than 30 m, because GPX has no accuracy field and `Draf.Processing` then skips that filter. Raw fixes stay in the database.
+- Escape `& < > " '`; remove characters XML 1.0 forbids and lone surrogates. No heart rate or device data.
+- Name `Activiteit 23-12-2026 14:05`; file `draf-2026-12-23-140501.gpx` (local start time). No place names.
+- **Share:** write to `cache/share/`, then `Sharing.shareAsync(uri, { mimeType: 'application/gpx+xml', dialogTitle })`. Its source confirms `ACTION_SEND` with a FileProvider content URI and read permission.
+- **Clean-up:** at launch and before each share, delete files older than 1 hour. Not right after sharing: the receiving app may still be reading.
+- `Draf.Processing` may report a different distance or total time (it filters differently and includes pauses). That is expected.
+
+## 6. Screens and copy
+
+One screen, two modes, dark theme only. Copy the values of `web/src/tokens.css` into `mobile/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
+
+| Mode | Content |
+|---|---|
+| Idle | Wordmark, Start button, list of activities, newest first: date, time, distance, "GPX downloaden" |
+| Recording | Time and distance (large), GPS status, **Pauze** |
+| Paused | As above with "Gepauzeerd", **Verder**, and **Stop** where Pauze was |
+
+Keys in `mobile/src/locales/nl.json`:
+
+| Key | Text | Key | Text |
+|---|---|---|---|
+| `record.start` | Start | `gps.searching` | Zoeken naar GPS… |
+| `record.pause` | Pauze | `gps.ok` | GPS goed |
+| `record.resume` | Verder | `gps.weak` | GPS zwak |
+| `record.stop` | Stop | `permission.location` | Draf heeft je precieze locatie nodig om je run op te nemen. |
+| `record.stopHint` | Houd 3 seconden vast om te stoppen | `permission.notifications` | Zonder meldingen zie je niet dat de opname loopt. |
+| `record.paused` | Gepauzeerd | `permission.settings` | Instellingen openen |
+| `record.time` / `.distance` | Tijd / Afstand | `list.title` | Activiteiten |
+| `record.interrupted` | Je opname is onderbroken om {{time}}. Alles tot dat moment is bewaard. | `list.empty` | Nog geen activiteiten. |
+| `record.batteryHint` | Zet het batterijgebruik van Draf op Onbeperkt om dit te voorkomen. | `list.download` | GPX downloaden |
+| `record.saveFailed` | Opslaan lukt niet. Controleer je opslagruimte. | `list.downloadLabel` | GPX downloaden van {{date}} |
+| `record.startFailed` | Opnemen lukt niet. Probeer het opnieuw. | `list.noPoints` | Geen GPS-punten |
+| `stopDialog.title` | Activiteit stoppen? | `list.shareFailed` | Delen lukt niet. Probeer het opnieuw. |
+| `stopDialog.confirm` / `.cancel` | Stoppen / Annuleren | `notification.recording` / `.paused` | Opname loopt / Gepauzeerd |
+
+Also used: `app.name` (Draf), `record.km` ({{value}} km) and `gpx.name` (Activiteit {{date}}). If the user refuses to turn on location services, `record.startFailed` is shown.
+
+**Which error:** a Start or Verder that rejects with `storage_unavailable` shows only `record.saveFailed`; any other rejection shows `record.startFailed`. Both appear only when there are two separate problems: earlier fixes are still unsaved and GPS refuses as well.
+
+GPS status: searching = no accepted fix received for 10 s, measured on the phone clock at receipt (`lastFixAt`), never against the fix's own `t`; weak = last accuracy worse than 30 m; otherwise ok.
+
+**Hold feedback:** Stop takes exactly the place Pauze had, so the hint stands above it. The button fills from left to right in 3 s and the hint is always visible. Short vibration on press, longer on completion (React Native `Vibration`). With reduced motion on, show 3-2-1 instead of the fill.
+**Accessible alternative:** the Stop button's `activate` accessibility action (TalkBack, switch access) opens `stopDialog`. An ordinary short tap does not. Main buttons at least 72 dp high, others 48 dp; labels and states set; no per-second announcements.
+
+## 7. Modules
+
+`src/core` and `src/data` must not import React Native or Expo. Only `src/platform` touches native modules.
+
+```ts
+// src/core/types.ts
+export type Fix = { t: number; lat: number; lon: number; alt: number | null; mslAlt: number | null; acc: number | null };
+export type RunStatus = 'recording' | 'paused' | 'finished';
+export type Segment = { seq: number; startedAt: number; endedAt: number | null };
+export type RunSummary = { id: string; status: RunStatus; startedAt: number; endedAt: number | null;
+  utcOffsetMin: number; timeZone: string; elapsedMs: number; distanceM: number; pointCount: number }; // pointCount = exportable points
+export type NewRun = Pick<RunSummary, 'id' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
+export type RunData = { run: RunSummary; segments: Array<Segment & { fixes: Fix[] }> };
+
+// src/core/recorder.ts  (pure state machine)
+export type RecorderState = { phase: 'idle' } | { phase: 'recording' | 'paused'; run: NewRun; segments: Segment[];
+  distanceM: number; anchor: Fix | null; lastFix: Fix | null; pointCount: number; interruptedAt: number | null;
+  droppedT?: number | undefined;                                       // t of the one early fix dropped in this segment
+  jump?: { first: Fix; last: Fix; count: number } | undefined };       // row of fixes that may be a lasting jump
+export type RecorderEvent = { type: 'START'; run: NewRun } | { type: 'FIX'; fix: Fix } | { type: 'RECOVER'; data: RunData }
+  | { type: 'PAUSE' | 'RESUME' | 'STOP'; at: number };
+export function reduce(s: RecorderState, e: RecorderEvent): RecorderState; // same reference = ignored; a dropped early fix only changes droppedT
+export function elapsedMs(s: RecorderState, now: number): number;
+
+// src/core/distance.ts, gpx.ts, hold.ts
+export function haversineM(a: Fix, b: Fix): number;
+export function isUsable(fix: Fix): boolean; // accuracy rule, shared by distance and export
+export function writeGpx(data: RunData, name: string): string;
+export function gpxFileName(startedAt: number, utcOffsetMin: number): string;
+export const HOLD_MS = 3000;
+export function holdProgress(pressedAt: number | null, now: number): number; // 0..1
+
+// src/core/ports.ts
+export interface RunStore { // synchronous; throws on failure
+  createRun(run: NewRun): void;                                 // also opens segment 0
+  appendFix(runId: string, segment: number, fix: Fix): void;    // same t again: ignored
+  pause(runId: string, at: number): void;
+  resume(runId: string, segment: number, at: number): void;
+  finish(runId: string, at: number, totals: { elapsedMs: number; distanceM: number; pointCount: number }): void;
+  loadUnfinished(): RunData | null; listFinished(): RunSummary[]; loadRun(id: string): RunData | null;
+}
+export interface LocationSource {
+  start(onFix: (f: Fix) => void, onError: (code: string) => void): Promise<void>; // session, then watcher
+  pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;         // stop is safe to repeat
+  reviveIfNeeded(): void;                                                         // on return to foreground
+}
+// src/core/controller.ts  (one module-level instance; survives screen re-creation)
+export const STORAGE_UNAVAILABLE = 'storage_unavailable'; // Error.message; view().saveFailed is then true
+export type ControllerView = { state: RecorderState; saveFailed: boolean; gpsError: boolean;
+  lastFixAt: number | null }; // now() when the last accepted fix came in; null after start and resume
+export function createController(d: { store: RunStore; source: LocationSource; now(): number; newRun(): NewRun }): {
+  recover(): Promise<void>; start(): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;
+  view(): ControllerView; subscribe(l: () => void): () => void };
+
+// src/data/sqlRunStore.ts  (driver matches expo-sqlite; tests use node:sqlite)
+export interface SqlDriver { execSync(sql: string): void; runSync(sql: string, params: (string | number | null)[]): void;
+  getAllSync<T>(sql: string, params: (string | number | null)[]): T[]; withTransactionSync(fn: () => void): void }
+export function createSqlRunStore(db: SqlDriver): RunStore; // creates or migrates the schema
+```
+
+Start order: `source.start`, then `createRun`; fixes that arrive in between are dropped. If `createRun` fails, call `source.stop`. Pause and stop write to the store first, then touch the source.
+
+Resume order: source first, then the store, so GPS is known to work before the segment opens. If either fails, the run stays paused and the source goes back to paused: GPS off, notification "Gepauzeerd". This also holds for the first resume after a recovery, which uses `source.start`.
+
+Rejections: `start` and `resume` reject when they do not lead to recording because GPS or storage fails. If `resume` fails on storage, or `start` because the unfinished run cannot be read, the error message is `STORAGE_UNAVAILABLE`. `pause`, `stop` and `recover` never reject; a failed write shows as `saveFailed`. An ignored action resolves.
+
+Stop is refused while fixes or totals cannot be saved: the run stays paused with `record.saveFailed`, and every new Stop or Verder tries again.
+
+## 8. Privacy
+
+- Location stays on the phone. The release APK has no `INTERNET` permission, so the app itself cannot send anything. The only way out is the share button.
+- `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `mobile/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
+- Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. No crash reporting service.
+- The database is private to the app but not separately encrypted. Accepted for a personal phone.
+
+## 9. Acceptance criteria
+
+**Provable here**
+1. `npm run typecheck` and `npm test` pass in `mobile/`, also with an empty Jest cache; `src/core` and `src/data` have no React Native or Expo imports.
+2. Every transition in section 4, and every ignored combination, is tested; elapsed time and distance stand still while paused. Live and recovered distance are equal after every fix, also in the middle of a lasting jump.
+3. With `node:sqlite` on a file: kill the process (`SIGKILL`) during recording; every fix whose insert returned is present and recovery gives `paused`.
+4. A failed insert loses no fix once storage works again.
+5. The generated GPX (two segments, special characters, negative and very small coordinates) parses in `Draf.Processing` with the same segments and points, times to the millisecond and 0 invalid points.
+6. Hold: 2,999 ms does not stop, 3,000 ms does; release, slide-off and backgrounding reset it; `activate` opens the dialog, a short tap does not.
+7. Sharing passes the right MIME type and a `cache/share/` file; clean-up follows the 1 hour rule (mocked).
+8. No hard-coded interface text; app tokens equal the web's dark tokens.
+9. The container builds the APK. Its manifest has the service type `location`, exactly the intended permissions (no `INTERNET`, no background location) and backup off; the signature matches the stable key and is not the debug key.
+
+**Needs the A56** (install the APK by copying it to the phone; no adb from the container)
+
+10. Install, permission prompts, Start, Pause, Verder and the 3 s Stop work; the style looks right.
+11. Share sheet opens; the file arrives in at least one app and opens in the GPX test screen.
+12. First a 30-minute run with the screen off, then spike scenarios A to F of the architecture proposal, except syncing. Pass: never killed, at least 98% of 1 Hz fixes, no gap over 10 s in open sky, distance within 2% of the reference, 10% battery per hour or less.
+13. Swipe the app away while recording: it continues and reopening shows the live run. Press Stop under active apps: reopening shows the recovery notice and loses no stored fix.
+14. TalkBack can stop an activity. Install a newer APK over the old one: activities remain.
+
+**The app is not proven reliable for a real run until 12 and 13 pass.**
+
+## 10. Exclusions, risks, actions
+
+**Not in v1:** upload, sync, login, map, charts, pace, splits, heart rate, auto-pause, deleting or renaming activities, light theme, notification buttons, iOS, Play Store.
+
+| Risk | Handling |
+|---|---|
+| JavaScript or CPU sleeps with the screen off, or stops after the app is swiped away | Criteria 12 and 13; the fallback is the Kotlin service behind the same `LocationSource` |
+| Android delivers several fixes at once; the library keeps only the last | We request no batching; the 98% criterion shows it |
+| Beta API changes | Exact version pin, one adapter file |
+| Uninstalling or a lost signing key deletes all activities (no backup) | Share GPX files regularly; back up the key |
+
+**Unverified:** screen-off and swipe behaviour on any device; React Native timers pausing; whether `msl_alt` is filled on the A56 (if not, files have no elevation); location working without `INTERNET`; `skewX` on Android; which apps accept `application/gpx+xml`; the A56's Android version. The Samsung guidance found does not cover One UI 7 or later.
+
+| Owner | Work | Files |
+|---|---|---|
+| Frontend-Developer | Types and ports first, then core, store, platform adapters, UI, config plugins, test tool setup | `mobile/**` except `mobile/tests/**` |
+| Tester | Tests from sections 4, 5, 7 and 9: Vitest for core and data, `jest-expo` for UI; golden GPX plus a .NET parse test; A56 checklist | `mobile/tests/**`, `tests/fixtures/synthetic/app-*.gpx`, `tests/Draf.Processing.Tests/AppGpxTests.cs`, `docs/testing/android-a56-checklist.md` |
+| Cloud-Architect | Container, signing, manifest and signature checks (criterion 9) | `docker/android-build/`, `scripts/build-android.ps1` |
+
+Frontend-Developer sets `npm test` to run `vitest run` on `tests/core` and `tests/data`, and `jest` on `tests/ui`. The golden GPX is generated by a Tester script from fixed input; Vitest compares `writeGpx` with it and .NET parses it. The Tester reports bugs instead of editing `mobile/src`. Signature changes go through the Lead.
