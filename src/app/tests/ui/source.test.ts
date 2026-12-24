@@ -36,6 +36,11 @@ describe('tokens', () => {
   });
 });
 
+it('never writes to the log: it could hold a password or a location', () => {
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
+  expect(files.filter((f) => /\bconsole\./.test(readFileSync(join(src, f), 'utf8')))).toEqual([]);
+});
+
 describe('interface text', () => {
   const flatten = (o: object, prefix = ''): [string, string][] => Object.entries(o).flatMap(([k, v]) =>
     typeof v === 'string' ? [[prefix + k, v] as [string, string]] : flatten(v, `${prefix}${k}.`));

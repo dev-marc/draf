@@ -1,4 +1,5 @@
 const DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
+const DATE = { day: 'numeric', month: 'long', year: 'numeric' } as const;
 const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
 const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
 
@@ -8,6 +9,9 @@ const local = (t: number, utcOffsetMin: number, locale: string, options: Intl.Da
 
 export const formatDay = (t: number, utcOffsetMin: number, locale: string): string =>
   local(t, utcOffsetMin, locale, DAY);
+
+export const formatDate = (t: number, utcOffsetMin: number, locale: string): string =>
+  local(t, utcOffsetMin, locale, DATE);
 
 export const formatTime = (t: number, utcOffsetMin: number, locale: string): string =>
   local(t, utcOffsetMin, locale, TIME);

@@ -45,7 +45,7 @@ If they differ, you have the wrong key: restore the right one from your backup. 
 
 Only if there is no backup at all:
 
-1. On the phone, share every activity as GPX and check that the files arrived. The next steps delete the runs in the app.
+1. On the phone, make a backup, copy it to the PC and check that it opens with the password. The next steps delete the runs in the app; restore the backup afterwards.
 2. Uninstall the app.
 3. On the PC, delete `.draf-signing` if it still exists, `docker/android-build/signing-certificate.sha256` and `dist\android`.
 4. Follow "First build" again.

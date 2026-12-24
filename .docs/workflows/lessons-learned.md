@@ -24,6 +24,9 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **List Expo config plugins written in TypeScript as `./plugins/x.ts`.** Importing
   them in `app.config.ts` fails.
 
+- **Never hold a lock while a picker or share menu is open.** If Android destroys the
+  screen meanwhile, Expo's promise never settles and the lock stays forever.
+
 ## Windows
 
 - **In PowerShell 5.1, use `[IO.File]::ReadAllText` for files that may be empty.**

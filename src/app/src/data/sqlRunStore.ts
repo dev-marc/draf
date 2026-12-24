@@ -1,4 +1,4 @@
-import type { RunStore } from '../core/ports';
+import type { BackupStore, RunStore } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -27,7 +27,16 @@ const MIGRATIONS = [
      run_id TEXT NOT NULL, segment INTEGER NOT NULL, t INTEGER NOT NULL,
      lat REAL NOT NULL, lon REAL NOT NULL, alt REAL, msl_alt REAL, acc REAL,
      PRIMARY KEY(run_id, segment, t));`,
+  `ALTER TABLE runs ADD COLUMN backed_up INTEGER NOT NULL DEFAULT 0;
+   -- Runs of a restore that is not complete yet. They are hidden.
+   CREATE TABLE restoring(run_id TEXT PRIMARY KEY);
+   CREATE TABLE settings(name TEXT PRIMARY KEY, value INTEGER NOT NULL);`,
 ];
+
+const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
+
+/** Eight values per fix; SQLite accepts at least 999 per statement. */
+const FIXES_PER_INSERT = 100;
 
 const RUN_COLUMNS = `id, status, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
@@ -54,7 +63,7 @@ function migrate(db: SqlDriver): void {
 }
 
 /** Creates or migrates the schema. */
-export function createSqlRunStore(db: SqlDriver): RunStore {
+export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore {
   migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
@@ -82,6 +91,31 @@ export function createSqlRunStore(db: SqlDriver): RunStore {
         ),
       }));
     return { run, segments };
+  }
+
+  function setting(name: string): number | null {
+    return db.getAllSync<{ value: number }>('SELECT value FROM settings WHERE name = ?', [name])[0]?.value ?? null;
+  }
+
+  function saveSetting(name: string, value: number): void {
+    db.runSync('INSERT OR REPLACE INTO settings(name, value) VALUES (?, ?)', [name, value]);
+  }
+
+  function discardRestored(): void {
+    if (db.getAllSync('SELECT run_id FROM restoring LIMIT 1', []).length === 0) return;
+    db.withTransactionSync(() => {
+      db.execSync(`DELETE FROM fixes WHERE run_id IN (SELECT run_id FROM restoring);
+        DELETE FROM segments WHERE run_id IN (SELECT run_id FROM restoring);
+        DELETE FROM runs WHERE id IN (SELECT run_id FROM restoring);
+        DELETE FROM restoring;`);
+    });
+  }
+
+  try {
+    // Left behind when the app was closed during a restore.
+    discardRestored();
+  } catch {
+    // Still hidden: recording must also work when the storage is full.
   }
 
   return {
@@ -136,7 +170,54 @@ export function createSqlRunStore(db: SqlDriver): RunStore {
     },
 
     loadUnfinished: () => load(selectRuns("status <> 'finished'", [])[0]),
-    listFinished: () => selectRuns("status = 'finished' ORDER BY started_at DESC", []),
+    listFinished: () => selectRuns(`${VISIBLE} ORDER BY started_at DESC`, []),
     loadRun: (id) => load(selectRuns('id = ?', [id])[0]),
+
+    backupState: () => ({
+      lastBackupAt: setting('last_backup_at'),
+      remindAfter: setting('remind_after'),
+      missing: db.getAllSync<{ n: number }>(`SELECT COUNT(*) AS n FROM runs WHERE ${VISIBLE} AND backed_up = 0`, [])[0]?.n ?? 0,
+    }),
+
+    confirmBackup(runIds, at) {
+      db.withTransactionSync(() => {
+        runIds.forEach((id) => db.runSync('UPDATE runs SET backed_up = 1 WHERE id = ?', [id]));
+        saveSetting('last_backup_at', at);
+      });
+    },
+
+    setRemindAfter: (at) => saveSetting('remind_after', at),
+
+    hasRun: (id) => selectRuns('id = ?', [id]).length > 0,
+
+    addRestored({ run, segments }) {
+      db.withTransactionSync(() => {
+        db.runSync('INSERT INTO restoring(run_id) VALUES (?)', [run.id]);
+        db.runSync(
+          `INSERT INTO runs(id, status, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
+             distance_m, point_count, backed_up)
+           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, 1)`,
+          [run.id, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
+            run.distanceM, run.pointCount],
+        );
+        for (const { seq, startedAt, endedAt, fixes } of segments) {
+          db.runSync('INSERT INTO segments(run_id, seq, started_at, ended_at) VALUES (?, ?, ?, ?)', [
+            run.id, seq, startedAt, endedAt,
+          ]);
+          for (let i = 0; i < fixes.length; i += FIXES_PER_INSERT) {
+            const part = fixes.slice(i, i + FIXES_PER_INSERT);
+            db.runSync(
+              `INSERT INTO fixes(run_id, segment, t, lat, lon, alt, msl_alt, acc)
+               VALUES ${part.map(() => '(?, ?, ?, ?, ?, ?, ?, ?)').join(', ')}`,
+              part.flatMap((f) => [run.id, seq, f.t, f.lat, f.lon, f.alt, f.mslAlt, f.acc]),
+            );
+          }
+        }
+      });
+    },
+
+    commitRestored: () => db.runSync('DELETE FROM restoring', []),
+
+    discardRestored,
   };
 }

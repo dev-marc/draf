@@ -3,7 +3,7 @@ import * as Sharing from 'expo-sharing';
 
 const MAX_AGE_MS = 60 * 60 * 1000;
 
-const shareFolder = (): Directory => new Directory(Paths.cache, 'share');
+export const shareFolder = (): Directory => new Directory(Paths.cache, 'share');
 
 /** Deletes files older than an hour. A receiving app may still be reading a newer one. */
 export function cleanUpShares(now = Date.now()): void {
