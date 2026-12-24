@@ -3,7 +3,8 @@ A brief overview of the system and its components. The decisions behind it are i
 [ADR 003](../adr/adr-003-phone-first-storage.md) and, for Azure Storage,
 [ADR 001](../adr/adr-001-azure-storage-persistence.md).
 
-This is the target design. Built today: the Android recorder with GPX sharing, and a
+This is the target design. Built today: the Android recorder with GPX sharing and
+encrypted local backups, the project website, and a
 local GPX test page that uses the .NET API for its analysis.
 
 ## 1. Components and data flow
@@ -39,7 +40,9 @@ flowchart LR
 | Languages | Dutch first in the web app and the Android app. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
 
 The web pages are styled from [`style-guide.html`](style-guide.html), under the name
-Draf, and hosted on Azure Static Web Apps.
+Draf, and hosted on Azure Static Web Apps. The public project website in
+[`src/site/`](../../src/site/) is separate: plain HTML, hosted on GitHub Pages
+([ADR 004](../adr/adr-004-github-pages-project-site.md)).
 
 **Backup flow.** The app encrypts each finished run and uploads it as its own file,
 retrying later if that fails. The phone always keeps its copy. Restoring downloads the
