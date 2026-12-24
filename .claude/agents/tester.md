@@ -20,6 +20,10 @@ you started or created yourself.
      `npm run test:ui -- --no-cache`
    - Web app, in `src/web`: `npm run typecheck`, `npm test`
    - Backend, in the repository root: `dotnet test Draf.slnx`
+   - Web build or Docker files: `npm run build` in a copy of `src/web`, and
+     `docker compose config` and `docker compose build` in the repository root
+   - Android configuration, plugins or build files: follow
+     `docker/android-build/README.md` as far as possible without the signing key
    - Anything else the plan lists under verification.
 3. Match each acceptance criterion to a test or a check you carried out yourself.
 4. Judge the new tests: do they check what the user should see, including wrong or late

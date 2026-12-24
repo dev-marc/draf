@@ -5,13 +5,16 @@ For every requested repository change, follow
 
 1. Question the owner with the `grilling` skill, then write `intent.md` (with HTML
    mockups if the look changes) and wait for the owner's approval.
-2. Plan, build and test without further approval. Stop only for architecture
-   decisions, new dependencies and costs that the approved intent does not settle.
+2. Plan, build and test without further approval. Stop only if the goal or
+   an approved mockup has to change, or for architecture decisions, new dependencies
+   and costs that the approved intent does not settle.
 3. Have the `reviewer` and `tester` agents check the work, with at most two fix
    attempts.
 4. Open a pull request with a QA report. Only the owner merges.
 
-Wording and documentation changes go straight to a pull request.
+Changes to only documentation or interface wording go straight to a pull request. This
+does not apply to agents, skills or workflow rules, including this file: those follow
+all steps.
 
 Read [lessons learned](.docs/workflows/lessons-learned.md) before each change, and
 [`.docs/adr/`](.docs/adr/) before architectural work. Propose a new ADR for a

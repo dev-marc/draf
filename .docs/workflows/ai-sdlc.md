@@ -9,7 +9,7 @@ on its own and stops only for big decisions. The reasons behind this workflow ar
 | Change | Route |
 |--------|-------|
 | Anything that affects the application, tests, build, tooling, agents, skills or workflow rules | All steps below |
-| Only documentation, or only the wording of interface text | Make the change, run the checks it can affect, open a pull request |
+| Only documentation, or only the wording of interface text | Make the change on a new branch from an up-to-date `main`, run the checks it can affect, open a pull request |
 | ADR | See [Architecture decisions](#architecture-decisions) |
 | Question or explanation | No artifacts |
 
@@ -48,18 +48,19 @@ intent: affected parts, steps, risks and how to verify the result. It needs no
 approval. Keep it correct when the implementation changes.
 
 Build it, add tests for new behavior, run the relevant checks and update affected
-documentation. Stop and ask the owner only for something the approved intent does not
-settle:
+documentation. Stop and ask the owner only if:
 
-- an architecture decision;
-- a new dependency;
-- anything that costs money.
+- the goal or an approved mockup has to change;
+- there is an architecture decision, a new dependency or a cost that the approved
+  intent does not settle.
 
 ## 4. Check
 
 Commit the work, then start the `reviewer` and `tester` agents separately. Give each
-the intent folder and the branch, not the builder's opinion of the work. They report
-problems and do not fix them.
+the intent folder and the branch, not the builder's opinion of the work. If the intent
+has mockups, also give the reviewer screenshots of the built screens, saved outside the
+repository, or say why they could not be made. The agents report problems and do not fix
+them.
 
 If either rejects the work, fix it and have both check again. After two failed fix
 attempts, stop and show the owner what is still rejected and why. Open a pull request
@@ -76,7 +77,7 @@ with rejected work only if the owner asks for it.
 Only the owner merges. If later pushes change the code, have it checked again and
 update the QA report. An approved intent allows the agent to commit, push its own
 branch and open the pull request. It does not allow merging, deploying or force
-pushing. A request for a documentation or wording change allows the same.
+pushing. A request for a documentation or wording change, or for an ADR, allows the same.
 
 ### QA report
 
@@ -118,5 +119,6 @@ Keep significant decisions in [`.docs/adr/`](../adr/). Distinguish accepted deci
 proposed defaults and implemented behavior. For a new or changed major decision, draft
 `adr-NNN-<slug>.md` with the next three-digit number never used before. Record
 context, decision, alternatives, consequences, status, date and sources. An ADR needs
-no intent, but the owner approves each one. When replacing an accepted decision, link
+no intent or QA report. Deliver it in a pull request with status `proposed`, and change
+that to `accepted` only after the owner explicitly approves the decision. When replacing an accepted decision, link
 the old and new records and mark the old one superseded after approval.

@@ -15,9 +15,10 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 
 ## Android app
 
-- **Never compare GPS times with the phone clock.** A phone clock running one hour
-  ahead once made the app lose every GPS fix. See the
-  [app design](../designs/android-app-v1.md).
+- **Never reject every GPS fix that is earlier than the phone clock.** A phone clock
+  running one hour ahead once made the app lose every fix. The
+  [app design](../designs/android-app-v1.md) describes the few comparisons between the
+  two clocks that are intended; keep those.
 - **Set the time and time zone in UI tests after importing React Native Testing
   Library.** The import resets Jest's fake clock. Advance time in steps of one second.
 - **List Expo config plugins written in TypeScript as `./plugins/x.ts`.** Importing

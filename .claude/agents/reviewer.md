@@ -23,8 +23,9 @@ writes files, do it on a copy outside the repository.
    - architecture decisions, new dependencies or costs the owner did not approve;
    - interface text is in the Dutch translation files;
    - documentation still matches the change.
-4. If the intent has mockups, compare the built screens with them. Say so if you could
-   only compare the code and not a rendered screen.
+4. If the intent has mockups, compare them with the screenshots you were given or with
+   screens you render yourself. If you could only compare the code, list that under
+   "Not checked".
 
 Only report problems you can support with evidence. Personal taste is not a reason to
 reject.

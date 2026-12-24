@@ -14,14 +14,18 @@
 4. Add `.docs/workflows/lessons-learned.md`, started with the lessons from the
    Squad period that still apply to the current code.
 5. Remove `.github/copilot-instructions.md`.
-6. Have the reviewer and tester check the result, then open the pull request.
+6. Add diagrams of the workflow in `.docs/designs/development-workflow.md` and link to
+   them from the README (requested by the owner during the build). Repair the broken
+   documentation links found along the way.
+7. Have the reviewer and tester check the result, then open the pull request.
 
 ## Verification
 
 - Relative links in the new and changed documents resolve.
 - The agent and skill files have valid front matter and Claude Code finds them.
 - No remaining references to the removed file or the old path outside history.
-- No application files change, so the application test suites are not needed.
+- Both diagrams render.
+- The test commands named in the tester's instructions work.
 
 ## Risks
 
@@ -31,4 +35,9 @@
 
 ## Results
 
-Pending.
+- First check: the tester approved; the reviewer rejected one lesson about GPS times that
+  contradicted the app design. Fixed, together with the smaller remarks.
+- App 240 tests, web 18 and backend 23 passed; both type checks succeeded.
+- A fresh Claude Code session found both agents and the skill.
+- Both diagrams rendered locally with Mermaid 11.
+- Second check: pending.

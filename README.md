@@ -35,9 +35,10 @@ and signing an APK.
 
 ## Documentation
 
-- [Architecture overview](.docs/adr/_architecture-overview.md)
 - [Architecture proposal](.docs/designs/system-design.md)
-- [ADR 002: Azure Storage persistence](.docs/adr/adr-002-azure-storage-persistence.md)
+- [ADR 001: Azure Storage persistence](.docs/adr/adr-001-azure-storage-persistence.md)
+- [Development workflow](.docs/designs/development-workflow.md): how a change gets
+  from idea to `main`, in diagrams
 - [Web development](src/web/README.md)
 - [Android development](src/app/README.md)
 - [Android Docker build](docker/android-build/README.md)
