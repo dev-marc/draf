@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-24
 - **Intent:** [intent.md](intent.md)
-- **Pull request:** not opened yet
+- **Pull request:** <https://github.com/dev-marc/draf/pull/2>
 
 ## Steps
 
