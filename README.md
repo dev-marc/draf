@@ -35,8 +35,7 @@ and signing an APK.
 
 ## Documentation
 
-- [Architecture proposal](.docs/designs/system-design.md)
-- [ADR 001: Azure Storage persistence](.docs/adr/adr-001-azure-storage-persistence.md)
+- [System Design](.docs/designs/system-design.md)
 - [Development workflow](.docs/designs/development-workflow.md): how a change gets
   from idea to `main`, in diagrams
 - [Web development](src/web/README.md)

@@ -53,5 +53,5 @@ Android, web, or processing decisions.
 ## Supersession
 
 This ADR supersedes the PostgreSQL persistence portions of the earlier
-[architecture proposal](../designs/system-design.md). PostgreSQL
+[system design](../designs/system-design.md). PostgreSQL
 references in historical proposals should be read only as superseded context.

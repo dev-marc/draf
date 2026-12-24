@@ -235,7 +235,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 10. Install, permission prompts, Start, Pause, Verder and the 3 s Stop work; the style looks right.
 11. Share sheet opens; the file arrives in at least one app and opens in the GPX test screen.
-12. First a 30-minute run with the screen off, then spike scenarios A to F of the architecture proposal, except syncing. Pass: never killed, at least 98% of 1 Hz fixes, no gap over 10 s in open sky, distance within 2% of the reference, 10% battery per hour or less.
+12. First a 30-minute run with the screen off, then spike scenarios A to F of the system design, except syncing. Pass: never killed, at least 98% of 1 Hz fixes, no gap over 10 s in open sky, distance within 2% of the reference, 10% battery per hour or less.
 13. Swipe the app away while recording: it continues and reopening shows the live run. Press Stop under active apps: reopening shows the recovery notice and loses no stored fix.
 14. TalkBack can stop an activity. Install a newer APK over the old one: activities remain.
 
