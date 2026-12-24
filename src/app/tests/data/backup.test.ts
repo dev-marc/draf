@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { analyzeNext } from '../../src/core/activity';
 import { MANIFEST, openBackup, restoreBackup, writeBackup, type BackupErrorCode } from '../../src/core/backup';
 import { writeGpx } from '../../src/core/gpx';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
@@ -64,6 +65,22 @@ describe('a backup', () => {
     expect(all(other.store)).toEqual(all(store));
     expect(all(other.store)).toHaveLength(3);
     expect(progress).toEqual([[0, 3], [1, 3], [2, 3], [3, 3]]);
+  });
+
+  it('gets the analysed distance again after restoring, with the same points', async () => {
+    const { store } = phone();
+    addRun(store, 1);
+    const live = store.listFinished()[0]!.distanceM;
+    const { zip } = await backup(store);
+    while (analyzeNext(store));
+    const [analyzed] = all(store);
+    expect(Math.abs(analyzed!.run.distanceM - live)).toBeGreaterThan(1);
+
+    const other = phone('other.db');
+    await restore(other.store, zip);
+    expect(other.store.listFinished()[0]!.distanceM).toBe(live);
+    while (analyzeNext(other.store));
+    expect(all(other.store)).toEqual([analyzed]);
   });
 
   it('has the oldest run first, GPX files like the button makes, and no dates in the names', async () => {

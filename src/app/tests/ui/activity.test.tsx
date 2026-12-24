@@ -75,6 +75,43 @@ describe('the page of an activity', () => {
     expect(label(app, 'Distance 1.50 km')).toBe(true);
   });
 
+  it('shows the analysed distance of an activity that was not analysed in the list yet', async () => {
+    const app = await launch(phoneWith(8));
+    expect(app.screen.getAllByText('1.78 km').length).toBeGreaterThan(0);
+    await app.openActivity(7);
+    expect(label(app, 'Distance 1.50 km')).toBe(true);
+  });
+
+  it('does not analyse other activities during a recording', async () => {
+    const phone = phoneWith(8);
+    const app = await launch(phone);
+    await app.tap('Start');
+    const left = () => phone.db.getAllSync<{ n: number }>('SELECT count(*) AS n FROM runs WHERE analyzed = 0 AND ended_at IS NOT NULL', [])[0]!.n;
+    const before = left();
+    expect(before).toBeGreaterThan(0);
+    await app.run(10);
+    expect(left()).toBe(before);
+  });
+
+  it('never draws a line across a pause, in the route, the charts and the map', async () => {
+    const app = await launch(phoneWith());
+    await app.openActivity();
+    const lines = (name: string) => {
+      const paths: string[] = [];
+      const collect = (node: { type?: unknown; props: { points?: unknown; d?: unknown }; children: unknown[] }) => {
+        if (typeof node.props.d === 'string') paths.push(node.props.d);
+        node.children.forEach((child) => typeof child === 'object' && child && collect(child as typeof node));
+      };
+      collect(app.screen.getByLabelText(name) as never);
+      return paths;
+    };
+    // The elevation has a filled area and a line for each part.
+    expect([en.route.alt, en.charts.paceAlt, en.charts.elevationAlt].map((name) => lines(name).length)).toEqual([2, 2, 4]);
+    await app.tap('Show map');
+    const { route } = app.native.mapState.map!.mapStyle.sources as { route: { data: { geometry: { coordinates: unknown[][] } } } };
+    expect(route.data.geometry.coordinates.map((line) => line.length)).toEqual([251, 251]);
+  });
+
   it('shows a dash and an explanation without elevation', async () => {
     const app = await launch(phoneWith(1, { alt: null, mslAlt: null }));
     await app.openActivity();
@@ -126,6 +163,7 @@ describe('the map', () => {
     expect(app.native.mapState.opened).toBe(1);
     expect(app.button('Loading map…').props.accessibilityState.disabled).toBe(true);
     expect(label(app, en.route.alt)).toBe(true); // the line stays until the map is complete
+    expect(app.screen.queryByLabelText(en.route.mapAlt)).toBeNull(); // and is the only image to read
     await rendered(app);
     expect(label(app, en.route.alt)).toBe(false);
     expect(label(app, en.route.mapAlt)).toBe(true);

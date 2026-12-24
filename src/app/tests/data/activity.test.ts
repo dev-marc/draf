@@ -96,12 +96,13 @@ describe('analysing the runs that were not analysed yet', () => {
 
   it('marks a run before it is analysed, so that a crash does not come back at every start', () => {
     addRun('run-1');
+    let next: string | null | undefined;
     vi.spyOn(runAnalysis, 'analyzeRun').mockImplementation(() => {
-      expect(store.nextUnanalyzed()).toBeNull();
+      next = store.nextUnanalyzed();
       return null;
     });
     analyzeNext(store);
-    expect.assertions(1);
+    expect(next).toBeNull();
   });
 
   it('stops when the storage fails', () => {
