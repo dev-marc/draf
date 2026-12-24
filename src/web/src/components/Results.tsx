@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Analysis } from '../lib/api';
+import { toChartRows } from '../../../app/src/core/analysis/chart';
+import type { FileAnalysis } from '../lib/analyzeFile';
 import { DASH, formatDuration, formatNumber, formatPace, formatStart } from '../lib/format';
-import { toChartRows } from '../lib/series';
 import { ElevationChart, PaceChart } from './Charts';
 import { RouteMap } from './RouteMap';
 import { Splits } from './Splits';
 
-export function Results({ result }: { result: Analysis }) {
+export function Results({ result }: { result: FileAnalysis }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const rows = useMemo(() => toChartRows(result.points), [result.points]);
@@ -26,7 +26,7 @@ export function Results({ result }: { result: Analysis }) {
     <section className="results">
       <div>
         <h2 className="title title--section">{result.name || t('result.untitled')}</h2>
-        <p className="muted">{formatStart(result.startedAt, result.timeZone, locale)}</p>
+        <p className="muted">{formatStart(result.startedAt, locale)}</p>
       </div>
       <dl className="stats">
         <div className="stat stat--hero">

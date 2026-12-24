@@ -1,14 +1,14 @@
-import type { Point } from './api';
+import type { TrackPoint } from './analyze';
 
-export interface Route {
+export type Route = {
   /** One SVG `points` attribute per segment. */
   lines: string[];
   start: [number, number];
   finish: [number, number];
-}
+};
 
 /** Equirectangular projection fitted into a square box, north up. */
-export function projectRoute(points: Point[], size = 1000, pad = 40): Route | null {
+export function projectRoute(points: TrackPoint[], size = 1000, pad = 40): Route | null {
   if (points.length < 2) return null;
   let latSum = 0;
   for (const p of points) latSum += p.lat;
@@ -25,7 +25,7 @@ export function projectRoute(points: Point[], size = 1000, pad = 40): Route | nu
   const scale = (size - 2 * pad) / span;
   const offsetX = (size - (maxX - minX) * scale) / 2;
   const offsetY = (size - (maxY - minY) * scale) / 2;
-  const project = (p: Point): [number, number] => [
+  const project = (p: TrackPoint): [number, number] => [
     Math.round((offsetX + (p.lon * k - minX) * scale) * 10) / 10,
     Math.round((offsetY + (-p.lat - minY) * scale) * 10) / 10,
   ];

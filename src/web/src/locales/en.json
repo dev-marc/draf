@@ -1,0 +1,74 @@
+{
+  "app": { "name": "Draf" },
+  "theme": { "toLight": "Light theme", "toDark": "Dark theme" },
+  "page": {
+    "title": "GPX test",
+    "intro": "Choose a GPX file and see your statistics. The file is processed in your browser and is not sent or stored."
+  },
+  "upload": {
+    "choose": "Choose GPX file",
+    "another": "Choose another file",
+    "label": "GPX file",
+    "hint": "20 MB at most.",
+    "busy": "Busy with {{file}}…"
+  },
+  "empty": {
+    "title": "No run yet",
+    "body": "Export a workout as GPX, for example from Polar, and choose the file above."
+  },
+  "errors": {
+    "title": "That did not work",
+    "too_large": "This file is too large. Choose a file of 20 MB at most.",
+    "invalid_gpx": "This is not a valid GPX file. Export your workout again and try once more.",
+    "no_timestamps": "This file has no times. Choose a recorded workout, not a planned route.",
+    "no_points": "This file has no points to analyse. Choose another file.",
+    "unknown": "Something went wrong while processing the file. Try again."
+  },
+  "result": {
+    "untitled": "Untitled run",
+    "points": "{{used}} points used, {{dropped}} left out"
+  },
+  "stats": {
+    "distance": "Distance",
+    "moving": "Moving time",
+    "elapsed": "Total time",
+    "movingPace": "Moving pace",
+    "elapsedPace": "Total pace",
+    "gain": "Elevation gain",
+    "loss": "Elevation loss"
+  },
+  "units": { "km": "km", "m": "m", "perKm": "/km" },
+  "route": {
+    "title": "Route",
+    "alt": "Map with your route, north up",
+    "start": "Start",
+    "finish": "Finish",
+    "none": "No route to draw.",
+    "attribution": "OpenStreetMap contributors",
+    "privacy": "The map tiles come from OpenStreetMap. OpenStreetMap can see which area you view.",
+    "tilesFailed": "The map background could not be loaded (completely). Your route is still shown.",
+    "mapFailed": "The map could not be loaded. Below is the shape of your route.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "gestureCtrl": "Hold Ctrl and scroll to zoom",
+    "gestureCmd": "Hold ⌘ and scroll to zoom",
+    "gestureTouch": "Use two fingers to move the map"
+  },
+  "charts": {
+    "pace": "Pace",
+    "paceHint": "Higher is faster. Outliers are not shown.",
+    "elevation": "Elevation",
+    "noPace": "No pace data.",
+    "noElevation": "There is no elevation in this file.",
+    "distance": "Distance"
+  },
+  "splits": {
+    "title": "Splits",
+    "km": "Km",
+    "distance": "Distance",
+    "time": "Time",
+    "pace": "Pace",
+    "gain": "Climb",
+    "none": "No splits."
+  }
+}

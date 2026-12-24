@@ -1,10 +1,10 @@
-import type { Point } from './api';
+import type { TrackPoint } from './analyze';
 
-export interface ChartRow {
+export type ChartRow = {
   km: number;
   pace: number | null;
   ele: number | null;
-}
+};
 
 const mean = (values: (number | null)[]): number | null => {
   const present = values.filter((v): v is number => v !== null);
@@ -12,10 +12,10 @@ const mean = (values: (number | null)[]): number | null => {
 };
 
 /** Averages points into about `target` rows and leaves a gap between segments (pauses). */
-export function toChartRows(points: Point[], target = 500): ChartRow[] {
+export function toChartRows(points: TrackPoint[], target = 500): ChartRow[] {
   const size = Math.max(1, Math.ceil(points.length / target));
   const rows: ChartRow[] = [];
-  let bucket: Point[] = [];
+  let bucket: TrackPoint[] = [];
   points.forEach((point, i) => {
     bucket.push(point);
     const next = points[i + 1];

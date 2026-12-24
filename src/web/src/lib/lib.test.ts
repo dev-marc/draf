@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAX_BYTES, analyze, type Point } from './api';
+import { describe, expect, it } from 'vitest';
+import type { TrackPoint } from '../../../app/src/core/analysis/analyze';
+import { elevationDomain, paceDomain, toChartRows } from '../../../app/src/core/analysis/chart';
+import { projectRoute } from '../../../app/src/core/analysis/route';
+import en from '../locales/en.json';
+import nl from '../locales/nl.json';
 import { formatDuration, formatPace, formatStart } from './format';
-import { projectRoute } from './route';
-import { elevationDomain, paceDomain, toChartRows } from './series';
 
-const point = (distanceM: number, segment = 0, extra: Partial<Point> = {}): Point => ({
+const point = (distanceM: number, segment = 0, extra: Partial<TrackPoint> = {}): TrackPoint => ({
   t: distanceM, distanceM, lat: 51.5, lon: 4.6 + distanceM / 1e5, ele: 5, paceSPerKm: 300, segment, ...extra,
 });
 
@@ -14,8 +16,9 @@ describe('format', () => {
     expect(formatPace(299.6)).toBe('5:00');
     expect(formatPace(null)).toBe('–');
   });
-  it('shows the start in the run time zone', () => {
-    expect(formatStart('2026-06-01T17:00:00Z', 'Europe/Amsterdam', 'nl')).toContain('19:00');
+  it('shows the start with the day first and a 24-hour clock', () => {
+    const start = new Date(2026, 5, 1, 19, 5).getTime();
+    expect(formatStart(start, 'en-GB')).toMatch(/^Monday,? 1 June 2026\D+19:05$/);
   });
 });
 
@@ -46,35 +49,13 @@ describe('chart rows and route', () => {
   });
 });
 
-describe('analyze', () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const respond = (status: number, body: string) =>
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status })));
+describe('languages', () => {
+  const keysOf = (value: object, path = ''): string[] =>
+    Object.entries(value).flatMap(([key, v]) => (typeof v === 'object' ? keysOf(v, `${path}${key}.`) : [path + key]));
+  const placeholdersOf = (value: object) => JSON.stringify(value).match(/{{\w+}}/g)!.sort();
 
-  it('posts the raw file with content type and time zone', async () => {
-    respond(200, '{"points":[],"splits":[]}');
-    const file = new Blob(['<gpx/>']);
-    await analyze(file);
-    const [url, init] = vi.mocked(fetch).mock.calls[0]!;
-    expect(url).toMatch(/^\/api\/v1\/analyze\?timeZone=.+/);
-    expect(init).toMatchObject({ method: 'POST', body: file, headers: { 'Content-Type': 'application/gpx+xml' } });
-  });
-
-  it.each([
-    [422, '{"code":"no_timestamps"}', 'no_timestamps'],
-    [413, '', 'too_large'],
-    [415, '', 'unsupported_type'],
-    [502, '', 'network'],
-    [500, 'oops', 'unknown'],
-    [200, 'not json', 'unknown'],
-  ])('maps %i %s to %s', async (status, body, code) => {
-    respond(status, body);
-    await expect(analyze(new Blob(['x']))).rejects.toMatchObject({ code });
-  });
-
-  it('rejects oversized files without a request', async () => {
-    respond(200, '{}');
-    await expect(analyze({ size: MAX_BYTES + 1 } as Blob)).rejects.toMatchObject({ code: 'too_large' });
-    expect(fetch).not.toHaveBeenCalled();
+  it('have the same texts and placeholders', () => {
+    expect(keysOf(en).sort()).toEqual(keysOf(nl).sort());
+    expect(placeholdersOf(en)).toEqual(placeholdersOf(nl));
   });
 });
