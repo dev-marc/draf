@@ -4,6 +4,16 @@ The owner approves the goal and the finished change. In between, Claude Code wor
 on its own and stops only for big decisions. The reasons behind this workflow are in
 [intent-006](../intents/intent-006-enhanced-workflow/intent.md).
 
+## Where work starts
+
+The owner starts with one of two things:
+
+- **An ADR** records a lasting decision and why it was made. It is context for intents.
+- **An intent** describes one change to make now. It links to the ADRs it builds on
+  instead of repeating their reasoning.
+
+One ADR can guide many intents, and many intents need no new ADR.
+
 ## Which route
 
 | Change | Route |
@@ -29,6 +39,7 @@ lowercase slug with hyphens. Record:
 
 - status (`draft`, `approved` or `superseded`), date, approver and approval date;
 - problem, desired outcome, affected users or systems, constraints and exclusions;
+- relevant ADRs: links to the ADRs this change builds on, or "none";
 - the decisions made, including architecture, new dependencies and costs;
 - acceptance criteria that can be checked, and open questions.
 
@@ -56,13 +67,24 @@ documentation. Stop and ask the owner only if:
 
 ## 4. Check
 
-Commit the work, then start the `reviewer` and `tester` agents separately. Give each
-the intent folder and the branch, not the builder's opinion of the work. If the intent
-has mockups, also give the reviewer screenshots of the built screens, saved outside the
-repository, or say why they could not be made. The agents report problems and do not fix
-them.
+Choose the check and record it in `plan.md` with a short reason:
 
-If either rejects the work, fix it and have both check again. After two failed fix
+| Change | Checked by |
+|--------|------------|
+| Small and low-risk | `reviewer`, which also runs the tests |
+| New feature, or anything that touches GPS recording, stored runs, privacy or security | `reviewer` and `tester`, separately |
+
+If in doubt, use both. If the reviewer finds that a change was wrongly called small,
+start the tester too.
+
+Commit the work first. Give each agent the intent folder, the branch and which check
+applies, not the builder's opinion of the work. If the intent has mockups, also give the
+reviewer screenshots of the built screens, saved outside the repository, or say why they
+could not be made. The agents report problems and do not fix them.
+
+If an agent rejects the work, fix it and have only that agent check again. Give it the
+commit it checked before, so it looks only at the fix and what the fix affects. Use the
+other agent again only if the fix affects what it approved. After two failed fix
 attempts, stop and show the owner what is still rejected and why. Open a pull request
 with rejected work only if the owner asks for it.
 
@@ -74,8 +96,8 @@ with rejected work only if the owner asks for it.
 3. Open a pull request with a summary, a link to the intent and the QA report.
 4. Add the pull request link to `plan.md` and push that.
 
-Only the owner merges. If later pushes change the code, have it checked again and
-update the QA report. An approved intent allows the agent to commit, push its own
+Only the owner merges. If later pushes change the code, have those changes checked as in
+step 4 and update the QA report. An approved intent allows the agent to commit, push its own
 branch and open the pull request. It does not allow merging, deploying or force
 pushing. A request for a documentation or wording change, or for an ADR, allows the same.
 
@@ -88,7 +110,7 @@ route do not need one.
 ## QA report
 
 ### Key code
-<!-- From the reviewer. A reason, then a link on its own line; GitHub shows it as code. -->
+<!-- Chosen by the reviewer. A reason, then a link on its own line; GitHub shows it as code. -->
 Why this matters:
 
 https://github.com/dev-marc/draf/blob/<full commit SHA>/<path>#L10-L25
@@ -107,7 +129,7 @@ https://github.com/dev-marc/draf/blob/<full commit SHA>/<path>#L10-L25
 <!-- For example checks on a phone, with steps for the owner. -->
 
 ### Verdicts
-<!-- Reviewer and tester, the number of fix attempts, and any remaining remarks. -->
+<!-- Which agents checked it and why, their verdicts, the number of fix attempts, and any remaining remarks. -->
 ```
 
 Use the full commit SHA of a pushed commit, so the links keep showing the reviewed
@@ -117,8 +139,16 @@ code. Never put secrets or real GPX data in a pull request.
 
 Keep significant decisions in [`.docs/adr/`](../adr/). Distinguish accepted decisions,
 proposed defaults and implemented behavior. For a new or changed major decision, draft
-`adr-NNN-<slug>.md` with the next three-digit number never used before. Record
-context, decision, alternatives, consequences, status, date and sources. An ADR needs
-no intent or QA report. Deliver it in a pull request with status `proposed`, and change
-that to `accepted` only after the owner explicitly approves the decision. When replacing an accepted decision, link
-the old and new records and mark the old one superseded after approval.
+`adr-NNN-<slug>.md` with status `proposed` and the next three-digit number never used
+before. Record context, decision, alternatives, consequences, status, date and sources.
+An ADR needs no intent or QA report.
+
+If the questions for an intent, or the build, reveal a significant decision that no
+accepted ADR covers, draft an ADR for it. The owner must accept it before anything is
+built on it.
+
+Deliver an ADR in its own pull request, or in the pull request of the change that needs
+it. When the owner explicitly approves the decision, in chat or on the pull request,
+change the status to `accepted` in that same pull request, before the owner merges it.
+Merging alone does not count as approval of a proposed ADR. When replacing an accepted
+decision, link the old and new records and mark the old one superseded after approval.

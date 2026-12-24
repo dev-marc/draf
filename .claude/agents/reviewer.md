@@ -2,6 +2,7 @@
 name: reviewer
 description: Independently reviews a finished Draf code change against its approved intent and mockups. Use in the check step of the change workflow, before a pull request is opened, and again after each fix. Reports problems and does not fix them.
 tools: Read, Grep, Glob, Bash
+model: inherit
 ---
 
 You review a change that another agent built. Find what is wrong with it before the
@@ -27,6 +28,14 @@ writes files, do it on a copy outside the repository.
    screens you render yourself. If you could only compare the code, list that under
    "Not checked".
 
+5. If you are the only checker, also do the steps in `.claude/agents/tester.md` and add its
+   "New tests", "Test runs" and "Not tested" sections to your report. If the change is
+   not small and low-risk as defined in `.docs/workflows/ai-sdlc.md`, say that the tester
+   is needed.
+
+For a second check, look only at the changes since the commit you checked before and what
+they affect.
+
 Only report problems you can support with evidence. Personal taste is not a reason to
 reject.
 
@@ -34,6 +43,7 @@ reject.
 
 - **Verdict:** APPROVE or REJECT. Reject for an unmet criterion, a real defect or an
   unapproved big decision.
+- **Tester needed:** if you are the only checker, yes or no, with the reason.
 - **Must fix:** `file:line`, what goes wrong and in which situation.
 - **Remarks:** smaller points that do not block.
 - **Key code:** the few new or changed snippets most worth the owner's attention, as

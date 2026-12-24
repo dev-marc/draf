@@ -31,9 +31,12 @@ works on its own and stops only for big decisions.
    a short test result and a link to the pull request. There is no separate spec
    and no plan approval. Claude stops to ask only for architecture decisions, new
    dependencies and costs not already settled in the approved intent.
-4. **Check:** A separate reviewer agent and a separate tester agent check the
-   work. The reviewer also compares built screens with the approved mockups.
-   After two failed fix attempts, the owner sees what is still rejected.
+4. **Check:** A separate reviewer agent checks the work and compares built screens with
+   the approved mockups. For new features and anything that touches GPS recording,
+   stored runs, privacy or security, a separate tester agent checks it too. For smaller
+   changes the reviewer also runs the tests. After a fix, only the agent that rejected
+   the work checks the fix. After two failed fix attempts, the owner sees what is still
+   rejected.
 5. **Deliver (owner approves):** Claude pushes a branch and opens a GitHub pull
    request with a QA report in its description. New lessons learned are part of
    the same pull request. Only the owner merges.
@@ -49,7 +52,8 @@ code. It contains:
 - **New dependencies:** name, version and reason, or "none".
 - **New tests:** what each one proves.
 - **All test runs:** command, passed, failed and skipped, plus what was not
-  tested, such as checks on a phone. Reported by the tester.
+  tested, such as checks on a phone. Reported by the tester, or by the reviewer if it
+  checked alone.
 
 ## Affected users or systems
 
@@ -64,8 +68,9 @@ code. It contains:
 - Claude Code only; Copilot is not supported.
 - Text and documentation changes skip the grilling, intent, agent checks and QA
   report, but still arrive as a pull request. Every code change needs an intent.
-- ADRs keep their current process: no intent needed, and the owner approves each
-  one.
+- ADRs need no intent, and the owner approves each one. They are context for intents:
+  each intent links to its relevant ADRs, and a new ADR must be accepted before anything
+  is built on it.
 - The `grilling` skill is an adapted copy of the one in
   [mattpocock/skills](https://github.com/mattpocock/skills) (MIT), kept in this
   repository with its license notice. The full plugin is not installed.
@@ -102,3 +107,11 @@ first pull request is opened.
 
 None. The owner decided that this change itself already follows the new flow:
 approving this intent was enough to start building.
+
+## Changes after approval
+
+- 2026-12-24: the owner approved lighter checks to save tokens: only the reviewer for
+  small changes, a cheaper model for the tester, and checks after a fix limited to that
+  fix. The original intent had both agents check every code change.
+- 2026-12-24: the owner made ADRs explicit context for intents, with links from each
+  intent and new ADRs accepted before building.

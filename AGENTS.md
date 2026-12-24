@@ -8,8 +8,8 @@ For every requested repository change, follow
 2. Plan, build and test without further approval. Stop only if the goal or
    an approved mockup has to change, or for architecture decisions, new dependencies
    and costs that the approved intent does not settle.
-3. Have the `reviewer` and `tester` agents check the work, with at most two fix
-   attempts.
+3. Have the `reviewer` agent check the work, and also the `tester` agent for new
+   features and risky changes, with at most two fix attempts.
 4. Open a pull request with a QA report. Only the owner merges.
 
 Changes to only documentation or interface wording go straight to a pull request. This
@@ -19,7 +19,9 @@ all steps.
 Read [lessons learned](.docs/workflows/lessons-learned.md) before each change, and
 [`.docs/adr/`](.docs/adr/) before architectural work. Propose a new ADR for a
 significant architectural decision or change; do not silently overwrite an existing
-decision or present an unapproved proposal as accepted. ADRs do not require intents.
+decision or present an unapproved proposal as accepted. ADRs do not require intents;
+they are context for them. Each intent links to its relevant ADRs, and a new ADR must be
+accepted before anything is built on it.
 
 Keep changes focused, run relevant checks, report what was and was not verified,
 and protect secrets and real GPX files. Use the existing Dutch translation files
