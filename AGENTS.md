@@ -1,14 +1,28 @@
 # Draf agent instructions
 
-For every requested repository change, follow the process in
-[`.docs/workflow/ai-sdlc.md`](.docs/workflow/ai-sdlc.md): write and obtain human approval for
-`intent.md`, then `spec.md`, then `plan.md` before implementation. Keep the
-three artifacts together in `.docs/intents/intent-NNN-<slug>/`, and update the plan if
-implementation changes. 
+For every requested repository change, follow
+[`.docs/workflows/ai-sdlc.md`](.docs/workflows/ai-sdlc.md). In short:
 
-Read [`.docs/adr/`](.docs/adr/) before architectural work. Propose a new ADR
-for a significant architectural decision or change; do not silently overwrite
-an existing decision or present an unapproved proposal as accepted. ADR's do not require intents.
+1. Question the owner with the `grilling` skill, then write `intent.md` (with HTML
+   mockups if the look changes) and wait for the owner's approval.
+2. Plan, build and test without further approval. Stop only if the goal or
+   an approved mockup has to change, or for architecture decisions, new dependencies
+   and costs that the approved intent does not settle, or if a needed ADR is not
+   accepted yet.
+3. Have the `reviewer` agent check the work, and also the `tester` agent for new
+   features and risky changes, with at most two fix attempts.
+4. Open a pull request with a QA report. Only the owner merges.
+
+Changes to only documentation or interface wording go straight to a pull request. This
+does not apply to agents, skills or workflow rules, including this file: those follow
+all steps.
+
+Read [lessons learned](.docs/workflows/lessons-learned.md) before each change, and
+[`.docs/adr/`](.docs/adr/) before architectural work. Propose a new ADR for a
+significant architectural decision or change; do not silently overwrite an existing
+decision or present an unapproved proposal as accepted. ADRs do not require intents;
+they are context for them. Each intent links to its relevant ADRs, and a new ADR must be
+accepted before anything is built on it.
 
 Keep changes focused, run relevant checks, report what was and was not verified,
 and protect secrets and real GPX files. Use the existing Dutch translation files
