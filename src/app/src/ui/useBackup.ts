@@ -6,7 +6,7 @@ import {
   BackupError, backupFileName, isLastGroup, normalizePassword, openBackup, restoreBackup, writeBackup,
   type BackupErrorCode, type RestoreResult,
 } from '../core/backup';
-import { cleanUpBackups, createZip, discardZip, pickBackup, saveToFolder, shareZip, type PickedBackup } from '../platform/backupFiles';
+import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, saveToFolder, shareZip, type PickedBackup } from '../platform/backupFiles';
 import { copyPassword, loadPassword, newPassword, savePassword } from '../platform/password';
 import { store } from '../platform/recorder';
 import { formatShort } from './format';
@@ -18,9 +18,6 @@ type Made = {
   /** Another app may still be reading the zip, so it is left to the clean-up of shared files. */
   shared: boolean;
 };
-
-/** All backups use the same folder, and one can still be running when Android creates the screen again. */
-let isRunning = false;
 
 export type BackupStep =
   | { name: 'home'; hasPassword: boolean; failed: boolean }
@@ -42,12 +39,10 @@ export function useBackup(onClose: () => void) {
   const isWaiting = useRef(true);
 
   function run(action: () => Promise<void>): void {
-    if (isWaiting.current || isRunning) return;
+    if (isWaiting.current) return;
     isWaiting.current = true;
-    isRunning = true;
     setWaiting(true);
     void action().finally(() => {
-      isRunning = false;
       isWaiting.current = false;
       setWaiting(false);
     });
@@ -63,9 +58,9 @@ export function useBackup(onClose: () => void) {
       progress(0, store.listFinished().length);
       const now = Date.now();
       const name = backupFileName(now, -new Date(now).getTimezoneOffset());
-      const { zip, result } = await createZip(name, password, (writer) =>
+      const { zip, result } = await inTurn(() => createZip(name, password, (writer) =>
         writeBackup(store, writer, (r) =>
-          t('gpx.name', { date: formatShort(r.startedAt, r.utcOffsetMin, i18n.language) }), progress));
+          t('gpx.name', { date: formatShort(r.startedAt, r.utcOffsetMin, i18n.language) }), progress)));
       setStep({ name: 'save', made: { zip, name: zip.name, ids: result, shared: false }, asking: false, failed: false });
     } catch {
       await goHome(true);
@@ -146,12 +141,12 @@ export function useBackup(onClose: () => void) {
     restore: () => run(async () => {
       try {
         const picked = await pickBackup();
-        if (picked) await unlock(picked, null);
+        if (picked) await inTurn(() => unlock(picked, null));
       } catch (error) {
         setStep({ name: 'refused', code: error instanceof BackupError ? error.code : 'unreadable' });
       }
     }),
-    unlock: (picked: PickedBackup, input: string) => run(() => unlock(picked, input)),
+    unlock: (picked: PickedBackup, input: string) => run(() => inTurn(() => unlock(picked, input))),
     home: () => run(goHome),
   };
 

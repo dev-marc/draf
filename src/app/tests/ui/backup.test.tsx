@@ -295,6 +295,24 @@ describe('making a backup', () => {
     app.screen.getByText('Back-up gemaakt');
   });
 
+  it('shows the name without the code of the SD card', async () => {
+    const phone = phoneWith(1);
+    phone.pickedFolder = 'content://documents/tree/1A2B-3C4D%3A/document';
+    const createFile = jest.fn();
+    const app = await launch(phone);
+    const { Directory, File } = app.native.expoFileSystem;
+    jest.spyOn(Directory.prototype, 'createFile').mockImplementation((name: string) => {
+      createFile(name);
+      const file = new File(`${phone.pickedFolder}/1A2B-3C4D%3A${name}`);
+      file.create();
+      return file;
+    });
+    await makeFirst(app);
+    await app.tap('Map kiezen');
+    expect(createFile).toHaveBeenCalledTimes(1);
+    app.screen.getByText('draf-back-up-2026-12-23.zip');
+  });
+
   it('is not possible without activities', async () => {
     const app = await launch(phoneWith(0));
     await app.tap('Back-up');
@@ -391,6 +409,51 @@ describe('restoring', () => {
     await app.tap('Back-up');
     await app.tap('Back-up terugzetten');
     app.screen.getByText('Laatste back-up');
+  });
+});
+
+describe('when Android makes the screen again', () => {
+  it.each(['Map kiezen', 'Back-up terugzetten'])('still makes and restores backups after a picker that never answers: %s', async (picker) => {
+    const { phone, app, zip } = await backupOf(1);
+    await app.tap('Klaar');
+    if (picker === 'Map kiezen') await app.tap('Back-up maken');
+    phone.pickerOpen = new Promise(() => {});
+    await app.tap(picker);
+    await app.recreate();
+    phone.pickerOpen = null;
+    phone.pickedFile = 'content://documents/document/back-up.zip';
+    phone.files.set(phone.pickedFile, zip);
+    await app.tap('Back-up');
+    await app.tap('Back-up terugzetten');
+    app.screen.getByLabelText('Stond er al 1');
+    await app.tap('Terug');
+    await app.tap('Back-up maken');
+    await app.tap('Map kiezen');
+    app.screen.getByText('Back-up gemaakt');
+  });
+
+  it('lets a new backup wait for one that is still being made', async () => {
+    const { phone, app } = await backupOf(2);
+    await app.tap('Klaar');
+    let finish = () => {};
+    phone.zipBusy = new Promise((resolve) => { finish = resolve; });
+    phone.readable = [];
+    await app.tap('Back-up maken');
+    await app.recreate();
+    await app.tap('Back-up');
+    await app.tap('Back-up maken');
+    app.screen.getByText('Back-up maken…');
+    expect(isDisabled(app, 'Terug')).toBe(true);
+    phone.zipBusy = null;
+    finish();
+    await app.wait(0);
+    phone.pickedFolder = `${FOLDER}/2`;
+    await app.tap('Map kiezen');
+    const saved = [...phone.files].filter(([uri]) => uri.startsWith(`${FOLDER}/2/`));
+    expect(saved).toHaveLength(1);
+    expect(Object.keys(JSON.parse(saved[0]![1].content.slice(2)).entries)).toHaveLength(5);
+    // One zip after the other: the manifest and two runs, twice, with the files of one run at a time.
+    expect(phone.readable.map((files) => files.length)).toEqual([1, 2, 2, 1, 2, 2]);
   });
 });
 

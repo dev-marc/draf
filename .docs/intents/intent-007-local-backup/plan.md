@@ -33,6 +33,14 @@ at once:
 3. Build the native part and the screens with interface tests.
 4. Run all tests, build the APK and have the agents check the work.
 
+## Zip library test
+
+Passed before the rest was built. `react-native-zip-archive` 9.5.3 builds into a signed
+release APK with unchanged permissions. Its engine, zip4j 2.11.5, ran on a PC with the
+library's own code around it: 7-Zip opens the AES-256 zip with the password and gives back
+identical files, 2,000 of 2,000 wrong passwords are refused, and a damaged file does not
+affect the others. It has not run on a phone yet.
+
 ## Risks
 
 - **A restore that stops halfway.** Restored runs stay hidden until the whole restore is

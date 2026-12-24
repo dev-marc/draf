@@ -42,6 +42,8 @@ export type Phone = {
   copyFails: boolean;
   /** The folder picker stays open until this is resolved. */
   pickerOpen: Promise<void> | null;
+  /** Making a zip takes until this is resolved. */
+  zipBusy: Promise<void> | null;
   /** Names of readable files at every moment that a zip was made or read. */
   readable: string[][];
 };
@@ -51,7 +53,7 @@ export const newPhone = (): Phone => ({
   location: 'full', notificationsAllowed: true, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFolder: null, pickedFile: null,
-  folderCutsAt: Infinity, freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, readable: [],
+  folderCutsAt: Infinity, freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [],
 });
 
 let phone: Phone;
@@ -167,9 +169,10 @@ class File {
   uri: string;
   constructor(...parts: (string | { uri: string })[]) { this.uri = join(parts); }
   static async pickFileAsync() {
+    await phone.pickerOpen;
     return phone.pickedFile === null ? { result: null, canceled: true } : { result: new File(phone.pickedFile), canceled: false };
   }
-  get name() { return this.uri.split('/').pop()!; }
+  get name() { return decodeURIComponent(this.uri).split('/').pop()!; }
   get exists() { return phone.files.has(this.uri); }
   get size() { return Buffer.byteLength(phone.files.get(this.uri)?.content ?? ''); }
   get lastModified() { return phone.files.get(this.uri)?.lastModified ?? null; }
@@ -221,6 +224,7 @@ const loadZip = (uri: string): Zip => {
 /** Same results as react-native-zip-archive with zip4j; a zip is "PK" and JSON here. */
 export const zipArchive = {
   zipWithPassword: async (files: string[], target: string, password: string, method: string) => {
+    await phone.zipBusy;
     if (phone.zipFails) throw nativeError('ERR_ZIP');
     phone.readable.push(readableFiles());
     const zip = phone.files.has(target) ? loadZip(target) : { password, method, entries: {} };

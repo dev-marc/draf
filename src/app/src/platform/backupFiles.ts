@@ -13,6 +13,18 @@ const MARGIN = 5 * MB;
 /** Holds readable run data for a short time. Private to the app. */
 const workFolder = (): Directory => new Directory(Paths.cache, 'backup');
 
+let lastWork: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs work on the files one job at a time: a backup can still be running when Android creates the screen
+ * again. Never wait for a picker or the share menu in here: they may not answer when their screen is gone.
+ */
+export function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const mine = lastWork.then(work);
+  lastWork = mine.catch(() => {});
+  return mine;
+}
+
 /** Also removes what is left when the app was closed halfway. */
 export function cleanUpBackups(): void {
   try {
@@ -77,8 +89,11 @@ export function discardZip(zip: File): void {
   }
 }
 
-/** Some apps give a code instead of the file name. */
-const readableName = ({ name }: File): string | null => (name.endsWith('.zip') ? name : null);
+/** Some apps give a code instead of the file name, or put the code of the SD card before it. */
+function readableName(file: File): string | null {
+  const name = file.name.split(':').at(-1)!;
+  return name.endsWith('.zip') ? name : null;
+}
 
 async function copyContent(from: File, to: File): Promise<void> {
   const source = from.open(FileMode.ReadOnly);
@@ -183,14 +198,17 @@ export async function pickBackup(): Promise<PickedBackup | null> {
   // Any type: not every app reports a zip as a zip.
   const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
   if (picked.canceled) return null;
-  const folder = emptyWorkFolder();
-  const copy = new File(folder, 'picked.zip');
-  try {
-    await picked.result.copy(copy);
-  } catch {
-    cleanUpBackups();
-    const isFull = Paths.availableDiskSpace < (picked.result.size ?? 0) + MARGIN;
-    throw new BackupError(isFull ? 'noSpace' : 'unreadable');
-  }
-  return { zip: reader(copy, folder), name: readableName(picked.result) };
+  const { result } = picked;
+  return inTurn(async () => {
+    const folder = emptyWorkFolder();
+    const copy = new File(folder, 'picked.zip');
+    try {
+      await result.copy(copy);
+    } catch {
+      cleanUpBackups();
+      const isFull = Paths.availableDiskSpace < (result.size ?? 0) + MARGIN;
+      throw new BackupError(isFull ? 'noSpace' : 'unreadable');
+    }
+    return { zip: reader(copy, folder), name: readableName(result) };
+  });
 }

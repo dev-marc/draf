@@ -37,7 +37,8 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
 
   const App = require('../../src/App').default;
   await rntl.render(React.createElement(App));
-  const { screen, fireEvent, act } = rntl;
+  const { fireEvent, act } = rntl;
+  let { screen } = rntl;
   const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
   await wait(0);
   close = () => rntl.cleanup();
@@ -52,7 +53,15 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
   });
 
   const app = {
-    screen, wait, button, vibrate, openSettings, native, fireEvent,
+    get screen() { return screen; },
+    /** Android destroys the screen and makes a new one, while the process stays alive. */
+    recreate: async () => {
+      await rntl.cleanup();
+      await rntl.render(React.createElement(App));
+      ({ screen } = rntl);
+      await wait(0);
+    },
+    wait, button, vibrate, openSettings, native, fireEvent,
     tap: async (name: string | RegExp) => {
       await fireEvent.press(button(name));
       await wait(0);
