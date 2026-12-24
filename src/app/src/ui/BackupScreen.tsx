@@ -20,7 +20,6 @@ type StepProps<N extends BackupStep['name']> = {
   actions: Backup['actions'];
 };
 
-
 function Home({ step, waiting, actions }: StepProps<'home'>) {
   const { t, i18n } = useTranslation();
   const [renewing, setRenewing] = useState(false);

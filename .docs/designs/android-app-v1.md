@@ -127,7 +127,7 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 - **Activity page:** opens from the list, only in the idle mode. Time leaves out pauses, as in the list; pace is that time divided by the distance.
 - **Route and charts:** drawn with `react-native-svg`. Pauses and gaps are never bridged.
 - **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only after **Show map** (this visit) or **Always show map**. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
-- **Log:** messages of MapLibre are dropped, because they name the tiles and so the place.
+- **Log:** when a tile fails, MapLibre writes its number to Android's log on the phone, and so roughly the place. The app needs that message to notice the failure and cannot keep it out of that log. Other apps cannot read it; a bug report from the phone can contain it.
 
 ## 6. Screens and copy
 
@@ -243,7 +243,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 - `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `src/app/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
 - The backup password is in Android's protected storage and never in a log. When copied, it is marked as sensitive for the clipboard.
 - `expo-secure-store` brings in two fingerprint permissions. They are blocked in `app.config.ts`, because Draf does not use them.
-- Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. No crash reporting service.
+- Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. The exception is a map tile that fails (section 5a). No crash reporting service.
 - The database is private to the app but not separately encrypted. Accepted for a personal phone.
 
 ## 9. Acceptance criteria

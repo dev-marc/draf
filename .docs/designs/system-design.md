@@ -38,7 +38,7 @@ flowchart LR
 | API | .NET 10, Azure Functions (isolated worker) with HTTP triggers. Checks access and limits, and stores and returns encrypted files and statistics. It cannot decrypt runs. |
 | Clean-up | A daily Azure Function that deletes expired shared runs and cloud backups. |
 | Data | Azure Blob Storage for encrypted backups and shared runs, and Azure Table Storage for statistics and administration, in an EU region. Azurite for local development. |
-| Languages | Dutch first in the web app and the Android app. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
+| Languages | English first in the web app and the Android app, with a complete Dutch translation that cannot be chosen yet. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
 
 The web pages are styled from [`style-guide.html`](style-guide.html), under the name
 Draf, and hosted on Azure Static Web Apps.

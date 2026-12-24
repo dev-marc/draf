@@ -167,6 +167,33 @@ describe('the map', () => {
     expect([isOn(app), app.native.mapState.loaded]).toEqual([false, false]);
   });
 
+  it('stays when Always show map is turned on and off while it is there', async () => {
+    const app = await launch(phoneWith());
+    await app.openActivity();
+    await app.tap('Show map');
+    await rendered(app);
+    for (const on of [true, false]) {
+      await toggle(app);
+      await app.wait(20_000);
+      expect([isOn(app), label(app, en.route.mapAlt), label(app, en.route.alt), sees(app, en.route.failed)])
+        .toEqual([on, true, false, false]);
+    }
+    expect(app.native.mapState.opened).toBe(1);
+  });
+
+  it('loads again when it is turned on after it was turned off', async () => {
+    const app = await launch(phoneWith());
+    await app.openActivity();
+    await toggle(app);
+    await rendered(app);
+    await toggle(app);
+    await toggle(app);
+    expect(label(app, en.route.alt)).toBe(true);
+    await rendered(app);
+    expect(label(app, en.route.alt)).toBe(false);
+    expect(app.native.mapState.opened).toBe(2);
+  });
+
   it.each([
     ['a tile that fails', (app: App) => app.report(() => app.native.mapState.log!(TILE_ERROR))],
     ['no answer', (app: App) => app.wait(10_000)],
@@ -186,7 +213,7 @@ describe('the map', () => {
     expect(label(app, en.route.mapAlt)).toBe(true);
   });
 
-  it('stays when a tile fails later, and keeps the place out of the log', async () => {
+  it('stays when a tile fails later, and does not repeat the message in the log', async () => {
     const app = await launch(phoneWith());
     await app.openActivity();
     await app.tap('Show map');

@@ -1,9 +1,9 @@
-// Only loaded after the runner agreed: importing MapLibre starts its native code. See RouteCard.
+// Only loaded after the runner agreed. See RouteCard.
 import {
   Camera, LogManager, Map, Marker, TransformRequestManager, type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TrackPoint } from '../core/analysis/analyze';
 import { routeBounds, routeLines } from '../core/analysis/route';
@@ -35,7 +35,7 @@ export default function RouteMap({ points, onShown, onFailed }: Props) {
     LogManager.onLog(({ level, message }) => {
       // MapLibre reports a tile that does not load only here.
       if (level === 'error' && message.includes('Failed to load tile')) failed.current();
-      // Handled, so nothing goes to the log: it names the tiles, and so the place.
+      // Handled: not also to the JavaScript log. Android's own log on the phone does get it.
       return true;
     });
   }, []);
@@ -90,13 +90,14 @@ export default function RouteMap({ points, onShown, onFailed }: Props) {
           </Marker>
         </Map>
       </View>
-      <Body
+      <Pressable
         style={styles.attribution}
+        hitSlop={{ top: 30, left: 16 }}
         accessibilityRole="link"
         onPress={() => void Linking.openURL(COPYRIGHT_URL).catch(() => {})}
       >
-        {t('route.attribution')}
-      </Body>
+        <Body style={styles.attributionText}>{t('route.attribution')}</Body>
+      </Pressable>
     </>
   );
 }
@@ -107,9 +108,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     paddingHorizontal: 6,
-    fontSize: 12,
-    lineHeight: 18,
-    color: mapColors.line,
     backgroundColor: '#FFFFFFE0',
   },
+  attributionText: { fontSize: 12, lineHeight: 18, color: mapColors.line },
 });

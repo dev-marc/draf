@@ -11,7 +11,7 @@ import { FinishMark, StartMark } from './RouteMarks';
 import { Body, Label } from './Text';
 import { colors, mapColors, space } from './tokens';
 
-// Nothing of the map runs before the runner agrees.
+// Loaded only after the runner agreed, so that nothing is requested before.
 const RouteMap = lazy(async () => require('./RouteMap') as typeof import('./RouteMap'));
 
 /** Without a connection the map may never answer. */
@@ -80,7 +80,8 @@ export function RouteCard({ points }: { points: TrackPoint[] }) {
 
   function choose(on: boolean): void {
     setAlways(on);
-    setStatus('loading');
+    // A map that is already there stays.
+    if (!wantsMap || status === 'failed') setStatus('loading');
     try {
       store.setAlwaysShowsMap(on);
     } catch {
@@ -109,9 +110,15 @@ export function RouteCard({ points }: { points: TrackPoint[] }) {
       <Label accessibilityRole="header">{t('route.title')}</Label>
       <View style={styles.frame}>
         {wantsMap && !hasFailed && (
-          <Suspense fallback={null}>
-            <RouteMap points={points} onShown={() => settle('shown')} onFailed={() => settle('failed')} />
-          </Suspense>
+          <View
+            style={StyleSheet.absoluteFill}
+            // Until then, the line is the image to read.
+            importantForAccessibility={status === 'shown' ? 'auto' : 'no-hide-descendants'}
+          >
+            <Suspense fallback={null}>
+              <RouteMap points={points} onShown={() => settle('shown')} onFailed={() => settle('failed')} />
+            </Suspense>
+          </View>
         )}
         {!(wantsMap && status === 'shown') && (
           // Covers the map until it is complete.

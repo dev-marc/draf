@@ -26,5 +26,6 @@ accepted before anything is built on it.
 
 Keep changes focused, run relevant checks, report what was and was not verified,
 and protect secrets and real GPX files. Interface text is
-English first: put it in the existing translation files, in both English and Dutch. Android native projects are generated: change
+English first: put it in the existing translation files, in both English and Dutch.
+Android native projects are generated: change
 `src/app/app.config.ts` or `src/app/plugins/`, not `src/app/android/`.
