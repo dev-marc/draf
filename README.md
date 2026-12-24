@@ -1,18 +1,18 @@
 # Draf
 
-Draf is a running-activity application with a Dutch-first interface. The
-Android app records GPS runs and shares them as GPX files; the local web
-application provides GPX analysis and activity views.
+Draf is a running-activity application, for now in English only. The Android app
+records GPS runs, shows their statistics and shares them as GPX files. The local web
+page tests a GPX file in the browser.
 
 ## Components
 
 - **Android app:** React Native/Expo recorder in [`src/app/`](src/app/).
 - **Web app:** React and Vite interface in [`src/web/`](src/web/).
-- **API:** .NET 10 Azure Functions application in
-  [`src/functions/Draf.Api/`](src/functions/Draf.Api/).
-- **Processing:** GPX parsing and run analysis in
-  [`src/functions/Draf.Processing/`](src/functions/Draf.Processing/).
-- **Local stack:** Docker Compose configuration for the web app and API.
+- **Run analysis:** shared by the app and the web page, in
+  [`src/app/src/core/analysis/`](src/app/src/core/analysis/).
+- **API:** empty .NET 10 Azure Functions project in
+  [`src/functions/Draf.Api/`](src/functions/Draf.Api/), for later online features.
+- **Local stack:** Docker Compose configuration for the web page.
 
 ## Run locally
 
@@ -22,8 +22,7 @@ From the repository root:
 docker compose up --build
 ```
 
-- Web: http://127.0.0.1:5173
-- API: http://127.0.0.1:7071
+Then open http://127.0.0.1:5173.
 
 Stop the stack with `Ctrl+C`, then run `docker compose down`.
 

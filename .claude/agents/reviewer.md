@@ -22,7 +22,7 @@ writes files, do it on a copy outside the repository.
    - correctness, including wrong or late input and failing steps;
    - security and privacy: secrets, location data and real GPX files;
    - architecture decisions, new dependencies or costs the owner did not approve;
-   - interface text is in the Dutch translation files;
+   - interface text is in the translation files, in both English and Dutch;
    - documentation still matches the change.
 4. If the intent has mockups, compare them with the screenshots you were given or with
    screens you render yourself. If you could only compare the code, list that under
