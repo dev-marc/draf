@@ -2,6 +2,7 @@
 
 - **Intent:** [intent-007](intent.md)
 - **Date:** 2026-12-24
+- **Pull request:** [dev-marc/draf#4](https://github.com/dev-marc/draf/pull/4)
 - **Check:** reviewer and tester. It is a new feature that touches stored runs, privacy and
   security.
 
