@@ -1,0 +1,93 @@
+import type * as Rntl from '@testing-library/react-native/pure';
+import type * as ReactNative from 'react-native';
+import type * as Native from './native';
+import type { Phone } from './native';
+
+/** 2026-12-23 18:35:01 at UTC+5:30: a zone that computers running this test are unlikely to be in. */
+export const T0 = Date.UTC(2026, 11, 23, 13, 5, 1);
+
+let close: (() => Promise<void>) | null = null;
+export async function closeApp() {
+  await close?.();
+  close = null;
+}
+
+/** Starts the app as a new process on the given phone. */
+export async function launch(phone: Phone, { reducedMotion = false } = {}) {
+  await close?.();
+  const now = Date.now();
+  jest.resetModules();
+  const native: typeof Native = require('./native');
+  native.usePhone(phone);
+  const RN: typeof ReactNative = require('react-native');
+  const rntl: typeof Rntl = require('@testing-library/react-native/pure');
+  jest.setSystemTime(now); // importing the testing library restarts the fake clock
+  jest.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-330);
+  const React: typeof import('react') = require('react');
+
+  const stateListeners = new Set<(s: string) => void>();
+  RN.AppState.currentState = 'active';
+  jest.spyOn(RN.AppState, 'addEventListener').mockImplementation((type, listener) => {
+    if (type === 'change') stateListeners.add(listener as (s: string) => void);
+    return { remove: () => stateListeners.delete(listener as (s: string) => void) } as never;
+  });
+  jest.spyOn(RN.AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reducedMotion);
+  const vibrate = jest.spyOn(RN.Vibration, 'vibrate').mockImplementation(() => {});
+  const openSettings = jest.spyOn(RN.Linking, 'openSettings').mockResolvedValue();
+
+  const App = require('../../src/App').default;
+  await rntl.render(React.createElement(App));
+  const { screen, fireEvent, act } = rntl;
+  const wait = (ms: number) => act(async () => { await jest.advanceTimersByTimeAsync(ms); });
+  await wait(0);
+  close = () => rntl.cleanup();
+
+  const button = (name: string | RegExp) => screen.getByRole('button', { name });
+  const area = { measure: (done: (...n: number[]) => void) => done(0, 0, 300, 80, 0, 0) };
+  // The button under the finger; it disappears when the run stops while the finger is still down.
+  let pressed: ReturnType<typeof button> | null = null;
+  const touch = (pageX: number, pageY: number) => ({
+    currentTarget: area, target: area, persist() {}, preventDefault() {}, stopPropagation() {},
+    nativeEvent: { pageX, pageY, locationX: pageX, locationY: pageY, timestamp: Date.now(), touches: [], changedTouches: [] },
+  });
+
+  const app = {
+    screen, wait, button, vibrate, openSettings, native, fireEvent,
+    tap: async (name: string | RegExp) => {
+      await fireEvent.press(button(name));
+      await wait(0);
+    },
+    finger: {
+      down: () => {
+        pressed = button('Stop');
+        return fireEvent(pressed, 'responderGrant', touch(150, 40));
+      },
+      move: (x: number, y: number) => fireEvent(pressed!, 'responderMove', touch(x, y)),
+      up: async () => {
+        if (screen.queryByRole('button', { name: 'Stop' })) await fireEvent(pressed!, 'responderRelease', touch(150, 40));
+      },
+    },
+    appState: (state: 'active' | 'background') => act(async () => {
+      RN.AppState.currentState = state;
+      [...stateListeners].forEach((l) => l(state));
+    }),
+    position: (over: object) => act(async () => { native.sendPosition(Date.now(), 0, over); }),
+    failGps: () => act(async () => { native.failGps(); }),
+    run: async (seconds: number, metresPerSecond = 3) => {
+      for (let i = 0; i < seconds; i++) {
+        await wait(1000);
+        await act(async () => { native.sendPosition(Date.now(), ((Date.now() - T0) / 1000) * metresPerSecond); });
+      }
+    },
+    mode: () => screen.queryByRole('button', { name: 'Start' }) ? 'idle'
+      : screen.queryByRole('button', { name: 'Pauze' }) ? 'recording'
+        : screen.queryByRole('button', { name: 'Stop' }) ? 'paused' : 'unknown',
+    hold: async () => {
+      await app.finger.down();
+      await wait(3000);
+      await app.finger.up();
+      await wait(0);
+    },
+  };
+  return app;
+}

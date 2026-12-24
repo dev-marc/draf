@@ -1,6 +1,6 @@
 # Draf for Android
 
-Records a run with GPS and shares it as a GPX file. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
+Records a run with GPS, shares it as a GPX file, and makes and restores encrypted backups. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
 
 ## Commands
 
@@ -25,4 +25,5 @@ Build the APK with `.\scripts\build-android.ps1` in the project folder (see `doc
 - `expo-location` is pinned to an exact version, because `expo-location/next` is a beta API. Only `src/platform/locationSource.ts` uses it for recording.
 - The release app has no network permission. Set `DRAF_DEV=1` during prebuild to allow it for a development build.
 - Raise `android.versionCode` in `app.config.ts` for every APK you hand out. Android refuses to go back to a lower one.
-- Runs are only on the phone. Uninstalling the app deletes them.
+- Runs are only on the phone. Uninstalling the app deletes them, unless there is a backup outside the app.
+- A backup is a zip with a password that opens in 7-Zip. Its format is described in the build contract, section 5.

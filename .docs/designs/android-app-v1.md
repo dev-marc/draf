@@ -106,6 +106,16 @@ Any other combination is ignored without error (double taps, late fixes). STOP i
 - **Clean-up:** at launch and before each share, delete files older than 1 hour. Not right after sharing: the receiving app may still be reading.
 - `Draf.Processing` may report a different distance or total time (it filters differently and includes pauses). That is expected.
 
+### Backup (since version 1.1)
+
+Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md).
+
+- **Zip:** AES-256 with flat names. `draf-back-up.json` holds `{ format, runs }`; `run-001.json` holds the stored data of the oldest run, and `run-001.gpx` its export if it has points. A change that older versions cannot read needs a higher `format`.
+- **Files:** runs are zipped one at a time in `cache/backup/`, which is emptied afterwards and at launch. The finished zip moves to `cache/share/`. A copy to a chosen folder counts only if the SHA-256 is the same.
+- **Password:** 25 characters from an alphabet of 32, so 125 bits, from two `UUID.randomUUID` values without their fixed digits. Stored with `expo-secure-store`.
+- **Restore:** added runs are listed in the table `restoring` and stay hidden until the restore is complete. After a failure, or at the next launch, they are deleted.
+- **Schema version 2** adds `runs.backed_up`, `restoring` and `settings` (`last_backup_at`, `remind_after`).
+
 ## 6. Screens and copy
 
 One screen, two modes, dark theme only. Copy the values of `src/web/src/tokens.css` into `src/app/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
@@ -133,6 +143,8 @@ Keys in `src/app/src/locales/nl.json`:
 | `record.startFailed` | Opnemen lukt niet. Probeer het opnieuw. | `list.noPoints` | Geen GPS-punten |
 | `stopDialog.title` | Activiteit stoppen? | `list.shareFailed` | Delen lukt niet. Probeer het opnieuw. |
 | `stopDialog.confirm` / `.cancel` | Stoppen / Annuleren | `notification.recording` / `.paused` | Opname loopt / Gepauzeerd |
+
+The keys `backup.*`, `password.*`, `save.*` and `restore.*` belong to the Back-up screen; their text is approved with the [mockups](../intents/intent-007-local-backup/designs/back-up.html). The screen opens from the idle mode only.
 
 Also used: `app.name` (Draf), `record.km` ({{value}} km) and `gpx.name` (Activiteit {{date}}). If the user refuses to turn on location services, `record.startFailed` is shown.
 
@@ -213,8 +225,10 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 ## 8. Privacy
 
-- Location stays on the phone. The release APK has no `INTERNET` permission, so the app itself cannot send anything. The only way out is the share button.
+- Location stays on the phone. The release APK has no `INTERNET` permission, so the app itself cannot send anything. The only ways out are the share button and a backup that the runner makes. A backup is encrypted.
 - `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `src/app/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
+- The backup password is in Android's protected storage and never in a log. When copied, it is marked as sensitive for the clipboard.
+- `expo-secure-store` brings in two fingerprint permissions. They are blocked in `app.config.ts`, because Draf does not use them.
 - Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. No crash reporting service.
 - The database is private to the app but not separately encrypted. Accepted for a personal phone.
 
@@ -250,7 +264,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 | JavaScript or CPU sleeps with the screen off, or stops after the app is swiped away | Criteria 12 and 13; the fallback is the Kotlin service behind the same `LocationSource` |
 | Android delivers several fixes at once; the library keeps only the last | We request no batching; the 98% criterion shows it |
 | Beta API changes | Exact version pin, one adapter file |
-| Uninstalling or a lost signing key deletes all activities (no backup) | Share GPX files regularly; back up the key |
+| Uninstalling or a lost signing key deletes all activities | Make a backup and keep a copy outside the phone; back up the key |
 
 **Unverified:** screen-off and swipe behaviour on any device; React Native timers pausing; whether `msl_alt` is filled on the A56 (if not, files have no elevation); location working without `INTERNET`; `skewX` on Android; which apps accept `application/gpx+xml`; the A56's Android version. The Samsung guidance found does not cover One UI 7 or later.
 

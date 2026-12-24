@@ -29,3 +29,37 @@ export interface LocationSource {
   /** Called when the app returns to the foreground. */
   reviveIfNeeded(): void;
 }
+
+export type BackupState = {
+  lastBackupAt: number | null;
+  /** The reminder stays away until this time. */
+  remindAfter: number | null;
+  /** Number of finished runs that are not in a confirmed backup. */
+  missing: number;
+};
+
+/** Synchronous; every method throws on failure. */
+export interface BackupStore {
+  backupState(): BackupState;
+  confirmBackup(runIds: readonly string[], at: number): void;
+  setRemindAfter(at: number): void;
+  hasRun(id: string): boolean;
+  /** Adds a finished run that stays hidden until commitRestored. */
+  addRestored(data: RunData): void;
+  /** Shows all added runs at once. They count as backed up. */
+  commitRestored(): void;
+  /** Deletes the runs that are still hidden. */
+  discardRestored(): void;
+}
+
+export interface ZipWriter {
+  add(files: { name: string; content: string }[]): Promise<void>;
+}
+
+/** Every method throws a BackupError on failure. */
+export interface ZipReader {
+  files(): Promise<{ name: string; size: number }[]>;
+  read(name: string, password: string): Promise<string>;
+  /** Free storage in bytes. */
+  freeSpace(): number;
+}

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { SqlDriver } from '../../src/data/sqlRunStore';
 import { openDb } from './nodeSqlite';
 
@@ -25,12 +26,27 @@ export type Phone = {
   /** How long the service needs to stop, and until when it is busy with that. */
   stopTakesMs: number;
   stoppingUntil: number;
+  /** Android's protected storage. */
+  secrets: Map<string, string>;
+  secretsBroken: boolean;
+  clipboard: { text: string; isSensitive: boolean } | null;
+  /** What the user chooses in the folder and file pickers; null cancels. */
+  pickedFolder: string | null;
+  pickedFile: string | null;
+  /** The chosen folder cuts files off after this many bytes, without an error. */
+  folderCutsAt: number;
+  freeSpace: number;
+  zipFails: boolean;
+  /** Names of readable files at every moment that a zip was made or read. */
+  readable: string[][];
 };
 
 export const newPhone = (): Phone => ({
   db: openDb(':memory:'), files: new Map(), notification: null,
   location: 'full', notificationsAllowed: true, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
+  secrets: new Map(), secretsBroken: false, clipboard: null, pickedFolder: null, pickedFile: null,
+  folderCutsAt: Infinity, freeSpace: 1e12, zipFails: false, readable: [],
 });
 
 let phone: Phone;
@@ -124,28 +140,104 @@ export const expoSqlite = { openDatabaseSync: () => phone.db };
 const join = (parts: (string | { uri: string })[]) =>
   parts.map((p) => (typeof p === 'string' ? p : p.uri).replace(/\/$/, '')).join('/');
 
+const nativeError = (code: string) => Object.assign(new Error(code), { code });
+
+class Handle {
+  private at = 0;
+  constructor(private readonly uri: string, private readonly limit: number) {}
+  readBytesSync(length: number) {
+    const bytes = Buffer.from(phone.files.get(this.uri)!.content).subarray(this.at, this.at + length);
+    this.at += bytes.length;
+    return new Uint8Array(bytes);
+  }
+  async readBytes(length: number) { return this.readBytesSync(length); }
+  async writeBytes(bytes: Uint8Array) {
+    const all = Buffer.concat([Buffer.from(phone.files.get(this.uri)!.content), bytes]).subarray(0, this.limit);
+    phone.files.set(this.uri, { content: all.toString(), lastModified: Date.now() });
+  }
+  close() {}
+}
+
 class File {
   uri: string;
   constructor(...parts: (string | { uri: string })[]) { this.uri = join(parts); }
+  static async pickFileAsync() {
+    return phone.pickedFile === null ? { result: null, canceled: true } : { result: new File(phone.pickedFile), canceled: false };
+  }
   get name() { return this.uri.split('/').pop()!; }
   get exists() { return phone.files.has(this.uri); }
+  get size() { return Buffer.byteLength(phone.files.get(this.uri)?.content ?? ''); }
   get lastModified() { return phone.files.get(this.uri)?.lastModified ?? null; }
   get modificationTime() { return this.lastModified; }
   create() { this.writeSync(''); }
   writeSync(content: string) { phone.files.set(this.uri, { content, lastModified: Date.now() }); }
   async write(content: string) { this.writeSync(content); }
+  async text() { return phone.files.get(this.uri)!.content; }
+  async digest() { return createHash('sha256').update(phone.files.get(this.uri)!.content).digest('hex'); }
+  open() { return new Handle(this.uri, this.uri.startsWith('content:') ? phone.folderCutsAt : Infinity); }
+  async copy(to: File) { to.writeSync(await this.text()); }
+  async move(to: File) { to.writeSync(await this.text()); this.delete(); this.uri = to.uri; }
   delete() { if (!phone.files.delete(this.uri)) throw new Error('no such file'); }
 }
 class Directory {
   uri: string;
   constructor(...parts: (string | { uri: string })[]) { this.uri = join(parts); }
+  static async pickDirectoryAsync() {
+    if (phone.pickedFolder === null) throw nativeError('ERR_PICKER_CANCELLED');
+    return new Directory(phone.pickedFolder);
+  }
   get exists() { return true; }
   create() {}
+  createFile(name: string) { const file = new File(this, name); file.create(); return file; }
+  delete() { this.list().forEach((file) => file.delete()); }
   list() { return [...phone.files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri)); }
 }
 export const CACHE = 'file:///data/user/0/nl.draf.app/cache';
-export const expoFileSystem = { File, Directory, Paths: { cache: new Directory(CACHE) } };
+export const expoFileSystem = {
+  File, Directory, FileMode: { ReadOnly: 'r', WriteOnly: 'w' },
+  Paths: { cache: new Directory(CACHE), get availableDiskSpace() { return phone.freeSpace; } },
+};
 
+/** Readable run data in the app's own folders, except files shared with the GPX button. */
+export const readableFiles = () => [...phone.files.keys()].filter((uri) => uri.startsWith(`${CACHE}/backup/`) && !uri.endsWith('.zip'));
+
+type Zip = { password: string; method: string; entries: Record<string, string> };
+const loadZip = (uri: string): Zip => {
+  const content = phone.files.get(uri)?.content;
+  if (content === undefined) throw nativeError('ERR_FILE_NOT_FOUND');
+  try { return JSON.parse(content.slice(2)); } catch { throw nativeError('ERR_CORRUPT_ARCHIVE'); }
+};
+/** Same results as react-native-zip-archive with zip4j; a zip is "PK" and JSON here. */
+export const zipArchive = {
+  zipWithPassword: async (files: string[], target: string, password: string, method: string) => {
+    if (phone.zipFails) throw nativeError('ERR_ZIP');
+    phone.readable.push(readableFiles());
+    const zip = phone.files.has(target) ? loadZip(target) : { password, method, entries: {} };
+    for (const uri of files) zip.entries[new File(uri).name] = phone.files.get(uri)!.content;
+    phone.files.set(target, { content: `PK${JSON.stringify(zip)}`, lastModified: Date.now() });
+    return target;
+  },
+  listContents: async (uri: string) => Object.entries(loadZip(uri).entries).map(([path, text]) => ({ path, size: text.length })),
+  unzipWithPassword: async (uri: string, folder: string, password: string, [name]: string[]) => {
+    const zip = loadZip(uri);
+    if (zip.password !== password) throw nativeError('ERR_WRONG_PASSWORD');
+    if (zip.entries[name!] === 'DAMAGED') throw nativeError('ERR_UNZIP');
+    new File(folder, name!).writeSync(zip.entries[name!]!);
+    phone.readable.push(readableFiles());
+    return folder;
+  },
+};
+
+export const expoSecureStore = {
+  getItemAsync: async (key: string) => { if (phone.secretsBroken) throw new Error('broken'); return phone.secrets.get(key) ?? null; },
+  setItemAsync: async (key: string, value: string) => { if (phone.secretsBroken) throw new Error('broken'); phone.secrets.set(key, value); },
+};
+export const expoClipboard = {
+  setStringAsync: async (text: string, options?: { android?: { isSensitive?: boolean } }) => {
+    phone.clipboard = { text, isSensitive: options?.android?.isSensitive ?? false };
+    return true;
+  },
+};
 export const expoSharing = {
   isAvailableAsync: async () => true,
   shareAsync: jest.fn(async (_uri: string, _options?: object) => {}),

@@ -6,11 +6,14 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { STORAGE_UNAVAILABLE } from './core/controller';
 import './i18n';
 import { onAppActive } from './platform/appState';
+import { cleanUpBackups } from './platform/backupFiles';
 import { locationSource } from './platform/locationSource';
 import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
 import { cleanUpShares } from './platform/share';
 import { ActivityList } from './ui/ActivityList';
+import { BackupReminder } from './ui/BackupReminder';
+import { BackupScreen } from './ui/BackupScreen';
 import { Button } from './ui/Button';
 import { formatTime } from './ui/format';
 import { Notice } from './ui/Notice';
@@ -19,6 +22,9 @@ import { StopDialog } from './ui/StopDialog';
 import { Wordmark } from './ui/Text';
 import { colors } from './ui/tokens';
 import { useRecorder } from './ui/useRecorder';
+
+// Once per process: a backup may still be running when Android creates the screen again.
+cleanUpBackups();
 
 function Screen() {
   const { t, i18n } = useTranslation();
@@ -29,8 +35,10 @@ function Screen() {
   const [readiness, setReadiness] = useState<Readiness>('ready');
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [inBackup, setInBackup] = useState(false);
   const isIdle = state.phase === 'idle';
-  const runs = useMemo(() => (isIdle ? store.listFinished() : []), [isIdle]);
+  const showsList = isIdle && !inBackup;
+  const runs = useMemo(() => (showsList ? store.listFinished() : []), [showsList]);
 
   useEffect(() => {
     void controller.recover();
@@ -41,6 +49,7 @@ function Screen() {
   async function record(begin: () => Promise<void>) {
     setBusy(true);
     setFailed(false);
+    setInBackup(false);
     try {
       const result = await prepareRecording();
       setReadiness(result);
@@ -84,13 +93,18 @@ function Screen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {isIdle ? (
+      {isIdle && inBackup ? (
+        <BackupScreen onClose={() => setInBackup(false)} bottomInset={insets.bottom} />
+      ) : isIdle ? (
         <ActivityList
           runs={runs}
           bottomInset={insets.bottom}
           header={
             <>
-              <Wordmark />
+              <View style={styles.top}>
+                <Wordmark />
+                <Button title={t('backup.open')} disabled={busy} onPress={() => setInBackup(true)} />
+              </View>
               <Button
                 title={t('record.start')}
                 kind="primary"
@@ -99,6 +113,7 @@ function Screen() {
                 onPress={() => void record(controller.start)}
               />
               {notices}
+              {!busy && <BackupReminder onOpen={() => setInBackup(true)} />}
             </>
           }
         />
@@ -134,4 +149,7 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.bg } });
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+});

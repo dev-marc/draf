@@ -10,14 +10,14 @@ const font = (family: string, face: string) =>
 const config: ExpoConfig = {
   name: 'Draf',
   slug: 'draf',
-  version: '1.0.0',
+  version: '1.1.0',
   platforms: ['android'],
   orientation: 'portrait',
   backgroundColor: BACKGROUND,
   icon: './assets/icon.png',
   android: {
     package: 'nl.draf.app',
-    versionCode: 1,
+    versionCode: 2,
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
@@ -26,6 +26,9 @@ const config: ExpoConfig = {
     },
     permissions: ['android.permission.VIBRATE'],
     blockedPermissions: [
+      // From expo-secure-store, for a fingerprint check that Draf does not use.
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
       ...(isDevelopment ? [] : ['android.permission.INTERNET']),
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.RECEIVE_BOOT_COMPLETED',
