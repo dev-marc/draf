@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-009](intent.md)
 - **Date:** 2026-12-24
-- **Pull request:** not opened yet
+- **Pull request:** [dev-marc/draf#6](https://github.com/dev-marc/draf/pull/6)
 - **Check:** reviewer and tester. It is a new feature that touches stored runs and privacy.
 
 ## Affected parts
@@ -34,7 +34,7 @@ Passed. Both packages build into a signed release APK. MapLibre also asks for
 
 ## Test result (2026-12-24)
 
-Type checks, 246 logic and storage tests, 98 interface tests and 95 website tests pass. All
+Type checks, 246 logic and storage tests, 117 interface tests and 95 website tests pass. All
 60 reference cases and files give the same results as the C# analysis, also in a real
 browser. The reviewer and the tester approved commit `348fd6d` after one fix round; only
 documentation changed after that. The signed APK 1.2.0 is built from `348fd6d`: 37.9 MB,
