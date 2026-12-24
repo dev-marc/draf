@@ -40,3 +40,16 @@
 - The English texts in the example screens are our own translation until the English app is
   finished. Compare them before merging.
 - The workflow can only really be tested on `main`.
+
+## Test result (2026-12-24)
+
+- `node --test scripts/site.test.mjs`: 7 passed, 0 failed.
+- The first version scrolled 1 pixel sideways from 320 to 360 pixels wide, so both agents
+  rejected it. After one fix, neither found sideways scrolling at any width from 320 to 1300
+  pixels, and both approved.
+- The tester tried 50 deliberate breaks on the final checks: 44 were caught. The other 6 are
+  contrived or do not apply to the page as it is, such as a missing local image.
+- The fix makes the main heading wrap differently from the mockup at 495 to 510 and 761 to 778
+  pixels wide.
+- Not tested: the workflow, installing from a release, real phones, and browsers other than
+  Chrome.
