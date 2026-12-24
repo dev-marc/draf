@@ -222,6 +222,7 @@ describe('making a backup', () => {
     phone.folderCutsAt = 100;
     await app.tap('Map kiezen');
     app.screen.getByText(nl.save.failed);
+    expect(sees(app, nl.save.folderHint) || sees(app, nl.save.shareHint)).toBe(false);
     expect(phone.files.has(SAVED)).toBe(false);
     expect(missing(phone)).toBe(1);
 
@@ -230,6 +231,10 @@ describe('making a backup', () => {
     await app.tap('Back-up maken');
     app.screen.getByText(nl.backup.makeFailed);
     expect([missing(phone), phone.files.size]).toEqual([1, 0]);
+
+    phone.zipFails = false;
+    await app.tap('Back-up maken');
+    app.screen.getByText('Bewaren');
   });
 
   it('asks after sharing, and counts only after a yes', async () => {
@@ -413,12 +418,13 @@ describe('restoring', () => {
 });
 
 describe('when Android makes the screen again', () => {
-  it.each(['Map kiezen', 'Back-up terugzetten'])('still makes and restores backups after a picker that never answers: %s', async (picker) => {
+  it.each(['Map kiezen', 'Delen', 'Back-up terugzetten'])('still makes and restores backups when Android never answers: %s', async (action) => {
     const { phone, app, zip } = await backupOf(1);
     await app.tap('Klaar');
-    if (picker === 'Map kiezen') await app.tap('Back-up maken');
+    if (action !== 'Back-up terugzetten') await app.tap('Back-up maken');
     phone.pickerOpen = new Promise(() => {});
-    await app.tap(picker);
+    app.native.expoSharing.shareAsync.mockImplementationOnce(() => new Promise(() => {}));
+    await app.tap(action);
     await app.recreate();
     phone.pickerOpen = null;
     phone.pickedFile = 'content://documents/document/back-up.zip';
@@ -454,6 +460,39 @@ describe('when Android makes the screen again', () => {
     expect(Object.keys(JSON.parse(saved[0]![1].content.slice(2)).entries)).toHaveLength(5);
     // One zip after the other: the manifest and two runs, twice, with the files of one run at a time.
     expect(phone.readable.map((files) => files.length)).toEqual([1, 2, 2, 1, 2, 2]);
+  });
+});
+
+describe('when a restore is still running and Android makes the screen again', () => {
+  it.each(['stored', 'typed'])('a new backup waits, so that every run is restored: %s password', async (kind) => {
+    const { zip, password } = await backupOf(3);
+    const phone = phoneWithFile(1, zip);
+    phone.secrets.set('back-up-password', kind === 'stored' ? password : 'EIGEN');
+    const app = await launch(phone);
+    let finish = () => {};
+    const halfway = new Promise<void>((resolve) => { finish = resolve; });
+    const unzip = app.native.zipArchive.unzipWithPassword;
+    jest.spyOn(app.native.zipArchive, 'unzipWithPassword').mockImplementation(async (...args) => {
+      if (args[2] === password && args[3][0] === 'run-002.json') await halfway;
+      return unzip(...args);
+    });
+    await app.tap('Back-up');
+    await app.tap('Back-up terugzetten');
+    if (kind === 'typed') {
+      await type(app, nl.restore.password, password);
+      await app.tap('Terugzetten');
+    }
+    app.screen.getByText('Terugzetten…');
+
+    await app.recreate();
+    await app.tap('Back-up');
+    await app.tap('Back-up maken');
+    finish();
+    await app.wait(0);
+    expect(stored(phone)[0]).toHaveLength(3);
+    phone.pickedFolder = `${FOLDER}/2`;
+    await app.tap('Map kiezen');
+    app.screen.getByText('3 activiteiten');
   });
 });
 

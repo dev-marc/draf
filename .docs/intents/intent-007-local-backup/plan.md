@@ -41,6 +41,14 @@ library's own code around it: 7-Zip opens the AES-256 zip with the password and 
 identical files, 2,000 of 2,000 wrong passwords are refused, and a damaged file does not
 affect the others. It has not run on a phone yet.
 
+## Test result (2026-12-24)
+
+Type check, 230 logic and storage tests, 99 interface tests and 23 processing tests pass.
+The reviewer and the tester approved commit `f3bc514`; only tests and documentation
+changed after that. The first fix round was rejected once: a lock stayed on when Android
+destroyed the screen while a picker was open. The signed APK 1.1.0 is built from
+`f3bc514`. Not tested on a phone; that is the owner's manual test.
+
 ## Risks
 
 - **A restore that stops halfway.** Restored runs stay hidden until the whole restore is
