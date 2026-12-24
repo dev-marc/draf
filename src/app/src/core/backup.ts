@@ -13,8 +13,8 @@ const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f
 
 /** Free space needed per byte of run data: the unpacked file, the database and its journal. */
 const SPACE_FACTOR = 3;
-/** One damaged file must not make the right password look wrong. */
-const PASSWORD_PROBES = 5;
+/** Damage can make the right password look wrong for one file, but not for this many. */
+const MAX_WRONG = 5;
 
 const REMIND_FROM = 5;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -192,19 +192,20 @@ export async function openBackup(zip: ZipReader, password: string): Promise<Open
   if (size * SPACE_FACTOR > zip.freeSpace()) throw new BackupError('noSpace');
   const entries = runFiles.map((file) => file.name).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
 
-  let wrong = false;
-  for (const name of [MANIFEST, ...entries].slice(0, PASSWORD_PROBES)) {
+  let wrong = 0;
+  for (const name of [MANIFEST, ...entries]) {
     try {
       const content = parseJson(await zip.read(name, password));
       const expected = name === MANIFEST && isCount(content.runs) ? content.runs : 0;
       return { zip, password, entries, missing: Math.max(0, expected - entries.length) };
     } catch (error) {
       const code = codeOf(error);
-      if (code === 'wrongPassword') wrong = true;
-      else if (code !== 'damaged') throw error;
+      if (code === 'wrongPassword') {
+        if (++wrong === MAX_WRONG) return null;
+      } else if (code !== 'damaged') throw error;
     }
   }
-  if (wrong) return null;
+  if (wrong > 0) return null;
   throw new BackupError('unreadable');
 }
 

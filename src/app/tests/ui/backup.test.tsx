@@ -249,6 +249,52 @@ describe('making a backup', () => {
     expect(phone.files.has(uri)).toBe(true); // the other app may still be reading it
   });
 
+  it('keeps a shared zip for the other app after "Nee" and going back, and after saving it as well', async () => {
+    const phone = phoneWith(1);
+    phone.pickedFolder = FOLDER;
+    const app = await launch(phone);
+    await makeFirst(app);
+    await app.tap('Delen');
+    await app.tap('Nee');
+    await app.tap('Terug');
+    const shared = () => app.native.expoSharing.shareAsync.mock.calls.map(([uri]) => phone.files.has(uri));
+    expect(shared()).toEqual([true]);
+    await app.tap('Back-up maken');
+    await app.tap('Delen');
+    await app.tap('Nee');
+    await app.tap('Map kiezen');
+    app.screen.getByText('Back-up gemaakt');
+    expect(shared()).toEqual([true, true]);
+  });
+
+  it('shows the name that Android gave when the folder already has that file', async () => {
+    const { phone, app, zip } = await backupOf(1);
+    await app.tap('Klaar');
+    await app.tap('Back-up maken');
+    await app.tap('Map kiezen');
+    app.screen.getByText('draf-back-up-2026-12-23 (1).zip');
+    expect(phone.files.get(SAVED)).toBe(zip);
+  });
+
+  it('ignores other taps and the back button while the folder picker is open', async () => {
+    const phone = phoneWith(1);
+    phone.pickedFolder = FOLDER;
+    const app = await launch(phone);
+    await makeFirst(app);
+    let choose = () => {};
+    phone.pickerOpen = new Promise((resolve) => { choose = resolve; });
+    const before = app.native.folderPicker.opened;
+    const button = app.button('Map kiezen');
+    await app.fireEvent.press(button);
+    await app.fireEvent.press(button);
+    await pressBack(app);
+    app.screen.getByText('Bewaren');
+    expect(app.native.folderPicker.opened - before).toBe(1);
+    choose();
+    await app.wait(0);
+    app.screen.getByText('Back-up gemaakt');
+  });
+
   it('is not possible without activities', async () => {
     const app = await launch(phoneWith(0));
     await app.tap('Back-up');
@@ -323,6 +369,9 @@ describe('restoring', () => {
     ['unreadable', () => ({ content: 'PK but cut off', lastModified: 0 }), {}],
     ['tooNew', (zip) => edit(zip, (entries) => { entries['draf-back-up.json'] = '{"format":2}'; }), {}],
     ['noSpace', (zip) => zip, { freeSpace: 100 }],
+    ['noSpace', (zip) => zip, { freeSpace: 1e6, copyFails: true }],
+    ['noSpace', (zip) => zip, { freeSpace: 1e6, unpackFails: true }],
+    ['unreadable', (zip) => zip, { copyFails: true }],
   ])('explains why nothing changed: %s', async (key, change, over) => {
     const { zip } = await backupOf(1);
     const phone = Object.assign(phoneWithFile(0, change(zip)), over);

@@ -77,6 +77,9 @@ export function discardZip(zip: File): void {
   }
 }
 
+/** Some apps give a code instead of the file name. */
+const readableName = ({ name }: File): string | null => (name.endsWith('.zip') ? name : null);
+
 async function copyContent(from: File, to: File): Promise<void> {
   const source = from.open(FileMode.ReadOnly);
   try {
@@ -96,13 +99,16 @@ async function copyContent(from: File, to: File): Promise<void> {
   }
 }
 
-/** Returns false when the user cancels. Throws unless the whole file is in the chosen folder. */
-export async function saveToFolder(zip: File): Promise<boolean> {
+/**
+ * Returns the name of the saved file, or null when the user cancels. Throws unless the whole file is in
+ * the chosen folder.
+ */
+export async function saveToFolder(zip: File): Promise<string | null> {
   let folder: Directory;
   try {
     folder = await Directory.pickDirectoryAsync();
   } catch (error) {
-    if (errorCode(error) === 'ERR_PICKER_CANCELLED') return false;
+    if (errorCode(error) === 'ERR_PICKER_CANCELLED') return null;
     throw error;
   }
   // Android adds a number to the name when the file is already there.
@@ -115,7 +121,7 @@ export async function saveToFolder(zip: File): Promise<boolean> {
     discardZip(saved);
     throw error;
   }
-  return true;
+  return readableName(saved) ?? zip.name;
 }
 
 /** Android does not tell whether the other app saved the file. */
@@ -186,6 +192,5 @@ export async function pickBackup(): Promise<PickedBackup | null> {
     const isFull = Paths.availableDiskSpace < (picked.result.size ?? 0) + MARGIN;
     throw new BackupError(isFull ? 'noSpace' : 'unreadable');
   }
-  const { name } = picked.result;
-  return { zip: reader(copy, folder), name: name.endsWith('.zip') ? name : null };
+  return { zip: reader(copy, folder), name: readableName(picked.result) };
 }

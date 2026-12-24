@@ -133,6 +133,22 @@ describe('restoring', () => {
     expect(await openBackup(zip, 'wrong')).toBeNull();
   });
 
+  it('restores the last run when all files before it are damaged', async () => {
+    const { store } = phone();
+    [1, 2, 3, 4, 5, 6, 7].forEach((n) => addRun(store, n));
+    const { zip } = await backup(store);
+    [...zip.content.keys()].filter((name) => name !== 'run-007.json').forEach((name) => zip.broken.set(name, 'damaged'));
+    expect(await restore(phone('other.db').store, zip)).toEqual({ added: 1, present: 0, failed: 6 });
+  });
+
+  it('needs only a few files to see that a password is wrong', async () => {
+    const { store } = phone();
+    [1, 2, 3, 4, 5, 6, 7].forEach((n) => addRun(store, n));
+    const { zip } = await backup(store);
+    expect(await openBackup(zip, 'wrong')).toBeNull();
+    expect(zip.reads).toBe(5);
+  });
+
   const refused = async (code: BackupErrorCode, edit: (zip: FakeZip) => void) => {
     const { store } = phone();
     [1, 2].forEach((n) => addRun(store, n));

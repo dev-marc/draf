@@ -143,11 +143,11 @@ function Save({ step: { made, asking, failed }, waiting, actions }: StepProps<'s
       )}
       <View style={styles.section}>
         <Button title={t('save.folder')} kind="primary" large disabled={waiting} onPress={() => actions.saveToFolder(made)} />
-        <Muted>{t('save.folderHint')}</Muted>
+        {!failed && <Muted>{t('save.folderHint')}</Muted>}
       </View>
       <View style={styles.section}>
         <Button title={t('save.share')} disabled={waiting} onPress={() => actions.share(made)} />
-        <Muted>{t('save.shareHint')}</Muted>
+        {!failed && <Muted>{t('save.shareHint')}</Muted>}
       </View>
       <Dialog visible={asking} title={t('save.askTitle')} onCancel={() => actions.answerShared(made, false)}>
         <Body>{t('save.ask')}</Body>

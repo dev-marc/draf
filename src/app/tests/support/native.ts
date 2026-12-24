@@ -37,6 +37,11 @@ export type Phone = {
   folderCutsAt: number;
   freeSpace: number;
   zipFails: boolean;
+  /** Unpacking and copying a picked file fail. */
+  unpackFails: boolean;
+  copyFails: boolean;
+  /** The folder picker stays open until this is resolved. */
+  pickerOpen: Promise<void> | null;
   /** Names of readable files at every moment that a zip was made or read. */
   readable: string[][];
 };
@@ -46,7 +51,7 @@ export const newPhone = (): Phone => ({
   location: 'full', notificationsAllowed: true, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFolder: null, pickedFile: null,
-  folderCutsAt: Infinity, freeSpace: 1e12, zipFails: false, readable: [],
+  folderCutsAt: Infinity, freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, readable: [],
 });
 
 let phone: Phone;
@@ -175,20 +180,26 @@ class File {
   async text() { return phone.files.get(this.uri)!.content; }
   async digest() { return createHash('sha256').update(phone.files.get(this.uri)!.content).digest('hex'); }
   open() { return new Handle(this.uri, this.uri.startsWith('content:') ? phone.folderCutsAt : Infinity); }
-  async copy(to: File) { to.writeSync(await this.text()); }
+  async copy(to: File) { if (phone.copyFails) throw new Error('copy'); to.writeSync(await this.text()); }
   async move(to: File) { to.writeSync(await this.text()); this.delete(); this.uri = to.uri; }
   delete() { if (!phone.files.delete(this.uri)) throw new Error('no such file'); }
 }
+export const folderPicker = { opened: 0 };
 class Directory {
   uri: string;
   constructor(...parts: (string | { uri: string })[]) { this.uri = join(parts); }
   static async pickDirectoryAsync() {
+    folderPicker.opened++;
+    await phone.pickerOpen;
     if (phone.pickedFolder === null) throw nativeError('ERR_PICKER_CANCELLED');
     return new Directory(phone.pickedFolder);
   }
   get exists() { return true; }
   create() {}
-  createFile(name: string) { const file = new File(this, name); file.create(); return file; }
+  // Android adds a number when the name is taken.
+  createFile(name: string) {
+    const taken = new File(this, name).exists;
+    const file = new File(this, taken ? name.replace('.zip', ' (1).zip') : name); file.create(); return file; }
   delete() { this.list().forEach((file) => file.delete()); }
   list() { return [...phone.files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri)); }
 }
@@ -221,7 +232,7 @@ export const zipArchive = {
   unzipWithPassword: async (uri: string, folder: string, password: string, [name]: string[]) => {
     const zip = loadZip(uri);
     if (zip.password !== password) throw nativeError('ERR_WRONG_PASSWORD');
-    if (zip.entries[name!] === 'DAMAGED') throw nativeError('ERR_UNZIP');
+    if (phone.unpackFails || zip.entries[name!] === 'DAMAGED') throw nativeError('ERR_UNZIP');
     new File(folder, name!).writeSync(zip.entries[name!]!);
     phone.readable.push(readableFiles());
     return folder;

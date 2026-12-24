@@ -11,7 +11,16 @@ import { copyPassword, loadPassword, newPassword, savePassword } from '../platfo
 import { store } from '../platform/recorder';
 import { formatShort } from './format';
 
-type Made = { zip: File; name: string; ids: string[] };
+type Made = {
+  zip: File;
+  name: string;
+  ids: string[];
+  /** Another app may still be reading the zip, so it is left to the clean-up of shared files. */
+  shared: boolean;
+};
+
+/** All backups use the same folder, and one can still be running when Android creates the screen again. */
+let isRunning = false;
 
 export type BackupStep =
   | { name: 'home'; hasPassword: boolean; failed: boolean }
@@ -33,10 +42,12 @@ export function useBackup(onClose: () => void) {
   const isWaiting = useRef(true);
 
   function run(action: () => Promise<void>): void {
-    if (isWaiting.current) return;
+    if (isWaiting.current || isRunning) return;
     isWaiting.current = true;
+    isRunning = true;
     setWaiting(true);
     void action().finally(() => {
+      isRunning = false;
       isWaiting.current = false;
       setWaiting(false);
     });
@@ -55,7 +66,7 @@ export function useBackup(onClose: () => void) {
       const { zip, result } = await createZip(name, password, (writer) =>
         writeBackup(store, writer, (r) =>
           t('gpx.name', { date: formatShort(r.startedAt, r.utcOffsetMin, i18n.language) }), progress));
-      setStep({ name: 'save', made: { zip, name: zip.name, ids: result }, asking: false, failed: false });
+      setStep({ name: 'save', made: { zip, name: zip.name, ids: result, shared: false }, asking: false, failed: false });
     } catch {
       await goHome(true);
     }
@@ -108,9 +119,10 @@ export function useBackup(onClose: () => void) {
     }),
     saveToFolder: (made: Made) => run(async () => {
       try {
-        if (!(await saveToFolder(made.zip))) return;
-        confirm(made);
-        discardZip(made.zip);
+        const name = await saveToFolder(made.zip);
+        if (name === null) return;
+        confirm({ ...made, name });
+        if (!made.shared) discardZip(made.zip);
       } catch {
         setStep({ name: 'save', made, asking: false, failed: true });
       }
@@ -118,7 +130,7 @@ export function useBackup(onClose: () => void) {
     share: (made: Made) => run(async () => {
       try {
         await shareZip(made.zip, t('save.share'));
-        setStep({ name: 'save', made, asking: true, failed: false });
+        setStep({ name: 'save', made: { ...made, shared: true }, asking: true, failed: false });
       } catch {
         setStep({ name: 'save', made, asking: false, failed: true });
       }
@@ -150,7 +162,7 @@ export function useBackup(onClose: () => void) {
     if (step.name === 'check') {
       return setStep({ name: 'password', password: step.password, copied: false });
     }
-    if (step.name === 'save') discardZip(step.made.zip);
+    if (step.name === 'save' && !step.made.shared) discardZip(step.made.zip);
     if (step.name === 'unlock') cleanUpBackups();
     actions.home();
   }
