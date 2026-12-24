@@ -6,6 +6,7 @@
 - **Approved by:** @dev-marc
 - **Approval date:** 2026-12-24
 - **Builds on:** [intent-001](../intent-001-ai-sdlc/intent.md)
+- **Relevant ADRs:** none
 
 ## Problem
 

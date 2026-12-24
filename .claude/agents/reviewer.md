@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Independently reviews a finished Draf code change against its approved intent and mockups. Use in the check step of the change workflow, before a pull request is opened, and again after each fix. Reports problems and does not fix them.
+description: Independently reviews a finished Draf code change against its approved intent and mockups. Use in the check step of the change workflow, before a pull request is opened. After a fix, use it again only if it rejected the work or the fix affects what it approved. Reports problems and does not fix them.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -42,7 +42,8 @@ reject.
 ## Report
 
 - **Verdict:** APPROVE or REJECT. Reject for an unmet criterion, a real defect or an
-  unapproved big decision.
+  unapproved big decision. If you are the only checker, also reject for the reasons in
+  `.claude/agents/tester.md`.
 - **Tester needed:** if you are the only checker, yes or no, with the reason.
 - **Must fix:** `file:line`, what goes wrong and in which situation.
 - **Remarks:** smaller points that do not block.

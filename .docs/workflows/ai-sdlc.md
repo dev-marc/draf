@@ -63,7 +63,8 @@ documentation. Stop and ask the owner only if:
 
 - the goal or an approved mockup has to change;
 - there is an architecture decision, a new dependency or a cost that the approved
-  intent does not settle.
+  intent does not settle;
+- an ADR that the change needs is not accepted yet.
 
 ## 4. Check
 

@@ -1,6 +1,6 @@
 ---
 name: tester
-description: Independently runs and judges the tests of a finished Draf code change. Use in the check step of the change workflow, before a pull request is opened, and again after each fix. Reports results and gaps and does not fix them.
+description: Independently runs and judges the tests of a finished Draf code change. Use in the check step of the change workflow only for new features, for changes that touch GPS recording, stored runs, privacy or security, when in doubt, or when the reviewer asks for it. After a fix, use it again only if it rejected the work or the fix affects what it approved. Reports results and gaps and does not fix them.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

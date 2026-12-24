@@ -61,7 +61,7 @@ flowchart TD
     goal -->|Yes| ask["Ask the owner"]
     goal -->|No| big{"Architecture decision,<br/>new dependency or costs?"}
     big -->|No| go["Carry on"]
-    big -->|Yes| settled{"Settled in the<br/>approved intent?"}
+    big -->|Yes| settled{"Settled in the approved<br/>intent, and any needed<br/>ADR accepted?"}
     settled -->|Yes| go
     settled -->|No| ask
 

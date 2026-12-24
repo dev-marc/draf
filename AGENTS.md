@@ -7,7 +7,8 @@ For every requested repository change, follow
    mockups if the look changes) and wait for the owner's approval.
 2. Plan, build and test without further approval. Stop only if the goal or
    an approved mockup has to change, or for architecture decisions, new dependencies
-   and costs that the approved intent does not settle.
+   and costs that the approved intent does not settle, or if a needed ADR is not
+   accepted yet.
 3. Have the `reviewer` agent check the work, and also the `tester` agent for new
    features and risky changes, with at most two fix attempts.
 4. Open a pull request with a QA report. Only the owner merges.
