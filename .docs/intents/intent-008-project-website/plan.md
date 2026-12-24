@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-008](intent.md)
 - **Date:** 2026-12-24
-- **Pull request:** not opened yet
+- **Pull request:** [dev-marc/draf#5](https://github.com/dev-marc/draf/pull/5)
 - **Check:** reviewer and tester. It is a new public website with privacy claims, and its
   workflow can publish.
 
