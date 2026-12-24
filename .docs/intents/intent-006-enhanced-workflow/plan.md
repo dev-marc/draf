@@ -50,4 +50,5 @@ that, because they change a few workflow documents and no application code.
 - Second check: reviewer and tester approved. The web build and `docker compose config`
   succeeded; `docker compose build` was skipped because Docker was not running.
 - Third check, of the later edits: the reviewer rejected the tester's description, which
-  still called for the tester on every change. Fixed, together with four smaller remarks.
+  still called for the tester on every change. Fixed, together with four smaller remarks,
+  and then approved.
