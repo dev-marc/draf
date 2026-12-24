@@ -1,7 +1,7 @@
 # ADR 003: Phone-first storage with optional encrypted services
 
-- **Status:** Proposed
-- **Decision date:** Pending the owner's approval
+- **Status:** Accepted
+- **Decision date:** 2026-12-24
 - **Record date:** 2026-12-24
 
 ## Context
@@ -10,9 +10,9 @@ Runs exist only in the app's database on the phone. Android backup and phone-to-
 transfer are off, so losing the phone or uninstalling the app loses every run that was
 not shared by hand.
 
-The [system design](../designs/system-design.md) solves this by uploading every run
-to a server that processes it, after which the app deletes its own copy. That part is
-not built. It would give the owner readable location data of every runner, while privacy
+The earlier system design solved this by uploading every run
+to a server that processes it, after which the app deletes its own copy. That part was
+never built. It would have given the owner readable location data of every runner, while privacy
 is a main reason for Draf to exist.
 
 Draf is for the owner and a small group who install the APK directly. A wider launch is
@@ -111,7 +111,7 @@ Each step gets its own intent and pull request, and is useful without the later 
 
 ## Alternatives
 
-- **Store and process all runs on the server**, as in the system design: gives a full
+- **Store and process all runs on the server**, as in the earlier design: gives a full
   web history, but the owner could read everyone's routes and the server would need
   accounts and more upkeep.
 - **Choose per run what the server stores** (nothing, statistics, map or everything):
@@ -168,14 +168,13 @@ code.
 
 ## Supersession
 
-Once accepted, this ADR supersedes these parts of
-[ADR 001](adr-001-azure-storage-persistence.md): Azure Queue Storage, server-side
-processing, and storing readable GPX files and processing results. Its choice of Blob
-and Table Storage, and of Azurite for local development, stays.
+This ADR supersedes these parts of [ADR 001](adr-001-azure-storage-persistence.md):
+Azure Queue Storage, server-side processing, and storing readable GPX files and
+processing results. Its choice of Blob and Table Storage, and of Azurite for local
+development, stays.
 
-It then also supersedes the upload flow, processor and server-side statistics in the
-[system design](../designs/system-design.md). ADR 001 and the system design stay
-unchanged until the owner accepts this proposal.
+It also replaces the upload flow, processor and server-side statistics in the earlier
+[system design](../designs/system-design.md), which now follows this ADR.
 
 ## Sources
 

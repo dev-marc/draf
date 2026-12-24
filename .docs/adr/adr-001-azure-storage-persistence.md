@@ -1,6 +1,6 @@
 # ADR 001: Azure Storage persistence
 
-- **Status:** Accepted
+- **Status:** Accepted, partly superseded by [ADR 003](adr-003-phone-first-storage.md)
 - **Decision date:** 2026-12-23
 - **Record date:** 2026-12-23
 
@@ -55,3 +55,8 @@ Android, web, or processing decisions.
 This ADR supersedes the PostgreSQL persistence portions of the earlier
 [system design](../designs/system-design.md). PostgreSQL
 references in historical proposals should be read only as superseded context.
+
+On 2026-12-24, [ADR 003](adr-003-phone-first-storage.md) superseded these parts of this
+ADR: Azure Queue Storage, server-side processing, and storing readable GPX files and
+processing results. Blob Storage, Table Storage and Azurite remain the choice, for the
+data that ADR 003 describes.

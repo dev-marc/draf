@@ -1,31 +1,50 @@
 # Draf: System Design
-A brief overview of the system and it's components.
+A brief overview of the system and its components. The decisions behind it are in
+[ADR 003](../adr/adr-003-phone-first-storage.md) and, for Azure Storage,
+[ADR 001](../adr/adr-001-azure-storage-persistence.md).
+
+This is the target design. Built today: the Android recorder with GPX sharing, and a
+local GPX test page that uses the .NET API for its analysis.
 
 ## 1. Components and data flow
 
+The phone keeps the full original of every run. Every arrow that leaves the phone is
+optional and off until the runner uses it.
+
 ```mermaid
 flowchart LR
-  App["Android app<br/>React Native"] -->|"PUT run (JSON)"| API
-  CLI["GPX bulk CLI"] -->|"PUT run (GPX)"| API
-  Web["React dashboard"] <-->|"cookie session"| API["HTTP API<br/>Azure Functions"]
-  API -->|"1. raw file"| Blob[("Blob storage")]
-  API <-->|"2. run entities, queries"| Storage[("Azure Tables")]
-  API -->|"3. runId"| Q[["Storage Queue"]]
-  Q --> Proc["Processor<br/>Azure Function"]
-  Blob --> Proc
-  Proc -->|"points, splits, stats, status"| Storage
-  Sweep["Timer function"] -->|"re-enqueue stuck runs"| Q
-  Q -.->|"repeated failure"| Poison[["Poison queue: mark failed"]]
+  App["Android app<br/>keeps all runs"] -->|"encrypted zip, on request"| File[("File chosen<br/>by the runner")]
+  App <-->|"encrypted runs"| API["HTTP API<br/>Azure Functions"]
+  App -->|"encrypted shared run"| API
+  App -->|"opt-in statistics"| API
+  API <-->|"encrypted files"| Blob[("Blob Storage")]
+  API <-->|"statistics, administration"| Tables[("Table Storage")]
+  Share["Shared run page"] -->|"fetch encrypted run"| API
+  Share -->|"map tiles"| OSM["OpenStreetMap"]
+  Dash["Private dashboard<br/>GitHub sign-in"] -->|"group totals"| API
+  Clean["Daily clean-up<br/>Azure Function"] -->|"delete expired files"| Blob
+  Clean -->|"delete expired records"| Tables
 ```
 
-| Component | Proposal |
+| Component | Design |
 |---|---|
-| Android app | React Native (owner decision). A native Android foreground service records the run; the library, or an own Kotlin module, is chosen in the spike. Uploads after the run finishes. |
-| Dashboard | React, Vite, TanStack Query, Recharts, MapLibre. Statistics are computed server-side. Styled from [`.docs/design/style-guide.html`](style-guide.html), under the name Draf. |
+| Android app | React Native (owner decision). Records runs with a foreground service, stores them in SQLite, and trims and encrypts on the phone before anything is uploaded. See the [app design](android-app-v1.md) for what version 1 does. |
+| Shared run page | A public web page in React and MapLibre. Decrypts the run in the browser with the key from the link. |
+| Dashboard | A private web page in React, Vite, TanStack Query and Recharts. Shows group totals from the opt-in statistics to the owner only. |
+| GPX test screen | A page behind the owner's sign-in that analyses a GPX file in the browser. Uploads and stores nothing. |
+| Analysis | One TypeScript implementation for the app and the website. Replaces the C# `Draf.Processing` library once both give the same results on the test files. |
+| API | .NET 10, Azure Functions (isolated worker) with HTTP triggers. Checks access and limits, and stores and returns encrypted files and statistics. It cannot decrypt runs. |
+| Clean-up | A daily Azure Function that deletes expired shared runs and cloud backups. |
+| Data | Azure Blob Storage for encrypted backups and shared runs, and Azure Table Storage for statistics and administration, in an EU region. Azurite for local development. |
 | Languages | Dutch first in the web app and the Android app. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
-| GPX test screen | A page in the web app: upload a GPX file and view its statistics. Uses the same `Draf.Processing` library but stores nothing and creates no run (assumed meaning of "outside of the ingress"). |
-| API | .NET 10, Azure Functions (isolated worker) with HTTP triggers. Authenticates, validates cheaply, stores, enqueues, serves queries. |
-| Processing | Azure Functions (isolated worker), queue and timer triggers, calling a pure `Draf.Processing` library. |
-| Data | Azure Blob Storage for raw files, Azure Table Storage for metadata and processing results, and Azure Queue Storage for work. |
 
-**Upload flow.** The API hashes the body, writes it to a blob with a server-generated name, creates the run state as `pending`, enqueues the `runId` and returns 202. The processor looks up the owner and blob name in Azure Storage, parses, filters, and writes points and statistics. It is idempotent. The app deletes its local copy only when the run reports `processed`.
+The web pages are styled from [`style-guide.html`](style-guide.html), under the name
+Draf, and hosted on Azure Static Web Apps.
+
+**Backup flow.** The app encrypts each finished run and uploads it as its own file,
+retrying later if that fails. The phone always keeps its copy. Restoring downloads the
+files, decrypts them on the phone and adds the runs that are missing.
+
+**Sharing flow.** The app trims the route, calculates the statistics of the visible
+part, encrypts both and uploads them. The key is only in the link, after the `#`. The API
+refuses a link once it has expired.
