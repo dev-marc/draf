@@ -60,3 +60,14 @@ export function elevationDomain(rows: ChartRow[]): [number, number] | null {
   const low = Math.floor((min - 5) / 5) * 5;
   return [low, Math.ceil(Math.max(max + 5, low + 20) / 5) * 5];
 }
+
+/** Splits the rows where a value is missing, so that a line never crosses a gap. */
+export function toLines(rows: ChartRow[], value: 'pace' | 'ele'): { km: number; value: number }[][] {
+  const lines: { km: number; value: number }[][] = [[]];
+  for (const row of rows) {
+    const present = row[value];
+    if (present === null) lines.push([]);
+    else lines.at(-1)!.push({ km: row.km, value: present });
+  }
+  return lines.filter((line) => line.length > 1);
+}

@@ -3,6 +3,7 @@ import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWo
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { TrackPoint } from '../../../app/src/core/analysis/analyze';
+import { routeLines } from '../../../app/src/core/analysis/route';
 
 setWorkerUrl(workerUrl);
 
@@ -23,13 +24,8 @@ export function createMap(container: HTMLElement, points: TrackPoint[], options:
   const color = (name: string) => css.getPropertyValue(name).trim();
   const lngLat = (p: TrackPoint): [number, number] => [p.lon, p.lat];
 
-  // One line per segment, so pauses and gaps are never bridged.
-  const segments: Record<number, [number, number][]> = {};
   const bounds = new LngLatBounds();
-  for (const p of points) {
-    (segments[p.segment] ??= []).push(lngLat(p));
-    bounds.extend(lngLat(p));
-  }
+  for (const p of points) bounds.extend(lngLat(p));
 
   const map = new Map({
     container,
@@ -51,7 +47,7 @@ export function createMap(container: HTMLElement, points: TrackPoint[], options:
           data: {
             type: 'Feature',
             properties: {},
-            geometry: { type: 'MultiLineString', coordinates: Object.values(segments).filter((s) => s.length > 1) },
+            geometry: { type: 'MultiLineString', coordinates: routeLines(points) },
           },
         },
       },

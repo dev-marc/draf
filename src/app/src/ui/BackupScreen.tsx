@@ -7,6 +7,7 @@ import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { formatDate } from './format';
 import { Notice } from './Notice';
+import { Card, Muted, Page } from './Page';
 import { PasswordInput } from './PasswordInput';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
@@ -19,25 +20,6 @@ type StepProps<N extends BackupStep['name']> = {
   actions: Backup['actions'];
 };
 
-function Page({ title, back, disabled = false, children }: {
-  title: string; back: () => void; disabled?: boolean; children: ReactNode;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <View style={styles.top}>
-        <Display size={28} accessibilityRole="header" style={styles.title}>
-          {title}
-        </Display>
-        <Button title={t('backup.back')} disabled={disabled} onPress={back} />
-      </View>
-      {children}
-    </>
-  );
-}
-
-const Card = ({ children }: { children: ReactNode }) => <View style={styles.card}>{children}</View>;
-const Muted = ({ children }: { children: ReactNode }) => <Body style={styles.muted}>{children}</Body>;
 
 function Home({ step, waiting, actions }: StepProps<'home'>) {
   const { t, i18n } = useTranslation();
@@ -271,15 +253,6 @@ export function BackupScreen({ onClose, bottomInset }: { onClose: () => void; bo
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: space[4], gap: space[6] },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[4] },
-  title: { flexShrink: 1, alignSelf: 'center' },
-  card: {
-    gap: space[3],
-    padding: space[4],
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
   section: { gap: space[3] },
   muted: { color: colors.inkMuted },
   password: {

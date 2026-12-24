@@ -1,7 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
+import { VERSION } from './src/version.ts';
 
-/** Only the development build talks to Metro. The release app has no network access. */
-const isDevelopment = process.env.DRAF_DEV === '1';
 const BACKGROUND = '#0B0B0C';
 
 const font = (family: string, face: string) =>
@@ -10,14 +9,14 @@ const font = (family: string, face: string) =>
 const config: ExpoConfig = {
   name: 'Draf',
   slug: 'draf',
-  version: '1.1.0',
+  version: VERSION,
   platforms: ['android'],
   orientation: 'portrait',
   backgroundColor: BACKGROUND,
   icon: './assets/icon.png',
   android: {
     package: 'nl.draf.app',
-    versionCode: 2,
+    versionCode: 3,
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
@@ -29,12 +28,13 @@ const config: ExpoConfig = {
       // From expo-secure-store, for a fingerprint check that Draf does not use.
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
-      ...(isDevelopment ? [] : ['android.permission.INTERNET']),
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.RECEIVE_BOOT_COMPLETED',
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.ACCESS_BACKGROUND_LOCATION',
+      // From MapLibre, which works without it.
+      'android.permission.ACCESS_WIFI_STATE',
     ],
   },
   plugins: [

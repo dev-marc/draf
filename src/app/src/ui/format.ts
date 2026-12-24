@@ -1,14 +1,21 @@
 const DAY = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } as const;
+const WEEKDAY = { ...DAY, weekday: 'short' } as const;
 const DATE = { day: 'numeric', month: 'long', year: 'numeric' } as const;
 const SHORT_DAY = { day: '2-digit', month: '2-digit', year: 'numeric' } as const;
 const TIME = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
 
 /** Shows the local time of the run, also when the phone is in another time zone by now. */
 const local = (t: number, utcOffsetMin: number, locale: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(t + utcOffsetMin * 60_000);
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+    .format(t + utcOffsetMin * 60_000)
+    // Some versions of Android write "Wednesday, 23 December".
+    .replace(',', '');
 
 export const formatDay = (t: number, utcOffsetMin: number, locale: string): string =>
   local(t, utcOffsetMin, locale, DAY);
+
+export const formatShortDay = (t: number, utcOffsetMin: number, locale: string): string =>
+  local(t, utcOffsetMin, locale, WEEKDAY);
 
 export const formatDate = (t: number, utcOffsetMin: number, locale: string): string =>
   local(t, utcOffsetMin, locale, DATE);
@@ -31,3 +38,12 @@ export const formatKm = (metres: number, locale: string): string =>
   new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
     metres / 1000,
   );
+
+export const DASH = '–';
+
+export const formatSeconds = (seconds: number): string => formatDuration(Math.round(seconds) * 1000);
+
+export const formatPace = (sPerKm: number | null): string => (sPerKm === null ? DASH : formatSeconds(sPerKm));
+
+export const formatMetres = (metres: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(metres);
