@@ -67,27 +67,29 @@ export default function RouteMap({ points, onShown, onFailed }: Props) {
   const [start, finish] = [points[0]!, points.at(-1)!];
 
   return (
-    <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={t('route.mapAlt')}>
-      <Map
-        style={StyleSheet.absoluteFill}
-        // Scrolls along with the page, and other views can be on top of it.
-        androidView="texture"
-        mapStyle={mapStyle}
-        touchRotate={false}
-        touchPitch={false}
-        attribution={false}
-        logo={false}
-        compass={false}
-        onDidFinishRenderingMapFully={onShown}
-      >
-        <Camera initialViewState={{ bounds, padding: PADDING }} maxZoom={MAX_ZOOM} />
-        <Marker lngLat={[start.lon, start.lat]} pointerEvents="none">
-          <StartMark />
-        </Marker>
-        <Marker lngLat={[finish.lon, finish.lat]} pointerEvents="none">
-          <FinishMark />
-        </Marker>
-      </Map>
+    <>
+      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={t('route.mapAlt')}>
+        <Map
+          style={StyleSheet.absoluteFill}
+          // Scrolls along with the page, and other views can be on top of it.
+          androidView="texture"
+          mapStyle={mapStyle}
+          touchRotate={false}
+          touchPitch={false}
+          attribution={false}
+          logo={false}
+          compass={false}
+          onDidFinishRenderingMapFully={onShown}
+        >
+          <Camera initialViewState={{ bounds, padding: PADDING }} maxZoom={MAX_ZOOM} />
+          <Marker lngLat={[start.lon, start.lat]} pointerEvents="none">
+            <StartMark />
+          </Marker>
+          <Marker lngLat={[finish.lon, finish.lat]} pointerEvents="none">
+            <FinishMark />
+          </Marker>
+        </Map>
+      </View>
       <Body
         style={styles.attribution}
         accessibilityRole="link"
@@ -95,7 +97,7 @@ export default function RouteMap({ points, onShown, onFailed }: Props) {
       >
         {t('route.attribution')}
       </Body>
-    </View>
+    </>
   );
 }
 
