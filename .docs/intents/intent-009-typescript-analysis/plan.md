@@ -32,6 +32,18 @@
 Passed. Both packages build into a signed release APK. MapLibre also asks for
 `ACCESS_WIFI_STATE`; that is blocked. It has not run on a phone yet.
 
+## Test result (2026-12-24)
+
+Type checks, 246 logic and storage tests, 98 interface tests and 95 website tests pass. All
+60 reference cases and files give the same results as the C# analysis, also in a real
+browser. The reviewer and the tester approved commit `348fd6d` after one fix round; only
+documentation changed after that. The signed APK 1.2.0 is built from `348fd6d`: 37.9 MB,
+14.0 MB more than 1.1.0, with only the agreed permissions.
+
+A two-hour run is analysed in less than 50 ms on a PC, also without its fast JavaScript
+compiler. On the GPX test page, a file of 17 MB makes the page stop responding for about
+2 seconds. Not tested on a phone; that is the owner's manual test.
+
 ## Risks
 
 - **A map that does not load.** MapLibre reports a failed tile only in its log, and nothing
