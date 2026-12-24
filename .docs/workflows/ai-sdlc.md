@@ -1,72 +1,122 @@
-# AI-native change workflow
+# Change workflow
 
-This is Draf's manual, human-controlled starting point, adapted from
-[Anthropic's AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook).
-The repository is the source of truth for the artifacts. No stage is triggered
-automatically, and a conversation is not a substitute for the recorded artifacts.
+The owner approves the goal and the finished change. In between, Claude Code works
+on its own and stops only for big decisions. The reasons behind this workflow are in
+[intent-006](../intents/intent-006-enhanced-workflow/intent.md).
 
-## For every change
+## Which route
 
-Create a folder under `.docs/intents/` named `intent-NNN-<slug>`, for example
-`intent-001-ai-sdlc`. Use the next available sequential three-digit number from
-001 to 999 and a short, descriptive, lowercase slug of letters and numbers
-separated by hyphens. The identifier remains `intent-NNN`: never reuse a number,
-even with a different slug. If the range is exhausted, ask the owner how to
-proceed. Place the following files in that folder. Keep them brief for small
-changes, but do not skip a stage. Link an issue or incident when one exists.
-Questions or explanations that do not change the repository do not need
-artifacts.
+| Change | Route |
+|--------|-------|
+| Anything that affects the application, tests, build, tooling, agents, skills or workflow rules | All steps below |
+| Only documentation, or only the wording of interface text | Make the change, run the checks it can affect, open a pull request |
+| ADR | See [Architecture decisions](#architecture-decisions) |
+| Question or explanation | No artifacts |
 
-1. **Intent:** Write `intent.md` in the requester's terms: problem, desired
-   outcome, affected users or systems, constraints, exclusions, and open
-   questions. Ask for the owner's review; stop until the owner accepts it.
-2. **Spec:** From the accepted intent, write `spec.md`: scope, observable
-   requirements and acceptance criteria, design and data impact, relevant
-   security and privacy considerations, and unresolved concerns. Ask the owner
-   to resolve concerns and approve the spec before planning.
-3. **Plan:** From the approved spec, inspect the repository and write `plan.md`:
-   affected files or components, ordered implementation steps, risks and
-   alternatives, and concrete verification. Use Claude Code plan mode if
-   available; otherwise perform the planning investigation without changing
-   application files. Ask for human approval before implementation.
-4. **Build and test:** Implement the approved plan, run focused tests and
-   other appropriate checks, and update directly affected documentation. If
-   the scope, design, or plan materially changes, update the affected artifacts
-   and obtain renewed approval before proceeding.
-5. **Review and deliver:** Compare the diff and test results with the spec and
-   plan; report failures, unverified risks, and any human or device checks
-   still needed. Record review findings with the change or its linked PR.
-   The human decides whether to approve and deploy. Production issues return
-   to this process as new intent.
+If it is unclear which route applies, take the full one.
 
-Each artifact records its status (`draft`, `approved`, or `superseded`), the
-reviewer and date when approved, and links to the preceding artifact. Only record
-approval after an explicit human decision. An approval can cover multiple
-artifacts only when the human has reviewed and explicitly accepted each one.
-If approval or a necessary decision is missing, ask and wait; do not infer it
-from the original request. The workflow artifacts may be edited before their
-approval; application and unrelated files may not be changed before plan
-approval.
+## 1. Grill
 
-The artifacts are intended to be versioned alongside the change so Git and PR
-history provide traceability. Do not create commits, PRs, deployments, hooks,
-or external automation without the user's authorization.
+Read [lessons learned](lessons-learned.md), the applicable [ADRs](../adr/) and the
+relevant code. Then use the `grilling` skill to question the owner until both confirm
+the same understanding. Match the depth to the size of the change.
+
+## 2. Intent (owner approves)
+
+Create `.docs/intents/intent-NNN-<slug>/intent.md`. Use the next three-digit number
+never used before, also checking Git history for deleted intents, and a short
+lowercase slug with hyphens. Record:
+
+- status (`draft`, `approved` or `superseded`), date, approver and approval date;
+- problem, desired outcome, affected users or systems, constraints and exclusions;
+- the decisions made, including architecture, new dependencies and costs;
+- acceptance criteria that can be checked, and open questions.
+
+If the look of the web or Android app changes, add static HTML mockups in a
+`designs/` subfolder, based on the [style guide](../designs/style-guide.html). Use
+made-up run data. Mockups show layout and style; they do not predict exactly how the
+Android app renders.
+
+Ask the owner to approve the intent and mockups together, and wait. Record approval
+only after an explicit decision by the owner. If the goal or a mockup has to change
+later, ask for approval again.
+
+## 3. Plan and build
+
+Work on a new branch from an up-to-date `main`. Write a short `plan.md` next to the
+intent: affected parts, steps, risks and how to verify the result. It needs no
+approval. Keep it correct when the implementation changes.
+
+Build it, add tests for new behavior, run the relevant checks and update affected
+documentation. Stop and ask the owner only for something the approved intent does not
+settle:
+
+- an architecture decision;
+- a new dependency;
+- anything that costs money.
+
+## 4. Check
+
+Commit the work, then start the `reviewer` and `tester` agents separately. Give each
+the intent folder and the branch, not the builder's opinion of the work. They report
+problems and do not fix them.
+
+If either rejects the work, fix it and have both check again. After two failed fix
+attempts, stop and show the owner what is still rejected and why. Open a pull request
+with rejected work only if the owner asks for it.
+
+## 5. Deliver (owner approves)
+
+1. Add lessons worth keeping to [lessons learned](lessons-learned.md). They take
+   effect once the owner merges them.
+2. Record a short test result in `plan.md`, commit and push the branch.
+3. Open a pull request with a summary, a link to the intent and the QA report.
+4. Add the pull request link to `plan.md` and push that.
+
+Only the owner merges. If later pushes change the code, have it checked again and
+update the QA report. An approved intent allows the agent to commit, push its own
+branch and open the pull request. It does not allow merging, deploying or force
+pushing. A request for a documentation or wording change allows the same.
+
+### QA report
+
+Put this in the pull request description, not in a file. Changes on the documentation
+route do not need one.
+
+```markdown
+## QA report
+
+### Key code
+<!-- From the reviewer. A reason, then a link on its own line; GitHub shows it as code. -->
+Why this matters:
+
+https://github.com/dev-marc/draf/blob/<full commit SHA>/<path>#L10-L25
+
+### New dependencies
+<!-- Name, version and reason, or "None". -->
+
+### New tests
+<!-- What each new test proves, or "None" with the reason. -->
+
+### Test runs
+| Command | Passed | Failed | Skipped |
+|---------|--------|--------|---------|
+
+### Not tested
+<!-- For example checks on a phone, with steps for the owner. -->
+
+### Verdicts
+<!-- Reviewer and tester, the number of fix attempts, and any remaining remarks. -->
+```
+
+Use the full commit SHA of a pushed commit, so the links keep showing the reviewed
+code. Never put secrets or real GPX data in a pull request.
 
 ## Architecture decisions
 
-Keep significant decisions in [`.docs/adr/`](../adr/). Before work, read applicable ADRs
-and distinguish accepted decisions, proposed defaults, and implemented
-behavior. For a new or changed major decision, draft an ADR named
-`adr-NNN-<slug>.md`, using the next available sequential three-digit number from
-001 to 999 and the same short slug format as intents. Never reuse an ADR number,
-even with a different slug. If the range is exhausted, ask the owner how to
-proceed. Record context, decision, alternatives, consequences, status, date,
-and sources. The owner approves it; when replacing an accepted decision, link
+Keep significant decisions in [`.docs/adr/`](../adr/). Distinguish accepted decisions,
+proposed defaults and implemented behavior. For a new or changed major decision, draft
+`adr-NNN-<slug>.md` with the next three-digit number never used before. Record
+context, decision, alternatives, consequences, status, date and sources. An ADR needs
+no intent, but the owner approves each one. When replacing an accepted decision, link
 the old and new records and mark the old one superseded after approval.
-
-## Starting a change
-
-Tell the assistant what you want in your own words. It will prepare the intent,
-ask for review, and guide the spec and plan gates. For an existing change,
-provide its `.docs/intent/intent-NNN-<slug>/` path so the assistant can resume from
-the recorded status.
