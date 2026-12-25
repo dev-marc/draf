@@ -12,6 +12,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **Prove that a check can fail.** For an important check, break the code on a scratch
   copy once and confirm that a test notices.
 - **Run Jest with `--no-cache` when reviewing.** A warm cache once hid a timeout.
+- **Compare a page's `scrollWidth` with the width you asked for, not with `innerWidth`.** In
+  mobile emulation both grow along with content that is too wide, which hid an overflow.
 
 ## Android app
 

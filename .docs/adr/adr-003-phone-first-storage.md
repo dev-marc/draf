@@ -1,6 +1,7 @@
 # ADR 003: Phone-first storage with optional encrypted services
 
-- **Status:** Accepted
+- **Status:** Accepted, website hosting narrowed by
+  [ADR 004](adr-004-github-pages-project-site.md)
 - **Decision date:** 2026-12-24
 - **Record date:** 2026-12-24
 

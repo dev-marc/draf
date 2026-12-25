@@ -25,6 +25,24 @@ If this run stops halfway, run the script again and follow its message. An exist
 
 The result is `dist\android\draf.apk`: a signed release build for arm64 phones, with the JavaScript embedded. Copy it to the phone and open it there. A new version installs over the old one and keeps the recorded runs.
 
+## Publish a release
+
+The [project website](https://dev-marc.github.io/draf/) and the README link to `draf.apk` in the latest [GitHub release](https://github.com/dev-marc/draf/releases). The first public release must be the first version with English as its default language. For every release:
+
+1. Check that `version` and `android.versionCode` in `src/app/app.config.ts` are higher than in the last release and are on `main`. Build from an up-to-date `main` without local changes.
+2. Build with the normal command above. Install the APK on your own phone over the old version and check that recording works and your runs are still there.
+3. Make the checksum file, from the project folder:
+
+   ```powershell
+   $hash = (Get-FileHash dist\android\draf.apk -Algorithm SHA256).Hash.ToLower()
+   [IO.File]::WriteAllText("$PWD\dist\android\draf.apk.sha256", "$hash  draf.apk`n")
+   ```
+
+4. On GitHub, choose **Releases**, then **Draft a new release**. Create a tag such as `v1.2.0` on `main`, matching `version`.
+5. Attach `draf.apk` and `draf.apk.sha256`. Keep those names, because the download links depend on them. Never attach anything from `.draf-signing`.
+6. Describe what changed, keep **Set as the latest release** on, and publish. A pre-release is not used by the download links.
+7. Download the APK with the button on the website and compare its checksum.
+
 ## The signing key
 
 Android only accepts an update signed with the same key. With another key, the app must be uninstalled first, and that deletes the runs stored on the phone. That is why the script stops when the key is missing or differs from the recorded fingerprint.
