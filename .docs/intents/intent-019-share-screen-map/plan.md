@@ -41,3 +41,13 @@
 ## Verification
 
 - `src/app`: `npm run typecheck`, `npm run test:unit`, `npm run test:ui`
+
+## Test result (2026-12-25)
+
+The type check passes, with 312 logic and storage tests and 175 interface tests.
+
+The reviewer approved the first version. The tester rejected it: no test noticed when the parts that are
+not shared were drawn as shared. The app itself was right. After one fix to the tests, the tester
+approved.
+
+Not tested: the app on a phone. The pull request has the steps.
