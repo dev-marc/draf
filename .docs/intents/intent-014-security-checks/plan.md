@@ -63,3 +63,15 @@
 - CodeQL has never checked this code. A serious finding would stop the first release.
 - `SECURITY.md` and the website link to the private report form, which works only after the owner
   turns it on.
+
+## Test result (2026-12-25)
+
+- Type check, 246 unit tests, 119 interface tests and 32 script tests pass; the script tests also
+  on Linux. `actionlint` reports nothing.
+- A real container build made an SBOM with 508 npm packages and 140 Android libraries.
+  OSV-Scanner checked all 648: nothing stops a release, 6 findings are moderate.
+- The reviewer and tester first rejected the work. The most serious points: a package from others
+  could have copied the signing key into a public file, GitHub would have refused the SBOM and so
+  every release, and the website could be too positive. After one fix attempt both approved.
+- Not tested: CodeQL on this code, attestations, publishing, the weekly runs, the issue, the
+  badges, the private report form and a real phone.
