@@ -2,7 +2,8 @@
 import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import type { Point } from '../lib/api';
+import type { TrackPoint } from '../../../app/src/core/analysis/analyze';
+import { routeLines } from '../../../app/src/core/analysis/route';
 
 setWorkerUrl(workerUrl);
 
@@ -18,18 +19,13 @@ export interface MapOptions {
 }
 
 /** Draws the route on OSM raster tiles. Returns a cleanup function; throws without WebGL. */
-export function createMap(container: HTMLElement, points: Point[], options: MapOptions): () => void {
+export function createMap(container: HTMLElement, points: TrackPoint[], options: MapOptions): () => void {
   const css = getComputedStyle(container);
   const color = (name: string) => css.getPropertyValue(name).trim();
-  const lngLat = (p: Point): [number, number] => [p.lon, p.lat];
+  const lngLat = (p: TrackPoint): [number, number] => [p.lon, p.lat];
 
-  // One line per segment, so pauses and gaps are never bridged.
-  const segments: Record<number, [number, number][]> = {};
   const bounds = new LngLatBounds();
-  for (const p of points) {
-    (segments[p.segment] ??= []).push(lngLat(p));
-    bounds.extend(lngLat(p));
-  }
+  for (const p of points) bounds.extend(lngLat(p));
 
   const map = new Map({
     container,
@@ -51,7 +47,7 @@ export function createMap(container: HTMLElement, points: Point[], options: MapO
           data: {
             type: 'Feature',
             properties: {},
-            geometry: { type: 'MultiLineString', coordinates: Object.values(segments).filter((s) => s.length > 1) },
+            geometry: { type: 'MultiLineString', coordinates: routeLines(points) },
           },
         },
       },
@@ -79,7 +75,7 @@ export function createMap(container: HTMLElement, points: Point[], options: MapO
     if ((event as { sourceId?: string }).sourceId === 'osm') options.onTileError();
   });
 
-  const marker = (className: string, label: string, at: Point) => {
+  const marker = (className: string, label: string, at: TrackPoint) => {
     const element = document.createElement('div');
     element.className = className;
     element.title = label;

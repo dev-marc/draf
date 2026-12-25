@@ -1,5 +1,10 @@
 {
-  "app": { "name": "Draf" },
+  "app": {
+    "name": "Draf"
+  },
+  "page": {
+    "back": "Terug"
+  },
   "record": {
     "start": "Start",
     "pause": "Pauze",
@@ -33,20 +38,63 @@
   "list": {
     "title": "Activiteiten",
     "empty": "Nog geen activiteiten.",
+    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}"
+  },
+  "activity": {
+    "title": "Activiteit",
+    "time": "Tijd",
+    "movingTime": "Beweegtijd",
+    "pace": "Tempo",
+    "movingPace": "Tempo in beweging",
+    "gain": "Hoogtewinst",
+    "loss": "Hoogteverlies",
+    "perKm": "/km",
+    "metres": "m",
+    "noPointsText": "Deze activiteit heeft geen GPS-punten. Daarom zijn er geen cijfers en geen route.",
+    "failed": "De cijfers konden niet worden berekend. Je activiteit is bewaard.",
     "download": "GPX downloaden",
-    "downloadLabel": "GPX downloaden van {{date}}",
     "noPoints": "Geen GPS-punten",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw."
+  },
+  "route": {
+    "title": "Route",
+    "alt": "Je route, noorden boven",
+    "mapAlt": "Kaart met je route, noorden boven",
+    "start": "Start",
+    "finish": "Finish",
+    "none": "Geen route om te tekenen.",
+    "always": "Kaart altijd tonen",
+    "privacy": "De kaart komt van OpenStreetMap. OpenStreetMap ziet dan je IP-adres en welk gebied je bekijkt.",
+    "show": "Kaart tonen",
+    "loading": "Kaart laden…",
+    "failed": "De kaart kon niet worden geladen. Controleer je internetverbinding. Je route staat er wel.",
+    "retry": "Opnieuw proberen",
+    "attribution": "© OpenStreetMap-bijdragers"
+  },
+  "charts": {
+    "paceHint": "Hoger is sneller. Uitschieters vallen buiten beeld.",
+    "paceAlt": "Grafiek van je tempo per afstand",
+    "noPace": "Geen tempogegevens.",
+    "elevation": "Hoogte (m)",
+    "elevationAlt": "Grafiek van de hoogte per afstand",
+    "noElevation": "Deze activiteit heeft geen hoogte."
+  },
+  "splits": {
+    "title": "Tussentijden",
+    "km": "Km",
+    "climb": "Gestegen",
+    "none": "Geen tussentijden."
   },
   "notification": {
     "recording": "Opname loopt",
     "paused": "Gepauzeerd"
   },
-  "gpx": { "name": "Activiteit {{date}}" },
+  "gpx": {
+    "name": "Activiteit {{date}}"
+  },
   "backup": {
     "title": "Back-up",
     "open": "Back-up",
-    "back": "Terug",
     "last": "Laatste back-up",
     "never": "Nog geen",
     "empty": "Er zijn nog geen activiteiten.",

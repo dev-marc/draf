@@ -1,84 +1,57 @@
-import { useState, type ReactElement } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import type { ReactElement } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { gpxFileName, writeGpx } from '../core/gpx';
 import type { RunSummary } from '../core/types';
-import { store } from '../platform/recorder';
-import { shareGpx } from '../platform/share';
-import { Button } from './Button';
-import { formatDay, formatDuration, formatKm, formatShort, formatTime } from './format';
-import { Notice } from './Notice';
+import { formatDay, formatDuration, formatKm, formatShortDay, formatTime } from './format';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
 
-function Activity({ run }: { run: RunSummary }) {
+function Item({ run, onOpen }: { run: RunSummary; onOpen: (run: RunSummary) => void }) {
   const { t, i18n } = useTranslation();
-  const [sharing, setSharing] = useState(false);
-  const [failed, setFailed] = useState(false);
   const { startedAt, utcOffsetMin } = run;
+  const time = formatTime(startedAt, utcOffsetMin, i18n.language);
+  const distance = t('record.km', { value: formatKm(run.distanceM, i18n.language) });
+  const duration = formatDuration(run.elapsedMs);
   const day = formatDay(startedAt, utcOffsetMin, i18n.language);
-  const date = formatShort(startedAt, utcOffsetMin, i18n.language);
-
-  async function share() {
-    setSharing(true);
-    setFailed(false);
-    try {
-      const data = store.loadRun(run.id);
-      if (!data) throw new Error('run_not_found');
-      await shareGpx(
-        gpxFileName(startedAt, utcOffsetMin),
-        writeGpx(data, t('gpx.name', { date })),
-        t('list.download'),
-      );
-    } catch {
-      setFailed(true);
-    } finally {
-      setSharing(false);
-    }
-  }
-
   return (
-    <View style={styles.card}>
-      <View>
-        <Label>{day}</Label>
-        <Body style={styles.muted}>{formatTime(startedAt, utcOffsetMin, i18n.language)}</Body>
-      </View>
-      <View style={styles.figures}>
-        <View accessible accessibilityLabel={`${t('record.distance')} ${t('record.km', { value: formatKm(run.distanceM, i18n.language) })}`}>
-          <Label style={styles.muted}>{t('record.distance')}</Label>
-          <Display size={28} color={colors.limeText}>
-            {t('record.km', { value: formatKm(run.distanceM, i18n.language) })}
-          </Display>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('list.openLabel', { day, time, distance, duration })}
+      onPress={() => onOpen(run)}
+      style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+    >
+      <View style={styles.text}>
+        <View style={styles.line}>
+          <Label>{formatShortDay(startedAt, utcOffsetMin, i18n.language)}</Label>
+          <Body style={styles.time}>{time}</Body>
         </View>
-        <View accessible accessibilityLabel={`${t('record.time')} ${formatDuration(run.elapsedMs)}`}>
-          <Label style={styles.muted}>{t('record.time')}</Label>
-          <Display size={28}>{formatDuration(run.elapsedMs)}</Display>
+        <View style={styles.figures}>
+          <Display size={22} color={colors.limeText}>{distance}</Display>
+          <Display size={22}>{duration}</Display>
         </View>
       </View>
-      {run.pointCount > 0 ? (
-        <Button
-          title={t('list.download')}
-          accessibilityLabel={t('list.downloadLabel', { date: `${day} ${formatTime(startedAt, utcOffsetMin, i18n.language)}` })}
-          disabled={sharing}
-          onPress={() => void share()}
-        />
-      ) : (
-        <Button title={t('list.noPoints')} disabled />
-      )}
-      {failed && <Notice error texts={[t('list.shareFailed')]} />}
-    </View>
+      <View style={styles.arrow} />
+    </Pressable>
   );
 }
 
-type Props = { runs: RunSummary[]; header: ReactElement; bottomInset: number };
+type Props = {
+  runs: RunSummary[];
+  header: ReactElement;
+  bottomInset: number;
+  onOpen: (run: RunSummary) => void;
+  /** Keeps its place in the list while an activity is open. */
+  hidden: boolean;
+};
 
-export function ActivityList({ runs, header, bottomInset }: Props) {
+export function ActivityList({ runs, header, bottomInset, onOpen, hidden }: Props) {
   const { t } = useTranslation();
   return (
     <FlatList
+      style={hidden && styles.hidden}
       data={runs}
       keyExtractor={(run) => run.id}
-      renderItem={({ item }) => <Activity run={item} />}
+      renderItem={({ item }) => <Item run={item} onOpen={onOpen} />}
       ListHeaderComponent={
         <View style={styles.header}>
           {header}
@@ -87,6 +60,7 @@ export function ActivityList({ runs, header, bottomInset }: Props) {
           </Display>
         </View>
       }
+      ListHeaderComponentStyle={styles.headerSpace}
       ListEmptyComponent={<Body style={styles.muted}>{t('list.empty')}</Body>}
       contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}
     />
@@ -94,15 +68,33 @@ export function ActivityList({ runs, header, bottomInset }: Props) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space[4], gap: space[4] },
+  hidden: { display: 'none' },
+  content: { padding: space[4], gap: space[2] },
   header: { gap: space[6] },
-  card: {
-    gap: space[4],
-    padding: space[4],
+  headerSpace: { marginBottom: space[4] },
+  item: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
   },
-  figures: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
+  pressed: { borderColor: colors.ink },
+  text: { flex: 1, gap: 6 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2] },
+  time: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
+  arrow: {
+    width: 10,
+    height: 10,
+    borderTopWidth: 2,
+    borderRightWidth: 2,
+    borderColor: colors.inkMuted,
+    transform: [{ rotate: '45deg' }],
+  },
   muted: { color: colors.inkMuted },
 });

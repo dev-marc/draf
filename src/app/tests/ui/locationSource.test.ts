@@ -21,7 +21,7 @@ beforeEach(() => {
 afterEach(() => { jest.useRealTimers(); });
 
 const expectPaused = () => {
-  expect(phone.notification).toBe('Gepauzeerd');
+  expect(phone.notification).toBe('Paused');
   expect(native.unpausedWatchers()).toEqual([]);
   native.sendPosition(1, 0);
   expect(onFix).not.toHaveBeenCalled();
@@ -29,7 +29,7 @@ const expectPaused = () => {
 
 it('starts once per second, and passes on all fields', async () => {
   await source.start(onFix, onError);
-  expect(phone.notification).toBe('Opname loopt');
+  expect(phone.notification).toBe('Recording');
   expect(native.activeWatchers().map((w) => w.interval)).toEqual([1]);
   native.sendPosition(1234, 0);
   expect(onFix).toHaveBeenCalledWith({ t: 1234, lat: -45, lon: -30, alt: 60, mslAlt: 12, acc: 5 });
@@ -40,7 +40,7 @@ it('pauses, resumes and stops, also twice', async () => {
   await source.pause();
   expectPaused();
   await source.resume();
-  expect(phone.notification).toBe('Opname loopt');
+  expect(phone.notification).toBe('Recording');
   expect(native.activeWatchers()).toHaveLength(1);
   await source.stop();
   await source.stop();
@@ -135,7 +135,7 @@ it('keeps the service when the app is swiped away, in every state', async () => 
   await source.start(onFix, onError);
   await source.pause();
   await source.resume();
-  expect(phone.sessions).toEqual(['Opname loopt', 'Gepauzeerd', 'Opname loopt'].map((notificationBody) =>
+  expect(phone.sessions).toEqual(['Recording', 'Paused', 'Recording'].map((notificationBody) =>
     ({ notificationTitle: 'Draf', notificationBody, stopOnTaskRemoved: false })));
 });
 
@@ -157,7 +157,7 @@ describe('while the previous session is still stopping', () => {
     expect(phone.sessions).toEqual([]);
     await jest.advanceTimersByTimeAsync(1000);
     expect(result.mock.calls).toEqual([['started']]);
-    expect(phone.notification).toBe('Opname loopt');
+    expect(phone.notification).toBe('Recording');
     expect(native.activeWatchers()).toHaveLength(1);
   });
 

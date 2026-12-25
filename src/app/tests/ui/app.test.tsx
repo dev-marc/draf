@@ -1,6 +1,6 @@
 import type * as ReactNative from 'react-native';
-import nl from '../../src/locales/nl.json';
-import { closeApp, launch, T0 } from '../support/launch';
+import en from '../../src/locales/en.json';
+import { ACTIVITY, closeApp, launch, T0 } from '../support/launch';
 import type * as Native from '../support/native';
 import type { Phone } from '../support/native';
 
@@ -11,9 +11,10 @@ jest.mock('expo-sharing', () => require('../support/native').expoSharing);
 jest.mock('react-native-zip-archive', () => require('../support/native').zipArchive);
 jest.mock('expo-secure-store', () => require('../support/native').expoSecureStore);
 jest.mock('expo-clipboard', () => require('../support/native').expoClipboard);
+jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-const DOWNLOAD = /^GPX downloaden van /;
+const DOWNLOAD = 'Download GPX';
 
 beforeEach(() => {
   jest.useFakeTimers({ now: T0 });
@@ -32,7 +33,7 @@ async function paused(options?: { reducedMotion?: boolean }) {
   const app = await launch(phone, options);
   await app.tap('Start');
   await app.run(10);
-  await app.tap('Pauze');
+  await app.tap('Pause');
   expect(app.mode()).toBe('paused');
   return { app, phone };
 }
@@ -48,51 +49,51 @@ describe('the three modes', () => {
   it('idle: Start and an empty list', async () => {
     const app = await launch(newPhone());
     expect(app.mode()).toBe('idle');
-    app.screen.getByText('Activiteiten');
-    app.screen.getByText('Nog geen activiteiten.');
-    expect(app.screen.queryByText(nl.record.stopHint, { includeHiddenElements: true })).toBeNull();
+    app.screen.getByText('Activities');
+    app.screen.getByText('No activities yet.');
+    expect(app.screen.queryByText(en.record.stopHint, { includeHiddenElements: true })).toBeNull();
   });
 
-  it('recording: time, distance, GPS status and Pauze, but no Stop or Verder', async () => {
+  it('recording: time, distance, GPS status and Pause, but no Stop or Resume', async () => {
     const phone = newPhone();
     const app = await launch(phone);
     await app.tap('Start');
     expect(app.mode()).toBe('recording');
-    app.screen.getByText('Zoeken naar GPS…');
-    expect(phone.notification).toBe('Opname loopt');
+    app.screen.getByText('Searching for GPS…');
+    expect(phone.notification).toBe('Recording');
 
     await app.run(20);
-    app.screen.getByText('GPS goed');
-    app.screen.getByLabelText('Tijd 0:20');
-    app.screen.getByLabelText('Afstand 0,06 km');
+    app.screen.getByText('GPS good');
+    app.screen.getByLabelText('Time 0:20');
+    app.screen.getByLabelText('Distance 0.06 km');
     expect(app.screen.queryByRole('button', { name: 'Stop' })).toBeNull();
-    expect(app.screen.queryByRole('button', { name: 'Verder' })).toBeNull();
+    expect(app.screen.queryByRole('button', { name: 'Resume' })).toBeNull();
     expect(app.native.activeWatchers().map((w) => w.interval)).toEqual([1]);
   });
 
-  it('paused: Verder, Stop and the hint; time, distance and GPS stand still', async () => {
+  it('paused: Resume, Stop and the hint; time, distance and GPS stand still', async () => {
     const { app, phone } = await paused();
-    app.screen.getByText('Gepauzeerd');
-    app.button('Verder');
+    app.screen.getByText('Paused');
+    app.button('Resume');
     // Visible text; screen readers get it as the hint of the button.
-    app.screen.getByText('Houd 3 seconden vast om te stoppen', { includeHiddenElements: true });
-    expect(app.button('Stop').props.accessibilityHint).toBe('Houd 3 seconden vast om te stoppen');
-    expect(app.screen.queryByRole('button', { name: 'Pauze' })).toBeNull();
-    expect(phone.notification).toBe('Gepauzeerd');
+    app.screen.getByText('Hold for 3 seconds to stop', { includeHiddenElements: true });
+    expect(app.button('Stop').props.accessibilityHint).toBe('Hold for 3 seconds to stop');
+    expect(app.screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+    expect(phone.notification).toBe('Paused');
     expect(app.native.activeWatchers()).toEqual([]);
     await app.run(60);
-    app.screen.getByLabelText('Tijd 0:10');
-    app.screen.getByLabelText('Afstand 0,03 km');
+    app.screen.getByLabelText('Time 0:10');
+    app.screen.getByLabelText('Distance 0.03 km');
   });
 
-  it('Verder records again', async () => {
+  it('Resume records again', async () => {
     const { app, phone } = await paused();
     await app.wait(50_000);
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(app.mode()).toBe('recording');
-    expect(phone.notification).toBe('Opname loopt');
+    expect(phone.notification).toBe('Recording');
     await app.run(5);
-    app.screen.getByLabelText('Tijd 0:15');
+    app.screen.getByLabelText('Time 0:15');
   });
 });
 
@@ -103,14 +104,17 @@ it('buttons are large enough: 72 dp for the main ones, 48 dp for the others', as
   expect(height(app.button('Start'))).toBeGreaterThanOrEqual(72);
   await app.tap('Start');
   await app.run(5);
-  expect(height(app.button('Pauze'))).toBeGreaterThanOrEqual(72);
-  await app.tap('Pauze');
-  for (const name of ['Verder', 'Stop']) expect(height(app.button(name))).toBeGreaterThanOrEqual(72);
+  expect(height(app.button('Pause'))).toBeGreaterThanOrEqual(72);
+  await app.tap('Pause');
+  for (const name of ['Resume', 'Stop']) expect(height(app.button(name))).toBeGreaterThanOrEqual(72);
   await app.hold();
-  expect(height(app.button(DOWNLOAD))).toBeGreaterThanOrEqual(48);
+  expect(height(app.button(ACTIVITY))).toBeGreaterThanOrEqual(48);
+  await app.openActivity();
+  for (const name of ['Back', 'Show map', DOWNLOAD]) expect(height(app.button(name))).toBeGreaterThanOrEqual(48);
+  expect(height(app.screen.getByRole('switch', { name: 'Always show map' }))).toBeGreaterThanOrEqual(48);
 });
 
-it('Stop takes exactly the place of Pauze, with the hint above it', async () => {
+it('Stop takes exactly the place of Pause, with the hint above it', async () => {
   const app = await launch(newPhone());
   await app.tap('Start');
   type Instance = ReturnType<typeof app.button>;
@@ -129,14 +133,14 @@ it('Stop takes exactly the place of Pauze, with the hint above it', async () => 
     }
     return { size: { minHeight, height, borderWidth }, below, paddings: { paddingVertical, padding } };
   };
-  const pauze = place('Pauze');
-  await app.tap('Pauze');
+  const pause = place('Pause');
+  await app.tap('Pause');
   const stop = place('Stop');
-  expect(stop.size).toEqual(pauze.size);
-  expect(stop.below).toEqual(pauze.below);
+  expect(stop.size).toEqual(pause.size);
+  expect(stop.below).toEqual(pause.below);
 
   const order = JSON.stringify(app.screen.toJSON());
-  const hint = order.indexOf('"children":["Houd 3 seconden vast om te stoppen"]');
+  const hint = order.indexOf('"children":["Hold for 3 seconds to stop"]');
   expect(hint).toBeGreaterThan(-1);
   expect(hint).toBeLessThan(order.lastIndexOf('"children":["Stop"]'));
 });
@@ -153,7 +157,7 @@ describe('hold to stop', () => {
     expect(app.mode()).toBe('idle');
     expect(app.vibrate).toHaveBeenCalledTimes(2);
     expect(phone.notification).toBeNull();
-    app.button(DOWNLOAD);
+    app.button(ACTIVITY);
   });
 
   it('starts over after an early release', async () => {
@@ -200,7 +204,7 @@ describe('hold to stop', () => {
     await app.finger.up();
     await app.wait(10_000);
     expect(app.mode()).toBe('paused');
-    expect(app.screen.queryByText('Activiteit stoppen?')).toBeNull();
+    expect(app.screen.queryByText('Stop activity?')).toBeNull();
   });
 
   it('counts down with reduced motion', async () => {
@@ -220,25 +224,26 @@ describe('stopping with TalkBack', () => {
     await app.wait(0);
   };
 
-  it('asks first: Annuleren keeps the run, Stoppen ends it', async () => {
+  it('asks first: Cancel keeps the run, Stop activity ends it', async () => {
     const { app } = await paused();
     expect(app.button('Stop').props.accessibilityActions).toEqual([expect.objectContaining({ name: 'activate' })]);
     await activate(app);
-    app.screen.getByText('Activiteit stoppen?');
-    await app.tap('Annuleren');
+    app.screen.getByText('Stop activity?');
+    await app.tap('Cancel');
     expect(app.mode()).toBe('paused');
-    expect(app.screen.queryByText('Activiteit stoppen?')).toBeNull();
+    expect(app.screen.queryByText('Stop activity?')).toBeNull();
     await activate(app);
-    await app.tap('Stoppen');
+    await app.tap('Stop activity');
     expect(app.mode()).toBe('idle');
-    app.button(DOWNLOAD);
+    app.button(ACTIVITY);
   });
 });
 
 describe('sharing', () => {
   it('shares a GPX file from cache/share with the GPX MIME type', async () => {
     const { app, phone } = await finished();
-    app.screen.getByText('0,03 km');
+    app.screen.getByText('0.03 km');
+    await app.openActivity();
     await app.tap(DOWNLOAD);
 
     const { shareAsync } = app.native.expoSharing;
@@ -247,7 +252,7 @@ describe('sharing', () => {
     expect(uri).toBe(`${app.native.CACHE}/share/draf-2026-12-23-183501.gpx`);
     expect(options).toMatchObject({ mimeType: 'application/gpx+xml', dialogTitle: expect.any(String) });
     const { content } = phone.files.get(uri)!;
-    expect(content).toContain('<name>Activiteit 23-12-2026 18:35</name>');
+    expect(content).toContain('<name>Activity 23/12/2026 18:35</name>');
     expect(content.match(/<trkpt /g)).toHaveLength(10);
     expect(content).toContain('<ele>12.0</ele>');
   });
@@ -263,6 +268,7 @@ describe('sharing', () => {
     const { app, phone } = await finished();
     const gone = old(app, phone, 'old.gpx', HOUR + 1000);
     const kept = [old(app, phone, 'recent.gpx', HOUR - 1000), old(app, phone, 'other', 9 * HOUR, 'images')];
+    await app.openActivity();
     await app.tap(DOWNLOAD);
     await app.wait(10_000);
     expect([...phone.files.keys()].sort()).toEqual(
@@ -282,11 +288,12 @@ describe('sharing', () => {
   it('says so when sharing fails, and can try again', async () => {
     const { app } = await finished();
     app.native.expoSharing.shareAsync.mockRejectedValueOnce(new Error('no app'));
+    await app.openActivity();
     await app.tap(DOWNLOAD);
-    app.screen.getByText('Delen lukt niet. Probeer het opnieuw.');
+    app.screen.getByText('Sharing does not work. Try again.');
     await app.tap(DOWNLOAD);
     expect(app.native.expoSharing.shareAsync).toHaveBeenCalledTimes(2);
-    expect(app.screen.queryByText('Delen lukt niet. Probeer het opnieuw.')).toBeNull();
+    expect(app.screen.queryByText('Sharing does not work. Try again.')).toBeNull();
   });
 
   it.each([['no fixes', {}], ['only inaccurate fixes', { horizontalAccuracy: 80 }]])(
@@ -295,9 +302,12 @@ describe('sharing', () => {
       await app.tap('Start');
       await app.wait(5000);
       if ('horizontalAccuracy' in over) await app.position(over);
-      await app.tap('Pauze');
+      await app.tap('Pause');
       await app.hold();
-      const download = app.button('Geen GPS-punten');
+      await app.openActivity();
+      const download = app.button('No GPS points');
+      app.screen.getByText(en.activity.noPointsText);
+      expect(app.screen.queryByText('Route')).toBeNull();
       expect(download.props.accessibilityState).toMatchObject({ disabled: true });
       expect(app.screen.queryByRole('button', { name: DOWNLOAD })).toBeNull();
       await app.fireEvent.press(download);
@@ -310,9 +320,9 @@ describe('sharing', () => {
     await app.wait(HOUR);
     await app.tap('Start');
     await app.run(20);
-    await app.tap('Pauze');
+    await app.tap('Pause');
     await app.hold();
-    const labels = app.screen.getAllByRole('button', { name: DOWNLOAD }).map((b) => b.props.accessibilityLabel);
+    const labels = app.screen.getAllByRole('button', { name: ACTIVITY }).map((b) => b.props.accessibilityLabel);
     expect(labels).toEqual([expect.stringContaining('19:35'), expect.stringContaining('18:35')]);
   });
 });
@@ -320,7 +330,7 @@ describe('sharing', () => {
 type App = Awaited<ReturnType<typeof launch>>;
 /** The error messages on the screen. */
 const errors = (app: App) => (['saveFailed', 'startFailed'] as const)
-  .filter((key) => app.screen.queryAllByText(nl.record[key]).length > 0);
+  .filter((key) => app.screen.queryAllByText(en.record[key]).length > 0);
 
 /** Makes writing to a table fail, as with a full disk. Returns how to repair it. */
 function blockInserts(phone: Phone, table: 'runs' | 'segments' | 'fixes') {
@@ -335,22 +345,22 @@ describe('permissions and errors', () => {
     const app = await launch(phone);
     await app.tap('Start');
     expect(app.mode()).toBe('idle');
-    app.screen.getByText(nl.permission.location);
-    await app.tap('Instellingen openen');
+    app.screen.getByText(en.permission.location);
+    await app.tap('Open settings');
     expect(app.openSettings).toHaveBeenCalled();
     expect(phone.notification).toBeNull();
 
     phone.location = 'full';
     await app.tap('Start');
     expect(app.mode()).toBe('recording');
-    expect(app.screen.queryByText(nl.permission.location)).toBeNull();
+    expect(app.screen.queryByText(en.permission.location)).toBeNull();
   });
 
   it('records without notifications, with a warning', async () => {
     const app = await launch({ ...newPhone(), notificationsAllowed: false });
     await app.tap('Start');
     expect(app.mode()).toBe('recording');
-    app.screen.getByText(nl.permission.notifications);
+    app.screen.getByText(en.permission.notifications);
   });
 
   it('says so when GPS refuses, and leaves nothing behind', async () => {
@@ -358,9 +368,9 @@ describe('permissions and errors', () => {
     const app = await launch(phone);
     await app.tap('Start');
     expect(app.mode()).toBe('idle');
-    app.screen.getByText(nl.record.startFailed);
+    app.screen.getByText(en.record.startFailed);
     expect(phone.notification).toBeNull();
-    app.screen.getByText('Nog geen activiteiten.');
+    app.screen.getByText('No activities yet.');
   });
 
   it('does not start while location services stay off, and says so', async () => {
@@ -385,13 +395,13 @@ describe('permissions and errors', () => {
     expect(errors(app)).toEqual([]);
   });
 
-  it('stays paused after Verder while location services stay off, and says so', async () => {
+  it('stays paused after Resume while location services stay off, and says so', async () => {
     const { app, phone } = await paused();
     phone.servicesOn = false;
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(app.mode()).toBe('paused');
     expect(errors(app)).toEqual(['startFailed']);
-    expect(phone.notification).toBe('Gepauzeerd');
+    expect(phone.notification).toBe('Paused');
     expect(app.native.unpausedWatchers()).toEqual([]);
   });
 
@@ -412,10 +422,10 @@ describe('permissions and errors', () => {
     await app.run(2);
     const repair = blockInserts(phone, 'fixes');
     await app.run(3);
-    app.screen.getByText(nl.record.saveFailed);
+    app.screen.getByText(en.record.saveFailed);
     repair();
     await app.run(1);
-    expect(app.screen.queryByText(nl.record.saveFailed)).toBeNull();
+    expect(app.screen.queryByText(en.record.saveFailed)).toBeNull();
     expect(phone.db.getAllSync('SELECT t FROM fixes', [])).toHaveLength(6);
   });
 });
@@ -427,30 +437,30 @@ it('GPS status and distance work when the phone clock is an hour ahead', async (
     await app.wait(1000);
     await app.position({ timestamp: Date.now() - 3_600_000, coordinates: { latitude: -45 + s * 0.00004, longitude: -30 } });
   }
-  app.screen.getByText('GPS goed');
-  app.screen.getByLabelText('Afstand 0,08 km');
+  app.screen.getByText('GPS good');
+  app.screen.getByLabelText('Distance 0.08 km');
   for (let s = 0; s < 11; s++) await app.wait(1000);
-  app.screen.getByText('Zoeken naar GPS…');
+  app.screen.getByText('Searching for GPS…');
 });
 
 it.each([['after a pause', false], ['after a recovery', true]])(
-  'a refused Verder %s leaves the run paused with GPS off', async (_, recovered) => {
+  'a refused Resume %s leaves the run paused with GPS off', async (_, recovered) => {
     const { phone, app: before } = await paused();
     const app = recovered ? await launch(phone) : before;
     phone.watchRefused = true;
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(app.mode()).toBe('paused');
-    app.screen.getByText(nl.record.startFailed);
-    expect(phone.notification).toBe('Gepauzeerd');
+    app.screen.getByText(en.record.startFailed);
+    expect(phone.notification).toBe('Paused');
 
     phone.watchRefused = false;
     await app.appState('background');
     await app.appState('active');
     await app.wait(0);
     expect(app.native.unpausedWatchers()).toEqual([]);
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(app.mode()).toBe('recording');
-    expect(phone.notification).toBe('Opname loopt');
+    expect(phone.notification).toBe('Recording');
     expect(app.native.activeWatchers()).toHaveLength(1);
   });
 
@@ -473,7 +483,7 @@ it('GPS that stopped with an error comes back when the app returns to the foregr
   expect(app.native.activeWatchers()).toHaveLength(1);
   await app.run(5);
   expect(app.mode()).toBe('recording');
-  app.screen.getByText('GPS goed');
+  app.screen.getByText('GPS good');
   expect(phone.db.getAllSync('SELECT segment, count(*) AS n FROM fixes GROUP BY segment', [])).toEqual([{ segment: 0, n: 10 }]);
 });
 
@@ -485,20 +495,20 @@ describe('which error is shown', () => {
   };
   const expectPaused = (app: App, phone: Phone) => {
     expect(app.mode()).toBe('paused');
-    expect(phone.notification).toBe('Gepauzeerd');
+    expect(phone.notification).toBe('Paused');
     expect(app.native.unpausedWatchers()).toEqual([]);
   };
   const expectResumes = async (app: App) => {
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(app.mode()).toBe('recording');
     expect(errors(app)).toEqual([]);
   };
 
-  describe.each([['after a pause', afterPause], ['after a recovery', afterRecovery]])('Verder %s', (_, prepare) => {
+  describe.each([['after a pause', afterPause], ['after a recovery', afterRecovery]])('Resume %s', (_, prepare) => {
     it('storage fails: only that saving fails', async () => {
       const { app, phone } = await prepare();
       const repair = blockInserts(phone, 'segments');
-      await app.tap('Verder');
+      await app.tap('Resume');
       expectPaused(app, phone);
       expect(errors(app)).toEqual(['saveFailed']);
       repair();
@@ -508,7 +518,7 @@ describe('which error is shown', () => {
     it('GPS fails: only that recording fails', async () => {
       const { app, phone } = await prepare();
       phone.watchRefused = true;
-      await app.tap('Verder');
+      await app.tap('Resume');
       expectPaused(app, phone);
       expect(errors(app)).toEqual(['startFailed']);
       phone.watchRefused = false;
@@ -523,15 +533,15 @@ describe('which error is shown', () => {
     await app.run(3);
     const repair = blockInserts(phone, 'fixes');
     await app.run(2);
-    await app.tap('Pauze');
+    await app.tap('Pause');
     expect(app.mode()).toBe('paused');
     expect(errors(app)).toEqual(['saveFailed']);
     return { app, phone, repair };
   }
 
-  it('Verder with unsaved fixes: only that saving fails', async () => {
+  it('Resume with unsaved fixes: only that saving fails', async () => {
     const { app, phone, repair } = await pausedWithUnsavedFixes();
-    await app.tap('Verder');
+    await app.tap('Resume');
     expectPaused(app, phone);
     expect(errors(app)).toEqual(['saveFailed']);
     repair();
@@ -539,10 +549,10 @@ describe('which error is shown', () => {
     expect(phone.db.getAllSync('SELECT t FROM fixes', [])).toHaveLength(5);
   });
 
-  it('Verder with unsaved fixes and GPS that refuses as well: both', async () => {
+  it('Resume with unsaved fixes and GPS that refuses as well: both', async () => {
     const { app, phone, repair } = await pausedWithUnsavedFixes();
     phone.watchRefused = true;
-    await app.tap('Verder');
+    await app.tap('Resume');
     expectPaused(app, phone);
     expect(errors(app)).toEqual(['saveFailed', 'startFailed']);
     repair();
@@ -553,11 +563,11 @@ describe('which error is shown', () => {
   it('GPS refuses after an earlier storage failure that left no unsaved fixes: only that recording fails', async () => {
     const { app, phone } = await paused();
     const repair = blockInserts(phone, 'segments');
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(errors(app)).toEqual(['saveFailed']);
     repair();
     phone.watchRefused = true;
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(errors(app)).toEqual(['startFailed']);
   });
 
@@ -603,24 +613,25 @@ describe('after the app was killed', () => {
   it('shows the run as paused, with the time of the interruption and a battery hint', async () => {
     const { app } = await relaunched();
     expect(app.mode()).toBe('paused');
-    app.screen.getByText('Je opname is onderbroken om 18:35. Alles tot dat moment is bewaard.');
-    app.screen.getByText(nl.record.batteryHint);
-    app.screen.getByLabelText('Tijd 0:30');
-    app.screen.getByLabelText('Afstand 0,09 km');
+    app.screen.getByText('Your recording was interrupted at 18:35. Everything up to that moment is saved.');
+    app.screen.getByText(en.record.batteryHint);
+    app.screen.getByLabelText('Time 0:30');
+    app.screen.getByLabelText('Distance 0.09 km');
     expect(app.native.activeWatchers()).toEqual([]);
-    await app.tap('Instellingen openen');
+    await app.tap('Open settings');
     expect(app.openSettings).toHaveBeenCalled();
   });
 
-  it('continues in a new segment after Verder, and both end up in the GPX', async () => {
+  it('continues in a new segment after Resume, and both end up in the GPX', async () => {
     const { app, phone } = await relaunched();
-    await app.tap('Verder');
+    await app.tap('Resume');
     expect(app.mode()).toBe('recording');
-    expect(app.screen.queryByText(/onderbroken/)).toBeNull();
+    expect(app.screen.queryByText(/interrupted/)).toBeNull();
     await app.run(10);
-    app.screen.getByLabelText('Tijd 0:40');
-    await app.tap('Pauze');
+    app.screen.getByLabelText('Time 0:40');
+    await app.tap('Pause');
     await app.hold();
+    await app.openActivity();
     await app.tap(DOWNLOAD);
     const [content] = [...phone.files.values()].map((f) => f.content);
     expect(content!.match(/<trkseg>/g)).toHaveLength(2);
@@ -628,7 +639,7 @@ describe('after the app was killed', () => {
   });
 
   it('ends a leftover session when no run was left', async () => {
-    const phone = { ...newPhone(), notification: 'Opname loopt' };
+    const phone = { ...newPhone(), notification: 'Recording' };
     const app = await launch(phone);
     expect(app.mode()).toBe('idle');
     expect(phone.notification).toBeNull();

@@ -1,0 +1,171 @@
+{
+  "app": {
+    "name": "Draf"
+  },
+  "page": {
+    "back": "Back"
+  },
+  "record": {
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "stopHint": "Hold for 3 seconds to stop",
+    "paused": "Paused",
+    "time": "Time",
+    "distance": "Distance",
+    "km": "{{value}} km",
+    "interrupted": "Your recording was interrupted at {{time}}. Everything up to that moment is saved.",
+    "batteryHint": "Set the battery usage of Draf to Unrestricted to prevent this.",
+    "saveFailed": "Saving does not work. Check your storage space.",
+    "startFailed": "Recording does not work. Try again."
+  },
+  "stopDialog": {
+    "title": "Stop activity?",
+    "confirm": "Stop activity",
+    "cancel": "Cancel"
+  },
+  "gps": {
+    "searching": "Searching for GPS…",
+    "ok": "GPS good",
+    "weak": "GPS weak"
+  },
+  "permission": {
+    "location": "Draf needs your precise location to record your run.",
+    "notifications": "Without notifications you cannot see that a recording is running.",
+    "settings": "Open settings"
+  },
+  "list": {
+    "title": "Activities",
+    "empty": "No activities yet.",
+    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}"
+  },
+  "activity": {
+    "title": "Activity",
+    "time": "Time",
+    "movingTime": "Moving time",
+    "pace": "Pace",
+    "movingPace": "Moving pace",
+    "gain": "Elevation gain",
+    "loss": "Elevation loss",
+    "perKm": "/km",
+    "metres": "m",
+    "noPointsText": "This activity has no GPS points, so there are no statistics and no route.",
+    "failed": "The statistics could not be calculated. Your activity is saved.",
+    "download": "Download GPX",
+    "noPoints": "No GPS points",
+    "shareFailed": "Sharing does not work. Try again."
+  },
+  "route": {
+    "title": "Route",
+    "alt": "Your route, north up",
+    "mapAlt": "Map with your route, north up",
+    "start": "Start",
+    "finish": "Finish",
+    "none": "No route to draw.",
+    "always": "Always show map",
+    "privacy": "The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.",
+    "show": "Show map",
+    "loading": "Loading map…",
+    "failed": "The map could not be loaded. Check your internet connection. Your route is still shown.",
+    "retry": "Try again",
+    "attribution": "© OpenStreetMap contributors"
+  },
+  "charts": {
+    "paceHint": "Higher is faster. Outliers are not shown.",
+    "paceAlt": "Chart of your pace by distance",
+    "noPace": "No pace data.",
+    "elevation": "Elevation (m)",
+    "elevationAlt": "Chart of the elevation by distance",
+    "noElevation": "There is no elevation for this activity."
+  },
+  "splits": {
+    "title": "Splits",
+    "km": "Km",
+    "climb": "Climb",
+    "none": "No splits."
+  },
+  "notification": {
+    "recording": "Recording",
+    "paused": "Paused"
+  },
+  "gpx": {
+    "name": "Activity {{date}}"
+  },
+  "backup": {
+    "title": "Backup",
+    "open": "Backup",
+    "last": "Last backup",
+    "never": "None yet",
+    "empty": "There are no activities yet.",
+    "onlyHereOne": "1 activity is only on this phone.",
+    "onlyHere": "{{count}} activities are only on this phone.",
+    "missingOne": "1 activity is not in a backup yet.",
+    "missing": "{{count}} activities are not in a backup yet.",
+    "complete": "All activities are in a backup.",
+    "make": "Make backup",
+    "later": "Later",
+    "making": "Making backup…",
+    "restoring": "Restoring…",
+    "progress": "{{done}} of {{total}} activities",
+    "makeFailed": "Making a backup does not work. Check your storage space and try again."
+  },
+  "password": {
+    "title": "Your password",
+    "section": "Backup password",
+    "lost": "Lost it? Make a new password for new backups.",
+    "renew": "Make new password",
+    "renewTitle": "New password?",
+    "renewText": "You still open old backups with your old password, so keep it. After this you make a new backup straight away.",
+    "cancel": "Cancel",
+    "explain": "This backup password opens your backups. Keep it in your password manager.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "once": "Draf shows this password only once. Without it nobody can open your backup, not even us.",
+    "saved": "I have saved it",
+    "checkTitle": "Check",
+    "check": "Enter the last 5 characters of your backup password.",
+    "continue": "Continue",
+    "saveFailed": "Saving your password does not work. Try again."
+  },
+  "save": {
+    "title": "Save",
+    "readyOne": "Your backup with 1 activity is ready.",
+    "ready": "Your backup with {{count}} activities is ready.",
+    "where": "Where do you want to save it?",
+    "folder": "Choose folder",
+    "folderHint": "Draf checks that the file was saved correctly.",
+    "share": "Share",
+    "shareHint": "For example to Google Drive.",
+    "failed": "Saving does not work. Choose another folder or check your storage space.",
+    "askTitle": "Backup saved?",
+    "ask": "Check in the other app that the file is there.",
+    "yes": "Yes, saved",
+    "no": "No",
+    "done": "Backup made",
+    "countOne": "1 activity",
+    "count": "{{count}} activities",
+    "advice": "Also keep a copy outside your phone, for example on your computer. If the backup is only on your phone, you lose it when you lose your phone.",
+    "close": "Done"
+  },
+  "restore": {
+    "title": "Restore",
+    "hint": "Adds missing activities. What is already on your phone does not change.",
+    "choose": "Restore backup",
+    "password": "Enter the backup password of this file.",
+    "wrong": "This password is not correct. Check it and try again.",
+    "start": "Restore",
+    "done": "Restored",
+    "added": "Added",
+    "present": "Already there",
+    "failed": "Failed",
+    "damagedOne": "1 activity in the backup is damaged and could not be restored.",
+    "damaged": "{{count}} activities in the backup are damaged and could not be restored.",
+    "toList": "To activities",
+    "other": "Choose another file",
+    "notBackup": "This file is not a Draf backup. Nothing has changed.",
+    "unreadable": "This file is damaged and cannot be read. Nothing has changed.",
+    "tooNew": "This backup comes from a newer version of Draf. Update Draf and try again.",
+    "noSpace": "There is too little storage space on your phone. Nothing has changed."
+  }
+}

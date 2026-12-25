@@ -19,6 +19,17 @@ export interface RunStore {
   loadRun(id: string): RunData | null;
 }
 
+/** Synchronous; every method throws on failure. */
+export interface ActivityStore {
+  /** The newest finished run that was not analysed yet. */
+  nextUnanalyzed(): string | null;
+  markAnalyzed(id: string): void;
+  /** Replaces the live distance of a finished run by the analysed one. */
+  saveDistance(id: string, distanceM: number): void;
+  alwaysShowsMap(): boolean;
+  setAlwaysShowsMap(on: boolean): void;
+}
+
 export interface LocationSource {
   /** Session first, then the watcher. */
   start(onFix: (fix: Fix) => void, onError: (code: string) => void): Promise<void>;

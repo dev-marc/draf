@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { elevationDomain, niceTicks, paceDomain, type ChartRow } from '../../../app/src/core/analysis/chart';
 import { formatNumber, formatPace } from '../lib/format';
-import { elevationDomain, niceTicks, paceDomain, type ChartRow } from '../lib/series';
 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (

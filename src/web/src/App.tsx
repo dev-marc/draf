@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Results } from './components/Results';
-import { AnalyzeError, analyze, type Analysis, type ErrorCode } from './lib/api';
+import { analyzeFile, type FileAnalysis } from './lib/analyzeFile';
+import { AnalyzeError, type ErrorCode } from './lib/errors';
 
 type State =
   | { status: 'empty' }
   | { status: 'busy'; file: string }
   | { status: 'error'; code: ErrorCode }
-  | { status: 'done'; result: Analysis };
+  | { status: 'done'; result: FileAnalysis };
 
 type Theme = 'dark' | 'light';
 
@@ -24,7 +25,8 @@ export function App() {
   const [theme, setTheme] = useState<Theme>(storedTheme);
   const [state, setState] = useState<State>({ status: 'empty' });
   const input = useRef<HTMLInputElement>(null);
-  const request = useRef<AbortController | null>(null);
+  /** Counts the chosen files, so that only the last one is shown. */
+  const latest = useRef(0);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -39,18 +41,19 @@ export function App() {
     document.documentElement.lang = i18n.language;
   }, [i18n.language]);
 
-  async function upload(file: File) {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setState({ status: 'busy', file: file.name });
+  async function open(file: File) {
+    const turn = ++latest.current;
+    const show = (next: State) => {
+      if (turn === latest.current) setState(next);
+    };
+    show({ status: 'busy', file: file.name });
+    // The analysis blocks the page: let the browser show the message first.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    if (turn !== latest.current) return;
     try {
-      const result = await analyze(file, controller.signal);
-      if (!controller.signal.aborted) setState({ status: 'done', result });
+      show({ status: 'done', result: await analyzeFile(file) });
     } catch (error) {
-      if (!controller.signal.aborted) {
-        setState({ status: 'error', code: error instanceof AnalyzeError ? error.code : 'unknown' });
-      }
+      show({ status: 'error', code: error instanceof AnalyzeError ? error.code : 'unknown' });
     }
   }
 
@@ -78,7 +81,7 @@ export function App() {
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.value = '';
-              if (file) void upload(file);
+              if (file) void open(file);
             }}
           />
           <button

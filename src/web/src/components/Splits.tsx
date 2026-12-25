@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import type { Split } from '../lib/api';
+import type { Split } from '../../../app/src/core/analysis/analyze';
 import { DASH, formatDuration, formatNumber, formatPace } from '../lib/format';
 
 export function Splits({ splits }: { splits: Split[] }) {

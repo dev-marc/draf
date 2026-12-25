@@ -1,4 +1,4 @@
-import type { BackupStore, RunStore } from '../core/ports';
+import type { ActivityStore, BackupStore, RunStore } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -31,6 +31,8 @@ const MIGRATIONS = [
    -- Runs of a restore that is not complete yet. They are hidden.
    CREATE TABLE restoring(run_id TEXT PRIMARY KEY);
    CREATE TABLE settings(name TEXT PRIMARY KEY, value INTEGER NOT NULL);`,
+  // 0: distance_m is still the live distance.
+  'ALTER TABLE runs ADD COLUMN analyzed INTEGER NOT NULL DEFAULT 0',
 ];
 
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
@@ -63,7 +65,7 @@ function migrate(db: SqlDriver): void {
 }
 
 /** Creates or migrates the schema. */
-export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore {
+export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore {
   migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
@@ -172,6 +174,17 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore {
     loadUnfinished: () => load(selectRuns("status <> 'finished'", [])[0]),
     listFinished: () => selectRuns(`${VISIBLE} ORDER BY started_at DESC`, []),
     loadRun: (id) => load(selectRuns('id = ?', [id])[0]),
+
+    nextUnanalyzed: () =>
+      selectRuns(`${VISIBLE} AND analyzed = 0 ORDER BY started_at DESC LIMIT 1`, [])[0]?.id ?? null,
+
+    markAnalyzed: (id) => db.runSync('UPDATE runs SET analyzed = 1 WHERE id = ?', [id]),
+
+    saveDistance: (id, distanceM) =>
+      db.runSync("UPDATE runs SET distance_m = ?, analyzed = 1 WHERE id = ? AND status = 'finished'", [distanceM, id]),
+
+    alwaysShowsMap: () => setting('always_show_map') === 1,
+    setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),
 
     backupState: () => ({
       lastBackupAt: setting('last_backup_at'),

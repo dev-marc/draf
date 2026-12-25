@@ -39,7 +39,7 @@ Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; 
 **Manifest** (`app.config.ts`)
 - Plugin `expo-location` with `isAndroidForegroundServiceEnabled: true`, `isAndroidBackgroundLocationEnabled: false` and a white notification icon. This adds `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`.
 - **No `ACCESS_BACKGROUND_LOCATION`**: the service is started while the app is visible, so it is not needed.
-- `blockedPermissions`: `INTERNET`, `SYSTEM_ALERT_WINDOW`, `RECEIVE_BOOT_COMPLETED`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `ACCESS_BACKGROUND_LOCATION`. Allow `INTERNET` only when `DRAF_DEV=1` (Metro). Add `VIBRATE`.
+- `blockedPermissions`: `SYSTEM_ALERT_WINDOW`, `RECEIVE_BOOT_COMPLETED`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `ACCESS_BACKGROUND_LOCATION`. Add `VIBRATE`. Since version 1.2, `INTERNET` and `ACCESS_NETWORK_STATE` are allowed for the map, and `ACCESS_WIFI_STATE` is blocked.
 
 **Permission outcomes:** precise location denied or approximate only: do not start; explain, with a button to app settings. Notifications denied: recording still starts, with a warning. Location services off: call `enableLocationServices()`.
 
@@ -99,12 +99,12 @@ Any other combination is ignored without error (double taps, late fixes). STOP i
 - GPX 1.1 (`xmlns="http://www.topografix.com/GPX/1/1"`), UTF-8, `creator="Draf"`. Order: `metadata/time`; `trk`: `name`, `type` (`running`), then one `trkseg` per non-empty segment; `trkpt` with `ele`, then `time`.
 - Times: UTC ISO 8601 with milliseconds and `Z`. Coordinates: 7 decimals, dot, never exponent notation. Elevation: 1 decimal.
 - `ele` uses height above sea level (`msl_alt`) only; otherwise leave it out. The other value (`alt`) is about 45 m off in the Netherlands, and mixing both creates false climbs. Both are stored.
-- Export leaves out fixes with accuracy worse than 30 m, because GPX has no accuracy field and `Draf.Processing` then skips that filter. Raw fixes stay in the database.
+- Export leaves out fixes with accuracy worse than 30 m, because GPX has no accuracy field, so whoever reads the file cannot leave them out. Raw fixes stay in the database.
 - Escape `& < > " '`; remove characters XML 1.0 forbids and lone surrogates. No heart rate or device data.
-- Name `Activiteit 23-12-2026 14:05`; file `draf-2026-12-23-140501.gpx` (local start time). No place names.
+- Name `Activity 23/12/2026 14:05`; file `draf-2026-12-23-140501.gpx` (local start time). No place names.
 - **Share:** write to `cache/share/`, then `Sharing.shareAsync(uri, { mimeType: 'application/gpx+xml', dialogTitle })`. Its source confirms `ACTION_SEND` with a FileProvider content URI and read permission.
 - **Clean-up:** at launch and before each share, delete files older than 1 hour. Not right after sharing: the receiving app may still be reading.
-- `Draf.Processing` may report a different distance or total time (it filters differently and includes pauses). That is expected.
+- The analysis of the exported file gives the same distance, moving time, elevation and splits as the app (section 5a). Its total time includes pauses, because GPX has no place for them.
 
 ### Backup (since version 1.1)
 
@@ -116,7 +116,22 @@ Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md).
 - **Restore:** added runs are listed in the table `restoring` and stay hidden until the restore is complete. After a failure, or at the next launch, they are deleted.
 - **Schema version 2** adds `runs.backed_up`, `restoring` and `settings` (`last_backup_at`, `remind_after`).
 
+## 5a. Analysis, charts and map (since version 1.2)
+
+Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.md).
+
+- **Shared analysis:** `src/core/analysis/` is also used by the GPX test page. It uses no packages, and works on the same rounded points as the GPX export (`src/core/runAnalysis.ts`).
+- **Distance:** the live distance of section 4 is shown while recording. After stopping, the analysed distance replaces it in `runs.distance_m`. The recorded fixes never change. If the analysis fails, the live distance stays.
+- **When:** the start screen analyses runs one at a time while it is shown, never during a recording. A run is marked first, so that a run on which the app crashes is not tried again at every start. Opening an activity also analyses it.
+- **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in a backup.
+- **Activity page:** opens from the list, only in the idle mode. Time leaves out pauses, as in the list; pace is that time divided by the distance.
+- **Route and charts:** drawn with `react-native-svg`. Pauses and gaps are never bridged.
+- **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only after **Show map** (this visit) or **Always show map**. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
+- **Log:** when a tile fails, MapLibre writes its number to Android's log on the phone, and so roughly the place. The app needs that message to notice the failure and cannot keep it out of that log. Other apps cannot read it; a bug report from the phone can contain it.
+
 ## 6. Screens and copy
+
+Since version 1.2 the interface is in English, for every phone. The Dutch texts below are kept in `nl.json`; `en.json` has the same keys. The list shows date, time, distance and duration; the download button moved to the page of the activity.
 
 One screen, two modes, dark theme only. Copy the values of `src/web/src/tokens.css` into `src/app/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
 
@@ -138,10 +153,10 @@ Keys in `src/app/src/locales/nl.json`:
 | `record.paused` | Gepauzeerd | `permission.settings` | Instellingen openen |
 | `record.time` / `.distance` | Tijd / Afstand | `list.title` | Activiteiten |
 | `record.interrupted` | Je opname is onderbroken om {{time}}. Alles tot dat moment is bewaard. | `list.empty` | Nog geen activiteiten. |
-| `record.batteryHint` | Zet het batterijgebruik van Draf op Onbeperkt om dit te voorkomen. | `list.download` | GPX downloaden |
-| `record.saveFailed` | Opslaan lukt niet. Controleer je opslagruimte. | `list.downloadLabel` | GPX downloaden van {{date}} |
-| `record.startFailed` | Opnemen lukt niet. Probeer het opnieuw. | `list.noPoints` | Geen GPS-punten |
-| `stopDialog.title` | Activiteit stoppen? | `list.shareFailed` | Delen lukt niet. Probeer het opnieuw. |
+| `record.batteryHint` | Zet het batterijgebruik van Draf op Onbeperkt om dit te voorkomen. | `activity.download` | GPX downloaden |
+| `record.saveFailed` | Opslaan lukt niet. Controleer je opslagruimte. | `list.openLabel` | {{day}} {{time}}, {{distance}}, {{duration}} |
+| `record.startFailed` | Opnemen lukt niet. Probeer het opnieuw. | `activity.noPoints` | Geen GPS-punten |
+| `stopDialog.title` | Activiteit stoppen? | `activity.shareFailed` | Delen lukt niet. Probeer het opnieuw. |
 | `stopDialog.confirm` / `.cancel` | Stoppen / Annuleren | `notification.recording` / `.paused` | Opname loopt / Gepauzeerd |
 
 The keys `backup.*`, `password.*`, `save.*` and `restore.*` belong to the Back-up screen; their text is approved with the [mockups](../intents/intent-007-local-backup/designs/back-up.html). The screen opens from the idle mode only.
@@ -180,7 +195,6 @@ export function reduce(s: RecorderState, e: RecorderEvent): RecorderState; // sa
 export function elapsedMs(s: RecorderState, now: number): number;
 
 // src/core/distance.ts, gpx.ts, hold.ts
-export function haversineM(a: Fix, b: Fix): number;
 export function isUsable(fix: Fix): boolean; // accuracy rule, shared by distance and export
 export function writeGpx(data: RunData, name: string): string;
 export function gpxFileName(startedAt: number, utcOffsetMin: number): string;
@@ -225,11 +239,11 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 ## 8. Privacy
 
-- Location stays on the phone. The release APK has no `INTERNET` permission, so the app itself cannot send anything. The only ways out are the share button and a backup that the runner makes. A backup is encrypted.
+- Location stays on the phone. Nothing leaves the phone until the runner chooses it: the share button, a backup (encrypted), or the map. For the map, the app asks OpenStreetMap for the images around the route, so OpenStreetMap sees the IP address and the area. It never sends the route itself. Map images that were viewed are kept in the app's private storage.
 - `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `src/app/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
 - The backup password is in Android's protected storage and never in a log. When copied, it is marked as sensitive for the clipboard.
 - `expo-secure-store` brings in two fingerprint permissions. They are blocked in `app.config.ts`, because Draf does not use them.
-- Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. No crash reporting service.
+- Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. The exception is a map tile that fails (section 5a). No crash reporting service.
 - The database is private to the app but not separately encrypted. Accepted for a personal phone.
 
 ## 9. Acceptance criteria
@@ -239,11 +253,11 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 2. Every transition in section 4, and every ignored combination, is tested; elapsed time and distance stand still while paused. Live and recovered distance are equal after every fix, also in the middle of a lasting jump.
 3. With `node:sqlite` on a file: kill the process (`SIGKILL`) during recording; every fix whose insert returned is present and recovery gives `paused`.
 4. A failed insert loses no fix once storage works again.
-5. The generated GPX (two segments, special characters, negative and very small coordinates) parses in `Draf.Processing` with the same segments and points, times to the millisecond and 0 invalid points.
+5. The generated GPX (two segments, special characters, negative and very small coordinates) parses in the shared analysis with the same segments and points, times to the millisecond and 0 invalid points.
 6. Hold: 2,999 ms does not stop, 3,000 ms does; release, slide-off and backgrounding reset it; `activate` opens the dialog, a short tap does not.
 7. Sharing passes the right MIME type and a `cache/share/` file; clean-up follows the 1 hour rule (mocked).
 8. No hard-coded interface text; app tokens equal the web's dark tokens.
-9. The container builds the APK. Its manifest has the service type `location`, exactly the intended permissions (no `INTERNET`, no background location) and backup off; the signature matches the stable key and is not the debug key.
+9. The container builds the APK. Its manifest has the service type `location`, exactly the intended permissions (no background location) and backup off; the signature matches the stable key and is not the debug key.
 
 **Needs the A56** (install the APK by copying it to the phone; no adb from the container)
 
@@ -257,7 +271,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 ## 10. Exclusions, risks, actions
 
-**Not in v1:** upload, sync, login, map, charts, pace, splits, heart rate, auto-pause, deleting or renaming activities, light theme, notification buttons, iOS, Play Store.
+**Not in v1:** upload, sync, login, heart rate, auto-pause, deleting or renaming activities, light theme, notification buttons, iOS, Play Store.
 
 | Risk | Handling |
 |---|---|
@@ -266,12 +280,12 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 | Beta API changes | Exact version pin, one adapter file |
 | Uninstalling or a lost signing key deletes all activities | Make a backup and keep a copy outside the phone; back up the key |
 
-**Unverified:** screen-off and swipe behaviour on any device; React Native timers pausing; whether `msl_alt` is filled on the A56 (if not, files have no elevation); location working without `INTERNET`; `skewX` on Android; which apps accept `application/gpx+xml`; the A56's Android version. The Samsung guidance found does not cover One UI 7 or later.
+**Unverified:** screen-off and swipe behaviour on any device; React Native timers pausing; whether `msl_alt` is filled on the A56 (if not, files have no elevation); `skewX` on Android; which apps accept `application/gpx+xml`; the A56's Android version. The Samsung guidance found does not cover One UI 7 or later.
 
 | Owner | Work | Files |
 |---|---|---|
 | Frontend-Developer | Types and ports first, then core, store, platform adapters, UI, config plugins, test tool setup | `src/app/**` except `src/app/tests/**` |
-| Tester | Tests from sections 4, 5, 7 and 9: Vitest for core and data, `jest-expo` for UI; golden GPX plus a .NET parse test; A56 checklist | `src/app/tests/**`, `tests/fixtures/synthetic/app-*.gpx`, `tests/Draf.Processing.Tests/AppGpxTests.cs`, `.docs/testing/android-a56-checklist.md` |
+| Tester | Tests from sections 4, 5, 7 and 9: Vitest for core and data, `jest-expo` for UI; golden GPX; A56 checklist | `src/app/tests/**`, `tests/fixtures/synthetic/app-*.gpx`, `.docs/testing/android-a56-checklist.md` |
 | Cloud-Architect | Container, signing, manifest and signature checks (criterion 9) | `docker/android-build/`, `scripts/build-android.ps1` |
 
-Frontend-Developer sets `npm test` to run `vitest run` on `tests/core` and `tests/data`, and `jest` on `tests/ui`. The golden GPX is generated by a Tester script from fixed input; Vitest compares `writeGpx` with it and .NET parses it. The Tester reports bugs instead of editing `src/app/src`. Signature changes go through the Lead.
+Frontend-Developer sets `npm test` to run `vitest run` on `tests/core` and `tests/data`, and `jest` on `tests/ui`. The golden GPX is generated by a Tester script from fixed input; Vitest compares `writeGpx` with it, and the tests of the GPX test page parse it. The Tester reports bugs instead of editing `src/app/src`. Signature changes go through the Lead.

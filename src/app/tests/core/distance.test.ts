@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { haversineM, isUsable } from '../../src/core/distance';
+import { haversineM } from '../../src/core/analysis/geo';
+import { isUsable } from '../../src/core/distance';
 import { fixAt } from '../support/fixtures';
 
 const at = (lat: number, lon: number) => fixAt(0, 0, { lat, lon });

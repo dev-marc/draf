@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import en from '../../src/locales/en.json';
 import nl from '../../src/locales/nl.json';
 import * as tokens from '../../src/ui/tokens';
 
@@ -45,31 +46,35 @@ describe('interface text', () => {
   const flatten = (o: object, prefix = ''): [string, string][] => Object.entries(o).flatMap(([k, v]) =>
     typeof v === 'string' ? [[prefix + k, v] as [string, string]] : flatten(v, `${prefix}${k}.`));
 
-  it('has the agreed Dutch copy', () => {
-    expect(Object.fromEntries(flatten(nl))).toMatchObject({
-      'record.start': 'Start', 'record.pause': 'Pauze', 'record.resume': 'Verder', 'record.stop': 'Stop',
-      'record.stopHint': 'Houd 3 seconden vast om te stoppen', 'record.paused': 'Gepauzeerd',
-      'record.time': 'Tijd', 'record.distance': 'Afstand',
-      'record.interrupted': 'Je opname is onderbroken om {{time}}. Alles tot dat moment is bewaard.',
-      'record.batteryHint': 'Zet het batterijgebruik van Draf op Onbeperkt om dit te voorkomen.',
-      'record.saveFailed': 'Opslaan lukt niet. Controleer je opslagruimte.',
-      'record.startFailed': 'Opnemen lukt niet. Probeer het opnieuw.',
-      'stopDialog.title': 'Activiteit stoppen?', 'stopDialog.confirm': 'Stoppen', 'stopDialog.cancel': 'Annuleren',
-      'gps.searching': 'Zoeken naar GPS…', 'gps.ok': 'GPS goed', 'gps.weak': 'GPS zwak',
-      'permission.location': 'Draf heeft je precieze locatie nodig om je run op te nemen.',
-      'permission.notifications': 'Zonder meldingen zie je niet dat de opname loopt.',
-      'permission.settings': 'Instellingen openen',
-      'list.title': 'Activiteiten', 'list.empty': 'Nog geen activiteiten.', 'list.download': 'GPX downloaden',
-      'list.downloadLabel': 'GPX downloaden van {{date}}', 'list.noPoints': 'Geen GPS-punten',
-      'list.shareFailed': 'Delen lukt niet. Probeer het opnieuw.',
-      'notification.recording': 'Opname loopt', 'notification.paused': 'Gepauzeerd',
+  it('has the agreed English copy', () => {
+    expect(Object.fromEntries(flatten(en))).toMatchObject({
+      'record.start': 'Start', 'record.pause': 'Pause', 'record.resume': 'Resume', 'record.stop': 'Stop',
+      'record.time': 'Time', 'record.distance': 'Distance', 'list.title': 'Activities', 'backup.open': 'Backup',
+      'activity.title': 'Activity', 'page.back': 'Back',
+      'activity.movingTime': 'Moving time', 'activity.pace': 'Pace', 'activity.movingPace': 'Moving pace',
+      'activity.gain': 'Elevation gain', 'activity.loss': 'Elevation loss',
+      'activity.noPointsText': 'This activity has no GPS points, so there are no statistics and no route.',
+      'activity.failed': 'The statistics could not be calculated. Your activity is saved.',
+      'activity.download': 'Download GPX', 'activity.noPoints': 'No GPS points',
+      'route.always': 'Always show map', 'route.show': 'Show map', 'route.retry': 'Try again',
+      'route.privacy': 'The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.',
+      'route.failed': 'The map could not be loaded. Check your internet connection. Your route is still shown.',
+      'route.attribution': '© OpenStreetMap contributors',
+      'charts.paceHint': 'Higher is faster. Outliers are not shown.', 'charts.elevation': 'Elevation (m)',
+      'splits.title': 'Splits', 'splits.climb': 'Climb', 'gpx.name': 'Activity {{date}}',
     });
+  });
+
+  it('is the same in both languages: keys and values to fill in', () => {
+    const shape = (texts: object) => flatten(texts)
+      .map(([key, text]) => [key, ...(text.match(/{{\w+}}/g) ?? []).sort()].join(' ')).sort();
+    expect(shape(nl)).toEqual(shape(en));
   });
 
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
 
   it('is never written in the code', () => {
-    const copy = new Set(flatten(nl).map(([, text]) => text));
+    const copy = new Set([...flatten(en), ...flatten(nl)].map(([, text]) => text));
     const props = /^(title|label|text|placeholder|dialogTitle|accessibility(Label|Hint|Value)|notification(Title|Body))$/;
     const found: string[] = [];
     for (const file of files) {
@@ -78,7 +83,7 @@ describe('interface text', () => {
       const visit = (node: ts.Node) => {
         const report = (text: string) => found.push(`${file}: ${text.trim()}`);
         if (ts.isJsxText(node) && /\p{L}/u.test(node.text)) report(node.text);
-        // Text from nl.json anywhere, or any words in a place that the user sees or hears.
+        // Text from the translations anywhere, or any words in a place that the user sees or hears.
         if (ts.isStringLiteralLike(node) && !ts.isImportDeclaration(node.parent)) {
           const inBraces = ts.isJsxExpression(node.parent);
           const owner = inBraces ? node.parent.parent : node.parent;
@@ -95,7 +100,7 @@ describe('interface text', () => {
   });
 
   it('uses only keys that exist', () => {
-    const keys = new Set(flatten(nl).map(([key]) => key));
+    const keys = new Set(flatten(en).map(([key]) => key));
     const used = files.flatMap((f) => [...readFileSync(join(src, f), 'utf8').matchAll(/\bt\('([\w.]+)'/g)].map((m) => m[1]!));
     expect(used.length).toBeGreaterThan(20);
     expect(used.filter((key) => !keys.has(key))).toEqual([]);
