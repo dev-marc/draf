@@ -60,6 +60,16 @@
     "noPoints": "No GPS points",
     "shareFailed": "Sharing does not work. Try again."
   },
+  "deleteActivity": {
+    "open": "Delete activity",
+    "title": "Delete activity?",
+    "notBackedUp": "This activity is not in a backup. If you delete it, it is gone for good.",
+    "backedUp": "This activity is deleted from your phone. You can only get it back by restoring a backup that contains it.",
+    "confirm": "Delete activity",
+    "cancel": "Cancel",
+    "done": "Activity deleted",
+    "failed": "Deleting does not work. Try again."
+  },
   "route": {
     "title": "Route",
     "alt": "Your route, north up",

@@ -60,6 +60,16 @@
     "noPoints": "Geen GPS-punten",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw."
   },
+  "deleteActivity": {
+    "open": "Activiteit verwijderen",
+    "title": "Activiteit verwijderen?",
+    "notBackedUp": "Deze activiteit zit niet in een back-up. Na het verwijderen is ze voorgoed weg.",
+    "backedUp": "Deze activiteit wordt van je telefoon verwijderd. Je krijgt haar alleen terug door een back-up terug te zetten waar ze in zit.",
+    "confirm": "Activiteit verwijderen",
+    "cancel": "Annuleren",
+    "done": "Activiteit verwijderd",
+    "failed": "Verwijderen werkt niet. Probeer het opnieuw."
+  },
   "route": {
     "title": "Route",
     "alt": "Je route, noorden boven",
