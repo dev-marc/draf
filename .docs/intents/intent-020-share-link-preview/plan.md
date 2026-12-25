@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-020](intent.md)
 - **Branch:** `share-link-preview`
-- **Pull request:** –
+- **Pull request:** [dev-marc/draf#19](https://github.com/dev-marc/draf/pull/19)
 - **Check:** `reviewer` and `tester`, separately, because this concerns the privacy of shared runs.
 
 ## Affected parts
