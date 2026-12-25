@@ -49,26 +49,26 @@ const CLOSE_AT_LAST_FIX = `UPDATE segments SET ended_at = COALESCE(
     (SELECT MAX(MAX(t), started_at + MAX(t) - MIN(t)) FROM fixes WHERE fixes.run_id = segments.run_id AND segment = seq), started_at)
   WHERE run_id = ? AND ended_at IS NULL`;
 
-/** Returns whether the database is new. */
-function migrate(db: SqlDriver): boolean {
+function migrate(db: SqlDriver): void {
   // A saved fix must survive power loss.
   db.execSync('PRAGMA journal_mode = WAL');
   db.execSync('PRAGMA synchronous = FULL');
   const rows = db.getAllSync<{ user_version: number }>('PRAGMA user_version', []);
   const version = rows[0]?.user_version ?? 0;
   if (version > MIGRATIONS.length) throw new Error('database_too_new');
-  MIGRATIONS.slice(version).forEach((sql, index) => {
-    db.withTransactionSync(() => {
-      db.execSync(sql);
-      db.execSync(`PRAGMA user_version = ${version + index + 1}`);
-    });
+  if (version === MIGRATIONS.length) return;
+  db.withTransactionSync(() => {
+    MIGRATIONS.slice(version).forEach((sql) => db.execSync(sql));
+    // Only a new database gets this value, so an update from an older version never shows the onboarding.
+    // In the same transaction: a first launch that is cut off is still a first launch the next time.
+    if (version === 0) db.execSync("INSERT INTO settings(name, value) VALUES ('onboarding', 1)");
+    db.execSync(`PRAGMA user_version = ${MIGRATIONS.length}`);
   });
-  return version === 0;
 }
 
 /** Creates or migrates the schema. */
 export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore & OnboardingStore {
-  const isNew = migrate(db);
+  migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
     db.runSync('INSERT INTO segments(run_id, seq, started_at) VALUES (?, ?, ?)', [runId, seq, at]);
@@ -104,9 +104,6 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & Activ
   function saveSetting(name: string, value: number): void {
     db.runSync('INSERT OR REPLACE INTO settings(name, value) VALUES (?, ?)', [name, value]);
   }
-
-  // Without this value the onboarding stays away, so an update from an older version never shows it.
-  if (isNew) saveSetting('onboarding', 1);
 
   function discardRestored(): void {
     if (db.getAllSync('SELECT run_id FROM restoring LIMIT 1', []).length === 0) return;

@@ -158,14 +158,58 @@ it('still closes when the choice cannot be stored', async () => {
   expect(isOver(app)).toBe(true);
 });
 
-it('offers the settings when Android cannot open them or a check fails', async () => {
+it('counts a setting that cannot be read as wrong, and lets the runner go on', async () => {
+  const phone = fresh({ location: 'full', notificationsAllowed: true });
+  const app = await launch(phone);
+  await app.tap('Continue');
+  await app.tap('Continue');
+  Object.defineProperty(phone, 'batteryLimited', { get: () => { throw new Error('no battery'); } });
+  await app.tap('Open settings');
+  await comeBack(app);
+  expect(app.screen.queryByText(new RegExp(battery.right))).toBeNull();
+  app.screen.getByText(battery.wrong);
+  await app.tap('Continue anyway');
+  expect(isOver(app)).toBe(true);
+});
+
+it('waits for the check when the runner returns, and ignores an older one', async () => {
+  const phone = fresh({ location: 'full', notificationsAllowed: true });
+  const app = await launch(phone);
+  await app.tap('Continue');
+  await app.tap('Continue');
+  const answers: ((limited: boolean) => void)[] = [];
+  Object.defineProperty(phone, 'batteryLimited', {
+    get: () => new Promise((resolve) => { answers.push(resolve); }),
+  });
+  await app.tap('Open settings');
+  await comeBack(app);
+  await comeBack(app);
+  expect(answers).toHaveLength(2);
+  expect(app.screen.queryByText(battery.wrong)).toBeNull();
+  await app.report(() => answers[1]!(false));
+  app.screen.getByText(new RegExp(battery.right));
+  await app.report(() => answers[0]!(true));
+  app.screen.getByText(new RegExp(battery.right));
+  expect(app.screen.queryByText(battery.wrong)).toBeNull();
+});
+
+it('starts again at step one when Android rebuilds the screen', async () => {
+  const app = await launch(fresh());
+  await app.tap('Allow location');
+  await app.tap('Continue');
+  at(app, 2);
+  await app.recreate();
+  at(app, 1);
+  app.button('Continue');
+});
+
+it('goes on when Android cannot open the settings', async () => {
   const app = await launch(fresh());
   await app.tap('Allow location');
   await app.tap('Continue');
   await app.tap('Allow notifications');
   await app.tap('Continue');
   app.openSettings.mockRejectedValueOnce(new Error('no settings'));
-  jest.spyOn(app.native.expoBattery, 'isBatteryOptimizationEnabledAsync').mockRejectedValue(new Error('no battery'));
   await app.tap('Open settings');
   app.screen.getByText(battery.wrong);
   app.button('Continue anyway');

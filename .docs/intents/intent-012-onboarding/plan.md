@@ -20,6 +20,8 @@
 
 - Only a new database gets a marker. Without one the onboarding stays away, so an update never
   shows it. This needs no new schema version, so test APKs of other branches still open the data.
+- The marker and all schema steps are one transaction, so a first launch that is cut off starts
+  over as a new install.
 - If storing the choice fails, the onboarding closes anyway and returns at the next launch.
 - If a setting cannot be read, it counts as not right, and the runner can still continue.
 

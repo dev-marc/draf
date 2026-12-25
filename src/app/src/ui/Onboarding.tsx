@@ -14,26 +14,30 @@ function Step({ setting, onNext }: { setting: PhoneSetting; onNext: () => void }
   const [right, setRight] = useState(false);
   /** The runner had a chance to change the setting. */
   const [tried, setTried] = useState(false);
-  const inSettings = useRef(false);
+  const acted = useRef(false);
+  const lastCheck = useRef(0);
 
+  /** Changes the screen only when the result is known, and only for the newest check. */
   async function check() {
+    const number = ++lastCheck.current;
+    let result = false;
     try {
-      setRight(await isRight(setting));
+      result = await isRight(setting);
     } catch {
-      setRight(false);
+      // Not known, so not right.
     }
+    if (number !== lastCheck.current) return;
+    setRight(result);
+    setTried(acted.current);
   }
 
   useEffect(() => {
     void check();
-    return onAppActive(() => {
-      if (inSettings.current) setTried(true);
-      void check();
-    });
+    return onAppActive(() => void check());
   }, []);
 
   async function openSettings() {
-    inSettings.current = true;
+    acted.current = true;
     try {
       await Linking.openSettings();
     } catch {
@@ -48,8 +52,8 @@ function Step({ setting, onNext }: { setting: PhoneSetting; onNext: () => void }
     } catch {
       // The check below shows that the setting is not right.
     }
+    acted.current = true;
     await check();
-    setTried(true);
   }
 
   return (

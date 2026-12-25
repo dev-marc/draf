@@ -51,7 +51,7 @@ On a new install the app opens with three steps: precise location, notifications
 
 - Every step can be skipped with **Skip**, which closes the onboarding for good. A step that is still wrong offers **Open settings** and **Continue anyway**; one that is right shows **Continue**. The app checks again whenever it returns to the foreground.
 - `expo-battery` reads whether Android limits the battery usage. It adds no permission.
-- Only a new database gets the setting `onboarding` with value 1; finishing or skipping sets it to 0. An older database never gets it, so an update shows no onboarding. The schema version stays the same.
+- Only a new database gets the setting `onboarding` with value 1; finishing or skipping sets it to 0. The value is written in the same transaction as the schema. An older database never gets it, so an update shows no onboarding. The schema version stays the same.
 - An unfinished recording is shown first.
 
 ## 3. Persistence and recovery
