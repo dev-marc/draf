@@ -52,8 +52,11 @@ section{padding:88px 0;border-top:1px solid var(--line)}
 .phones{display:flex;gap:24px;align-items:flex-start}
 figure{margin:0}figcaption{margin-top:16px;color:var(--muted);font-size:15px;line-height:22px;max-width:36ch}
 .facts{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:32px 48px;margin:0 0 40px}
+.facts.four{grid-template-columns:1fr 1fr}
 .facts dt{font-weight:800}.facts dd{margin:4px 0 0;color:var(--muted)}
 .note{border:1px solid var(--line-strong);background:var(--surface);padding:24px}
+#security p{overflow-wrap:anywhere}
+.checked{color:var(--muted);margin-bottom:32px}.checked+.warn{margin-bottom:40px}
 .note p:last-child{margin:0}.note.warn{border:2px solid var(--danger)}
 .sum{margin-top:24px}.sum p{margin-bottom:8px}
 .get{display:grid;grid-template-columns:1.4fr 1fr;gap:56px;margin-bottom:40px}
@@ -96,6 +99,6 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 .phone .f{display:flex;gap:calc(32*var(--u))}
 .phone .sec{display:flex;flex-direction:column;gap:calc(12*var(--u))}
 @media(max-width:1020px){.does{grid-template-columns:1fr}}
-@media(max-width:760px){nav{gap:16px}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.get,.facts{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
+@media(max-width:760px){nav{gap:16px}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.get,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
 @media(max-width:360px){.wrap{padding-left:16px;padding-right:16px}.phone,.hero .phone{--u:.74px}.btn{padding:12px 20px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

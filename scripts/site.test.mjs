@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { fill, releaseValues } from './build-site.mjs';
+import { fill, releaseValues, securityValues } from './build-site.mjs';
 
 const root = new URL('../', import.meta.url);
 const site = new URL('src/site/', root);
@@ -18,12 +18,25 @@ const release = {
   assets: [
     { name: 'draf-0.12.apk.sha256', digest: `sha256:${'f'.repeat(64)}` },
     { name: 'draf-0.12.apk', digest: `sha256:${checksum}` },
+    { name: 'draf-0.12.cdx.json', digest: `sha256:${'e'.repeat(64)}` },
   ],
 };
+const finding = (change) =>
+  ({ package: 'example-zip', version: '3.2.0', id: 'GHSA-aaaa-bbbb-cccc', severity: 'critical', ...change });
+const report = {
+  version: '0.12', date: '2027-01-11T04:20:00Z', packages: 412, blocking: [], minor: [], excepted: [], ownCode: { open: 0, blocking: 0 },
+};
+const page = (name, change) => fill(read(name), { ...releaseValues(release), ...securityValues({ ...report, ...change }, release) });
+/** A result with something in every part. */
+const result = {
+  blocking: [finding()],
+  excepted: [finding({ package: 'example-<b>', reason: 'Only "used" while <i>building</i> {{URL}}.', until: '2027-03-01' })],
+  minor: [finding({ severity: 'low' }), finding({ severity: 'low', id: 'MAL-1<script>' })],
+  ownCode: { open: 2, blocking: 0 },
+};
 /** The pages as visitors get them, with a made-up release. */
-const page = (name) => fill(read(name), releaseValues(release));
-const html = page('index.html');
-const install = page('install.html');
+const html = page('index.html', result);
+const install = page('install.html', result);
 const pages = { 'index.html': html, 'install.html': install };
 const css = read('site.css');
 const urls = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]);
@@ -110,22 +123,58 @@ test('shows the version, date and checksum of the latest release', () => {
 });
 
 test('refuses to publish a page for an incomplete release', () => {
-  const [sum, apk] = release.assets;
+  const [sum, apk, sbom] = release.assets;
   assert.throws(() => releaseValues({ ...release, tag_name: 'v0.13' }), /has no draf-0\.13\.apk/);
   assert.throws(() => releaseValues({ ...release, tag_name: 'v1.2.0' }), /not a version/);
   assert.throws(() => releaseValues({ ...release, assets: [sum] }), /has no draf-0\.12\.apk/);
   assert.throws(() => releaseValues({ ...release, assets: [{ ...apk, digest: null }] }), /no checksum/);
+  assert.throws(() => securityValues(report, { ...release, assets: [sum, apk] }), /has no draf-0\.12\.cdx\.json/);
+  assert.throws(() => securityValues({ ...report, version: '0.11' }, { ...release, assets: [sum, apk, sbom] }), /about 0\.11, not 0\.12/);
   assert.throws(() => fill('{{TYPO}}', releaseValues(release)), /Unknown placeholder/);
+});
+
+/** The visible text of the section with the security checks. */
+const checks = (text) =>
+  /<section id="security">.*?<\/section>/s.exec(text)[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').replaceAll(' .', '.');
+
+test('shows a good result with its date, without a warning', () => {
+  const text = checks(page('index.html'));
+  assert.match(text, /Version 0\.12, last checked on 11 January 2027\./);
+  assert.match(text, /My own code No open high or critical findings\. Checked with CodeQL/);
+  assert.match(text, /No known high or critical vulnerabilities\. Checked with OSV-Scanner/);
+  assert.match(text, /The app uses 412 packages/);
+  assert.match(text, /less serious vulnerabilities There are none\./);
+  assert.doesNotMatch(page('index.html'), /<h3>This version has/);
+  assert.match(page('index.html'), /href="https:\/\/github\.com\/dev-marc\/draf\/releases\/download\/v0\.12\/draf-0\.12\.cdx\.json"/);
+});
+
+test('shows a bad result, exceptions and less serious vulnerabilities', () => {
+  const text = checks(html);
+  assert.match(text, /This version has a known serious vulnerability example-zip 3\.2\.0, critical\. GHSA-aaaa-bbbb-cccc/);
+  assert.match(text, /1 known high or critical vulnerability, apart from 1 exception\. 2 less serious ones\./);
+  assert.match(text, /2 open high or critical findings\. Details follow once a new version fixes them\./);
+  assert.match(text, /Exception until 1 March 2027: Only/);
+  assert.doesNotMatch(text, /There are none\./);
+  assert.match(text, /Less serious: example-zip 3\.2\.0 \( GHSA-aaaa-bbbb-cccc , MAL-1/);
+});
+
+test('says what the map gives away, and never that Draf is secure', () => {
+  assert.match(html, /OpenStreetMap can then see your IP address/);
+  for (const text of [html, install, read('README.md', root), read('SECURITY.md', root)]) {
+    assert.doesNotMatch(text, /\b(secure|safe)\b/i);
+  }
 });
 
 test('builds the whole site with the release filled in on every page', () => {
   const folder = mkdtempSync(join(tmpdir(), 'draf-site-'));
   try {
     const input = join(folder, 'release.json');
+    const security = join(folder, 'report.json');
     const output = join(folder, 'site');
     writeFileSync(input, JSON.stringify(release));
-    const result = spawnSync(process.execPath, [fileURLToPath(new URL('build-site.mjs', import.meta.url)), input, output], { encoding: 'utf8' });
-    assert.equal(result.status, 0, result.stderr);
+    writeFileSync(security, JSON.stringify({ ...report, ...result }));
+    const build = spawnSync(process.execPath, [fileURLToPath(new URL('build-site.mjs', import.meta.url)), input, security, output], { encoding: 'utf8' });
+    assert.equal(build.status, 0, build.stderr);
     assert.deepEqual(readdirSync(output, { recursive: true }).sort(), readdirSync(site, { recursive: true }).sort());
     for (const [name, text] of Object.entries(pages)) assert.equal(readFileSync(join(output, name), 'utf8'), text);
   } finally {

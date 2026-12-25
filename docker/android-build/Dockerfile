@@ -46,7 +46,7 @@ RUN echo '--no-metrics' > /root/.androidrc \
  && rm -rf /root/.android /root/.cache
 
 # CRLF is stripped because a Windows checkout may add it.
-COPY build.sh sign.sh create-keystore.sh fingerprint.sh check-manifest.mjs /usr/local/bin/
+COPY build.sh sign.sh create-keystore.sh fingerprint.sh check-manifest.mjs sbom.mjs libraries.gradle /usr/local/bin/
 RUN sed -i 's/\r$//' /usr/local/bin/*.sh /usr/local/bin/*.mjs && chmod 755 /usr/local/bin/*.sh
 
 # Builds run without root. The SDK stays read-only, so a missing component fails the

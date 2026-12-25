@@ -16,6 +16,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   mobile emulation both grow along with content that is too wide, which hid an overflow.
 - **Run tests in a Linux container before a workflow depends on them.** The storage tests passed
   on Windows but hit a time limit on Linux, where syncing to disk was slower.
+- **Check that a scan covered everything before trusting a clean result.** `npm sbom --omit dev`
+  listed 45 of about 500 packages, without `expo` and `react-native`, and gave no warning.
 
 ## Android app
 
