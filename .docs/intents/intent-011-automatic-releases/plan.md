@@ -2,6 +2,7 @@
 
 - **Intent:** [intent-011](intent.md)
 - **Date:** 2026-12-25
+- **Pull request:** [dev-marc/draf#8](https://github.com/dev-marc/draf/pull/8)
 - **Check:** reviewer and tester. It is a new feature that handles the signing key and
   publishes by itself.
 
