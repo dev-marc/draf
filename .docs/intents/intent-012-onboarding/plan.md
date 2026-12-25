@@ -2,6 +2,7 @@
 
 - **Intent:** [intent-012](intent.md)
 - **Date:** 2026-12-25
+- **Pull request:** [dev-marc/draf#14](https://github.com/dev-marc/draf/pull/14)
 - **Check:** reviewer and tester. It is a new feature that touches the permissions for GPS
   recording and the stored settings.
 
