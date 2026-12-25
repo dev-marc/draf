@@ -36,3 +36,13 @@
 
 - Android's names for the settings differ per phone, so the directions may not match exactly.
 - The real battery check and Android's questions only run on a phone.
+
+## Test result (2026-12-25)
+
+- Type check, 251 unit tests and 135 interface tests pass on Windows.
+- The nine built screens match the mockups. They were rendered in a browser with
+  `react-native-web`, because no Android device or emulator was available.
+- The reviewer approved the work and the later changes to the database upgrade. The tester
+  rejected it twice, each time because one test could not fail on the fault it was meant to
+  catch, and approved after the second fix.
+- Not tested here: the APK build with its permission check, and everything on a real phone.
