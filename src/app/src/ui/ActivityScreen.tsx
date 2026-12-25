@@ -6,6 +6,7 @@ import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { gpxFileName, writeGpx } from '../core/gpx';
 import type { ActiveShare } from '../core/ports';
+import { hasLine } from '../core/sharing/trim';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { shareGpx } from '../platform/share';
@@ -13,6 +14,7 @@ import { sharer } from '../platform/sharing';
 import { Button } from './Button';
 import { ElevationChart, PaceChart } from './Chart';
 import { DeleteActivity } from './DeleteActivity';
+import { Dialog } from './Dialog';
 import { DASH, formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatShort, formatTime } from './format';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
@@ -22,6 +24,7 @@ import { ShareScreen } from './ShareScreen';
 import { SplitsCard } from './SplitsCard';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
+import { useMapChoice, type MapChoice } from './useMapChoice';
 
 type StatProps = { label: string; value: string; unit?: string; main?: boolean };
 
@@ -75,11 +78,11 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   );
 }
 
-function Details({ analysis }: { analysis: Analysis }) {
+function Details({ analysis, mapChoice }: { analysis: Analysis; mapChoice: MapChoice }) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
   return (
     <>
-      <RouteCard points={analysis.points} />
+      <RouteCard points={analysis.points} choice={mapChoice} />
       <PaceChart rows={rows} />
       <ElevationChart rows={rows} />
       <SplitsCard splits={analysis.splits} />
@@ -146,6 +149,10 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   const scroll = useRef<ScrollViewInstance>(null);
   const share = useActiveShare(run.id);
   const [sharing, setSharing] = useState(false);
+  const mapChoice = useMapChoice();
+  /** Sharing needs the map, and that needs permission. */
+  const [asking, setAsking] = useState(false);
+  const cancelShare = () => setAsking(false);
   /** The link is below everything else, so show it once after sharing. */
   const showsLink = useRef(false);
   const closeShare = useCallback(() => setSharing(false), []);
@@ -170,6 +177,13 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
 
   const shown = activity?.run ?? run;
   const analysis = activity?.analysis;
+
+  function openShare(): void {
+    setAsking(false);
+    sharer.forgetFailure(run.id);
+    setSharing(true);
+  }
+
   if (sharing && analysis) {
     return <ShareScreen run={shown} analysis={analysis} onClose={closeShare} onShared={onShared} bottomInset={bottomInset} />;
   }
@@ -187,7 +201,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
           {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
         </Card>
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {analysis && <Details analysis={analysis} />}
+        {analysis && <Details analysis={analysis} mapChoice={mapChoice} />}
         {share ? (
           <View
             onLayout={() => {
@@ -205,11 +219,22 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
                 title={t(sharer.isSharing(run.id) ? 'share.creating' : 'share.open')}
                 kind="primary"
                 disabled={sharer.isSharing(run.id)}
-                onPress={() => {
-                  sharer.forgetFailure(run.id);
-                  setSharing(true);
-                }}
+                // Without a line there is no map to ask for.
+                onPress={() => (mapChoice.allowed || !hasLine(analysis.points) ? openShare() : setAsking(true))}
               />
+              <Dialog visible={asking} title={t('share.mapTitle')} onCancel={cancelShare}>
+                <Body>{t('share.mapText')}</Body>
+                <Muted small>{t('route.privacy')}</Muted>
+                <Button
+                  title={t('route.show')}
+                  kind="primary"
+                  onPress={() => {
+                    mapChoice.allow();
+                    openShare();
+                  }}
+                />
+                <Button title={t('share.cancel')} onPress={cancelShare} />
+              </Dialog>
             </>
           )
         )}

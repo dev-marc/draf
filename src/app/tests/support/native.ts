@@ -295,16 +295,23 @@ export const expoSharing = {
   shareAsync: jest.fn(async (_uri: string, _options?: object) => {}),
 };
 
-type MapProps = { mapStyle: { sources: Record<string, unknown> }; onDidFinishRenderingMapFully: () => void; children?: unknown };
+type MapFeature = { properties: { isHidden: boolean }; geometry: { coordinates: [lon: number, lat: number][][] } };
+type MapLayer = { id: string; filter: unknown; paint: Record<string, unknown> };
+type MapProps = { mapStyle: object; onDidFinishRenderingMapFully: () => void; children?: unknown };
 
 /** The map on the screen, and what was sent with its requests. A map only exists after the module was loaded. */
 export const mapState: {
   loaded: boolean;
   map: MapProps | null;
+  /** The route on it, and the places of the start and finish marks. */
+  route: MapFeature[];
+  marks: [lon: number, lat: number][];
+  /** How the route is drawn, from bottom to top. */
+  layers: MapLayer[];
   opened: number;
   headers: { name: string; value: string }[];
   log: ((event: { level: string; tag: string; message: string }) => boolean) | null;
-} = { loaded: false, map: null, opened: 0, headers: [], log: null };
+} = { loaded: false, map: null, route: [], marks: [], layers: [], opened: 0, headers: [], log: null };
 
 const createMapLibre = () => {
   mapState.loaded = true;
@@ -320,10 +327,23 @@ const createMapLibre = () => {
         return () => { mapState.map = null; };
       }, []);
       mapState.map = props;
+      mapState.marks = [];
       return React.createElement(View, { testID: 'map' }, props.children as never);
     },
     Camera: () => null,
-    Marker: () => null,
+    GeoJSONSource: ({ data, children }: { data: { features: MapFeature[] }; children: never }) => {
+      mapState.route = data.features;
+      mapState.layers = [];
+      return children;
+    },
+    Layer: ({ id, filter, paint }: MapLayer) => {
+      mapState.layers.push({ id, filter, paint });
+      return null;
+    },
+    Marker: ({ lngLat }: { lngLat: [number, number] }) => {
+      mapState.marks.push(lngLat);
+      return null;
+    },
   };
 };
 let mapLibreModule: ReturnType<typeof createMapLibre> | null = null;

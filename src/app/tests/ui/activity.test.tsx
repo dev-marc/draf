@@ -109,8 +109,8 @@ describe('the page of an activity', () => {
     // The elevation has a filled area and a line for each part.
     expect([en.route.alt, en.charts.paceAlt, en.charts.elevationAlt].map((name) => lines(name).length)).toEqual([2, 2, 4]);
     await app.tap('Show map');
-    const { route } = app.native.mapState.map!.mapStyle.sources as { route: { data: { geometry: { coordinates: unknown[][] } } } };
-    expect(route.data.geometry.coordinates.map((line) => line.length)).toEqual([251, 251]);
+    const { route } = app.native.mapState;
+    expect(route.map(({ geometry }) => geometry.coordinates.map((line) => line.length))).toEqual([[251, 251]]);
   });
 
   it('shows a dash and an explanation without elevation', async () => {

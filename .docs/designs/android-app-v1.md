@@ -154,7 +154,7 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 - **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in a backup.
 - **Activity page:** opens from the list, only in the idle mode. Time leaves out pauses, as in the list; pace is that time divided by the distance.
 - **Route and charts:** drawn with `react-native-svg`. Pauses and gaps are never bridged.
-- **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only after **Show map** (this visit) or **Always show map**. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
+- **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only after **Show map** (this visit) or **Always show map**. **Share run** asks for the same permission first, and then shows the map with the parts that are not shared dashed. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
 - **Log:** when a tile fails, MapLibre writes its number to Android's log on the phone, and so roughly the place. The app needs that message to notice the failure and cannot keep it out of that log. Other apps cannot read it; a bug report from the phone can contain it.
 
 ## 6. Screens and copy
