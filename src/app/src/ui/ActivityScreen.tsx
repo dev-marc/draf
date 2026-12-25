@@ -199,12 +199,18 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
           </View>
         ) : (
           analysis && (
-            <Button
-              title={t(sharer.isSharing(run.id) ? 'share.creating' : 'share.open')}
-              kind="primary"
-              disabled={sharer.isSharing(run.id)}
-              onPress={() => setSharing(true)}
-            />
+            <>
+              {sharer.hasFailed(run.id) && <Notice error texts={[t('share.failed')]} />}
+              <Button
+                title={t(sharer.isSharing(run.id) ? 'share.creating' : 'share.open')}
+                kind="primary"
+                disabled={sharer.isSharing(run.id)}
+                onPress={() => {
+                  sharer.forgetFailure(run.id);
+                  setSharing(true);
+                }}
+              />
+            </>
           )
         )}
         <Download run={run} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
@@ -91,6 +91,11 @@ export function ShareScreen({ run, analysis, onClose, onShared, bottomInset }: P
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const trimM = trims ? metres : null;
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => { isOpen.current = false; };
+  }, []);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -107,6 +112,8 @@ export function ShareScreen({ run, analysis, onClose, onShared, bottomInset }: P
       await sharer.share(run, analysis, trimM);
       onShared();
     } catch {
+      // Shown here, if this screen is still open. Otherwise the activity page shows it.
+      if (isOpen.current) sharer.forgetFailure(run.id);
       setFailed(true);
       setBusy(false);
     }

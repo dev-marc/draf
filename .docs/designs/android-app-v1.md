@@ -140,6 +140,8 @@ Decisions are in [intent-018](../intents/intent-018-share-run/intent.md) and [AD
 - **What is shared:** `payload.ts` lists every field. Points have no time and no distance, because those would show how much was cut.
 - **Trimming:** cuts by distance along the route, at an interpolated place. The random extra is chosen once per run (`trim_extras`), so that sharing again does not reveal more.
 - **Schema version 4** adds `shares` and `trim_extras`. A share is stored as `uploading` before the upload, then becomes `active`. A failed or cut-off upload and the link of a deleted run become `retired`: without the key, and removed from the server as soon as that works. An upload can arrive late, so a retired share that the server does not know is kept for 10 minutes.
+- **Expiry:** the app counts 7 days on the clock of the phone, from just before the upload. With the time of the server, a wrong clock would hide a link that is still online.
+- **Limit:** deleting an activity also deletes its random extra. If it comes back from a backup and is shared again, its cut can differ by up to 100 metres.
 - **Network:** the app contacts `share.draf.run` only to share, to remove a link, or when something retired still has to be removed.
 
 ## 5a. Analysis, charts and map (since version 1.2)

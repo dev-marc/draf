@@ -14,7 +14,6 @@ class FakeServer implements ShareServer {
   calls: string[] = [];
   mode: 'ok' | 'offline' | 'answerLost' = 'ok';
   hold: Promise<void> | null = null;
-  constructor(private readonly now: () => number) {}
 
   upload = async (id: string, code: string, content: string) => {
     this.calls.push('upload');
@@ -22,7 +21,6 @@ class FakeServer implements ShareServer {
     if (this.mode === 'offline') throw new Error('offline');
     this.online.set(id, { code, content });
     if (this.mode === 'answerLost') throw new Error('timeout');
-    return { expiresAt: this.now() + 7 * DAY };
   };
   remove = async (id: string, code: string) => {
     this.calls.push('remove');
@@ -52,7 +50,7 @@ beforeEach(() => {
   store = createSqlRunStore(db);
   clock = T0 + DAY;
   made = 0;
-  server = new FakeServer(() => clock);
+  server = new FakeServer();
   sharer = process();
   addRun('run-1');
 });
@@ -101,6 +99,15 @@ describe('sharing', () => {
   it('uploads the whole route only when trimming is off', async () => {
     await share('run-1', null);
     expect(route()[0]![0]).toEqual([-45, -30]);
+  });
+
+  it('remembers that sharing failed until the next try', async () => {
+    server.mode = 'offline';
+    await expect(share()).rejects.toThrow();
+    expect([sharer.hasFailed('run-1'), sharer.hasFailed('run-2')]).toEqual([true, false]);
+    server.mode = 'ok';
+    await share();
+    expect(sharer.hasFailed('run-1')).toBe(false);
   });
 
   it('tells the screens about every change', async () => {

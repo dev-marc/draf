@@ -33,6 +33,8 @@ let online: Map<string, { code: string; body: string }>;
 let refuses: number | 'offline' | null;
 let hold: Promise<void> | null;
 let server: jest.Mock;
+/** How far the clock of the phone is ahead of the server. */
+let phoneAhead: number;
 
 const answer = (status: number, body?: object) => ({ status, json: async () => { if (!body) throw new Error('no JSON'); return body; } });
 
@@ -42,6 +44,7 @@ beforeEach(() => {
   online = new Map();
   refuses = null;
   hold = null;
+  phoneAhead = 0;
   server = jest.fn(async (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
     const code = init.headers['X-Draf-Delete-Code']!;
     const id = url.split('/').pop()!;
@@ -51,7 +54,7 @@ beforeEach(() => {
     if (refuses) return answer(refuses, { error: 'too_many' });
     if (init.method === 'PUT') {
       online.set(id, { code, body: init.body! });
-      return answer(201, { expiresAt: Date.now() + 7 * DAY });
+      return answer(201, { expiresAt: Date.now() - phoneAhead + 7 * DAY });
     }
     if (online.get(id)?.code !== code) return answer(404, { error: 'not_found' });
     online.delete(id);
@@ -77,6 +80,14 @@ function phoneWith(metres = 3000): Phone {
   return phone;
 }
 
+type Drawn = { type: string; props: Record<string, unknown>; children: unknown[] | null };
+function count(tree: unknown, matches: (node: Drawn) => boolean): number {
+  if (Array.isArray(tree)) return tree.reduce<number>((sum, item) => sum + count(item, matches), 0);
+  if (typeof tree !== 'object' || tree === null) return 0;
+  const node = tree as Drawn;
+  return Number(matches(node)) + count(node.children, matches);
+}
+
 async function start(phone: Phone) {
   const app = await launch(phone);
   // Loading the app installs Expo's fetch, so this has to come after it.
@@ -94,6 +105,9 @@ async function start(phone: Phone) {
     },
     toggle: () => app.fireEvent.press(screen().getByRole('switch', { name: text.trim })),
     create: async () => { await app.tap(text.create); await app.wait(0); },
+    /** Drawings on the screen: the list has no others than the icon. */
+    drawings: () => count(screen().toJSON(), (node) => node.type === 'RNSVGSvgViewAndroid'),
+    dashes: () => count(screen().toJSON(), (node) => Array.isArray(node.props.strokeDasharray)),
     icons: () => screen().getAllByRole('button', { name: ACTIVITY })
       .map((item) => String(item.props.accessibilityLabel).endsWith(`, ${en.list.shared}`)),
     confirmRemove: async () => {
@@ -117,7 +131,7 @@ const north = ([lat]: [number, number]) => (lat + 45) * 111195;
 it('shares a run: the link opens the same figures and only the visible part of the route', async () => {
   const phone = phoneWith();
   const app = await start(phone);
-  expect(app.icons()).toEqual([false, false]);
+  expect([app.icons(), app.drawings()]).toEqual([[false, false], 0]);
   await app.open();
   expect(app.sees(text.who)).toBe(true);
   expect(requests).toEqual([]);
@@ -147,7 +161,23 @@ it('shares a run: the link opens the same figures and only the visible part of t
   expect(requests[0]!.body).toMatch(/^[A-Za-z0-9+/]+=*$/);
 
   await app.tap(en.page.back);
-  expect(app.icons()).toEqual([true, false]);
+  expect([app.icons(), app.drawings()]).toEqual([[true, false], 1]);
+});
+
+it.each([-400, 400])('shows the link when the clock of the phone is %i days off', async (days) => {
+  phoneAhead = days * DAY;
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  expect([app.has(text.send), app.has(text.remove), online.size]).toEqual([true, true, 1]);
+});
+
+it('links to the privacy page', async () => {
+  const app = await start(phoneWith());
+  const openURL = jest.spyOn(app.RN.Linking, 'openURL').mockResolvedValue(undefined as never);
+  await app.open();
+  await app.fireEvent.press(app.screen.getByRole('link', { name: text.privacy }));
+  expect(openURL.mock.calls).toEqual([['https://share.draf.run/privacy.html']]);
 });
 
 it('cuts off what the runner chose', async () => {
@@ -165,9 +195,9 @@ it('cuts off what the runner chose', async () => {
 it('warns when trimming is off, and then shares everything; the next time it is on again', async () => {
   const app = await start(phoneWith());
   await app.open();
-  expect(app.sees(text.untrimmed)).toBe(false);
+  expect([app.sees(text.untrimmed), app.dashes()]).toEqual([false, 2]);
   await app.toggle();
-  expect(app.sees(text.untrimmed)).toBe(true);
+  expect([app.sees(text.untrimmed), app.dashes()]).toEqual([true, 0]);
   expect(app.screen.queryAllByRole('radio')).toEqual([]);
   await app.create();
   await app.tap(text.send);
@@ -213,6 +243,43 @@ it('goes on when Android destroys the screen during the upload', async () => {
   expect(app.has(text.creating)).toBe(true);
   await app.report(arrive);
   expect(app.has(text.send)).toBe(true);
+});
+
+it('says on the activity page that sharing failed after the runner went back', async () => {
+  let arrive = () => {};
+  hold = new Promise((resolve) => { arrive = resolve; });
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  await app.tap(en.page.back);
+  refuses = 'offline';
+  await app.report(arrive);
+  expect([app.sees(text.failed), app.has(text.open)]).toEqual([true, true]);
+  await app.tap(text.open);
+  expect(app.sees(text.failed)).toBe(false);
+});
+
+it('removes an upload that was cut off because Android closed the app', async () => {
+  const phone = phoneWith();
+  const [id, code] = ['i'.repeat(22), 'c'.repeat(43)];
+  createSqlRunStore(phone.db).addShare({ id, runId: 'run-1', key: 'k', deleteCode: code, createdAt: T0 - 3_600_000 });
+  online.set(id, { code, body: '' });
+  const app = await start(phone);
+  await app.appState('background');
+  await app.appState('active');
+  await app.wait(0);
+  expect([online.size, app.icons()]).toEqual([0, [false, false]]);
+});
+
+it('removes the link at once when a shared activity is deleted', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  await app.tap(en.deleteActivity.open);
+  const buttons = app.screen.getAllByRole('button', { name: en.deleteActivity.confirm });
+  await app.fireEvent.press(buttons[buttons.length - 1]!);
+  await app.wait(0);
+  expect([app.mode(), online.size]).toEqual(['idle', 0]);
 });
 
 it('gives up after a minute without an answer', async () => {

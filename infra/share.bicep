@@ -83,8 +83,9 @@ resource site 'Microsoft.Web/staticSites@2023-12-01' = {
   properties: {
     // GitHub Actions publishes with a token. Azure gets no access to the repository.
     provider: 'Custom'
-    // For the trial of a pull request.
-    stagingEnvironmentPolicy: 'Enabled'
+    // Trials of pull requests go to the other site: Azure copies the settings of a site to its temporary
+    // environments, and these have the storage key.
+    stagingEnvironmentPolicy: 'Disabled'
   }
 
   resource settings 'config' = {
@@ -96,6 +97,18 @@ resource site 'Microsoft.Web/staticSites@2023-12-01' = {
       SHARE_MAX_PER_DAY: string(maxUploadsPerDay)
       SHARE_TRUSTED_PROXIES: string(trustedProxies)
     }
+  }
+}
+
+// Runs the version of a pull request before it is merged. It has no settings on purpose: with SHARE_STORAGE here,
+// code that is not merged yet could reach the shared runs.
+resource trial 'Microsoft.Web/staticSites@2023-12-01' = {
+  name: 'draf-share-trial'
+  location: location
+  sku: { name: 'Free', tier: 'Free' }
+  properties: {
+    provider: 'Custom'
+    stagingEnvironmentPolicy: 'Enabled'
   }
 }
 
@@ -129,4 +142,5 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
 @description('The CNAME record of share.draf.run points here.')
 output siteAddress string = site.properties.defaultHostname
 output siteName string = site.name
+output trialName string = trial.name
 output storageName string = storage.name

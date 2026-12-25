@@ -58,7 +58,7 @@ export interface ShareStore {
 
 /** Every method rejects when the server did not confirm it. */
 export interface ShareServer {
-  upload(id: string, deleteCode: string, content: string): Promise<{ expiresAt: number }>;
+  upload(id: string, deleteCode: string, content: string): Promise<void>;
   remove(id: string, deleteCode: string): Promise<'removed' | 'missing'>;
 }
 

@@ -11,6 +11,7 @@ version of the app, and its Share button needs the server.
 |---|---|---|
 | Static Web App, free plan: the page and the API | `draf-share` | Free, up to 100 GB of traffic a month |
 | Storage account in West Europe: the encrypted runs | `drafshare…` | See [Costs](#costs) |
+| A second Static Web App, for trying pull requests. It cannot reach the runs | `draf-share-trial` | Free |
 | Rules that delete old files | | Free |
 | A budget that warns you by email | `draf-share` | Free |
 
@@ -75,25 +76,29 @@ version of the app, and its Share button needs the server.
 
 ## 3. Let GitHub publish
 
-1. In the Azure portal, open the Static Web App `draf-share` and choose **Manage deployment token**.
-   Copy the token. Anyone who has it can replace the page, so do not put it anywhere else.
-2. On GitHub, open this repository, then **Settings**, **Secrets and variables**, **Actions**,
-   **New repository secret**.
-3. Name: `AZURE_STATIC_WEB_APPS_API_TOKEN`. Paste the token as the value and save it.
+You make two secrets on GitHub: open this repository, then **Settings**, **Secrets and variables**,
+**Actions**, **New repository secret**. The value of each is a token from the Azure portal: open the
+Static Web App, choose **Manage deployment token** and copy it.
+
+| Name of the secret | Token of this Static Web App |
+|---|---|
+| `AZURE_STATIC_WEB_APPS_API_TOKEN` | `draf-share` |
+| `AZURE_STATIC_WEB_APPS_TRIAL_TOKEN` | `draf-share-trial` |
+
+Do not swap them, and do not put them anywhere else: anyone who has the first one can replace the page.
 
 ## 4. Try it before merging
 
 1. On GitHub, open **Actions**, **Shared runs**, the newest run of the pull request, and choose
    **Re-run all jobs**.
-2. The job **publish** now puts the page and API in a temporary environment in Azure. It must turn
-   green. This is the first real test of the API on the free plan.
+2. The job **publish** now puts the page and API on `draf-share-trial` in Azure. It must turn green. This is the first real test of the API on the free plan.
 
 If **publish** fails with "Failed to deploy the Azure Functions", it has already tried three times.
 Azure [sometimes refuses good files](https://github.com/Azure/static-web-apps/issues/1820): try again
 an hour later. If it keeps failing, do not merge.
 
-The temporary environment has no storage, so opening a shared run there does not work. It
-disappears when the pull request is closed.
+The trial has no storage key, so sharing does not work there. The job fails if a trial can reach any
+storage. The trial disappears when the pull request is closed.
 
 ## 5. Merge and check
 
@@ -170,9 +175,12 @@ Above 100 GB of traffic a month, the free plan stops the page until the next mon
 
 This deletes all shared runs and cannot be undone. The app then says that sharing does not work.
 
-```sh
-az group delete --name draf-share
-```
+1. First delete the CNAME record of `share` at your DNS provider. Otherwise someone else could take over
+   the address it points to.
+2. Then delete everything in Azure:
 
-Also delete the CNAME record of `share` and the GitHub secret. Delete the record first: otherwise
-someone else could take over the address it points to.
+   ```sh
+   az group delete --name draf-share
+   ```
+
+3. Delete the two GitHub secrets.

@@ -103,6 +103,13 @@ describe('the shared data', () => {
     expect(shared.chart.at(-1)!.km).toBeCloseTo(analysis.distanceM / 1000, 1);
   });
 
+  it('keeps the segments apart, so that the page does not draw a line across a pause', () => {
+    const [before, after] = shared.route;
+    expect(north({ lat: before!.at(-1)![0] })).toBeCloseTo(3000, 0);
+    expect(north({ lat: after![0]![0] })).toBeCloseTo(3300, 0);
+    expect(routePoints(shared.route).map((p) => p.segment)).toEqual([...before!.map(() => 0), ...after!.map(() => 1)]);
+  });
+
   it('has no coordinate near the start or finish', () => {
     const [first, last] = [analysis.points[0]!, analysis.points.at(-1)!];
     expect(shared.route).toHaveLength(2);

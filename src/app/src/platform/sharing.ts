@@ -46,9 +46,6 @@ const server: ShareServer = {
   upload: (id, deleteCode, content) =>
     send('PUT', id, deleteCode, UPLOAD_MS, async (response) => {
       if (response.status !== 201) throw new Error(`upload_${response.status}`);
-      const { expiresAt } = (await response.json()) as { expiresAt: unknown };
-      if (typeof expiresAt !== 'number') throw new Error('upload_answer');
-      return { expiresAt };
     }, content),
   remove: (id, deleteCode) =>
     send('DELETE', id, deleteCode, REMOVE_MS, async (response) => {

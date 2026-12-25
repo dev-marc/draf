@@ -6,6 +6,8 @@ import { trimRoute, type TrimExtra } from './trim';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+/** The same as the server. */
+const LIFETIME = 7 * DAY;
 /** The same limit as the server. */
 const MAX_CONTENT = 5 * 1024 * 1024;
 /** An upload that seemed to fail can still arrive. After this, a run that the server does not know will not come. */
@@ -18,6 +20,8 @@ export function createSharer({ store, server, crypto, now }: Ports) {
   const listeners = new Set<() => void>();
   let changes = 0;
   const uploads = new Map<string, Promise<void>>();
+  /** Runs of which the last try failed, for a runner who left the share screen. */
+  const failures = new Set<string>();
   /** One at a time; the next one always runs, because something may have been retired in the meantime. */
   let cleaning: Promise<void> = Promise.resolve();
 
@@ -44,8 +48,10 @@ export function createSharer({ store, server, crypto, now }: Ports) {
     // Before the upload: if the answer gets lost, the app still knows what to remove.
     store.addShare(share);
     try {
-      const { expiresAt } = await server.upload(share.id, share.deleteCode, content);
-      store.activateShare(share.id, expiresAt);
+      await server.upload(share.id, share.deleteCode, content);
+      // By the clock of the phone, which decides what is shown. With the time of the server, a clock that is wrong
+      // would hide a link that is still online.
+      store.activateShare(share.id, share.createdAt + LIFETIME);
     } catch (error) {
       store.retireShare(share.id);
       throw error;
@@ -93,16 +99,25 @@ export function createSharer({ store, server, crypto, now }: Ports) {
     share(run: RunSummary, analysis: Analysis, trimM: number | null): Promise<void> {
       const busy = uploads.get(run.id);
       if (busy) return busy;
-      const task = upload(run, analysis, trimM).finally(() => {
-        uploads.delete(run.id);
-        changed();
-      });
+      failures.delete(run.id);
+      const task = upload(run, analysis, trimM)
+        .catch((error: unknown) => {
+          failures.add(run.id);
+          throw error;
+        })
+        .finally(() => {
+          uploads.delete(run.id);
+          changed();
+        });
       uploads.set(run.id, task);
       changed();
       return task;
     },
 
     isSharing: (runId: string): boolean => uploads.has(runId),
+    hasFailed: (runId: string): boolean => failures.has(runId),
+    /** The runner has seen it. */
+    forgetFailure: (runId: string): void => { failures.delete(runId); },
 
     /** Rejects when the link may still be online; it then stays in the app. */
     async remove(runId: string): Promise<void> {

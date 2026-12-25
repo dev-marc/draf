@@ -35,7 +35,8 @@
 - **Showing where someone lives.** Tests compare every uploaded coordinate with the start and finish,
   and check the exact list of uploaded fields.
 - **A run that stays online while the runner cannot see it.** The app stores the delete code before
-  uploading. Tests cover lost answers, late uploads and an app that is closed halfway.
+  uploading, and counts the 7 days on the clock of the phone. Tests cover lost answers, late uploads, an
+  app that is closed halfway and a wrong clock.
 - **Azure refuses the API.** Microsoft lists .NET 10 for the free plan, but publishing a .NET API
   [sometimes fails](https://github.com/Azure/static-web-apps/issues/1820) and works minutes later.
   The workflow tries three times, and the version that is online stays.
@@ -46,8 +47,9 @@
 
 ## Differences from the intent
 
-- A pull request is also published to a temporary environment in Azure, once the secret exists. That
-  is the only way to test the API on the free plan before merging. It has no access to the storage.
+- A pull request is also published to a second, free Static Web App, once its secret exists. That is the
+  only way to test the API on the free plan before merging. It is a separate one because Azure copies
+  settings, with the storage key, to temporary environments. The workflow fails if a trial has storage.
 - `global.json` is new: .NET 10 needs it for `dotnet test`.
 
 ## Verification
