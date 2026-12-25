@@ -40,19 +40,19 @@ version of the app, and its Share button needs the server.
 5. Create a resource group. Everything goes in there, so it is easy to remove again:
 
    ```sh
-   az group create --name draf-share --location westeurope
+   az group create --name draf --location westeurope
    ```
 
 6. Run the template. Fill in the email address for the budget warnings:
 
    ```sh
-   az deployment group create --resource-group draf-share --name share --template-file infra/share.bicep --parameters alertEmail=<your email address>
+   az deployment group create --resource-group draf --name share --template-file infra/share.bicep --parameters alertEmail=<your email address>
    ```
 
 7. Show the address you need in the next step. It ends with `azurestaticapps.net`:
 
    ```sh
-   az deployment group show --resource-group draf-share --name share --query properties.outputs.siteAddress.value --output tsv
+   az deployment group show --resource-group draf --name share --query properties.outputs.siteAddress.value --output tsv
    ```
 
 ## 2. Connect share.draf.run
@@ -67,7 +67,7 @@ version of the app, and its Share button needs the server.
 2. Wait a few minutes. Then connect the name in Cloud Shell:
 
    ```sh
-   az staticwebapp hostname set --resource-group draf-share --name draf-share --hostname share.draf.run
+   az staticwebapp hostname set --resource-group draf --name draf-share --hostname share.draf.run
    ```
 
    If Azure cannot find the record yet, try again later. Azure also makes the HTTPS certificate,
@@ -177,10 +177,11 @@ This deletes all shared runs and cannot be undone. The app then says that sharin
 
 1. First delete the CNAME record of `share` at your DNS provider. Otherwise someone else could take over
    the address it points to.
-2. Then delete everything in Azure:
+2. Then delete the resource group `draf` with everything in it. First check in the portal that it has
+   nothing else that you want to keep:
 
    ```sh
-   az group delete --name draf-share
+   az group delete --name draf
    ```
 
 3. Delete the two GitHub secrets.
