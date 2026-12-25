@@ -4,20 +4,21 @@
 [![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
 Draf is a running-activity application, for now in English only. The Android app
-records GPS runs, shows their statistics and shares them as GPX files. The local web
-page tests a GPX file in the browser.
+records GPS runs, shows their statistics and shares them with a link or as GPX files. The local
+web page tests a GPX file in the browser.
 
 **[Website](https://draf.run/)** ·
 **[Download for Android](https://draf.run/#download)** ·
 [All releases](https://github.com/dev-marc/draf/releases)
 
 - **Android app:** React Native/Expo recorder in [`src/app/`](src/app/).
-- **Web app:** React and Vite interface in [`src/web/`](src/web/).
+- **Web app:** React and Vite pages in [`src/web/`](src/web/): shared runs and the GPX test page.
 - **Run analysis:** shared by the app and the web page, in
   [`src/app/src/core/analysis/`](src/app/src/core/analysis/).
-- **API:** empty .NET 10 Azure Functions project in
-  [`src/functions/Draf.Api/`](src/functions/Draf.Api/), for later online features.
-- **Local stack:** Docker Compose configuration for the web page.
+- **API:** .NET 10 Azure Functions project for shared runs, in
+  [`src/functions/`](src/functions/README.md).
+- **Azure:** template and guide in [`infra/`](infra/README.md).
+- **Local stack:** Docker Compose configuration for the web pages and the API.
 
 A run shows where you live, when you leave home and which route you take. Most running apps
 want an account and store that on their servers.
@@ -28,7 +29,8 @@ account, no ads, no tracking. Your runs are yours.
 ## What it does
 
 - **Records your run** with GPS: time, distance and route, also with the screen off.
-- **Shares a run** as a GPX file for another app or your computer.
+- **Shares a run** with a link that works for 7 days, or as a GPX file for another app or your
+  computer.
 - **Backs up all runs** in one encrypted zip file that you keep wherever you like, and
   restores them with your backup password.
 
@@ -36,11 +38,14 @@ account, no ads, no tracking. Your runs are yours.
 
 - Draf does not ask for your name or email address, and does not record how you use the app.
 - Your runs are on your phone. You decide whether to share a run or make a backup.
+- A run that you share with a link is encrypted on your phone and stored online for 7 days. The key is
+  only in the link, so I cannot read it. Anyone who has the link can see the run. Draf hides the start
+  and finish unless you turn that off. [More about shared runs](https://share.draf.run/privacy.html)
 - A backup is encrypted. A GPX file is not: anyone who has it can see your route.
 - Draf loads the map from OpenStreetMap only after you allow it. OpenStreetMap can then see
-  your IP address and which area you view.
+  your IP address and which area you view. The page of a shared run always loads it.
 
-Online features, such as a cloud backup, are planned but not built. They will be optional
+Other online features, such as a cloud backup, are planned but not built. They will be optional
 and off by default. [ADR 003](.docs/adr/adr-003-phone-first-storage.md) describes that
 direction.
 
@@ -85,8 +90,9 @@ Draf is a personal project. Use it as it is; I do not promise support.
 |---|---|
 | [`src/app/`](src/app/README.md) | The Android app, in React Native and Expo |
 | [`src/site/`](src/site/) | The project website, in plain HTML and CSS |
-| [`src/web/`](src/web/README.md) | A local page for testing GPX files, in React and Vite. Runners do not need it |
-| [`src/functions/`](src/functions/) | The .NET 10 API and GPX analysis behind that local page |
+| [`src/web/`](src/web/README.md) | The page of a shared run, and a local page for testing GPX files, in React and Vite |
+| [`src/functions/`](src/functions/README.md) | The .NET 10 API that keeps shared runs |
+| [`infra/`](infra/README.md) | The Azure template, and how to set it up |
 
 **Android app:** see the [app guide](src/app/README.md) for development, and the
 [build guide](docker/android-build/README.md) for building, signing and releasing the APK.
