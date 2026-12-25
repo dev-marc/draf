@@ -14,14 +14,29 @@ it('is needed on a new install until it is finished', () => {
   expect(createSqlRunStore(db).needsOnboarding()).toBe(false);
 });
 
-it('is still needed when the first launch was cut off', () => {
-  const db = openDb(':memory:');
-  const broken = { ...db, execSync: (sql: string) => {
-    if (sql.startsWith('PRAGMA user_version =')) throw new Error('disk full');
-    db.execSync(sql);
-  }, runSync: db.runSync.bind(db), getAllSync: db.getAllSync.bind(db), withTransactionSync: db.withTransactionSync.bind(db) };
-  expect(() => createSqlRunStore(broken)).toThrow('disk full');
-  expect(createSqlRunStore(db).needsOnboarding()).toBe(true);
+it('is still needed when the first launch was cut off, wherever that was', () => {
+  let cuts = 0;
+  for (let last = 0; ; last++) {
+    const db = openDb(':memory:');
+    let writes = 0;
+    const count = () => {
+      if (writes++ === last) throw new Error('cut off');
+    };
+    const cutOff = {
+      ...db,
+      execSync: (sql: string) => { count(); db.execSync(sql); },
+      runSync: (sql: string, params: (string | number | null)[]) => { count(); db.runSync(sql, params); },
+    };
+    try {
+      createSqlRunStore(cutOff);
+      break;
+    } catch (error) {
+      expect(error).toEqual(new Error('cut off'));
+      cuts++;
+    }
+    expect(createSqlRunStore(db).needsOnboarding(), `cut off at write ${last}`).toBe(true);
+  }
+  expect(cuts).toBeGreaterThan(5);
 });
 
 // Earlier versions wrote no value for the onboarding. The schemas are those of version 1, 2 and 3.
