@@ -1,12 +1,11 @@
-// Only loaded after the runner agreed. See RouteCard.
+// Only loaded after the runner agreed. See RouteFrame.
 import {
-  Camera, LogManager, Map, Marker, TransformRequestManager, type StyleSpecification,
+  Camera, GeoJSONSource, Layer, LogManager, Map, Marker, TransformRequestManager, type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { TrackPoint } from '../core/analysis/analyze';
-import { routeBounds, routeLines } from '../core/analysis/route';
+import { routeBounds, routeLines, type RoutePoint } from '../core/analysis/route';
 import { VERSION } from '../version';
 import { FinishMark, StartMark } from './RouteMarks';
 import { Body } from './Text';
@@ -24,9 +23,28 @@ const MAX_ZOOM = 19;
 TransformRequestManager.addHeader({ id: 'user-agent', name: 'User-Agent', value: `Draf/${VERSION} (Android)` });
 LogManager.setLogLevel('error');
 
-type Props = { points: TrackPoint[]; onShown: () => void; onFailed: () => void };
+const MAP_STYLE: StyleSpecification = {
+  version: 8,
+  sources: { osm: { type: 'raster', tiles: [TILE_URL], tileSize: 256, maxzoom: MAX_ZOOM } },
+  layers: [
+    { id: 'background', type: 'background', paint: { 'background-color': mapColors.bg } },
+    { id: 'osm', type: 'raster', source: 'osm' },
+  ],
+};
+const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
+const NOTHING: RoutePoint[][] = [];
 
-export default function RouteMap({ points, onShown, onFailed }: Props) {
+/** The map fits `points`. `hidden` parts are dashed, and the marks are at the ends of `visible`. */
+type Props = {
+  points: RoutePoint[];
+  visible: RoutePoint[];
+  hidden?: RoutePoint[][];
+  label: string;
+  onShown: () => void;
+  onFailed: () => void;
+};
+
+export default function RouteMap({ points, visible, hidden = NOTHING, label, onShown, onFailed }: Props) {
   const { t } = useTranslation();
   const failed = useRef(onFailed);
   failed.current = onFailed;
@@ -41,39 +59,24 @@ export default function RouteMap({ points, onShown, onFailed }: Props) {
   }, []);
 
   const bounds = useMemo(() => routeBounds(points), [points]);
-  const mapStyle = useMemo((): StyleSpecification => {
-    const line = (id: string, color: string, width: number) => ({
-      id, type: 'line' as const, source: 'route',
-      layout: { 'line-cap': 'round' as const, 'line-join': 'round' as const },
-      paint: { 'line-color': color, 'line-width': width },
+  // Separate from the style, so that the map itself stays when the visible part changes.
+  const route = useMemo((): GeoJSON.FeatureCollection => {
+    const part = (points: RoutePoint[], isHidden: boolean): GeoJSON.Feature => ({
+      type: 'Feature', properties: { isHidden }, geometry: { type: 'MultiLineString', coordinates: routeLines(points) },
     });
-    return {
-      version: 8,
-      sources: {
-        osm: { type: 'raster', tiles: [TILE_URL], tileSize: 256, maxzoom: MAX_ZOOM },
-        route: {
-          type: 'geojson',
-          data: { type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: routeLines(points) } },
-        },
-      },
-      layers: [
-        { id: 'background', type: 'background', paint: { 'background-color': mapColors.bg } },
-        { id: 'osm', type: 'raster', source: 'osm' },
-        line('route-casing', mapColors.casing, 7),
-        line('route', mapColors.line, 3),
-      ],
-    };
-  }, [points]);
-  const [start, finish] = [points[0]!, points.at(-1)!];
+    const cut = hidden.filter((points) => routeLines(points).length > 0);
+    return { type: 'FeatureCollection', features: [...cut.map((points) => part(points, true)), part(visible, false)] };
+  }, [visible, hidden]);
+  const [start, finish] = [visible[0]!, visible.at(-1)!];
 
   return (
     <>
-      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={t('route.mapAlt')}>
+      <View style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={label}>
         <Map
           style={StyleSheet.absoluteFill}
           // Scrolls along with the page, and other views can be on top of it.
           androidView="texture"
-          mapStyle={mapStyle}
+          mapStyle={MAP_STYLE}
           touchRotate={false}
           touchPitch={false}
           attribution={false}
@@ -82,6 +85,20 @@ export default function RouteMap({ points, onShown, onFailed }: Props) {
           onDidFinishRenderingMapFully={onShown}
         >
           <Camera initialViewState={{ bounds, padding: PADDING }} maxZoom={MAX_ZOOM} />
+          <GeoJSONSource id="route" data={route}>
+            <Layer
+              id="route-hidden" type="line" filter={['==', ['get', 'isHidden'], true]} layout={ROUND}
+              paint={{ 'line-color': mapColors.line, 'line-width': 3, 'line-dasharray': [0.7, 1.7] }}
+            />
+            <Layer
+              id="route-casing" type="line" filter={['==', ['get', 'isHidden'], false]} layout={ROUND}
+              paint={{ 'line-color': mapColors.casing, 'line-width': 7 }}
+            />
+            <Layer
+              id="route-line" type="line" filter={['==', ['get', 'isHidden'], false]} layout={ROUND}
+              paint={{ 'line-color': mapColors.line, 'line-width': 3 }}
+            />
+          </GeoJSONSource>
           <Marker lngLat={[start.lon, start.lat]} pointerEvents="none">
             <StartMark />
           </Marker>
