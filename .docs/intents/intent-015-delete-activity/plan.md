@@ -2,6 +2,7 @@
 
 - **Intent:** [intent-015](intent.md)
 - **Date:** 2026-12-25
+- **Pull request:** [dev-marc/draf#13](https://github.com/dev-marc/draf/pull/13)
 - **Check:** reviewer and tester. It is a new feature that deletes stored runs.
 
 ## Affected parts
