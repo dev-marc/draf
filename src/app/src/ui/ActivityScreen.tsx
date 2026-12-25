@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { openActivity, type Activity } from '../core/activity';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
@@ -10,6 +10,7 @@ import { store } from '../platform/recorder';
 import { shareGpx } from '../platform/share';
 import { Button } from './Button';
 import { ElevationChart, PaceChart } from './Chart';
+import { DeleteActivity } from './DeleteActivity';
 import { DASH, formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatShort, formatTime } from './format';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
@@ -128,6 +129,7 @@ function load(run: RunSummary): Activity {
 export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary; onClose: () => void; bottomInset: number }) {
   const { t, i18n } = useTranslation();
   const [activity, setActivity] = useState<Activity | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
 
   useEffect(() => {
     // After the first drawing, so that the page opens at once.
@@ -145,7 +147,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
 
   const shown = activity?.run ?? run;
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
+    <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
       <Page title={t('activity.title')} back={onClose}>
         <View>
           <Label>{formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}</Label>
@@ -160,6 +162,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
         {activity?.analysis && <Details analysis={activity.analysis} />}
         <Download run={run} />
+        <DeleteActivity id={run.id} onDeleted={onClose} onFailureShown={() => scroll.current?.scrollToEnd()} />
       </Page>
     </ScrollView>
   );

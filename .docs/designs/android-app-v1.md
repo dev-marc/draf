@@ -116,6 +116,13 @@ Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md).
 - **Restore:** added runs are listed in the table `restoring` and stay hidden until the restore is complete. After a failure, or at the next launch, they are deleted.
 - **Schema version 2** adds `runs.backed_up`, `restoring` and `settings` (`last_backup_at`, `remind_after`).
 
+### Deleting an activity
+
+Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
+
+- **Delete:** from the activity page, after a confirmation. One transaction removes the run, its segments and its fixes. Nothing records that it was deleted, so restoring a backup that contains it brings it back.
+- **Confirmation:** its text depends on `runs.backed_up`. That says that the run was once in a confirmed backup, not that the file still exists.
+
 ## 5a. Analysis, charts and map (since version 1.2)
 
 Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.md).
@@ -271,7 +278,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 ## 10. Exclusions, risks, actions
 
-**Not in v1:** upload, sync, login, heart rate, auto-pause, deleting or renaming activities, light theme, notification buttons, iOS, Play Store.
+**Not in v1:** upload, sync, login, heart rate, auto-pause, renaming activities, deleting activities (added later, see section 5), light theme, notification buttons, iOS, Play Store.
 
 | Risk | Handling |
 |---|---|

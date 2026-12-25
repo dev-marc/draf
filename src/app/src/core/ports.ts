@@ -26,6 +26,10 @@ export interface ActivityStore {
   markAnalyzed(id: string): void;
   /** Replaces the live distance of a finished run by the analysed one. */
   saveDistance(id: string, distanceM: number): void;
+  /** Whether a finished run was ever in a confirmed backup. */
+  isBackedUp(id: string): boolean;
+  /** Deletes a finished run with its segments and points, completely or not at all. */
+  deleteRun(id: string): void;
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;
 }

@@ -183,6 +183,18 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & Activ
     saveDistance: (id, distanceM) =>
       db.runSync("UPDATE runs SET distance_m = ?, analyzed = 1 WHERE id = ? AND status = 'finished'", [distanceM, id]),
 
+    isBackedUp: (id) => selectRuns(`${VISIBLE} AND backed_up = 1 AND id = ?`, [id]).length > 0,
+
+    deleteRun(id) {
+      db.withTransactionSync(() => {
+        const [run] = selectRuns(`${VISIBLE} AND id = ?`, [id]);
+        if (!run) throw new Error('run_not_found');
+        db.runSync('DELETE FROM fixes WHERE run_id = ?', [id]);
+        db.runSync('DELETE FROM segments WHERE run_id = ?', [id]);
+        db.runSync('DELETE FROM runs WHERE id = ?', [id]);
+      });
+    },
+
     alwaysShowsMap: () => setting('always_show_map') === 1,
     setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),
 

@@ -27,4 +27,5 @@ GitHub builds an APK for every pull request and release. To build one on a PC, o
 - The app has network access for one thing: map images from OpenStreetMap, after the runner allowed them. Only `src/ui/RouteMap.tsx` uses it, and it is loaded only then. The tile address is in that file.
 - Do not edit version numbers. `src/version.ts` holds the values of a local build; the build replaces them. Android refuses to go back to a lower build number.
 - Runs are only on the phone. Uninstalling the app deletes them, unless there is a backup outside the app.
+- Deleting an activity is final. Only restoring a backup that contains it brings it back.
 - A backup is a zip with a password that opens in 7-Zip. Its format is described in the build contract, section 5.
