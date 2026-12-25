@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-014](intent.md)
 - **Date:** 2026-12-25
-- **Pull request:** -
+- **Pull request:** [dev-marc/draf#15](https://github.com/dev-marc/draf/pull/15)
 - **Check:** reviewer and tester. It is a new feature about security that decides whether a
   release is made.
 
