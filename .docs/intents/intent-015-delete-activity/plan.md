@@ -34,3 +34,13 @@
 
 In `src/app`: `npm run typecheck`, `npm run test:unit` and `npm run test:ui`. The web app does
 not use the changed files.
+
+## Test result (2026-12-25)
+
+The type check, 254 logic and storage tests and 126 interface tests pass. The reviewer and the
+tester both approved the first version, without fix rounds. The tester broke the code on purpose
+in 21 ways; the new tests noticed 17. The other four are the scroll to the failure message, a
+failure while opening the dialog, the button order and the style of the confirm button. The
+tester confirmed the second with a separate test and the last two by reading the code.
+
+Not tested: the screens, the toast and the scroll on a phone.
