@@ -23,6 +23,10 @@ dashboard. None of that has been built, and no Azure hosting has been set up for
   PC, so the signing key is never stored at GitHub.
 - Azure Static Web Apps stays the plan for shared run pages and the dashboard.
 
+**Update 2026-12-25:** the owner moved the website to its own domain, `https://www.draf.run/`.
+GitHub Pages still hosts it, and the address above redirects to the new one. Use the new
+address everywhere. The domain is set in the repository's Pages settings and in its DNS.
+
 ## Alternatives
 
 - **Azure Static Web Apps for everything:** one host, but needs Azure to be set up before
