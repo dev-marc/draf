@@ -23,7 +23,7 @@ GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.g
 
 1. The tests run, then the APK is built, signed and checked.
 2. `draf-<version>.apk` and its checksum become a [GitHub release](https://github.com/dev-marc/draf/releases).
-3. The [website](https://dev-marc.github.io/draf/) shows the new version and checksum.
+3. The [website](https://draf.run/) shows the new version and checksum.
 4. All but the 5 newest releases are deleted. Their tags stay, so a version can be found back in Git and its number is not used again.
 
 Changes to only documentation, tests or the website release nothing.
