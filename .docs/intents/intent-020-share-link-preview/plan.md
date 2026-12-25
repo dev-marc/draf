@@ -30,3 +30,13 @@
 
 - Every app decides how it shows and stores a preview. This can only be seen after publishing.
 - Merging this publishes the page.
+
+## Test result (2026-12-25)
+
+- 113 web tests pass on Windows and in a Linux container. Both pages build, and `check-share.mjs` passes on
+  the local page and API.
+- The published files contain the image and not its source. The image is 90 KB, has no metadata and is the same
+  file as the mockup.
+- The reviewer and tester both approved at the first attempt. Two remarks were handled afterwards: the test now
+  also catches tags that are written in another way, and a comment is up to date. The tester approved that too.
+- Not tested: how chat apps show the preview. That is only possible after merging.
