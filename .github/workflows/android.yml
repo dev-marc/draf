@@ -1,0 +1,197 @@
+# Tests, builds and signs the Android app. A pull request gets a test APK; main gets a release.
+# See docker/android-build/README.md and .docs/adr/adr-005-build-and-sign-in-github-actions.md.
+#
+# Do not rename this file: the build number is its run number, which would start again at 1.
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - src/app/**
+      - '!src/app/tests/**'
+      - '!src/app/jest.config.js'
+      - '!src/app/vitest.config.mts'
+      - '!src/app/**/*.md'
+      - docker/android-build/**
+      - '!docker/android-build/**/*.md'
+      - scripts/version.mjs
+      - .github/workflows/android.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch: # Releases the newest main if an earlier release failed. See the build guide.
+
+permissions: {}
+
+# Releases are made one at a time. A waiting one is replaced by a newer one, which contains it.
+concurrency:
+  group: android-${{ github.event.pull_request.number || 'release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --test scripts/version.test.mjs
+      - run: npm ci --no-audit --no-fund
+        working-directory: src/app
+      - run: npm run typecheck
+        working-directory: src/app
+      - run: npm run test:unit
+        working-directory: src/app
+      - run: npm run test:ui
+        working-directory: src/app
+
+  build:
+    needs: test
+    # A pull request from a fork gets no secrets, so it cannot be signed. By hand, only main can be built.
+    if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      name: ${{ steps.version.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # The version comes from all tags.
+      - id: version
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -n "$PR" ]; then command=expected; else command=next; fi
+          version=$(node scripts/version.mjs "$command")
+          {
+            echo "version=$version"
+            echo "build=$((GITHUB_RUN_NUMBER + 3))" # 3 was the last number before this workflow.
+            echo "name=draf-$version${PR:+-pr$PR}.apk"
+          } >> "$GITHUB_OUTPUT"
+      - name: Check that the signing secrets exist
+        env:
+          HAS_SECRETS: ${{ secrets.ANDROID_SIGNING_KEY != '' && secrets.ANDROID_SIGNING_PASSWORD != '' }}
+        run: |
+          if [ "$HAS_SECRETS" != true ]; then
+            echo "::error::Add the secrets ANDROID_SIGNING_KEY and ANDROID_SIGNING_PASSWORD first. See docker/android-build/README.md."
+            exit 1
+          fi
+      - run: docker build --tag draf-android-build docker/android-build
+      - name: Build, without the signing key
+        env:
+          DRAF_VERSION: ${{ steps.version.outputs.version }}
+          DRAF_BUILD: ${{ steps.version.outputs.build }}
+          DRAF_PR: ${{ github.event.pull_request.number }}
+        run: |
+          mkdir -m 777 "$RUNNER_TEMP/staging"
+          docker run --rm --init --env DRAF_VERSION --env DRAF_BUILD --env DRAF_PR \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/src/app,target=/src,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/staging,target=/staging" \
+            draf-android-build
+      - name: Sign and check, without network
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
+          EXPECTED_BUILD: ${{ steps.version.outputs.build }}
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          umask 077
+          signing=$(mktemp -d)
+          trap 'rm -rf "$signing"' EXIT
+          printf '%s' "$SIGNING_KEY" | tr -d '\r\n' | base64 -d > "$signing/draf-release.p12"
+          printf '%s' "$SIGNING_PASSWORD" | tr -d '\r\n' > "$signing/password.txt"
+          mkdir "$RUNNER_TEMP/out"
+          EXPECTED_CERT=$(tr -d '\r\n' < docker/android-build/signing-certificate.sha256)
+          export EXPECTED_CERT
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            --env EXPECTED_CERT --env EXPECTED_VERSION --env EXPECTED_BUILD \
+            --mount "type=bind,source=$RUNNER_TEMP/staging,target=/staging,readonly" \
+            --mount "type=bind,source=$signing,target=/signing,readonly" \
+            --mount "type=bind,source=$RUNNER_TEMP/out,target=/out" \
+            draf-android-build sign.sh
+          mkdir "$RUNNER_TEMP/apk"
+          mv "$RUNNER_TEMP/out/draf.apk" "$RUNNER_TEMP/apk/$NAME"
+          cd "$RUNNER_TEMP/apk"
+          sha256sum "$NAME" > "$NAME.sha256"
+          echo "**$NAME**, build $EXPECTED_BUILD" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.version.outputs.name }}
+          path: ${{ runner.temp }}/apk/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: ${{ runner.temp }}/apk
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          # This job can run long after the build, when someone runs it again.
+          next=$(node scripts/version.mjs next)
+          if [ "$next" != "$VERSION" ]; then echo "::error::The next version is now $next, not $VERSION."; exit 1; fi
+          cd "$RUNNER_TEMP/apk"
+          sha256sum --check --strict "$NAME.sha256"
+          gh release create "v$VERSION" "$NAME" "$NAME.sha256" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Draf $VERSION" --generate-notes --latest
+          # The website reads the latest release, so wait until GitHub reports this one.
+          for _ in {1..12}; do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$VERSION" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::GitHub does not report v$VERSION as the latest release yet. Run the workflow Project website by hand."
+          exit 1
+
+  website:
+    needs: release
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml
+
+  clean-up:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Delete all but the newest releases, but keep their tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          releases=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName')
+          expired=$(node scripts/version.mjs expired <<<"$releases")
+          for tag in $expired; do gh release delete "$tag" --yes; done

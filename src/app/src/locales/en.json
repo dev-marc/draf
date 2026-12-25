@@ -35,6 +35,10 @@
     "notifications": "Without notifications you cannot see that a recording is running.",
     "settings": "Open settings"
   },
+  "version": {
+    "release": "Draf {{version}} · build {{build}}",
+    "test": "Draf {{version}} · PR {{pullRequest}} · build {{build}}"
+  },
   "list": {
     "title": "Activities",
     "empty": "No activities yet.",

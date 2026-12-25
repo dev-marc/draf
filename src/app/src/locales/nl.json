@@ -35,6 +35,10 @@
     "notifications": "Zonder meldingen zie je niet dat de opname loopt.",
     "settings": "Instellingen openen"
   },
+  "version": {
+    "release": "Draf {{version}} · build {{build}}",
+    "test": "Draf {{version}} · PR {{pullRequest}} · build {{build}}"
+  },
   "list": {
     "title": "Activiteiten",
     "empty": "Nog geen activiteiten.",

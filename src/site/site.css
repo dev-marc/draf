@@ -53,6 +53,7 @@ figure{margin:0}figcaption{margin-top:16px;color:var(--muted);font-size:15px;lin
 .facts dt{font-weight:800}.facts dd{margin:4px 0 0;color:var(--muted)}
 .note{border:1px solid var(--line-strong);background:var(--surface);padding:24px}
 .note p:last-child{margin:0}.note.warn{border:2px solid var(--danger)}
+.sum{margin-top:24px}.sum p{margin-bottom:8px}
 .get{display:grid;grid-template-columns:1.4fr 1fr;gap:56px;margin-bottom:40px}
 ol{margin:32px 0 0;padding:0 0 0 28px}ol li{padding-left:8px;margin-bottom:16px}ol li::marker{color:var(--lime);font-weight:800}
 .specs{margin:0}.specs div{padding:16px 0;border-top:1px solid var(--line)}.specs div:first-child{border:0;padding-top:0}

@@ -13,7 +13,7 @@
 | Versions | **Expo SDK 58** (`expo ~58.1.5`), **React Native 0.88.2**, **React 19.3.0**, TypeScript ~6.0.3, Node 22.13+ | The set SDK 58 bundles. Do not take npm `latest` (React Native 0.89.1). Compile SDK 37, target SDK 36 |
 | Native project | `src/app/android/` comes from `npx expo prebuild --platform android --clean` and is **gitignored** (`src/app/.gitignore`) | Never edit it; use `src/app/app.config.ts` and `src/app/plugins/` |
 | Application id | `nl.draf.app`, label `Draf` | Changing it later makes Android treat it as a different app |
-| APK [owner: container build] | Signed release APK, stable key outside git | Prebuild signs release with the **debug** key by default, so the build must override it and check the certificate with `apksigner` |
+| APK [owner: container build] | Signed release APK, stable key outside git. GitHub Actions builds releases and test APKs ([ADR 005](../adr/adr-005-build-and-sign-in-github-actions.md)) | Prebuild signs release with the **debug** key by default, so the build must override it and check the certificate with `apksigner` |
 
 Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; otherwise unused), `expo-sqlite`, `expo-file-system`, `expo-sharing`, `expo-font`, `expo-status-bar`, `react-native-safe-area-context`, `i18next`, `react-i18next`, `@expo-google-fonts/anton` and `/archivo`. Install Expo packages with `npx expo install`. No navigation library, no `expo-dev-client`.
 
@@ -131,7 +131,7 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 
 ## 6. Screens and copy
 
-Since version 1.2 the interface is in English, for every phone. The Dutch texts below are kept in `nl.json`; `en.json` has the same keys. The list shows date, time, distance and duration; the download button moved to the page of the activity.
+Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. Since version 1.2 the interface is in English, for every phone. The Dutch texts below are kept in `nl.json`; `en.json` has the same keys. The list shows date, time, distance and duration; the download button moved to the page of the activity. Below the list is the version and build number, and in a test build the number of the pull request.
 
 One screen, two modes, dark theme only. Copy the values of `src/web/src/tokens.css` into `src/app/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
 

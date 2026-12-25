@@ -1,6 +1,6 @@
 # Build the Android APK
 
-Only Docker Desktop is needed. Nothing for Android or Java is installed on Windows.
+Normally GitHub builds the app; see [Releases](#releases). To build on a PC, only Docker Desktop is needed. Nothing for Android or Java is installed on Windows.
 
 ## First build
 
@@ -17,31 +17,68 @@ This also builds the image and fills the caches, so it takes longer. Then do two
 
 If this run stops halfway, run the script again and follow its message. An existing key is never replaced.
 
-## Every next build
+## Releases
+
+GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.github/workflows/android.yml). Merging a pull request that changes the app is enough:
+
+1. The tests run, then the APK is built, signed and checked.
+2. `draf-<version>.apk` and its checksum become a [GitHub release](https://github.com/dev-marc/draf/releases).
+3. The [website](https://dev-marc.github.io/draf/) shows the new version and checksum.
+4. All but the 5 newest releases are deleted. Their tags stay, so a version can be found back in Git and its number is not used again.
+
+Changes to only documentation, tests or the website release nothing.
+
+**Version:** goes up by itself: 0.1, 0.2, and after 0.9 comes 0.10. To make the next release 1.0, change `MAIN_NUMBER` in `scripts/version.mjs`.
+
+**Build number:** counts test builds and releases together. Android uses it to refuse older versions. It is the run number of the workflow plus 3, so never rename `android.yml`.
+
+### Set up the signing secrets
+
+Once, by the owner. Nobody else needs the key, and an agent must not do this. In PowerShell, with the [GitHub CLI](https://cli.github.com/) signed in:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.draf-signing\draf-release.p12")) | gh secret set ANDROID_SIGNING_KEY --repo dev-marc/draf
+```
+
+```powershell
+[IO.File]::ReadAllText("$HOME\.draf-signing\password.txt") | gh secret set ANDROID_SIGNING_PASSWORD --repo dev-marc/draf
+```
+
+Keep your own backup of `.draf-signing`: GitHub never shows a secret again. Anyone who can push a branch to this repository can use the key, so be careful with write access. If the key leaks, there is no way to replace it without every runner uninstalling the app.
+
+### Test a pull request
+
+1. **Make a backup in Draf first**, and keep it outside the phone. The test build replaces your normal app and works with your real runs.
+2. On the pull request, open **Checks**, then **Android app**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-0.2-pr12.apk`. It is a zip file, kept for 14 days.
+3. Open the zip on your phone and install the APK. The bottom of the main screen shows the pull request number.
+
+If Android refuses the APK, it was probably built before the version on your phone. Push a new commit to the pull request; running the old build again keeps its old number.
+
+The release you make by merging installs over the test build. If you do not merge, the phone stays on the test build until the next release; going back sooner requires uninstalling, which deletes the runs.
+
+A pull request from a fork gets no APK, because GitHub does not give it the signing key.
+
+### If a release fails
+
+The website and the earlier releases stay as they were, unless the release itself was already made. Open the failed run under **Actions**:
+
+- **Something temporary**, such as a download: choose **Re-run failed jobs**. Not **Re-run all jobs**: that refuses a commit that was already released.
+- **"Re-run failed jobs" keeps failing on the release itself**, for example because another merge changed a workflow file in the meantime: open the workflow **Android app** and choose **Run workflow** on `main`. That releases the newest code.
+- **An error in the code:** fix it in a new pull request. Merging that makes the release.
+- **The release is there but the website is not updated:** run the workflow **Project website** by hand.
+- **A released version is faulty:** merge a fix. Android does not install an older version over a newer one.
+
+## Build on your own PC
 
 ```powershell
 .\scripts\build-android.ps1
 ```
 
-The result is `dist\android\draf.apk`: a signed release build for arm64 phones, with the JavaScript embedded. Copy it to the phone and open it there. A new version installs over the old one and keeps the recorded runs.
+The result is `dist\android\draf.apk`: a signed release build for arm64 phones, with the JavaScript embedded. The app calls itself `local`, and the build is not published. Copy it to the phone and open it there. It installs over the current app and keeps the recorded runs, but only with a build number that is not lower than that of the installed app. Take the number from the bottom of the app's main screen, for example 12:
 
-## Publish a release
-
-The [project website](https://dev-marc.github.io/draf/) and the README link to `draf.apk` in the latest [GitHub release](https://github.com/dev-marc/draf/releases). The first public release must be the first version with English as its default language. For every release:
-
-1. Check that `version` and `android.versionCode` in `src/app/app.config.ts` are higher than in the last release and are on `main`. Build from an up-to-date `main` without local changes.
-2. Build with the normal command above. Install the APK on your own phone over the old version and check that recording works and your runs are still there.
-3. Make the checksum file, from the project folder:
-
-   ```powershell
-   $hash = (Get-FileHash dist\android\draf.apk -Algorithm SHA256).Hash.ToLower()
-   [IO.File]::WriteAllText("$PWD\dist\android\draf.apk.sha256", "$hash  draf.apk`n")
-   ```
-
-4. On GitHub, choose **Releases**, then **Draft a new release**. Create a tag such as `v1.2.0` on `main`, matching `version`.
-5. Attach `draf.apk` and `draf.apk.sha256`. Keep those names, because the download links depend on them. Never attach anything from `.draf-signing`.
-6. Describe what changed, keep **Set as the latest release** on, and publish. A pre-release is not used by the download links.
-7. Download the APK with the button on the website and compare its checksum.
+```powershell
+.\scripts\build-android.ps1 -BuildNumber 12
+```
 
 ## The signing key
 
@@ -66,12 +103,13 @@ Only if there is no backup at all:
 1. On the phone, make a backup, copy it to the PC and check that it opens with the password. The next steps delete the runs in the app; restore the backup afterwards.
 2. Uninstall the app.
 3. On the PC, delete `.draf-signing` if it still exists, `docker/android-build/signing-certificate.sha256` and `dist\android`.
-4. Follow "First build" again.
+4. Follow "First build" again, then replace both secrets at GitHub; see [Set up the signing secrets](#set-up-the-signing-secrets). Commit the new fingerprint and put it on the website in `src/site/index.html`.
 
 ## How it works
 
 1. The app folder `src/app/` is mounted read-only and copied into the container. `npm ci`, `expo prebuild` and Gradle run on that copy, so nothing is written to the source folder.
-2. A second container, without network access, signs and checks the APK. The key is only available there, not to npm packages or Gradle plugins. The key is compared with the recorded fingerprint before the build and again on the finished APK.
+2. A second container, without network access, signs and checks the APK. The key is only available there, not to npm packages or Gradle plugins. The finished APK must have the recorded fingerprint and the expected version. On a PC, the key is also compared before the build.
+3. GitHub Actions uses the same two containers. It passes the key only to the second one, after the first has stopped.
 
 ## Maintenance
 

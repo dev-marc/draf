@@ -1,4 +1,5 @@
-# Publishes src/site/ to GitHub Pages. See .docs/adr/adr-004-github-pages-project-site.md.
+# Publishes src/site/ with the latest release to GitHub Pages. android.yml also calls this after a release.
+# See .docs/adr/adr-004-github-pages-project-site.md.
 name: Project website
 
 on:
@@ -7,9 +8,11 @@ on:
     paths:
       - src/site/**
       - scripts/site.test.mjs
+      - scripts/build-site.mjs
       - docker/android-build/signing-certificate.sha256
       - .github/workflows/site.yml
   workflow_dispatch:
+  workflow_call:
 
 permissions: {}
 
@@ -23,17 +26,35 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      ready: ${{ steps.build.outputs.ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: main # Not the commit of a slow app build, which could bring back an older page.
       - run: node --test scripts/site.test.mjs
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json" 2> "$RUNNER_TEMP/error.txt"; then
+            node scripts/build-site.mjs "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/site"
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif grep -q 'HTTP 404' "$RUNNER_TEMP/error.txt"; then
+            echo "::notice::There is no release yet, so the website is not published."
+          else
+            cat "$RUNNER_TEMP/error.txt" >&2
+            exit 1
+          fi
+      - if: steps.build.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: src/site
+          path: ${{ runner.temp }}/site
 
   publish:
     needs: check
+    if: needs.check.outputs.ready == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

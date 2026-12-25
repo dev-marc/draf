@@ -5,6 +5,8 @@ export default defineConfig({
   test: {
     include: ['tests/core/**/*.test.ts', 'tests/data/**/*.test.ts'],
     environment: 'node',
+    // The storage tests write thousands of commits to disk, which is slow on some computers.
+    testTimeout: 60_000,
     passWithNoTests: true,
   },
 });

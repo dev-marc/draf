@@ -1,5 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
-import { VERSION } from './src/version.ts';
+import { BUILD, VERSION } from './src/version.ts';
 
 const BACKGROUND = '#0B0B0C';
 
@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   icon: './assets/icon.png',
   android: {
     package: 'nl.draf.app',
-    versionCode: 3,
+    versionCode: BUILD,
     allowBackup: false,
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-foreground.png',
