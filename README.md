@@ -41,9 +41,10 @@ direction.
 
 ## Install
 
-Draf works on Android 7.0 or newer with a 64-bit ARM processor. Download the latest
-version from the [website](https://dev-marc.github.io/draf/#download) on your phone and open
-it. The website has the steps and explains how to check the file.
+Draf works on Android 7.0 or newer with a 64-bit ARM processor. It is not in Google Play.
+The [installation page](https://dev-marc.github.io/draf/install.html) has the download and
+the steps, also for Samsung phones. The [website](https://dev-marc.github.io/draf/#download)
+explains how to check the file.
 
 > [!WARNING]
 > Your runs are only on your phone. If you uninstall Draf without a backup, you lose them.

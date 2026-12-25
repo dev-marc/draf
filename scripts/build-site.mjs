@@ -1,7 +1,7 @@
 // Fills in the latest release on the project website.
 //   node scripts/build-site.mjs <release.json> <new folder>
 // release.json is GitHub's answer to: gh api repos/dev-marc/draf/releases/latest
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -39,7 +39,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (!input || !output) throw new Error('Use: node scripts/build-site.mjs <release.json> <new folder>');
   if (existsSync(output)) throw new Error(`${output} already exists.`);
   const values = releaseValues(JSON.parse(readFileSync(input, 'utf8')));
-  const html = fill(readFileSync(join(site, 'index.html'), 'utf8'), values);
+  // Fill every page before writing anything, so a wrong placeholder leaves no half-built site.
+  const pages = readdirSync(site).filter((name) => name.endsWith('.html'))
+    .map((name) => [name, fill(readFileSync(join(site, name), 'utf8'), values)]);
   cpSync(site, output, { recursive: true });
-  writeFileSync(join(output, 'index.html'), html);
+  for (const [name, html] of pages) writeFileSync(join(output, name), html);
 }
