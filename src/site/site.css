@@ -67,6 +67,20 @@ details{margin-top:24px;border-top:1px solid var(--line);border-bottom:1px solid
 summary{cursor:pointer;padding:18px 0;font-weight:800}
 code{font:500 15px/24px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--lime)}
 footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);font-size:15px;line-height:24px}
+.how{margin:24px 0 0;font-weight:800}
+.how+p{margin-top:8px}
+/* install page */
+.intro{padding-top:40px;padding-bottom:88px}
+.intro .lead{max-width:48ch}
+.routes{list-style:none;margin:0 0 40px;padding:0;max-width:720px;border-bottom:1px solid var(--line)}
+.routes li{border-top:1px solid var(--line)}
+.routes a{display:block;padding:16px 0;color:var(--ink);text-decoration:none}
+.routes b{display:block;color:var(--lime);text-decoration:underline;text-underline-offset:4px}
+.routes a:hover b{color:var(--ink)}
+.steps{max-width:720px}
+.steps ol{margin:24px 0 32px}
+.steps .note{margin-top:24px}
+.steps .gap{margin-top:24px}
 /* app screens, drawn at 360 units wide */
 .phone{--u:.8px;width:calc(360*var(--u) + 16px);height:calc(720*var(--u) + 16px);border:8px solid var(--raised);outline:1px solid var(--line-strong);border-radius:28px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;font:400 calc(16*var(--u))/calc(24*var(--u)) var(--sans);color:var(--ink)}
 .hero .phone{--u:.86px}
@@ -85,6 +99,6 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 .phone .f{display:flex;gap:calc(32*var(--u))}
 .phone .sec{display:flex;flex-direction:column;gap:calc(12*var(--u))}
 @media(max-width:1020px){.does{grid-template-columns:1fr}}
-@media(max-width:760px){nav{gap:16px}.hero,.why .wrap,.get,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
+@media(max-width:760px){nav{gap:16px}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.get,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
 @media(max-width:360px){.wrap{padding-left:16px;padding-right:16px}.phone,.hero .phone{--u:.74px}.btn{padding:12px 20px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

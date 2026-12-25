@@ -25,6 +25,7 @@
       <h1>Your run stays <em>yours</em></h1>
       <p class="lead">Draf records your run and keeps it on your phone. No account needed.</p>
       <a class="btn" href="{{URL}}">Download for Android</a>
+      <p class="how"><a href="install.html">How to install Draf</a></p>
       <p class="under muted small">Version {{VERSION}}. Free. For Android 7.0 or newer. Not for iPhone.</p>
     </div>
     <figure>
@@ -234,11 +235,8 @@
       <div class="get">
         <div>
           <a class="btn" href="{{URL}}">Download for Android</a>
-          <ol>
-            <li>Download <b>{{FILE}}</b> on your phone and open the file.</li>
-            <li>Android asks whether your browser may install apps. Allow it and install Draf. You can turn it off again afterwards.</li>
-            <li>Open Draf, tap Start and allow access to your precise location and notifications.</li>
-          </ol>
+          <p class="how"><a href="install.html">How to install Draf</a></p>
+          <p class="muted">Draf is not in Google Play, so Android asks a few extra questions. This page takes you through them.</p>
         </div>
         <dl class="specs">
           <div>
@@ -259,7 +257,7 @@
         <h3>Do not uninstall Draf without a backup</h3>
         <p>Your runs are only on your phone. If you uninstall the app, you lose them. Make a backup first and keep it outside your phone.</p>
       </div>
-      <div class="note sum">
+      <div class="note sum" id="checksum">
         <h3>Checksum of {{FILE}} (SHA-256)</h3>
         <p><code>{{CHECKSUM}}</code></p>
         <p class="muted small">On a Windows computer, <code>Get-FileHash {{FILE}}</code> in PowerShell must show the same code. Capital letters do not matter.</p>

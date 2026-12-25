@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install Draf on your Android phone</title>
+<meta name="description" content="How to install Draf, which is not in Google Play: the normal steps, Samsung phones and Google's advanced flow.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap top">
+  <a class="mark" href="./" aria-label="Draf"><span>Draf</span></a>
+  <nav>
+    <a href="./#why">Why</a>
+    <a href="./#privacy">Privacy</a>
+    <a href="./#download">Download</a>
+  </nav>
+</header>
+<main id="main">
+  <div class="wrap intro">
+    <h1>Install Draf</h1>
+    <p class="lead">Draf is not in Google Play. You download it here and install it yourself, so Android asks a few extra questions.</p>
+    <ul class="routes">
+      <li><a href="#normal"><b>Normal steps</b>Start here, on every phone.</a></li>
+      <li><a href="#samsung"><b>Samsung phones</b>If Auto Blocker stops the installation.</a></li>
+      <li><a href="#unverified"><b>Unverified developer</b>If Android blocks Draf for this reason. Most people do not need this now.</a></li>
+    </ul>
+    <a class="btn" href="{{URL}}">Download for Android</a>
+    <p class="under muted small">Version {{VERSION}}. Free. For Android 7.0 or newer. Not for iPhone.</p>
+  </div>
+  <section id="normal">
+    <div class="wrap">
+      <h2>Normal steps</h2>
+      <div class="steps">
+        <p>Do this on your phone. The names of menus and buttons can differ per phone.</p>
+        <ol>
+          <li>Tap <b>Download for Android</b> above. If your browser warns about this type of file, choose to download it anyway.</li>
+          <li>Open <b>{{FILE}}</b> from the download notification, or from <b>Downloads</b> in your files app.</li>
+          <li>Android may say that your browser is not allowed to install unknown apps. Tap <b>Settings</b>, turn on <b>Allow from this source</b> and go back. On Android 7, turn on <b>Unknown sources</b> instead.</li>
+          <li>Tap <b>Install</b>. If Google Play Protect offers to scan the app, you can let it.</li>
+          <li>Open Draf, tap <b>Start</b> and allow access to your precise location and notifications. Draf needs your location to record your run.</li>
+          <li>Turn the permission from step 3 off again. You can find it by searching for <b>Install unknown apps</b> in your phone's settings.</li>
+        </ol>
+        <div class="note">
+          <h3>Only download Draf here</h3>
+          <p>Get Draf only from this website or from <a href="https://github.com/dev-marc/draf/releases">its releases on GitHub</a>. If Android says that the file is harmful, stop and <a href="./#checksum">compare its checksum</a> first.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="samsung">
+    <div class="wrap">
+      <h2>Samsung phones</h2>
+      <div class="steps">
+        <p>Many newer Galaxy phones have Auto Blocker turned on. It blocks apps that do not come from Google Play or the Galaxy Store. You only need these steps if it stops you.</p>
+        <ol>
+          <li>Open <b>Settings</b>, then <b>Security and privacy</b>, then <b>Auto Blocker</b>.</li>
+          <li>Turn Auto Blocker off.</li>
+          <li>Install Draf with the <a href="#normal">normal steps</a>.</li>
+          <li>Go back to <b>Auto Blocker</b> and turn it on again. Draf keeps working.</li>
+        </ol>
+        <p>Read more in <a href="https://www.samsung.com/uk/support/mobile-devices/protect-your-galaxy-device-with-the-new-auto-blocker-feature/">Samsung's help page about Auto Blocker</a>.</p>
+      </div>
+    </div>
+  </section>
+  <section id="unverified">
+    <div class="wrap">
+      <h2>If Android blocks an unverified developer</h2>
+      <div class="steps">
+        <div class="note">
+          <h3>Most people do not need this now</h3>
+          <p>Try the <a href="#normal">normal steps</a> first. Google is starting to block apps from developers who have not registered with Google. I have not registered. Google plans to expand this to more countries from 2027.</p>
+        </div>
+        <p class="gap">If Android blocks Draf for this reason, you can allow it with what Google calls the advanced flow. You do this once, and it includes a wait of 24 hours.</p>
+        <ol>
+          <li>Turn on developer options: open <b>Settings</b>, then <b>About phone</b>, and tap <b>Build number</b> seven times.</li>
+          <li>Open <b>System</b>, then <b>Developer options</b>, and turn on <b>Apps from Unverified Developers</b>.</li>
+          <li>Android asks whether someone is pressuring you to do this. If someone is telling you to, for example on the phone, stop.</li>
+          <li>Restart your phone and unlock it.</li>
+          <li>Wait 24 hours. Then open the same setting again and confirm with your fingerprint, face or PIN.</li>
+          <li>Choose whether to allow these apps for 7 days or indefinitely. With 7 days, you may have to allow them again for a later update.</li>
+          <li>Install Draf with the <a href="#normal">normal steps</a>. When Android warns you, tap <b>Install anyway</b>.</li>
+        </ol>
+        <p>This setting allows apps from every unverified developer, not only Draf. You can turn developer options off again afterwards.</p>
+        <p>Read more in <a href="https://developer.android.com/developer-verification/guides/faq">Google's questions and answers</a>.</p>
+      </div>
+    </div>
+  </section>
+  <section id="updates">
+    <div class="wrap">
+      <h2>Updates</h2>
+      <div class="steps">
+        <p>Draf does not tell you about new versions. Check this website now and then, and install the new version over the old one. Your runs stay. Your phone can block an update in the same way as the first installation; the same steps then help.</p>
+        <div class="note warn">
+          <h3>Do not uninstall Draf without a backup</h3>
+          <p>Your runs are only on your phone. If you uninstall the app, you lose them. Make a backup first and keep it outside your phone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>These steps were last checked against Google's and Samsung's help pages on 25 December 2026. Phones and Google's rules change, so something may look different on yours.</p>
+    <p>Draf is a personal project. Use it as it is; I do not promise support. The <a href="https://github.com/dev-marc/draf">source code is public on GitHub</a>.</p>
+    <p>This site uses no cookies or analytics. GitHub hosts it and stores the IP addresses of visitors for security. Read <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -2,7 +2,7 @@
 //   node scripts/build-site.mjs <release.json> <report.json> <new folder>
 // release.json is GitHub's answer to: gh api repos/dev-marc/draf/releases/latest
 // report.json comes from: node scripts/security.mjs report
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -92,7 +92,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const release = JSON.parse(readFileSync(input, 'utf8'));
   const report = JSON.parse(readFileSync(security, 'utf8'));
   const values = { ...releaseValues(release), ...securityValues(report, release) };
-  const html = fill(readFileSync(join(site, 'index.html'), 'utf8'), values);
+  // Fill every page before writing anything, so a wrong placeholder leaves no half-built site.
+  const pages = readdirSync(site).filter((name) => name.endsWith('.html'))
+    .map((name) => [name, fill(readFileSync(join(site, name), 'utf8'), values)]);
   cpSync(site, output, { recursive: true });
-  writeFileSync(join(output, 'index.html'), html);
+  for (const [name, html] of pages) writeFileSync(join(output, name), html);
 }

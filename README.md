@@ -1,14 +1,14 @@
 # Draf
 
-[![Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml/badge.svg?branch=main)](https://dev-marc.github.io/draf/#security)
-[![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://dev-marc.github.io/draf/#security)
+[![Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml/badge.svg?branch=main)](https://draf.run/#security)
+[![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://draf.run/#security)
 
 Draf is a running-activity application, for now in English only. The Android app
 records GPS runs, shows their statistics and shares them as GPX files. The local web
 page tests a GPX file in the browser.
 
-**[Website](https://dev-marc.github.io/draf/)** ·
-**[Download for Android](https://dev-marc.github.io/draf/#download)** ·
+**[Website](https://draf.run/)** ·
+**[Download for Android](https://draf.run/#download)** ·
 [All releases](https://github.com/dev-marc/draf/releases)
 
 - **Android app:** React Native/Expo recorder in [`src/app/`](src/app/).
@@ -53,7 +53,7 @@ direction.
   has the full list (SBOM), and a signed statement that GitHub built the APK from this code.
 
 A serious finding stops a new release, and the badge at the top turns red. The
-[website](https://dev-marc.github.io/draf/#security) has the latest result, also when it is bad.
+[website](https://draf.run/#security) has the latest result, also when it is bad.
 The checks find known problems; they cannot prove that there are none.
 [ADR 006](.docs/adr/adr-006-security-checks-gate-releases.md) has the exact rules.
 
@@ -61,9 +61,10 @@ Found a problem? See the [security policy](SECURITY.md).
 
 ## Install
 
-Draf works on Android 7.0 or newer with a 64-bit ARM processor. Download the latest
-version from the [website](https://dev-marc.github.io/draf/#download) on your phone and open
-it. The website has the steps and explains how to check the file.
+Draf works on Android 7.0 or newer with a 64-bit ARM processor. It is not in Google Play.
+The [installation page](https://draf.run/install.html) has the download and
+the steps, also for Samsung phones. The [website](https://draf.run/#download)
+explains how to check the file.
 
 > [!WARNING]
 > Your runs are only on your phone. If you uninstall Draf without a backup, you lose them.

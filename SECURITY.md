@@ -15,5 +15,5 @@ I do not promise a response time and there is no reward. Only the
 
 ## What is checked
 
-The [website](https://dev-marc.github.io/draf/#security) shows which checks run and their latest
+The [website](https://draf.run/#security) shows which checks run and their latest
 result.
