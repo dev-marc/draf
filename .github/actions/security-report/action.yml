@@ -1,0 +1,52 @@
+# Checks the packages in an SBOM with OSV-Scanner. For a release, it also asks GitHub for the CodeQL results.
+# See .docs/adr/adr-006-security-checks-gate-releases.md. The checkout must come first.
+name: Security report
+description: Checks the packages in the app for known vulnerabilities
+
+inputs:
+  sbom:
+    description: The SBOM to check. Without it, the SBOM of the latest release is checked, and report.json is made.
+    default: ''
+
+outputs:
+  folder:
+    description: Folder with osv.json and sbom.cdx.json, and for a release also report.json
+    value: ${{ steps.scan.outputs.folder }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SBOM: ${{ inputs.sbom }}
+        VERSION: v2.8.1
+        SHA256: 57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f
+      run: |
+        folder=$(mktemp -d "$RUNNER_TEMP/security-XXXXXX")
+        echo "folder=$folder" >> "$GITHUB_OUTPUT"
+        if [ -n "$SBOM" ]; then
+          cp "$SBOM" "$folder/sbom.cdx.json"
+        else
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'draf-*.cdx.json' --output "$folder/sbom.cdx.json"
+        fi
+
+        scanner="$folder/osv-scanner"
+        curl -fsSL --retry 3 -o "$scanner" "https://github.com/google/osv-scanner/releases/download/$VERSION/osv-scanner_linux_amd64"
+        echo "$SHA256  $scanner" | sha256sum --check --strict --quiet
+        chmod +x "$scanner"
+        # 0 is nothing found and 1 is something found. Anything else means that there is no result.
+        code=0
+        "$scanner" scan source --lockfile "$folder/sbom.cdx.json" --all-packages --format json \
+          --config .github/osv-scanner.toml > "$folder/osv.json" || code=$?
+        if [ "$code" -gt 1 ]; then echo "::error::OSV-Scanner gave no result (exit code $code)."; exit 1; fi
+
+        if [ -z "$SBOM" ]; then
+          api="repos/$GITHUB_REPOSITORY/code-scanning"
+          gh api --paginate --slurp "$api/alerts?ref=refs/heads/main&per_page=100" > "$folder/alerts.json"
+          gh api "$api/analyses?ref=refs/heads/main&tool_name=CodeQL&per_page=100" > "$folder/analyses.json"
+          node scripts/security.mjs report "$folder/osv.json" "$folder/sbom.cdx.json" "$folder/alerts.json" \
+            "$folder/analyses.json" > "$folder/report.json"
+          rm "$folder/alerts.json" # May have details of Draf's own code.
+        fi

@@ -1,5 +1,8 @@
 # Draf
 
+[![Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml/badge.svg?branch=main)](https://dev-marc.github.io/draf/#security)
+[![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://dev-marc.github.io/draf/#security)
+
 Draf is a running-activity application, for now in English only. The Android app
 records GPS runs, shows their statistics and shares them as GPX files. The local web
 page tests a GPX file in the browser.
@@ -34,10 +37,27 @@ account, no ads, no tracking. Your runs are yours.
 - Draf does not ask for your name or email address, and does not record how you use the app.
 - Your runs are on your phone. You decide whether to share a run or make a backup.
 - A backup is encrypted. A GPX file is not: anyone who has it can see your route.
+- Draf loads the map from OpenStreetMap only after you allow it. OpenStreetMap can then see
+  your IP address and which area you view.
 
 Online features, such as a cloud backup, are planned but not built. They will be optional
 and off by default. [ADR 003](.docs/adr/adr-003-phone-first-storage.md) describes that
 direction.
+
+## Security checks
+
+- **Own code:** CodeQL checks the code of Draf for common mistakes.
+- **Packages:** OSV-Scanner checks the packages in the app for known vulnerabilities, before
+  each release and every week.
+- **What is in the app:** every [release](https://github.com/dev-marc/draf/releases) from now on
+  has the full list (SBOM), and a signed statement that GitHub built the APK from this code.
+
+A serious finding stops a new release, and the badge at the top turns red. The
+[website](https://dev-marc.github.io/draf/#security) has the latest result, also when it is bad.
+The checks find known problems; they cannot prove that there are none.
+[ADR 006](.docs/adr/adr-006-security-checks-gate-releases.md) has the exact rules.
+
+Found a problem? See the [security policy](SECURITY.md).
 
 ## Install
 

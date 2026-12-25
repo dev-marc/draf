@@ -21,8 +21,8 @@ If this run stops halfway, run the script again and follow its message. An exist
 
 GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.github/workflows/android.yml). Merging a pull request that changes the app is enough:
 
-1. The tests run, then the APK is built, signed and checked.
-2. `draf-<version>.apk` and its checksum become a [GitHub release](https://github.com/dev-marc/draf/releases).
+1. The tests run, then the APK is built, signed and checked. The [security checks](#security-checks) must pass too.
+2. `draf-<version>.apk`, its checksum and its list of packages (`draf-<version>.cdx.json`) become a [GitHub release](https://github.com/dev-marc/draf/releases).
 3. The [website](https://dev-marc.github.io/draf/) shows the new version and checksum.
 4. All but the 5 newest releases are deleted. Their tags stay, so a version can be found back in Git and its number is not used again.
 
@@ -64,9 +64,47 @@ The website and the earlier releases stay as they were, unless the release itsel
 
 - **Something temporary**, such as a download: choose **Re-run failed jobs**. Not **Re-run all jobs**: that refuses a commit that was already released.
 - **"Re-run failed jobs" keeps failing on the release itself**, for example because another merge changed a workflow file in the meantime: open the workflow **Android app** and choose **Run workflow** on `main`. That releases the newest code.
+- **A security check stopped it:** see [Security checks](#security-checks).
 - **An error in the code:** fix it in a new pull request. Merging that makes the release.
 - **The release is there but the website is not updated:** run the workflow **Project website** by hand.
 - **A released version is faulty:** merge a fix. Android does not install an older version over a newer one.
+
+## Security checks
+
+A high or critical finding stops a release. [ADR 006](../../.docs/adr/adr-006-security-checks-gate-releases.md) has the rules.
+
+| Check | Workflow | Where you see the findings |
+|---|---|---|
+| Packages in the app, with OSV-Scanner | `android.yml` before a release; `packages.yml` every week for the latest release | In the log of the workflow, on the website, and in an issue if a new serious one appears later |
+| Draf's own code, with CodeQL | `own-code.yml` | Only you, on GitHub under **Security**, **Code scanning**. Logs, issues and the website show only a number |
+
+CodeQL can also place a comment on a pull request that adds a new problem. Everyone can read that, but the code is not in the app yet.
+
+**Fix it first:** update the package or the code in a normal pull request. If a package has no fix, or the finding does not matter for Draf, make an exception.
+
+**Exception for a package:** add it to `.github/security-exceptions.json` in a pull request. The website shows the reason. The end date is at most 90 days away; after that, the finding stops releases again.
+
+```json
+[
+  {
+    "id": "GHSA-xxxx-xxxx-xxxx",
+    "package": "example-parser",
+    "reason": "Draf uses this package only while building. It is not in the app on your phone.",
+    "until": "2027-03-01"
+  }
+]
+```
+
+For an Android library, `package` is `group:name`.
+
+**Exception for own code:** dismiss the alert on GitHub, with a reason and an end date in the comment: `Cannot be reached, until 2027-03-01`. The end date is at most 90 days after you dismiss it. Only **False positive** needs no end date.
+
+**Then release:**
+
+- After an exception for a package, open the workflow **Android app** and choose **Run workflow** on `main`. Running the failed job again would still use the old list.
+- After an exception for own code, first run the failed job of **Own code** again. When it passes, run the failed jobs of **Android app** again.
+
+GitHub stops weekly workflows after 60 days without activity in the repository. The website then shows an old date. Turn them on again under **Actions**.
 
 ## Build on your own PC
 
@@ -109,7 +147,8 @@ Only if there is no backup at all:
 
 1. The app folder `src/app/` is mounted read-only and copied into the container. `npm ci`, `expo prebuild` and Gradle run on that copy, so nothing is written to the source folder.
 2. A second container, without network access, signs and checks the APK. The key is only available there, not to npm packages or Gradle plugins. The finished APK must have the recorded fingerprint and the expected version. On a PC, the key is also compared before the build.
-3. GitHub Actions uses the same two containers. It passes the key only to the second one, after the first has stopped.
+3. The build also lists the packages in the app: the npm packages from `package-lock.json` that are not only for development, and the Android libraries from Gradle (`libraries.gradle`). `sbom.mjs` turns them into an SBOM.
+4. GitHub Actions uses the same two containers. It passes the key only to the second one, after the first has stopped.
 
 ## Maintenance
 

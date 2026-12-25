@@ -16,6 +16,8 @@ on:
       - docker/android-build/**
       - '!docker/android-build/**/*.md'
       - scripts/version.mjs
+      - scripts/security.mjs
+      - .github/actions/security-report/**
       - .github/workflows/android.yml
   pull_request:
     paths: *paths
@@ -41,7 +43,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: node --test scripts/version.test.mjs
+      - run: node --test scripts/version.test.mjs scripts/security.test.mjs
       - run: npm ci --no-audit --no-fund
         working-directory: src/app
       - run: npm run typecheck
@@ -124,6 +126,7 @@ jobs:
           mv "$RUNNER_TEMP/out/draf.apk" "$RUNNER_TEMP/apk/$NAME"
           cd "$RUNNER_TEMP/apk"
           sha256sum "$NAME" > "$NAME.sha256"
+          cp "$RUNNER_TEMP/staging/sbom.cdx.json" "${NAME%.apk}.cdx.json"
           echo "**$NAME**, build $EXPECTED_BUILD" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -132,13 +135,69 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  release:
+  # Checks the packages in the app: a serious vulnerability stops the release. See .docs/adr/adr-006-security-checks-gate-releases.md.
+  packages:
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.build.outputs.name }}
+          path: ${{ runner.temp }}/apk
+      - id: sbom
+        env:
+          NAME: ${{ needs.build.outputs.name }}
+        run: echo "path=$RUNNER_TEMP/apk/${NAME%.apk}.cdx.json" >> "$GITHUB_OUTPUT"
+      - id: security
+        uses: ./.github/actions/security-report
+        with:
+          sbom: ${{ steps.sbom.outputs.path }}
+      - name: Check whether a finding stops a release
+        env:
+          FOLDER: ${{ steps.security.outputs.folder }}
+        run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"
+
+  # A release needs a successful run of own-code.yml for exactly this commit. That run starts at the same merge.
+  own-code:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the check of Draf's own code
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/own-code.yml/runs?branch=main&head_sha=$GITHUB_SHA"
+          for _ in {1..80}; do
+            # A pull request can have the same commit, but is not a check of main.
+            result=$(gh api "$runs" --jq '[.workflow_runs[] | select(.event != "pull_request")]
+              | sort_by(.created_at) | last | if . == null then "missing" else .conclusion // "running" end')
+            case "$result" in
+              success) exit 0 ;;
+              missing | running) sleep 30 ;;
+              *) echo "::error::The workflow Own code ended with $result for this commit, so there is no release."; exit 1 ;;
+            esac
+          done
+          echo "::error::The workflow Own code has no result for this commit, so there is no release."
+          exit 1
+
+  release:
+    needs: [build, packages, own-code]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      attestations: write
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -148,6 +207,21 @@ jobs:
         with:
           name: ${{ needs.build.outputs.name }}
           path: ${{ runner.temp }}/apk
+      - id: files
+        env:
+          NAME: ${{ needs.build.outputs.name }}
+        run: |
+          cd "$RUNNER_TEMP/apk"
+          sha256sum --check --strict "$NAME.sha256"
+          echo "apk=$RUNNER_TEMP/apk/$NAME" >> "$GITHUB_OUTPUT"
+          echo "sbom=$RUNNER_TEMP/apk/${NAME%.apk}.cdx.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.files.outputs.apk }}
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.files.outputs.apk }}
+          sbom-path: ${{ steps.files.outputs.sbom }}
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -158,8 +232,7 @@ jobs:
           next=$(node scripts/version.mjs next)
           if [ "$next" != "$VERSION" ]; then echo "::error::The next version is now $next, not $VERSION."; exit 1; fi
           cd "$RUNNER_TEMP/apk"
-          sha256sum --check --strict "$NAME.sha256"
-          gh release create "v$VERSION" "$NAME" "$NAME.sha256" --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$VERSION" "$NAME" "$NAME.sha256" "${NAME%.apk}.cdx.json" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Draf $VERSION" --generate-notes --latest
           # The website reads the latest release, so wait until GitHub reports this one.
           for _ in {1..12}; do
@@ -175,6 +248,7 @@ jobs:
       contents: read
       pages: write
       id-token: write
+      security-events: read
     uses: ./.github/workflows/site.yml
 
   clean-up:
