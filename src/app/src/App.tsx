@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { analyzeNext } from './core/activity';
 import { STORAGE_UNAVAILABLE } from './core/controller';
+import type { RunSummary } from './core/types';
 import './i18n';
 import { onAppActive } from './platform/appState';
 import { cleanUpBackups } from './platform/backupFiles';
@@ -12,6 +14,7 @@ import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
 import { cleanUpShares } from './platform/share';
 import { ActivityList } from './ui/ActivityList';
+import { ActivityScreen } from './ui/ActivityScreen';
 import { BackupReminder } from './ui/BackupReminder';
 import { BackupScreen } from './ui/BackupScreen';
 import { Button } from './ui/Button';
@@ -36,15 +39,33 @@ function Screen() {
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [inBackup, setInBackup] = useState(false);
+  const [opened, setOpened] = useState<RunSummary | null>(null);
+  const close = useCallback(() => setOpened(null), []);
+  /** Goes up when a distance in the list changed. */
+  const [analyzed, setAnalyzed] = useState(0);
   const isIdle = state.phase === 'idle';
-  const showsList = isIdle && !inBackup;
-  const runs = useMemo(() => (showsList ? store.listFinished() : []), [showsList]);
+  const hasList = isIdle && !inBackup;
+  const showsList = hasList && !opened;
+  const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
 
   useEffect(() => {
     void controller.recover();
     cleanUpShares();
     return onAppActive(() => locationSource.reviveIfNeeded());
   }, []);
+
+  // One run at a time, so that the list keeps responding. Never during a recording.
+  useEffect(() => {
+    if (!showsList || busy) return;
+    const timer = setTimeout(() => {
+      try {
+        if (analyzeNext(store)) setAnalyzed((n) => n + 1);
+      } catch {
+        // The storage fails: the live distances stay, and the next visit to the list tries again.
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [showsList, busy, analyzed]);
 
   async function record(begin: () => Promise<void>) {
     setBusy(true);
@@ -96,27 +117,32 @@ function Screen() {
       {isIdle && inBackup ? (
         <BackupScreen onClose={() => setInBackup(false)} bottomInset={insets.bottom} />
       ) : isIdle ? (
-        <ActivityList
-          runs={runs}
-          bottomInset={insets.bottom}
-          header={
-            <>
-              <View style={styles.top}>
-                <Wordmark />
-                <Button title={t('backup.open')} disabled={busy} onPress={() => setInBackup(true)} />
-              </View>
-              <Button
-                title={t('record.start')}
-                kind="primary"
-                large
-                disabled={busy}
-                onPress={() => void record(controller.start)}
-              />
-              {notices}
-              {!busy && <BackupReminder onOpen={() => setInBackup(true)} />}
-            </>
-          }
-        />
+        <>
+          {opened && <ActivityScreen run={opened} onClose={close} bottomInset={insets.bottom} />}
+          <ActivityList
+            runs={runs}
+            hidden={opened !== null}
+            onOpen={setOpened}
+            bottomInset={insets.bottom}
+            header={
+              <>
+                <View style={styles.top}>
+                  <Wordmark />
+                  <Button title={t('backup.open')} disabled={busy} onPress={() => setInBackup(true)} />
+                </View>
+                <Button
+                  title={t('record.start')}
+                  kind="primary"
+                  large
+                  disabled={busy}
+                  onPress={() => void record(controller.start)}
+                />
+                {notices}
+                {!busy && <BackupReminder onOpen={() => setInBackup(true)} />}
+              </>
+            }
+          />
+        </>
       ) : (
         <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
           <RecordingView

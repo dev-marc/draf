@@ -6,6 +6,9 @@ import type { Phone } from './native';
 /** 2026-12-23 18:35:01 at UTC+5:30: a zone that computers running this test are unlikely to be in. */
 export const T0 = Date.UTC(2026, 11, 23, 13, 5, 1);
 
+/** The activities in the list. */
+export const ACTIVITY = / December 2026 \d\d:\d\d, /;
+
 let close: (() => Promise<void>) | null = null;
 export async function closeApp() {
   await close?.();
@@ -66,6 +69,11 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
       await fireEvent.press(button(name));
       await wait(0);
     },
+    /** Opens an activity from the list; 0 is the newest. */
+    openActivity: async (index = 0) => {
+      await fireEvent.press(screen.getAllByRole('button', { name: ACTIVITY })[index]!);
+      await wait(0);
+    },
     finger: {
       down: () => {
         pressed = button('Stop');
@@ -81,6 +89,11 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
       [...stateListeners].forEach((l) => l(state));
     }),
     position: (over: object) => act(async () => { native.sendPosition(Date.now(), 0, over); }),
+    /** Something that Android or the native map reports. */
+    report: async (event: () => unknown) => {
+      await act(async () => { event(); });
+      await wait(0);
+    },
     failGps: () => act(async () => { native.failGps(); }),
     run: async (seconds: number, metresPerSecond = 3) => {
       for (let i = 0; i < seconds; i++) {
@@ -89,7 +102,7 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
       }
     },
     mode: () => screen.queryByRole('button', { name: 'Start' }) ? 'idle'
-      : screen.queryByRole('button', { name: 'Pauze' }) ? 'recording'
+      : screen.queryByRole('button', { name: 'Pause' }) ? 'recording'
         : screen.queryByRole('button', { name: 'Stop' }) ? 'paused' : 'unknown',
     hold: async () => {
       await app.finger.down();

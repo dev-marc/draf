@@ -1,9 +1,5 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/functions/Draf.Api/Draf.Api.csproj" />
-    <Project Path="src/functions/Draf.Processing/Draf.Processing.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Draf.Processing.Tests/Draf.Processing.Tests.csproj" />
   </Folder>
 </Solution>

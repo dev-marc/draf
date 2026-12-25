@@ -1,0 +1,8 @@
+**
+!web/**
+!app/src/core/**
+**/node_modules/
+**/dist/
+**/.env
+**/.env.*
+**/*.gpx

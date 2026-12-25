@@ -6,6 +6,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    proxy: { '/api': 'http://localhost:7071' },
+    // The run analysis is shared with the app.
+    fs: { allow: ['.', '../app/src/core'] },
   },
 });

@@ -1,8 +1,8 @@
 import type * as ReactNative from 'react-native';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
-import nl from '../../src/locales/nl.json';
+import en from '../../src/locales/en.json';
 import { fixAt, newRun } from '../support/fixtures';
-import { closeApp, launch, T0 } from '../support/launch';
+import { ACTIVITY, closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
 
 jest.mock('expo-location/next', () => require('../support/native').expoLocationNext);
@@ -12,12 +12,13 @@ jest.mock('expo-sharing', () => require('../support/native').expoSharing);
 jest.mock('react-native-zip-archive', () => require('../support/native').zipArchive);
 jest.mock('expo-secure-store', () => require('../support/native').expoSecureStore);
 jest.mock('expo-clipboard', () => require('../support/native').expoClipboard);
+jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 const FOLDER = 'content://documents/tree/Back-ups';
 const SAVED = `${FOLDER}/draf-back-up-2026-12-23.zip`;
 const SHOWN = /^[A-Z2-9]{5}-[A-Z2-9]{5}-\s/;
-const LABEL = nl.password.check;
+const LABEL = en.password.check;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: T0 });
@@ -45,7 +46,7 @@ function addRuns(phone: Phone, from: number, to: number) {
 }
 const stored = (phone: Phone) => ['runs', 'segments', 'fixes'].map((table) =>
   phone.db.getAllSync<Record<string, unknown>>(`SELECT * FROM ${table} ORDER BY 1, 2, 3`, [])
-    .map(({ backed_up: _, ...row }) => row));
+    .map(({ backed_up: _, analyzed: _a, distance_m: _d, ...row }) => row));
 
 type App = Awaited<ReturnType<typeof launch>>;
 const sees = (app: App, text: string | RegExp) => app.screen.queryByText(text) !== null;
@@ -60,17 +61,17 @@ const pressBack = async (app: App) => {
   await app.wait(0);
 };
 
-/** From the start screen to "Waar wil je hem bewaren?". Returns the password that was shown. */
+/** From the start screen to "Where do you want to save it?". Returns the password that was shown. */
 async function makeFirst(app: App): Promise<string> {
-  await app.tap('Back-up');
-  await app.tap('Back-up maken');
+  await app.tap('Backup');
+  await app.tap('Make backup');
   return confirmPassword(app);
 }
 async function confirmPassword(app: App): Promise<string> {
   const password = (app.screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
-  await app.tap('Ik heb het bewaard');
+  await app.tap('I have saved it');
   await type(app, LABEL, password.slice(-5));
-  await app.tap('Verder');
+  await app.tap('Continue');
   return password;
 }
 /** Makes a backup of `runs` runs in the folder and returns the file and its password. */
@@ -79,8 +80,8 @@ async function backupOf(runs: number) {
   phone.pickedFolder = FOLDER;
   const app = await launch(phone);
   const password = await makeFirst(app);
-  await app.tap('Map kiezen');
-  expect(sees(app, 'Back-up gemaakt')).toBe(true);
+  await app.tap('Choose folder');
+  expect(sees(app, 'Backup made')).toBe(true);
   return { phone, app, password, zip: phone.files.get(SAVED)! };
 }
 /** A phone on which the user is about to choose the given file. */
@@ -101,25 +102,25 @@ describe('making a backup', () => {
     const phone = phoneWith(2);
     phone.pickedFolder = FOLDER;
     const app = await launch(phone);
-    await app.tap('Back-up');
-    app.screen.getByText('Nog geen');
-    app.screen.getByText('2 activiteiten staan alleen op deze telefoon.');
-    expect(has(app, 'Nieuw wachtwoord maken')).toBe(false);
+    await app.tap('Backup');
+    app.screen.getByText('None yet');
+    app.screen.getByText('2 activities are only on this phone.');
+    expect(has(app, 'Make new password')).toBe(false);
 
-    await app.tap('Back-up maken');
-    app.screen.getByText(nl.password.once);
+    await app.tap('Make backup');
+    app.screen.getByText(en.password.once);
     const shown = (app.screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
-    await app.tap('Kopiëren');
+    await app.tap('Copy');
     expect(phone.clipboard).toEqual({ text: shown, isSensitive: true });
-    expect(has(app, 'Gekopieerd')).toBe(true);
+    expect(has(app, 'Copied')).toBe(true);
     const password = await confirmPassword(app);
     expect(password).toBe(shown);
 
-    app.screen.getByText('Je back-up met 2 activiteiten is klaar. Waar wil je hem bewaren?');
-    await app.tap('Map kiezen');
-    app.screen.getByText('Back-up gemaakt');
+    app.screen.getByText('Your backup with 2 activities is ready. Where do you want to save it?');
+    await app.tap('Choose folder');
+    app.screen.getByText('Backup made');
     app.screen.getByText('draf-back-up-2026-12-23.zip');
-    app.screen.getByText(nl.save.advice);
+    app.screen.getByText(en.save.advice);
 
     const zip = JSON.parse(phone.files.get(SAVED)!.content.slice(2));
     expect([zip.password, zip.method]).toEqual([password, 'AES-256']);
@@ -128,16 +129,17 @@ describe('making a backup', () => {
     expect([...phone.files.keys()]).toEqual([SAVED]);
     expect(Math.max(...phone.readable.map((files) => files.length))).toBe(2);
 
-    await app.tap('Klaar');
-    app.screen.getByText('23 december 2026');
-    app.screen.getByText('Alle activiteiten staan in een back-up.');
+    await app.tap('Done');
+    app.screen.getByText('23 December 2026');
+    app.screen.getByText('All activities are in a backup.');
   });
 
   it('puts the same GPX file in the zip as the GPX button', async () => {
     const { phone, app, zip } = await backupOf(1);
-    await app.tap('Klaar');
-    await app.tap('Terug');
-    await app.tap(/^GPX downloaden van /);
+    await app.tap('Done');
+    await app.tap('Back');
+    await app.tap(ACTIVITY);
+    await app.tap('Download GPX');
     const [uri] = app.native.expoSharing.shareAsync.mock.calls.at(-1)!;
     expect(JSON.parse(zip.content.slice(2)).entries['run-001.gpx']).toBe(phone.files.get(uri)!.content);
   });
@@ -145,40 +147,40 @@ describe('making a backup', () => {
   it('does not continue without the right last group, and can show the password again until then', async () => {
     const phone = phoneWith(1);
     const app = await launch(phone);
-    await app.tap('Back-up');
-    await app.tap('Back-up maken');
+    await app.tap('Backup');
+    await app.tap('Make backup');
     const shown = app.screen.getByText(SHOWN).props.children as string;
-    await app.tap('Ik heb het bewaard');
-    expect(isDisabled(app, 'Verder')).toBe(true);
+    await app.tap('I have saved it');
+    expect(isDisabled(app, 'Continue')).toBe(true);
     await type(app, LABEL, shown.slice(0, 5) === shown.slice(-5) ? 'AAAAA' : shown.slice(0, 5));
-    expect(isDisabled(app, 'Verder')).toBe(true);
+    expect(isDisabled(app, 'Continue')).toBe(true);
     await app.fireEvent(app.screen.getByLabelText(LABEL), 'submitEditing');
     await app.wait(0);
-    app.screen.getByText('Controle');
-    await app.tap('Terug');
+    app.screen.getByText('Check');
+    await app.tap('Back');
     expect(app.screen.getByText(SHOWN).props.children).toBe(shown);
 
-    await app.tap('Terug');
+    await app.tap('Back');
     expect(phone.secrets.size).toBe(0);
-    await app.tap('Back-up maken');
+    await app.tap('Make backup');
     expect(app.screen.getByText(SHOWN).props.children).not.toBe(shown);
   });
 
   it('uses the stored password for the next backup, without showing it', async () => {
     const { phone, app, password } = await backupOf(1);
     phone.pickedFolder = `${FOLDER}/2`;
-    await app.tap('Klaar');
-    await app.tap('Back-up maken');
+    await app.tap('Done');
+    await app.tap('Make backup');
     expect(sees(app, SHOWN)).toBe(false);
-    await app.tap('Map kiezen');
+    await app.tap('Choose folder');
     expect(JSON.parse(phone.files.get(`${FOLDER}/2/draf-back-up-2026-12-23.zip`)!.content.slice(2)).password).toBe(password);
   });
 
   it('makes a new password when the protected storage lost the old one', async () => {
     const { phone, app } = await backupOf(1);
     phone.secrets.clear();
-    await app.tap('Klaar');
-    await app.tap('Back-up maken');
+    await app.tap('Done');
+    await app.tap('Make backup');
     app.screen.getByText(SHOWN);
   });
 
@@ -187,25 +189,25 @@ describe('making a backup', () => {
     phone.secretsBroken = true;
     const app = await launch(phone);
     await makeFirst(app);
-    app.screen.getByText(nl.password.saveFailed);
+    app.screen.getByText(en.password.saveFailed);
     expect(phone.files.size).toBe(0);
   });
 
   it('warns before a new password, and then goes straight on to a new backup', async () => {
     const { phone, app, password } = await backupOf(1);
-    await app.tap('Klaar');
-    await app.tap('Nieuw wachtwoord maken');
-    app.screen.getByText(nl.password.renewText);
-    await app.tap('Annuleren');
-    expect(sees(app, nl.password.renewText)).toBe(false);
-    await app.tap('Nieuw wachtwoord maken');
-    await app.fireEvent.press(app.screen.getAllByRole('button', { name: 'Nieuw wachtwoord maken' }).at(-1)!);
+    await app.tap('Done');
+    await app.tap('Make new password');
+    app.screen.getByText(en.password.renewText);
+    await app.tap('Cancel');
+    expect(sees(app, en.password.renewText)).toBe(false);
+    await app.tap('Make new password');
+    await app.fireEvent.press(app.screen.getAllByRole('button', { name: 'Make new password' }).at(-1)!);
     await app.wait(0);
     expect([...phone.secrets.values()]).toEqual([password]); // until the new one is confirmed
     const renewed = await confirmPassword(app);
     expect(renewed).not.toBe(password);
     expect([...phone.secrets.values()]).toEqual([renewed]);
-    app.screen.getByText('Je back-up met 1 activiteit is klaar. Waar wil je hem bewaren?');
+    app.screen.getByText('Your backup with 1 activity is ready. Where do you want to save it?');
   });
 
   const missing = (phone: Phone) => createSqlRunStore(phone.db).backupState().missing;
@@ -214,42 +216,42 @@ describe('making a backup', () => {
     const phone = phoneWith(1);
     const app = await launch(phone);
     await makeFirst(app);
-    await app.tap('Map kiezen');
-    app.screen.getByText('Bewaren');
-    expect(sees(app, nl.save.failed)).toBe(false);
+    await app.tap('Choose folder');
+    app.screen.getByText('Save');
+    expect(sees(app, en.save.failed)).toBe(false);
 
     phone.pickedFolder = FOLDER;
     phone.folderCutsAt = 100;
-    await app.tap('Map kiezen');
-    app.screen.getByText(nl.save.failed);
-    expect(sees(app, nl.save.folderHint) || sees(app, nl.save.shareHint)).toBe(false);
+    await app.tap('Choose folder');
+    app.screen.getByText(en.save.failed);
+    expect(sees(app, en.save.folderHint) || sees(app, en.save.shareHint)).toBe(false);
     expect(phone.files.has(SAVED)).toBe(false);
     expect(missing(phone)).toBe(1);
 
-    await app.tap('Terug');
+    await app.tap('Back');
     phone.zipFails = true;
-    await app.tap('Back-up maken');
-    app.screen.getByText(nl.backup.makeFailed);
+    await app.tap('Make backup');
+    app.screen.getByText(en.backup.makeFailed);
     expect([missing(phone), phone.files.size]).toEqual([1, 0]);
 
     phone.zipFails = false;
-    await app.tap('Back-up maken');
-    app.screen.getByText('Bewaren');
+    await app.tap('Make backup');
+    app.screen.getByText('Save');
   });
 
   it('asks after sharing, and counts only after a yes', async () => {
     const phone = phoneWith(1);
     const app = await launch(phone);
     await makeFirst(app);
-    await app.tap('Delen');
+    await app.tap('Share');
     const [uri, options] = app.native.expoSharing.shareAsync.mock.calls.at(-1)!;
     expect(options).toMatchObject({ mimeType: 'application/zip' });
-    app.screen.getByText('Back-up opgeslagen?');
-    await app.tap('Nee');
+    app.screen.getByText('Backup saved?');
+    await app.tap('No');
     expect(missing(phone)).toBe(1);
-    await app.tap('Delen');
-    await app.tap('Ja, opgeslagen');
-    app.screen.getByText('Back-up gemaakt');
+    await app.tap('Share');
+    await app.tap('Yes, saved');
+    app.screen.getByText('Backup made');
     expect(missing(phone)).toBe(0);
     expect(phone.files.has(uri)).toBe(true); // the other app may still be reading it
   });
@@ -259,24 +261,24 @@ describe('making a backup', () => {
     phone.pickedFolder = FOLDER;
     const app = await launch(phone);
     await makeFirst(app);
-    await app.tap('Delen');
-    await app.tap('Nee');
-    await app.tap('Terug');
+    await app.tap('Share');
+    await app.tap('No');
+    await app.tap('Back');
     const shared = () => app.native.expoSharing.shareAsync.mock.calls.map(([uri]) => phone.files.has(uri));
     expect(shared()).toEqual([true]);
-    await app.tap('Back-up maken');
-    await app.tap('Delen');
-    await app.tap('Nee');
-    await app.tap('Map kiezen');
-    app.screen.getByText('Back-up gemaakt');
+    await app.tap('Make backup');
+    await app.tap('Share');
+    await app.tap('No');
+    await app.tap('Choose folder');
+    app.screen.getByText('Backup made');
     expect(shared()).toEqual([true, true]);
   });
 
   it('shows the name that Android gave when the folder already has that file', async () => {
     const { phone, app, zip } = await backupOf(1);
-    await app.tap('Klaar');
-    await app.tap('Back-up maken');
-    await app.tap('Map kiezen');
+    await app.tap('Done');
+    await app.tap('Make backup');
+    await app.tap('Choose folder');
     app.screen.getByText('draf-back-up-2026-12-23 (1).zip');
     expect(phone.files.get(SAVED)).toBe(zip);
   });
@@ -289,15 +291,15 @@ describe('making a backup', () => {
     let choose = () => {};
     phone.pickerOpen = new Promise((resolve) => { choose = resolve; });
     const before = app.native.folderPicker.opened;
-    const button = app.button('Map kiezen');
+    const button = app.button('Choose folder');
     await app.fireEvent.press(button);
     await app.fireEvent.press(button);
     await pressBack(app);
-    app.screen.getByText('Bewaren');
+    app.screen.getByText('Save');
     expect(app.native.folderPicker.opened - before).toBe(1);
     choose();
     await app.wait(0);
-    app.screen.getByText('Back-up gemaakt');
+    app.screen.getByText('Backup made');
   });
 
   it('shows the name without the code of the SD card', async () => {
@@ -313,16 +315,16 @@ describe('making a backup', () => {
       return file;
     });
     await makeFirst(app);
-    await app.tap('Map kiezen');
+    await app.tap('Choose folder');
     expect(createFile).toHaveBeenCalledTimes(1);
     app.screen.getByText('draf-back-up-2026-12-23.zip');
   });
 
   it('is not possible without activities', async () => {
     const app = await launch(phoneWith(0));
-    await app.tap('Back-up');
-    app.screen.getByText('Er zijn nog geen activiteiten.');
-    expect(isDisabled(app, 'Back-up maken')).toBe(true);
+    await app.tap('Backup');
+    app.screen.getByText('There are no activities yet.');
+    expect(isDisabled(app, 'Make backup')).toBe(true);
   });
 });
 
@@ -331,33 +333,33 @@ describe('restoring', () => {
     const { phone: old, zip, password } = await backupOf(3);
     const phone = phoneWithFile(0, zip);
     const app = await launch(phone);
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
+    await app.tap('Backup');
+    await app.tap('Restore backup');
     app.screen.getByText('draf-back-up-2026-12-23.zip');
-    expect(sees(app, nl.restore.wrong)).toBe(false);
+    expect(sees(app, en.restore.wrong)).toBe(false);
 
-    await type(app, nl.restore.password, 'FOUT2');
-    await app.tap('Terugzetten');
-    app.screen.getByText(nl.restore.wrong);
+    await type(app, en.restore.password, 'FOUT2');
+    await app.tap('Restore');
+    app.screen.getByText(en.restore.wrong);
     expect(phone.secrets.size).toBe(0);
 
-    await type(app, nl.restore.password, ` ${password.toLowerCase()} `);
-    await app.tap('Terugzetten');
-    app.screen.getByLabelText('Toegevoegd 3');
-    app.screen.getByLabelText('Niet gelukt 0');
+    await type(app, en.restore.password, ` ${password.toLowerCase()} `);
+    await app.tap('Restore');
+    app.screen.getByLabelText('Added 3');
+    app.screen.getByLabelText('Failed 0');
     expect(stored(phone)).toEqual(stored(old));
     expect([...phone.secrets.values()]).toEqual([password]);
     expect([...phone.files.keys()]).toEqual([phone.pickedFile]);
     expect(phone.readable.every((files) => files.length <= 1)).toBe(true);
 
-    await app.tap('Naar activiteiten');
-    expect(app.screen.getAllByRole('button', { name: /^GPX downloaden van / })).toHaveLength(3);
+    await app.tap('To activities');
+    expect(app.screen.getAllByRole('button', { name: ACTIVITY })).toHaveLength(3);
 
     // Again: no password needed, and nothing changes.
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
-    app.screen.getByLabelText('Toegevoegd 0');
-    app.screen.getByLabelText('Stond er al 3');
+    await app.tap('Backup');
+    await app.tap('Restore backup');
+    app.screen.getByLabelText('Added 0');
+    app.screen.getByLabelText('Already there 3');
     expect(stored(phone)).toEqual(stored(old));
   });
 
@@ -366,11 +368,11 @@ describe('restoring', () => {
     const phone = phoneWithFile(0, zip);
     phone.secrets.set('back-up-password', 'EIGEN');
     const app = await launch(phone);
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
-    await type(app, nl.restore.password, password);
-    await app.tap('Terugzetten');
-    app.screen.getByLabelText('Toegevoegd 1');
+    await app.tap('Backup');
+    await app.tap('Restore backup');
+    await type(app, en.restore.password, password);
+    await app.tap('Restore');
+    app.screen.getByLabelText('Added 1');
     expect([...phone.secrets.values()]).toEqual(['EIGEN']);
   });
 
@@ -379,14 +381,14 @@ describe('restoring', () => {
     const phone = phoneWithFile(0, edit(zip, (entries) => { entries['run-002.json'] = 'DAMAGED'; }));
     phone.secrets.set('back-up-password', JSON.parse(zip.content.slice(2)).password);
     const app = await launch(phone);
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
-    app.screen.getByLabelText('Toegevoegd 2');
-    app.screen.getByLabelText('Niet gelukt 1');
-    app.screen.getByText(nl.restore.damagedOne);
+    await app.tap('Backup');
+    await app.tap('Restore backup');
+    app.screen.getByLabelText('Added 2');
+    app.screen.getByLabelText('Failed 1');
+    app.screen.getByText(en.restore.damagedOne);
   });
 
-  it.each<[keyof typeof nl.restore, (zip: { content: string; lastModified: number }) => { content: string; lastModified: number }, Partial<Phone>]>([
+  it.each<[keyof typeof en.restore, (zip: { content: string; lastModified: number }) => { content: string; lastModified: number }, Partial<Phone>]>([
     ['notBackup', () => ({ content: 'just some text', lastModified: 0 }), {}],
     ['notBackup', (zip) => edit(zip, (entries) => { delete entries['draf-back-up.json']; }), {}],
     ['unreadable', () => ({ content: 'PK but cut off', lastModified: 0 }), {}],
@@ -401,27 +403,27 @@ describe('restoring', () => {
     phone.secrets.set('back-up-password', JSON.parse(zip.content.slice(2)).password);
     const before = stored(phone);
     const app = await launch(phone);
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
-    app.screen.getByText(nl.restore[key]);
+    await app.tap('Backup');
+    await app.tap('Restore backup');
+    app.screen.getByText(en.restore[key]);
     expect(stored(phone)).toEqual(before);
     expect([...phone.files.keys()]).toEqual([phone.pickedFile]);
-    expect(has(app, 'Ander bestand kiezen')).toBe(true);
+    expect(has(app, 'Choose another file')).toBe(true);
   });
 
   it('stays on the same screen when the user chooses no file', async () => {
     const app = await launch(phoneWith(1));
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
-    app.screen.getByText('Laatste back-up');
+    await app.tap('Backup');
+    await app.tap('Restore backup');
+    app.screen.getByText('Last backup');
   });
 });
 
 describe('when Android makes the screen again', () => {
-  it.each(['Map kiezen', 'Delen', 'Back-up terugzetten'])('still makes and restores backups when Android never answers: %s', async (action) => {
+  it.each(['Choose folder', 'Share', 'Restore backup'])('still makes and restores backups when Android never answers: %s', async (action) => {
     const { phone, app, zip } = await backupOf(1);
-    await app.tap('Klaar');
-    if (action !== 'Back-up terugzetten') await app.tap('Back-up maken');
+    await app.tap('Done');
+    if (action !== 'Restore backup') await app.tap('Make backup');
     phone.pickerOpen = new Promise(() => {});
     app.native.expoSharing.shareAsync.mockImplementationOnce(() => new Promise(() => {}));
     await app.tap(action);
@@ -429,32 +431,32 @@ describe('when Android makes the screen again', () => {
     phone.pickerOpen = null;
     phone.pickedFile = 'content://documents/document/back-up.zip';
     phone.files.set(phone.pickedFile, zip);
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
-    app.screen.getByLabelText('Stond er al 1');
-    await app.tap('Terug');
-    await app.tap('Back-up maken');
-    await app.tap('Map kiezen');
-    app.screen.getByText('Back-up gemaakt');
+    await app.tap('Backup');
+    await app.tap('Restore backup');
+    app.screen.getByLabelText('Already there 1');
+    await app.tap('Back');
+    await app.tap('Make backup');
+    await app.tap('Choose folder');
+    app.screen.getByText('Backup made');
   });
 
   it('lets a new backup wait for one that is still being made', async () => {
     const { phone, app } = await backupOf(2);
-    await app.tap('Klaar');
+    await app.tap('Done');
     let finish = () => {};
     phone.zipBusy = new Promise((resolve) => { finish = resolve; });
     phone.readable = [];
-    await app.tap('Back-up maken');
+    await app.tap('Make backup');
     await app.recreate();
-    await app.tap('Back-up');
-    await app.tap('Back-up maken');
-    app.screen.getByText('Back-up maken…');
-    expect(isDisabled(app, 'Terug')).toBe(true);
+    await app.tap('Backup');
+    await app.tap('Make backup');
+    app.screen.getByText('Making backup…');
+    expect(isDisabled(app, 'Back')).toBe(true);
     phone.zipBusy = null;
     finish();
     await app.wait(0);
     phone.pickedFolder = `${FOLDER}/2`;
-    await app.tap('Map kiezen');
+    await app.tap('Choose folder');
     const saved = [...phone.files].filter(([uri]) => uri.startsWith(`${FOLDER}/2/`));
     expect(saved).toHaveLength(1);
     expect(Object.keys(JSON.parse(saved[0]![1].content.slice(2)).entries)).toHaveLength(5);
@@ -476,28 +478,28 @@ describe('when a restore is still running and Android makes the screen again', (
       if (args[2] === password && args[3][0] === 'run-002.json') await halfway;
       return unzip(...args);
     });
-    await app.tap('Back-up');
-    await app.tap('Back-up terugzetten');
+    await app.tap('Backup');
+    await app.tap('Restore backup');
     if (kind === 'typed') {
-      await type(app, nl.restore.password, password);
-      await app.tap('Terugzetten');
+      await type(app, en.restore.password, password);
+      await app.tap('Restore');
     }
-    app.screen.getByText('Terugzetten…');
+    app.screen.getByText('Restoring…');
 
     await app.recreate();
-    await app.tap('Back-up');
-    await app.tap('Back-up maken');
+    await app.tap('Backup');
+    await app.tap('Make backup');
     finish();
     await app.wait(0);
     expect(stored(phone)[0]).toHaveLength(3);
     phone.pickedFolder = `${FOLDER}/2`;
-    await app.tap('Map kiezen');
-    app.screen.getByText('3 activiteiten');
+    await app.tap('Choose folder');
+    app.screen.getByText('3 activities');
   });
 });
 
 describe('the start screen', () => {
-  const REMINDER = '5 activiteiten staan nog niet in een back-up.';
+  const REMINDER = '5 activities are not in a backup yet.';
 
   it('reminds from five runs, and "Later" hides that for a week, also after a restart', async () => {
     const phone = phoneWith(4);
@@ -520,11 +522,11 @@ describe('the start screen', () => {
     const phone = phoneWith(5);
     phone.pickedFolder = FOLDER;
     const app = await launch(phone);
-    await app.tap('Back-up maken'); // in the reminder: opens the Back-up screen
-    await app.tap('Back-up maken');
+    await app.tap('Make backup'); // in the reminder: opens the Backup screen
+    await app.tap('Make backup');
     await confirmPassword(app);
-    await app.tap('Map kiezen');
-    await app.tap('Klaar');
+    await app.tap('Choose folder');
+    await app.tap('Done');
     await pressBack(app);
     expect(app.mode()).toBe('idle');
     expect(sees(app, REMINDER)).toBe(false);
@@ -533,10 +535,10 @@ describe('the start screen', () => {
   it('has no way to the backup screen during a run', async () => {
     const app = await launch(phoneWith(5));
     await app.tap('Start');
-    expect([app.mode(), has(app, 'Back-up'), sees(app, REMINDER)]).toEqual(['recording', false, false]);
+    expect([app.mode(), has(app, 'Backup'), sees(app, REMINDER)]).toEqual(['recording', false, false]);
     await app.run(3);
-    await app.tap('Pauze');
-    expect([app.mode(), has(app, 'Back-up'), sees(app, REMINDER)]).toEqual(['paused', false, false]);
+    await app.tap('Pause');
+    expect([app.mode(), has(app, 'Backup'), sees(app, REMINDER)]).toEqual(['paused', false, false]);
   });
 
   it('removes readable files that were left when the app was closed halfway', async () => {

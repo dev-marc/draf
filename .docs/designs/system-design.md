@@ -3,9 +3,9 @@ A brief overview of the system and its components. The decisions behind it are i
 [ADR 003](../adr/adr-003-phone-first-storage.md) and, for Azure Storage,
 [ADR 001](../adr/adr-001-azure-storage-persistence.md).
 
-This is the target design. Built today: the Android recorder with GPX sharing and
-encrypted local backups, the project website, and a
-local GPX test page that uses the .NET API for its analysis.
+This is the target design. Built today: the Android recorder with GPX sharing, local
+backups, statistics and an optional map, and a local GPX test page. Both use the same
+TypeScript analysis. The API is still an empty project.
 
 ## 1. Components and data flow
 
@@ -18,6 +18,7 @@ flowchart LR
   App <-->|"encrypted runs"| API["HTTP API<br/>Azure Functions"]
   App -->|"encrypted shared run"| API
   App -->|"opt-in statistics"| API
+  App -->|"map tiles, on request"| OSM
   API <-->|"encrypted files"| Blob[("Blob Storage")]
   API <-->|"statistics, administration"| Tables[("Table Storage")]
   Share["Shared run page"] -->|"fetch encrypted run"| API
@@ -33,11 +34,11 @@ flowchart LR
 | Shared run page | A public web page in React and MapLibre. Decrypts the run in the browser with the key from the link. |
 | Dashboard | A private web page in React, Vite, TanStack Query and Recharts. Shows group totals from the opt-in statistics to the owner only. |
 | GPX test screen | A page behind the owner's sign-in that analyses a GPX file in the browser. Uploads and stores nothing. |
-| Analysis | One TypeScript implementation for the app and the website. Replaces the C# `Draf.Processing` library once both give the same results on the test files. |
+| Analysis | One TypeScript implementation for the app and the website. See `src/app/src/core/analysis/`. |
 | API | .NET 10, Azure Functions (isolated worker) with HTTP triggers. Checks access and limits, and stores and returns encrypted files and statistics. It cannot decrypt runs. |
 | Clean-up | A daily Azure Function that deletes expired shared runs and cloud backups. |
 | Data | Azure Blob Storage for encrypted backups and shared runs, and Azure Table Storage for statistics and administration, in an EU region. Azurite for local development. |
-| Languages | Dutch first in the web app and the Android app. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
+| Languages | English first in the web app and the Android app, with a complete Dutch translation that cannot be chosen yet. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
 
 The web pages are styled from [`style-guide.html`](style-guide.html), under the name
 Draf, and hosted on Azure Static Web Apps. The public project website in

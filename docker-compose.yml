@@ -1,18 +1,8 @@
+# The API (src/functions/Draf.Api) has no functions yet, so it does not start here.
 services:
-  api:
-    build: .
-    mem_limit: 1g
-    environment:
-      DRAF_LOCAL: "true"
-      # HTTP triggers only, so no storage account is needed yet.
-      AzureWebJobsSecretStorageType: files
-    ports:
-      # Loopback only: the endpoint has no login.
-      - "127.0.0.1:7071:80"
-
   web:
-    build: ./src/web
-    depends_on:
-      - api
+    build:
+      context: ./src
+      dockerfile: web/Dockerfile
     ports:
       - "127.0.0.1:5173:80"

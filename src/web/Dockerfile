@@ -1,11 +1,13 @@
+# Build context: src/, because the website shares the run analysis with the app.
 FROM node:22-alpine AS build
-WORKDIR /app
-COPY package.json package-lock.json ./
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json ./
 RUN npm ci
-COPY index.html tsconfig.json vite.config.ts ./
-COPY src/ src/
+COPY web/index.html web/tsconfig.json web/vite.config.ts ./
+COPY web/src/ src/
+COPY app/src/core/ /src/app/src/core/
 RUN npm run build
 
 FROM nginx:alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/ /usr/share/nginx/html/
+COPY web/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /src/web/dist/ /usr/share/nginx/html/

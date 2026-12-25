@@ -257,3 +257,38 @@ export const expoSharing = {
   isAvailableAsync: async () => true,
   shareAsync: jest.fn(async (_uri: string, _options?: object) => {}),
 };
+
+type MapProps = { mapStyle: { sources: Record<string, unknown> }; onDidFinishRenderingMapFully: () => void; children?: unknown };
+
+/** The map on the screen, and what was sent with its requests. A map only exists after the module was loaded. */
+export const mapState: {
+  loaded: boolean;
+  map: MapProps | null;
+  opened: number;
+  headers: { name: string; value: string }[];
+  log: ((event: { level: string; tag: string; message: string }) => boolean) | null;
+} = { loaded: false, map: null, opened: 0, headers: [], log: null };
+
+const createMapLibre = () => {
+  mapState.loaded = true;
+  const React: typeof import('react') = require('react');
+  const { View } = require('react-native') as typeof import('react-native');
+  return {
+    __esModule: true,
+    LogManager: { onLog: (handler: typeof mapState.log) => { mapState.log = handler; }, setLogLevel: () => {} },
+    TransformRequestManager: { addHeader: (header: { name: string; value: string }) => mapState.headers.push(header) },
+    Map: (props: MapProps) => {
+      React.useEffect(() => {
+        mapState.opened++;
+        return () => { mapState.map = null; };
+      }, []);
+      mapState.map = props;
+      return React.createElement(View, { testID: 'map' }, props.children as never);
+    },
+    Camera: () => null,
+    Marker: () => null,
+  };
+};
+let mapLibreModule: ReturnType<typeof createMapLibre> | null = null;
+/** Made on first use, as jest.mock asks for it when the app imports the package. */
+export const mapLibre = () => (mapLibreModule ??= createMapLibre());

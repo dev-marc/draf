@@ -17,13 +17,6 @@ export const formatNumber = (value: number, locale: string, decimals = 0): strin
     maximumFractionDigits: decimals,
   }).format(value);
 
-export function formatStart(iso: string, timeZone: string, locale: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const options: Intl.DateTimeFormatOptions = { dateStyle: 'full', timeStyle: 'short' };
-  try {
-    return new Intl.DateTimeFormat(locale, { ...options, timeZone }).format(date);
-  } catch {
-    return new Intl.DateTimeFormat(locale, options).format(date);
-  }
-}
+/** In the time zone of the browser: a GPX file does not name one. */
+export const formatStart = (startedAt: number, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeStyle: 'short' }).format(startedAt);

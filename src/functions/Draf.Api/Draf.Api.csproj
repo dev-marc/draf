@@ -13,9 +13,6 @@
     <PackageReference Include="Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore" Version="2.1.1" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Draf.Processing\Draf.Processing.csproj" />
-  </ItemGroup>
-  <ItemGroup>
     <None Update="host.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

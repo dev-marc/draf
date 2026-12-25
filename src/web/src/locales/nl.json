@@ -3,7 +3,7 @@
   "theme": { "toLight": "Licht thema", "toDark": "Donker thema" },
   "page": {
     "title": "GPX testen",
-    "intro": "Kies een GPX-bestand en bekijk je cijfers. Er wordt niets opgeslagen."
+    "intro": "Kies een GPX-bestand en bekijk je cijfers. Het bestand wordt in je browser verwerkt en niet verstuurd of opgeslagen."
   },
   "upload": {
     "choose": "Kies GPX-bestand",
@@ -19,11 +19,9 @@
   "errors": {
     "title": "Dat lukte niet",
     "too_large": "Dit bestand is te groot. Kies een bestand van maximaal 20 MB.",
-    "unsupported_type": "Dit bestandstype kunnen we niet lezen. Kies een GPX-bestand.",
     "invalid_gpx": "Dit is geen geldig GPX-bestand. Exporteer je training opnieuw en probeer het nog eens.",
     "no_timestamps": "In dit bestand staan geen tijden. Kies een opgenomen training, geen geplande route.",
     "no_points": "In dit bestand staan geen punten om te analyseren. Kies een ander bestand.",
-    "network": "Geen verbinding met de server. Controleer of de backend draait en probeer het opnieuw.",
     "unknown": "Er ging iets mis bij het verwerken. Probeer het nog eens."
   },
   "result": {

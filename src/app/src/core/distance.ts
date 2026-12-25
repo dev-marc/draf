@@ -1,18 +1,9 @@
+import { haversineM } from './analysis/geo';
 import type { Fix } from './types';
 
-const EARTH_RADIUS_M = 6_371_008.8;
 const MAX_ACCURACY_M = 30;
 const MIN_STEP_M = 3;
 const MAX_SPEED_MPS = 10;
-
-const rad = (degrees: number): number => (degrees * Math.PI) / 180;
-
-export function haversineM(a: Fix, b: Fix): number {
-  const h =
-    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
-    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2;
-  return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
-}
 
 /** Accuracy rule, shared by distance and export. */
 export function isUsable(fix: Fix): boolean {
