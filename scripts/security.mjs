@@ -2,7 +2,7 @@
 //   node scripts/security.mjs packages <osv.json> <sbom.json>    fails if a package stops a release
 //   node scripts/security.mjs own-code <alerts.json>             fails if Draf's own code stops a release
 //   node scripts/security.mjs report <osv.json> <sbom.json> <alerts.json> <analyses.json> <commit.json>
-//                                                                prints the results for the website and the issue
+//                                                                prints the results for the issue
 //   node scripts/security.mjs issue <report.json> <issues.json>  prints the issue to open, or nothing
 // osv.json comes from OSV-Scanner with --all-packages, the alerts and analyses from GitHub's code scanning API,
 // and commit.json is GitHub's answer about the commit of the release.
@@ -95,7 +95,7 @@ export function ownCode(alerts, now, releaseChecked = Infinity) {
   return { open: open.length, blocking: blocking.length };
 }
 
-/** What the website shows. The date is that of the oldest check. */
+/** The results for a release, for the issue. Throws if CodeQL gave no recent result. */
 export function report(osv, sbom, alerts, analyses, commit, exceptions, now = new Date()) {
   const checks = analyses
     .filter(({ category, error }) => category === '/language:javascript-typescript' && !error)
@@ -107,8 +107,6 @@ export function report(osv, sbom, alerts, analyses, commit, exceptions, now = ne
   if (!released) throw new Error('CodeQL has not checked the commit of this release.');
   return {
     version: sbom.metadata.component.version,
-    date: new Date(Math.min(last, now.getTime())).toISOString(),
-    packages: sbom.components.length,
     ...judge(findings(osv, sbom), exceptions, now),
     ownCode: ownCode(alerts, now, released.time),
   };

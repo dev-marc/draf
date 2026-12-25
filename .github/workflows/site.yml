@@ -1,5 +1,4 @@
 # Publishes src/site/ with the latest release to GitHub Pages. android.yml also calls this after a release.
-# It checks the released app again each time, also every week. If that fails, the published page stays as it is.
 # See .docs/adr/adr-004-github-pages-project-site.md.
 name: Project website
 
@@ -10,13 +9,8 @@ on:
       - src/site/**
       - scripts/site.test.mjs
       - scripts/build-site.mjs
-      - scripts/security.mjs
-      - .github/actions/security-report/**
-      - .github/security-exceptions.json
       - docker/android-build/signing-certificate.sha256
       - .github/workflows/site.yml
-  schedule:
-    - cron: '17 7 * * 1' # After own-code.yml.
   workflow_dispatch:
   workflow_call:
 
@@ -32,7 +26,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: read
     outputs:
       ready: ${{ steps.release.outputs.ready }}
     steps:
@@ -53,13 +46,8 @@ jobs:
             cat "$RUNNER_TEMP/error.txt" >&2
             exit 1
           fi
-      - id: security
-        if: steps.release.outputs.ready == 'true'
-        uses: ./.github/actions/security-report
       - if: steps.release.outputs.ready == 'true'
-        env:
-          REPORT: ${{ steps.security.outputs.folder }}/report.json
-        run: node scripts/build-site.mjs "$RUNNER_TEMP/release.json" "$REPORT" "$RUNNER_TEMP/site"
+        run: node scripts/build-site.mjs "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/site"
       - if: steps.release.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

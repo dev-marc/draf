@@ -86,7 +86,7 @@ test('an exception for own code needs a reason and an end date at most 90 days a
   assert.deepEqual(both({ ...dismissed('Not reachable, until 2027-03-01'), state: 'open' }), [1, 1], 'opened again');
 });
 
-test('a fix counts for the website only when it is in the released version', () => {
+test('a fix counts for a release only when it is in the released version', () => {
   const fixed = alert({ state: 'fixed', fixed_at: '2027-01-08T10:00:00Z' });
   assert.deepEqual(ownCode([fixed], now, Date.parse('2027-01-05T10:00:00Z')), { open: 1, blocking: 0 });
   assert.deepEqual(ownCode([fixed], now, Date.parse('2027-01-08T10:00:00Z')), { open: 0, blocking: 0 });
@@ -100,10 +100,11 @@ const analysis = (created_at, category = '/language:javascript-typescript', erro
 const full = (alerts = [], analyses = [analysis('2027-01-11T04:00:00Z')]) =>
   report(scan('9.8'), list, alerts, analyses, { sha: 'abc' }, [], now);
 
-test('the report has the date of the oldest check and no details of own code', () => {
-  assert.equal(full().date, '2027-01-11T04:00:00.000Z');
-  assert.equal(full([], [analysis('2026-12-01T04:00:00Z'), analysis('2027-01-04T04:00:00Z'), analysis('2027-01-11T04:00:00Z', '/language:csharp'),
-    analysis('2027-01-11T04:00:00Z', undefined, 'failed')]).date, '2027-01-04T04:00:00.000Z');
+test('the report needs a recent check of the released app and has no details of own code', () => {
+  assert.equal(full().version, '0.4');
+  assert.equal(full([], [analysis('2026-12-01T04:00:00Z'), analysis('2027-01-04T04:00:00Z')]).version, '0.4', 'the newest check counts');
+  assert.throws(() => full([], [analysis('2026-12-01T04:00:00Z'), analysis('2027-01-11T04:00:00Z', '/language:csharp'),
+    analysis('2027-01-11T04:00:00Z', undefined, 'failed')]), /last 8 days/);
   assert.throws(() => full([], []), /has not checked the app/);
   assert.throws(() => full([], [analysis('2027-01-02T04:00:00Z')]), /last 8 days/);
   assert.throws(() => full([], [analysis('2027-01-11T04:00:00Z', undefined, '', 'def')]), /commit of this release/);

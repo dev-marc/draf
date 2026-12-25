@@ -1,7 +1,7 @@
 # Draf
 
-[![Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml/badge.svg?branch=main)](https://draf.run/#security)
-[![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://draf.run/#security)
+[![Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/own-code.yml)
+[![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
 Draf is a running-activity application, for now in English only. The Android app
 records GPS runs, shows their statistics and shares them as GPX files. The local web
@@ -52,10 +52,18 @@ direction.
 - **What is in the app:** every [release](https://github.com/dev-marc/draf/releases) from now on
   has the full list (SBOM), and a signed statement that GitHub built the APK from this code.
 
-A serious finding stops a new release, and the badge at the top turns red. The
-[website](https://draf.run/#security) has the latest result, also when it is bad.
-The checks find known problems; they cannot prove that there are none.
+A serious finding stops a new release, and the badge at the top turns red. The runs of
+[Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml) and
+[Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml) show the latest
+results; sign in to GitHub to read their logs. The checks find known problems; they cannot
+prove that there are none.
 [ADR 006](.docs/adr/adr-006-security-checks-gate-releases.md) has the exact rules.
+
+To check that GitHub built an APK from this code, use the GitHub command line tool:
+
+```sh
+gh attestation verify draf-<version>.apk -R dev-marc/draf
+```
 
 Found a problem? See the [security policy](SECURITY.md).
 

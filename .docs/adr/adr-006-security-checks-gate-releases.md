@@ -1,6 +1,7 @@
 # ADR 006: Security checks can stop a release, and their results are public
 
-- **Status:** Accepted
+- **Status:** Accepted; showing the results on the website is superseded by
+  [ADR 007](adr-007-security-results-on-github.md)
 - **Decision date:** 2026-12-25
 - **Record date:** 2026-12-25
 

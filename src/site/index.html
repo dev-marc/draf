@@ -196,39 +196,6 @@
       </div>
     </div>
   </section>
-  <section id="security">
-    <div class="wrap">
-      <h2>Security checks</h2>
-      <p>Every version is checked automatically, and the current one again every week. The checks find known problems and common mistakes. They cannot prove that there are none.</p>
-      <p class="checked">Version {{VERSION}}, last checked on {{CHECKED}}. If this is more than a week ago, the check did not run.</p>
-{{SECURITY_WARNING}}      <dl class="facts">
-        <div>
-          <dt>My own code</dt>
-          <dd>{{SECURITY_OWN_CODE}} Checked with CodeQL.</dd>
-        </div>
-        <div>
-          <dt>Packages from others</dt>
-          <dd>{{SECURITY_PACKAGES}} Checked with OSV-Scanner.</dd>
-        </div>
-        <div>
-          <dt>What is in the app</dt>
-          <dd>The app uses {{PACKAGE_COUNT}} packages. <a href="{{SBOM_URL}}">Download the full list</a> (SBOM, in CycloneDX format).</dd>
-        </div>
-      </dl>
-      <div class="note">
-        <h3>Found a security problem?</h3>
-        <p><a href="https://github.com/dev-marc/draf/security/advisories/new">Report it privately on GitHub</a>. Please do not send real routes or GPX files.</p>
-      </div>
-      <details>
-        <summary>Exceptions and less serious vulnerabilities</summary>
-{{SECURITY_DETAILS}}      </details>
-      <details>
-        <summary>Check that GitHub built this file from the public code</summary>
-        <p>For advanced users, with the GitHub command line tool:</p>
-        <p><code>gh attestation verify {{FILE}} -R dev-marc/draf</code></p>
-      </details>
-    </div>
-  </section>
   <section id="download">
     <div class="wrap">
       <h2>Download</h2>
