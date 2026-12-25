@@ -126,8 +126,15 @@ jobs:
           mv "$RUNNER_TEMP/out/draf.apk" "$RUNNER_TEMP/apk/$NAME"
           cd "$RUNNER_TEMP/apk"
           sha256sum "$NAME" > "$NAME.sha256"
-          cp "$RUNNER_TEMP/staging/sbom.cdx.json" "${NAME%.apk}.cdx.json"
           echo "**$NAME**, build $EXPECTED_BUILD" >> "$GITHUB_STEP_SUMMARY"
+      # Apart from signing: code from others wrote this file and could have made it a link to the secrets of that step.
+      - name: Add the SBOM, without the signing key
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+        run: |
+          sbom="$RUNNER_TEMP/staging/sbom.cdx.json"
+          if [ -L "$sbom" ] || [ ! -f "$sbom" ]; then echo "::error::The SBOM is not a normal file."; exit 1; fi
+          cp --no-dereference "$sbom" "$RUNNER_TEMP/apk/${NAME%.apk}.cdx.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.version.outputs.name }}

@@ -1,6 +1,7 @@
 // Makes the list of packages in the app (SBOM, CycloneDX 1.5). See .docs/adr/adr-006-security-checks-gate-releases.md.
 //   node sbom.mjs <package-lock.json> <libraries.txt> <version>  prints the SBOM
 // npm packages come straight from the lock file: "npm sbom --omit dev" of npm 11 leaves out expo and react-native.
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -37,6 +38,7 @@ export function sbom(packages, version, now = new Date()) {
   return {
     bomFormat: 'CycloneDX',
     specVersion: '1.5',
+    serialNumber: `urn:uuid:${randomUUID()}`, // GitHub's attest action refuses an SBOM without it.
     version: 1,
     metadata: {
       timestamp: now.toISOString(),

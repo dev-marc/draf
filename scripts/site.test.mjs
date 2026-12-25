@@ -29,7 +29,7 @@ const html = page({
   blocking: [finding()],
   excepted: [finding({ package: 'example-<b>', reason: 'Only "used" while <i>building</i> {{URL}}.', until: '2027-03-01' })],
   minor: [finding({ severity: 'low' }), finding({ severity: 'low', id: 'MAL-1<script>' })],
-  ownCode: { open: 2, blocking: 1 },
+  ownCode: { open: 2, blocking: 0 },
 });
 const css = read('site.css');
 const urls = (text, pattern) => [...text.matchAll(pattern)].map((match) => match[1]);
@@ -119,12 +119,13 @@ test('shows a bad result, exceptions and less serious vulnerabilities', () => {
   assert.match(text, /1 known high or critical vulnerability, apart from 1 exception\. 2 less serious ones\./);
   assert.match(text, /2 open high or critical findings\. Details follow once a new version fixes them\./);
   assert.match(text, /Exception until 1 March 2027: Only/);
+  assert.doesNotMatch(text, /There are none\./);
   assert.match(text, /Less serious: example-zip 3\.2\.0 \( GHSA-aaaa-bbbb-cccc , MAL-1/);
 });
 
 test('says what the map gives away, and never that Draf is secure', () => {
   assert.match(html, /OpenStreetMap can then see your IP address/);
   for (const text of [html, read('README.md', root), read('SECURITY.md', root)]) {
-    assert.doesNotMatch(text, /\b(is|are|completely|100%) (secure|safe)\b/i);
+    assert.doesNotMatch(text, /\b(secure|safe)\b/i);
   }
 });

@@ -1,5 +1,9 @@
 // Checks the rules for stopping a release. Run: node --test scripts/security.test.mjs
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { mavenPackages, npmPackages, sbom } from '../docker/android-build/sbom.mjs';
 import { findings, issue, judge, ownCode, report } from './security.mjs';
@@ -78,18 +82,33 @@ test('an exception for own code needs a reason and an end date at most 90 days a
     assert.deepEqual(both(dismissed(comment)), [1, 1], String(comment));
   }
   assert.deepEqual(both(dismissed('Not reachable', 'used in tests')), [1, 1]);
-  assert.deepEqual(both(dismissed(null, 'false positive')), [0, 0]);
+  assert.deepEqual(both(dismissed(null, 'false positive')), [1, 1]);
+  assert.deepEqual(both({ ...dismissed('Not reachable, until 2027-03-01'), state: 'open' }), [1, 1], 'opened again');
 });
 
-const analysis = (created_at, category = '/language:javascript-typescript', error = '') => ({ created_at, category, error });
+test('a fix counts for the website only when it is in the released version', () => {
+  const fixed = alert({ state: 'fixed', fixed_at: '2027-01-08T10:00:00Z' });
+  assert.deepEqual(ownCode([fixed], now, Date.parse('2027-01-05T10:00:00Z')), { open: 1, blocking: 0 });
+  assert.deepEqual(ownCode([fixed], now, Date.parse('2027-01-08T10:00:00Z')), { open: 0, blocking: 0 });
+  assert.deepEqual(ownCode([fixed], now), { open: 0, blocking: 0 });
+  const here = { ...alert().most_recent_instance, state: 'fixed' };
+  assert.deepEqual(ownCode([alert({ most_recent_instance: here })], now), { open: 0, blocking: 0 }, 'fixed in this pull request');
+});
+
+const analysis = (created_at, category = '/language:javascript-typescript', error = '', commit_sha = 'abc') =>
+  ({ created_at, category, error, commit_sha });
 const full = (alerts = [], analyses = [analysis('2027-01-11T04:00:00Z')]) =>
-  report(scan('9.8'), list, alerts, analyses, [], now);
+  report(scan('9.8'), list, alerts, analyses, { sha: 'abc' }, [], now);
 
 test('the report has the date of the oldest check and no details of own code', () => {
   assert.equal(full().date, '2027-01-11T04:00:00.000Z');
   assert.equal(full([], [analysis('2026-12-01T04:00:00Z'), analysis('2027-01-04T04:00:00Z'), analysis('2027-01-11T04:00:00Z', '/language:csharp'),
     analysis('2027-01-11T04:00:00Z', undefined, 'failed')]).date, '2027-01-04T04:00:00.000Z');
-  assert.throws(() => full([], []), /has not checked/);
+  assert.throws(() => full([], []), /has not checked the app/);
+  assert.throws(() => full([], [analysis('2027-01-02T04:00:00Z')]), /last 8 days/);
+  assert.throws(() => full([], [analysis('2027-01-11T04:00:00Z', undefined, '', 'def')]), /commit of this release/);
+  const later = alert({ state: 'fixed', fixed_at: '2027-01-10T04:00:00Z' });
+  assert.equal(full([later], [analysis('2027-01-05T04:00:00Z'), analysis('2027-01-10T04:00:00Z', undefined, '', 'def')]).ownCode.open, 1);
   const text = JSON.stringify([full([alert()]), issue(full([alert()]), [])]);
   assert.doesNotMatch(text, /secret/);
   assert.deepEqual(full([alert()]).ownCode, { open: 1, blocking: 1 });
@@ -124,7 +143,8 @@ const lock = {
 const android = 'com.facebook.react:react-android:0.88.2\norg.example:map:1.0\n';
 
 test('the SBOM has npm packages and Android libraries, but no development packages', () => {
-  const { components } = sbom([...npmPackages(lock), ...mavenPackages(android)], '0.4', now);
+  const { components, serialNumber } = sbom([...npmPackages(lock), ...mavenPackages(android)], '0.4', now);
+  assert.match(serialNumber, /^urn:uuid:[0-9a-f-]{36}$/);
   assert.deepEqual(components.map(({ purl }) => purl), [
     'pkg:maven/com.facebook.react/react-android@0.88.2', 'pkg:maven/org.example/map@1.0',
     'pkg:npm/%40maplibre/maplibre-react-native@11.5.2', 'pkg:npm/both@1.0.0', 'pkg:npm/expo@58.1.5',
@@ -137,4 +157,50 @@ test('refuses an SBOM that is not complete', () => {
   assert.throws(() => sbom(mavenPackages(android), '0.4'), /expo, react-native/);
   assert.throws(() => mavenPackages('org.example:map'), /not group:name:version/);
   assert.throws(() => npmPackages({ lockfileVersion: 2 }), /version 3/);
+});
+
+test('the commands stop a release with their exit code', (context) => {
+  const folder = mkdtempSync(join(tmpdir(), 'draf-security-'));
+  context.after(() => rmSync(folder, { recursive: true }));
+  for (const name of ['scripts', '.github']) mkdirSync(join(folder, name));
+  cpSync(new URL('security.mjs', import.meta.url), join(folder, 'scripts/security.mjs'));
+  const write = (name, value) => { writeFileSync(join(folder, name), JSON.stringify(value)); return join(folder, name); };
+  const run = (...args) => {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [join(folder, 'scripts/security.mjs'), ...args], { encoding: 'utf8' });
+    return { status, text: stdout + stderr };
+  };
+  const from = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+  const sbomFile = write('sbom.json', list);
+  const serious = write('serious.json', scan('9.8'));
+
+  write('.github/security-exceptions.json', []);
+  assert.equal(run('packages', serious, sbomFile).status, 1);
+  assert.equal(run('packages', write('minor.json', scan('5.3')), sbomFile).status, 0);
+  assert.equal(run('packages', write('nothing.json', { results: [] }), sbomFile).status, 2, 'no result');
+  assert.equal(run('packages', join(folder, 'missing.json'), sbomFile).status, 2);
+  assert.equal(run('typo').status, 2);
+
+  // GitHub's pages: a list of lists.
+  const own = run('own-code', write('alerts.json', [[], [alert()]]));
+  assert.equal(own.status, 1);
+  assert.doesNotMatch(own.text, /secret/);
+  assert.equal(run('own-code', write('none.json', [[]])).status, 0);
+  assert.equal(run('own-code', write('error.json', { message: 'Not Found' })).status, 2);
+  const made = run('report', serious, sbomFile, write('alerts.json', [[alert()]]), write('analyses.json', [[analysis(from(-1))]]), write('commit.json', { sha: 'abc' }));
+  assert.equal(JSON.parse(made.text).ownCode.open, 1);
+
+  write('.github/security-exceptions.json', [{ ...exception, until: from(30).slice(0, 10) }]);
+  assert.equal(run('packages', serious, sbomFile).status, 0);
+  write('.github/security-exceptions.json', [{ ...exception, until: from(-1).slice(0, 10) }]);
+  assert.equal(run('packages', serious, sbomFile).status, 1);
+});
+
+test('the real exceptions are complete and last at most 90 days', () => {
+  // An expired one is allowed here: the check of the packages reports it.
+  const latest = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  for (const item of JSON.parse(readFileSync(new URL('../.github/security-exceptions.json', import.meta.url), 'utf8'))) {
+    for (const name of ['id', 'package', 'reason', 'until']) assert.ok(typeof item[name] === 'string' && item[name].trim(), name);
+    assert.match(item.until, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(item.until <= latest, `${item.id} lasts longer than 90 days`);
+  }
 });

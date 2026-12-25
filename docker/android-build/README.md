@@ -80,6 +80,8 @@ A high or critical finding stops a release. [ADR 006](../../.docs/adr/adr-006-se
 
 CodeQL can also place a comment on a pull request that adds a new problem. Everyone can read that, but the code is not in the app yet.
 
+The badge **Packages** is red if a package in the latest release, or in a newer version that could not be released, stops releases.
+
 **Fix it first:** update the package or the code in a normal pull request. If a package has no fix, or the finding does not matter for Draf, make an exception.
 
 **Exception for a package:** add it to `.github/security-exceptions.json` in a pull request. The website shows the reason. The end date is at most 90 days away; after that, the finding stops releases again.
@@ -97,7 +99,7 @@ CodeQL can also place a comment on a pull request that adds a new problem. Every
 
 For an Android library, `package` is `group:name`.
 
-**Exception for own code:** dismiss the alert on GitHub, with a reason and an end date in the comment: `Cannot be reached, until 2027-03-01`. The end date is at most 90 days after you dismiss it. Only **False positive** needs no end date.
+**Exception for own code:** dismiss the alert on GitHub, with a reason and an end date in the comment: `Cannot be reached, until 2027-03-01`. The end date is at most 90 days after you dismiss it. This also applies to **False positive**: ADR 006 has no exceptions without an end date.
 
 **Then release:**
 

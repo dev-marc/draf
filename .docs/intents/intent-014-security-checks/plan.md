@@ -31,6 +31,15 @@
 - OSV-Scanner accepts the SBOM directly, so the fallback in the intent is not needed.
 - A release looks up the run of `own-code.yml` for its own commit, so the result cannot belong
   to other code.
+- For the website, a fix in Draf's own code counts only if it was there when CodeQL checked the
+  released commit. A finding that is new on `main` counts right away, also if the release does
+  not have it: rather too strict than too positive.
+- A "false positive" also needs an end date, because ADR 006 has no exceptions without one.
+- The SBOM is copied in a step without the signing key, and only if it is a normal file. The
+  build container runs code from others and could have made it a link to that key.
+- The badge "Packages" also looks at the newest build on `main`, so it is red when a new package
+  stops a release.
+- If CodeQL has no result of the last 8 days, the website is not published.
 - The attestations are made in the job that publishes, not where npm and Gradle packages run.
 - `domutils` gets a new major version through `overrides`. Only the CSS part of
   `react-native-svg` uses it, and Draf does not use that part.
@@ -48,8 +57,9 @@
 ## Risks
 
 - Attesting, publishing, the weekly runs and the issue only run after merging.
-- When this is merged, `site.yml` starts at once, but release 0.1 has no SBOM. That run fails and
-  the page stays as it is. After release 0.2 the website is published with the new section.
+- When this is merged, `site.yml` and `packages.yml` start at once, but release 0.1 has no SBOM.
+  Those runs fail, the page stays as it is and the badge "Packages" is red. After release 0.2 the
+  website is published with the new section and the badge is updated.
 - CodeQL has never checked this code. A serious finding would stop the first release.
 - `SECURITY.md` and the website link to the private report form, which works only after the owner
   turns it on.

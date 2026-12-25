@@ -1,16 +1,20 @@
 // Applies the rules of .docs/adr/adr-006-security-checks-gate-releases.md to the results of the security checks.
 //   node scripts/security.mjs packages <osv.json> <sbom.json>    fails if a package stops a release
 //   node scripts/security.mjs own-code <alerts.json>             fails if Draf's own code stops a release
-//   node scripts/security.mjs report <osv.json> <sbom.json> <alerts.json> <analyses.json>
+//   node scripts/security.mjs report <osv.json> <sbom.json> <alerts.json> <analyses.json> <commit.json>
 //                                                                prints the results for the website and the issue
 //   node scripts/security.mjs issue <report.json> <issues.json>  prints the issue to open, or nothing
-// osv.json comes from OSV-Scanner with --all-packages, the alerts and analyses from GitHub's code scanning API.
+// osv.json comes from OSV-Scanner with --all-packages, the alerts and analyses from GitHub's code scanning API,
+// and commit.json is GitHub's answer about the commit of the release.
 // This script never prints details of findings in Draf's own code: anyone can read the logs.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const MAX_DAYS = 90;
-const DAY = 24 * 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const DAY = 24 * 60 * MINUTE;
+/** CodeQL runs every week. An older result means that it stopped working. */
+const MAX_AGE = 8 * DAY;
 const LEVELS = ['low', 'moderate', 'high', 'critical'];
 const exceptionsFile = new URL('../.github/security-exceptions.json', import.meta.url);
 
@@ -68,21 +72,23 @@ export function judge(found, exceptions, now) {
   return result;
 }
 
-/** Draf's own code that ends up in the app or builds it, without tests. */
+/** The app's own source, without tests. The API, the test page, scripts and workflows are not on the phone. */
 const isShipped = (path) =>
   path.startsWith('src/app/') && !path.startsWith('src/app/tests/') && !/\.test\.[a-z]+$/.test(path);
 
 /**
  * Counts high and critical CodeQL alerts in shipped code. An exception is an alert dismissed on GitHub with
- * a reason and "until YYYY-MM-DD" in the comment. Only "false positive" needs no end date: then there is no problem.
+ * a reason and "until YYYY-MM-DD" in the comment. An alert that was fixed after the check of the released commit
+ * is still open for the people who have that release, but no longer stops a new one.
  */
-export function ownCode(alerts, now) {
+export function ownCode(alerts, now, releaseChecked = Infinity) {
+  const isFixed = (alert) => alert.state === 'fixed' || alert.most_recent_instance.state === 'fixed';
   const open = alerts.filter((alert) =>
-    alert.state !== 'fixed'
-    && !(alert.state === 'dismissed' && alert.dismissed_reason === 'false positive')
+    !(isFixed(alert) && !(Date.parse(alert.fixed_at) > releaseChecked + MINUTE))
     && isShipped(alert.most_recent_instance.location.path)
     && isSerious(alert.rule.security_severity_level ?? 'high'));
   const blocking = open.filter((alert) => {
+    if (isFixed(alert)) return false;
     const [, reason, until] = /^(.*?)\buntil (\S+)$/s.exec(alert.dismissed_comment?.trim() ?? '') ?? [];
     return !(alert.state === 'dismissed' && reason?.trim() && isCurrent(until, new Date(alert.dismissed_at), now));
   });
@@ -90,19 +96,21 @@ export function ownCode(alerts, now) {
 }
 
 /** What the website shows. The date is that of the oldest check. */
-export function report(osv, sbom, alerts, analyses, exceptions, now = new Date()) {
-  const last = analyses
+export function report(osv, sbom, alerts, analyses, commit, exceptions, now = new Date()) {
+  const checks = analyses
     .filter(({ category, error }) => category === '/language:javascript-typescript' && !error)
-    .map(({ created_at }) => created_at)
-    .sort()
-    .at(-1);
-  if (!last) throw new Error('CodeQL has not checked the app yet.');
+    .map(({ created_at, commit_sha }) => ({ time: Date.parse(created_at), commit: commit_sha }))
+    .sort((a, b) => a.time - b.time);
+  const last = checks.at(-1)?.time;
+  if (!last || now - last > MAX_AGE) throw new Error('CodeQL has not checked the app in the last 8 days. Run the workflow Own code.');
+  const released = checks.find((check) => check.commit === commit.sha);
+  if (!released) throw new Error('CodeQL has not checked the commit of this release.');
   return {
     version: sbom.metadata.component.version,
-    date: new Date(Math.min(Date.parse(last), now.getTime())).toISOString(),
+    date: new Date(Math.min(last, now.getTime())).toISOString(),
     packages: sbom.components.length,
     ...judge(findings(osv, sbom), exceptions, now),
-    ownCode: ownCode(alerts, now),
+    ownCode: ownCode(alerts, now, released.time),
   };
 }
 
@@ -149,9 +157,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         console.log('The owner can see them on GitHub under Security, Code scanning.');
         process.exitCode = 1;
       }
-    } else if (command === 'report' && input.length === 4) {
-      const [osv, sbom, alerts, analyses] = input;
-      console.log(JSON.stringify(report(osv, sbom, alerts.flat(), analyses.flat(), exceptions, now), null, 2));
+    } else if (command === 'report' && input.length === 5) {
+      const [osv, sbom, alerts, analyses, commit] = input;
+      console.log(JSON.stringify(report(osv, sbom, alerts.flat(), analyses.flat(), commit, exceptions, now), null, 2));
     } else if (command === 'issue' && input.length === 2) {
       const found = issue(...input);
       if (found) console.log(JSON.stringify(found));

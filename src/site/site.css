@@ -55,6 +55,7 @@ figure{margin:0}figcaption{margin-top:16px;color:var(--muted);font-size:15px;lin
 .facts.four{grid-template-columns:1fr 1fr}
 .facts dt{font-weight:800}.facts dd{margin:4px 0 0;color:var(--muted)}
 .note{border:1px solid var(--line-strong);background:var(--surface);padding:24px}
+#security p{overflow-wrap:anywhere}
 .checked{color:var(--muted);margin-bottom:32px}.checked+.warn{margin-bottom:40px}
 .note p:last-child{margin:0}.note.warn{border:2px solid var(--danger)}
 .sum{margin-top:24px}.sum p{margin-bottom:8px}

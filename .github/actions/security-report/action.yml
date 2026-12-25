@@ -29,7 +29,8 @@ runs:
         if [ -n "$SBOM" ]; then
           cp "$SBOM" "$folder/sbom.cdx.json"
         else
-          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'draf-*.cdx.json' --output "$folder/sbom.cdx.json"
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'draf-*.cdx.json' --output "$folder/sbom.cdx.json"
         fi
 
         scanner="$folder/osv-scanner"
@@ -45,8 +46,9 @@ runs:
         if [ -z "$SBOM" ]; then
           api="repos/$GITHUB_REPOSITORY/code-scanning"
           gh api --paginate --slurp "$api/alerts?ref=refs/heads/main&per_page=100" > "$folder/alerts.json"
-          gh api "$api/analyses?ref=refs/heads/main&tool_name=CodeQL&per_page=100" > "$folder/analyses.json"
+          gh api --paginate --slurp "$api/analyses?ref=refs/heads/main&tool_name=CodeQL&per_page=100" > "$folder/analyses.json"
+          gh api "repos/$GITHUB_REPOSITORY/commits/$tag" > "$folder/commit.json"
           node scripts/security.mjs report "$folder/osv.json" "$folder/sbom.cdx.json" "$folder/alerts.json" \
-            "$folder/analyses.json" > "$folder/report.json"
+            "$folder/analyses.json" "$folder/commit.json" > "$folder/report.json"
           rm "$folder/alerts.json" # May have details of Draf's own code.
         fi

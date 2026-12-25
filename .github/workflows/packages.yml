@@ -1,7 +1,7 @@
 # Checks the packages in the latest release again, every week and after each release, and opens an issue for a new
-# serious finding. The check before a release is in android.yml. See .docs/adr/adr-006-security-checks-gate-releases.md.
+# serious finding. It also fails while the check in android.yml stops the next release. See .docs/adr/adr-006-security-checks-gate-releases.md.
 #
-# The README shows a badge of this workflow.
+# The README shows a badge of this workflow, so it must be red whenever a package stops a release.
 name: Packages
 
 on:
@@ -48,6 +48,7 @@ jobs:
     concurrency:
       group: packages
     permissions:
+      actions: read
       contents: read
       issues: write
       security-events: read
@@ -73,3 +74,15 @@ jobs:
         env:
           FOLDER: ${{ steps.security.outputs.folder }}
         run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"
+      - name: Check whether a package stopped the newest version
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/actions"
+          run=$(gh api "$api/workflows/android.yml/runs?branch=main&status=completed&per_page=50" \
+            --jq '[.workflow_runs[] | select(.event != "pull_request")] | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$run" ]; then echo "The app has not been built yet."; exit 0; fi
+          result=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "packages") | .conclusion')
+          echo "Check in the newest run of Android app: ${result:-none}"
+          if [ "$result" = failure ]; then echo "::error::A package stops the release of the newest version. See run $run."; exit 1; fi
