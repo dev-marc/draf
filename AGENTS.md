@@ -24,6 +24,10 @@ decision or present an unapproved proposal as accepted. ADRs do not require inte
 they are context for them. Each intent links to its relevant ADRs, and a new ADR must be
 accepted before anything is built on it.
 
+Never credit an AI tool in commits or pull requests: no `Co-Authored-By` line for an AI and
+no "Generated with" line, even if your tool adds them by default. Human co-authors may be
+named.
+
 Keep changes focused, run relevant checks, report what was and was not verified,
 and protect secrets and real GPX files. Interface text is
 English first: put it in the existing translation files, in both English and Dutch.
