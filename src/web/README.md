@@ -38,3 +38,10 @@ node scripts/check-share.mjs http://127.0.0.1:5174
 The app always uses `share.draf.run`, so it cannot share to this local copy. For changes to the page,
 `npm run dev:share` is faster. `npm run build:share` makes the files for Azure. The security headers are in
 `share/public/staticwebapp.config.json`; the local copy uses them too.
+
+Chat apps show `share/public/preview.png` with every shared link. To change it, edit `share/preview.html` and
+make a new screenshot in this folder, with full paths:
+
+```sh
+chrome --headless=new --allow-file-access-from-files --hide-scrollbars --window-size=1200,630 --screenshot=<path>/share/public/preview.png file:///<path>/share/preview.html
+```
