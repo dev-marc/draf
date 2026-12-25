@@ -21,3 +21,9 @@
 
 - Run `node scripts/site.test.mjs`.
 - Check desktop and 320px mobile layout for the circular image and overflow.
+
+## Test result
+
+- `node scripts/site.test.mjs`: passed, 7 tests.
+- Reviewer: approved; no defects found.
+- Browser preview: the local page loaded and showed the image in the “Why Draf” section.
