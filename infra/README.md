@@ -9,11 +9,11 @@ version of the app, and its Share button needs the server.
 
 | What the template makes | Name | Price |
 |---|---|---|
-| Static Web App, free plan: the page and the API | `draf-share` | Free, up to 100 GB of traffic a month |
-| Storage account in West Europe: the encrypted runs | `drafshare…` | See [Costs](#costs) |
-| A second Static Web App, for trying pull requests. It cannot reach the runs | `draf-share-trial` | Free |
+| Static Web App, free plan: the page and the API | `draf` | Free, up to 100 GB of traffic a month |
+| Storage account in West Europe: the encrypted runs | `draf…` | See [Costs](#costs) |
+| A second Static Web App, for trying pull requests. It cannot reach the runs | `draf-trial` | Free |
 | Rules that delete old files | | Free |
-| A budget that warns you by email | `draf-share` | Free |
+| A budget that warns you by email | `draf` | Free |
 
 ## 1. Create everything in Azure
 
@@ -67,7 +67,7 @@ version of the app, and its Share button needs the server.
 2. Wait a few minutes. Then connect the name in Cloud Shell:
 
    ```sh
-   az staticwebapp hostname set --resource-group draf --name draf-share --hostname share.draf.run
+   az staticwebapp hostname set --resource-group draf --name draf --hostname share.draf.run
    ```
 
    If Azure cannot find the record yet, try again later. Azure also makes the HTTPS certificate,
@@ -82,8 +82,8 @@ Static Web App, choose **Manage deployment token** and copy it.
 
 | Name of the secret | Token of this Static Web App |
 |---|---|
-| `AZURE_STATIC_WEB_APPS_API_TOKEN` | `draf-share` |
-| `AZURE_STATIC_WEB_APPS_TRIAL_TOKEN` | `draf-share-trial` |
+| `AZURE_STATIC_WEB_APPS_API_TOKEN` | `draf` |
+| `AZURE_STATIC_WEB_APPS_TRIAL_TOKEN` | `draf-trial` |
 
 Do not swap them, and do not put them anywhere else: anyone who has the first one can replace the page.
 
@@ -91,7 +91,7 @@ Do not swap them, and do not put them anywhere else: anyone who has the first on
 
 1. On GitHub, open **Actions**, **Shared runs**, the newest run of the pull request, and choose
    **Re-run all jobs**.
-2. The job **publish** now puts the page and API on `draf-share-trial` in Azure. It must turn green. This is the first real test of the API on the free plan.
+2. The job **publish** now puts the page and API on `draf-trial` in Azure. It must turn green. This is the first real test of the API on the free plan.
 
 If **publish** fails with "Failed to deploy the Azure Functions", it has already tried three times.
 Azure [sometimes refuses good files](https://github.com/Azure/static-web-apps/issues/1820): try again
@@ -120,7 +120,7 @@ together can share only 20 runs per hour, or one sender can avoid the limit of 2
 always works.
 
 1. Wait for a new hour, so that you start with an empty folder. Run the check of step 5.2 again.
-2. In the portal, open the storage account `drafshare…`, **Storage browser**, **Blob containers**,
+2. In the portal, open the storage account `draf…`, **Storage browser**, **Blob containers**,
    `counters`, `address`, and the folder with the newest hour (in UTC). Count the files.
 3. Within the same hour, share a run from your phone on mobile data. Refresh and count again.
 
@@ -135,7 +135,7 @@ and open an issue.
 
 ## Changing a setting
 
-Open the Static Web App `draf-share` in the portal, then **Settings**, **Environment variables**,
+Open the Static Web App `draf` in the portal, then **Settings**, **Environment variables**,
 environment **Production**. Change the value and choose **Apply**. It works within a few minutes,
 without a new version of the app.
 
@@ -151,6 +151,18 @@ Do not run the template again for this: it puts all settings back to the values 
 
 If the storage key leaks, open the storage account, **Access keys**, and rotate **key1**. Then put the
 new connection string of key1 in `SHARE_STORAGE`.
+
+## Using the storage account for something else
+
+You can, but keep in mind:
+
+- Put other files in their own containers. A rule deletes everything in `runs` after 7 days and in
+  `counters` after about a day.
+- The API of the shared runs has the key of the whole storage account, so a mistake or leak there also
+  affects the other files. Use a second storage account for files that must stay private or safe.
+- Deleted files cannot be restored. The template turns that off, so that a removed run is really gone.
+- Running the template again puts the clean-up rules and these options back. Add your own rules to
+  `infra/share.bicep`, not only in the portal.
 
 ## Removing one shared run
 
@@ -177,8 +189,8 @@ This deletes all shared runs and cannot be undone. The app then says that sharin
 
 1. First delete the CNAME record of `share` at your DNS provider. Otherwise someone else could take over
    the address it points to.
-2. Then delete the resource group `draf` with everything in it. First check in the portal that it has
-   nothing else that you want to keep:
+2. Then delete the resource group `draf` with everything in it, also other files in the storage account.
+   First check in the portal that it has nothing that you want to keep:
 
    ```sh
    az group delete --name draf

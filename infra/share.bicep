@@ -22,8 +22,8 @@ param location string = 'westeurope'
 param budgetStart string = utcNow('yyyy-MM-01')
 
 resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
-  // Unique in all of Azure, and the same every time for this resource group.
-  name: 'drafshare${uniqueString(resourceGroup().id)}'
+  // Must be unique in all of Azure, so it ends with 13 characters that are always the same for this resource group.
+  name: 'draf${uniqueString(resourceGroup().id)}'
   location: location
   kind: 'StorageV2'
   sku: { name: 'Standard_LRS' }
@@ -77,7 +77,7 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
 }
 
 resource site 'Microsoft.Web/staticSites@2023-12-01' = {
-  name: 'draf-share'
+  name: 'draf'
   location: location
   sku: { name: 'Free', tier: 'Free' }
   properties: {
@@ -103,7 +103,7 @@ resource site 'Microsoft.Web/staticSites@2023-12-01' = {
 // Runs the version of a pull request before it is merged. It has no settings on purpose: with SHARE_STORAGE here,
 // code that is not merged yet could reach the shared runs.
 resource trial 'Microsoft.Web/staticSites@2023-12-01' = {
-  name: 'draf-share-trial'
+  name: 'draf-trial'
   location: location
   sku: { name: 'Free', tier: 'Free' }
   properties: {
@@ -114,7 +114,7 @@ resource trial 'Microsoft.Web/staticSites@2023-12-01' = {
 
 // Only warns. It does not stop anything.
 resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
-  name: 'draf-share'
+  name: 'draf'
   properties: {
     category: 'Cost'
     amount: monthlyBudget
