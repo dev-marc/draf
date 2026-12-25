@@ -156,13 +156,18 @@ new connection string of key1 in `SHARE_STORAGE`.
 
 You can, but keep in mind:
 
-- Put other files in their own containers. A rule deletes everything in `runs` after 7 days and in
+- Put other files in their own containers. Rules delete old files in `runs` after 7 days and in
   `counters` after about a day.
 - The API of the shared runs has the key of the whole storage account, so a mistake or leak there also
   affects the other files. Use a second storage account for files that must stay private or safe.
 - Deleted files cannot be restored. The template turns that off, so that a removed run is really gone.
+- The budget warnings count everything in the resource group, so also your other files.
 - Running the template again puts the clean-up rules and these options back. Add your own rules to
   `infra/share.bicep`, not only in the portal.
+- Running it again also resets every `SHARE_` setting: sharing is switched on again and
+  `SHARE_TRUSTED_PROXIES` becomes 0. Pass the values you want to keep with `--parameters`.
+- In a later month, Azure may refuse the new start date of the budget. Then add the first day of the month
+  in which you first ran the template, for example `budgetStart=2026-12-01`.
 
 ## Removing one shared run
 
