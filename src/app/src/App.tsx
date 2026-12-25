@@ -20,6 +20,7 @@ import { BackupScreen } from './ui/BackupScreen';
 import { Button } from './ui/Button';
 import { formatTime } from './ui/format';
 import { Notice } from './ui/Notice';
+import { Onboarding } from './ui/Onboarding';
 import { RecordingView } from './ui/RecordingView';
 import { StopDialog } from './ui/StopDialog';
 import { Wordmark } from './ui/Text';
@@ -39,12 +40,13 @@ function Screen() {
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [inBackup, setInBackup] = useState(false);
+  const [onboarding, setOnboarding] = useState(() => store.needsOnboarding());
   const [opened, setOpened] = useState<RunSummary | null>(null);
   const close = useCallback(() => setOpened(null), []);
   /** Goes up when a distance in the list changed. */
   const [analyzed, setAnalyzed] = useState(0);
   const isIdle = state.phase === 'idle';
-  const hasList = isIdle && !inBackup;
+  const hasList = isIdle && !inBackup && !onboarding;
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
 
@@ -83,6 +85,15 @@ function Screen() {
     }
   }
 
+  function finishOnboarding() {
+    setOnboarding(false);
+    try {
+      store.finishOnboarding();
+    } catch {
+      // Only shown again the next time the app starts.
+    }
+  }
+
   function stop() {
     setConfirming(false);
     setFailed(false);
@@ -114,7 +125,9 @@ function Screen() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {isIdle && inBackup ? (
+      {isIdle && onboarding ? (
+        <Onboarding onClose={finishOnboarding} bottomInset={insets.bottom} />
+      ) : isIdle && inBackup ? (
         <BackupScreen onClose={() => setInBackup(false)} bottomInset={insets.bottom} />
       ) : isIdle ? (
         <>

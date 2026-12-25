@@ -35,6 +35,38 @@
     "notifications": "Without notifications you cannot see that a recording is running.",
     "settings": "Open settings"
   },
+  "onboarding": {
+    "step": "Step {{step}} of {{total}}",
+    "skip": "Skip",
+    "continue": "Continue",
+    "anyway": "Continue anyway",
+    "location": {
+      "title": "Precise location",
+      "why": "Draf uses GPS to record your route and distance.",
+      "how": "Choose “Precise” and “While using the app”.",
+      "change": "Allow location",
+      "wrong": "Draf does not have your precise location yet. Without it you cannot record a run.",
+      "fix": "In the settings: Permissions, Location, “Use precise location”.",
+      "right": "Precise location is on."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "why": "A notification shows that your recording is running, also when your screen is off.",
+      "change": "Allow notifications",
+      "wrong": "Notifications are still off. You can record, but you cannot see that a recording is running.",
+      "fix": "In the settings: Notifications, then allow them.",
+      "right": "Notifications are on."
+    },
+    "battery": {
+      "title": "Battery usage",
+      "why": "Android can stop Draf during a run to save battery.",
+      "how": "In the settings, choose Battery and then “Unrestricted”.",
+      "change": "Open settings",
+      "wrong": "Battery usage is still limited. Android can interrupt your recording.",
+      "fix": "In the settings: Battery, then “Unrestricted”.",
+      "right": "Battery usage is unrestricted."
+    }
+  },
   "version": {
     "release": "Draf {{version}} · build {{build}}",
     "test": "Draf {{version}} · PR {{pullRequest}} · build {{build}}"

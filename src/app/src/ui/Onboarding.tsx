@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState } from 'react';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { onAppActive } from '../platform/appState';
+import { askFor, isRight, PHONE_SETTINGS, type PhoneSetting } from '../platform/permissions';
+import { Button } from './Button';
+import { Muted } from './Page';
+import { Body, Display, Label } from './Text';
+import { colors, skew, space } from './tokens';
+
+/** Explains one phone setting, and shows whether it is right. */
+function Step({ setting, onNext }: { setting: PhoneSetting; onNext: () => void }) {
+  const { t } = useTranslation();
+  const [right, setRight] = useState(false);
+  /** The runner had a chance to change the setting. */
+  const [tried, setTried] = useState(false);
+  const inSettings = useRef(false);
+
+  async function check() {
+    try {
+      setRight(await isRight(setting));
+    } catch {
+      setRight(false);
+    }
+  }
+
+  useEffect(() => {
+    void check();
+    return onAppActive(() => {
+      if (inSettings.current) setTried(true);
+      void check();
+    });
+  }, []);
+
+  async function openSettings() {
+    inSettings.current = true;
+    try {
+      await Linking.openSettings();
+    } catch {
+      setTried(true);
+    }
+  }
+
+  async function change() {
+    if (setting === 'battery') return openSettings();
+    try {
+      await askFor(setting);
+    } catch {
+      // The check below shows that the setting is not right.
+    }
+    await check();
+    setTried(true);
+  }
+
+  return (
+    <>
+      <Display size={36} accessibilityRole="header" style={styles.title}>
+        {t(`onboarding.${setting}.title`)}
+      </Display>
+      <Body>{t(`onboarding.${setting}.why`)}</Body>
+      {setting !== 'notifications' && <Body>{t(`onboarding.${setting}.how`)}</Body>}
+      <View accessibilityLiveRegion="polite">
+        {right ? (
+          <View style={[styles.card, styles.right]}>
+            <Body>
+              <Body style={styles.check}>✓</Body> {t(`onboarding.${setting}.right`)}
+            </Body>
+          </View>
+        ) : (
+          tried && (
+            <View style={[styles.card, styles.wrong]}>
+              <Body>{t(`onboarding.${setting}.wrong`)}</Body>
+              <Muted>{t(`onboarding.${setting}.fix`)}</Muted>
+            </View>
+          )
+        )}
+      </View>
+      <View style={styles.actions}>
+        {right ? (
+          <Button title={t('onboarding.continue')} kind="primary" large onPress={onNext} />
+        ) : tried ? (
+          <>
+            <Button title={t('permission.settings')} kind="primary" large onPress={() => void openSettings()} />
+            <Button title={t('onboarding.anyway')} onPress={onNext} />
+          </>
+        ) : (
+          <Button title={t(`onboarding.${setting}.change`)} kind="primary" large onPress={() => void change()} />
+        )}
+      </View>
+    </>
+  );
+}
+
+/** Sets up the phone on a new install. The runner can leave at any time. */
+export function Onboarding({ onClose, bottomInset }: { onClose: () => void; bottomInset: number }) {
+  const { t } = useTranslation();
+  const [index, setIndex] = useState(0);
+  const setting = PHONE_SETTINGS[index]!;
+  const total = PHONE_SETTINGS.length;
+
+  return (
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[4] + bottomInset }]}>
+      <View style={styles.top}>
+        <Label style={styles.step} accessibilityLiveRegion="polite">
+          {t('onboarding.step', { step: index + 1, total })}
+        </Label>
+        <Button title={t('onboarding.skip')} onPress={onClose} />
+      </View>
+      <View style={styles.bars}>
+        {PHONE_SETTINGS.map((name, i) => (
+          <View key={name} style={[styles.bar, i <= index && styles.barOn]} />
+        ))}
+      </View>
+      <Step
+        key={setting}
+        setting={setting}
+        onNext={() => (index + 1 < total ? setIndex(index + 1) : onClose())}
+      />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, gap: space[4], padding: space[4] },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[4] },
+  step: { flexShrink: 1, color: colors.inkMuted },
+  bars: { flexDirection: 'row', gap: space[2] },
+  bar: { flex: 1, height: 4, backgroundColor: colors.line, transform: [{ skewX: skew.bar }] },
+  barOn: { backgroundColor: colors.lime },
+  title: { marginTop: space[6] },
+  card: { gap: space[3], padding: space[4], backgroundColor: colors.surface },
+  right: { borderWidth: 1, borderColor: colors.lime },
+  wrong: { borderWidth: 2, borderColor: colors.danger },
+  check: { color: colors.limeText },
+  actions: { gap: space[3], marginTop: 'auto' },
+});

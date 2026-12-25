@@ -1,4 +1,4 @@
-import type { ActivityStore, BackupStore, RunStore } from '../core/ports';
+import type { ActivityStore, BackupStore, OnboardingStore, RunStore } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -49,7 +49,8 @@ const CLOSE_AT_LAST_FIX = `UPDATE segments SET ended_at = COALESCE(
     (SELECT MAX(MAX(t), started_at + MAX(t) - MIN(t)) FROM fixes WHERE fixes.run_id = segments.run_id AND segment = seq), started_at)
   WHERE run_id = ? AND ended_at IS NULL`;
 
-function migrate(db: SqlDriver): void {
+/** Returns whether the database is new. */
+function migrate(db: SqlDriver): boolean {
   // A saved fix must survive power loss.
   db.execSync('PRAGMA journal_mode = WAL');
   db.execSync('PRAGMA synchronous = FULL');
@@ -62,11 +63,12 @@ function migrate(db: SqlDriver): void {
       db.execSync(`PRAGMA user_version = ${version + index + 1}`);
     });
   });
+  return version === 0;
 }
 
 /** Creates or migrates the schema. */
-export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore {
-  migrate(db);
+export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore & OnboardingStore {
+  const isNew = migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
     db.runSync('INSERT INTO segments(run_id, seq, started_at) VALUES (?, ?, ?)', [runId, seq, at]);
@@ -102,6 +104,9 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & Activ
   function saveSetting(name: string, value: number): void {
     db.runSync('INSERT OR REPLACE INTO settings(name, value) VALUES (?, ?)', [name, value]);
   }
+
+  // Without this value the onboarding stays away, so an update from an older version never shows it.
+  if (isNew) saveSetting('onboarding', 1);
 
   function discardRestored(): void {
     if (db.getAllSync('SELECT run_id FROM restoring LIMIT 1', []).length === 0) return;
@@ -185,6 +190,9 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & Activ
 
     alwaysShowsMap: () => setting('always_show_map') === 1,
     setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),
+
+    needsOnboarding: () => setting('onboarding') === 1,
+    finishOnboarding: () => saveSetting('onboarding', 0),
 
     backupState: () => ({
       lastBackupAt: setting('last_backup_at'),

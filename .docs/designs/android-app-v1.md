@@ -43,7 +43,16 @@ Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; 
 
 **Permission outcomes:** precise location denied or approximate only: do not start; explain, with a button to app settings. Notifications denied: recording still starts, with a warning. Location services off: call `enableLocationServices()`.
 
-**Samsung:** test with default battery settings first. The app does not ask for a battery exemption. After an unexpected interruption it shows a hint with a button to app settings (battery: Unrestricted). Pressing Stop in Android's list of active apps kills the whole app without a callback; section 3 covers that.
+**Samsung:** test with default battery settings first. The onboarding explains the battery setting and opens the app settings; the app never requests an exemption itself (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). After an unexpected interruption it shows a hint with a button to app settings (battery: Unrestricted). Pressing Stop in Android's list of active apps kills the whole app without a callback; section 3 covers that.
+
+### Onboarding
+
+On a new install the app opens with three steps: precise location, notifications and battery usage ([intent-012](../intents/intent-012-onboarding/intent.md)).
+
+- Every step can be skipped with **Skip**, which closes the onboarding for good. A step that is still wrong offers **Open settings** and **Continue anyway**; one that is right shows **Continue**. The app checks again whenever it returns to the foreground.
+- `expo-battery` reads whether Android limits the battery usage. It adds no permission.
+- Only a new database gets the setting `onboarding` with value 1; finishing or skipping sets it to 0. An older database never gets it, so an update shows no onboarding. The schema version stays the same.
+- An unfinished recording is shown first.
 
 ## 3. Persistence and recovery
 

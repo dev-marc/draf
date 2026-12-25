@@ -2,6 +2,7 @@ import { closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
 
 jest.mock('expo-location/next', () => require('../support/native').expoLocationNext);
+jest.mock('expo-battery', () => require('../support/native').expoBattery);
 jest.mock('expo-sqlite', () => require('../support/native').expoSqlite);
 jest.mock('expo-file-system', () => require('../support/native').expoFileSystem);
 jest.mock('expo-sharing', () => require('../support/native').expoSharing);
