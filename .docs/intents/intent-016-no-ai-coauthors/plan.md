@@ -34,3 +34,7 @@
   ended with a `Co-Authored-By: Claude` line, with the settings it did not.
 - Not tested: a pull request made by a new session, and whether Copilot follows the rule.
 - Reviewer: approved `e10c43c`, without fixes. The remarks are in the pull request.
+
+## Pull request
+
+- https://github.com/dev-marc/draf/pull/12
