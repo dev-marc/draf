@@ -16,9 +16,11 @@ security information off it, because people who are interested can find it on Gi
   known in the version that people can download.
 - The results are public on GitHub: the badges in the README, the workflow runs, the SBOM with
   each release and the issue that the weekly check opens.
-- For Draf's own code, the public sees whether the check passed and the number of open high and
-  critical findings in shipped code, in the workflow log. Details stay private until a release
+- For Draf's own code, the public sees whether the check passed. The workflow log also has the
+  number of open high and critical findings in shipped code. Details stay private until a release
   fixes them, as in ADR 006.
+- GitHub shows workflow logs only to people who are signed in, with any account. Others see
+  whether a check passed, and when.
 - Publishing the website does not depend on the security checks.
 
 This replaces only what ADR 006 says about the website. Its rules for the checks, stopping a

@@ -102,6 +102,7 @@ const full = (alerts = [], analyses = [analysis('2027-01-11T04:00:00Z')]) =>
 
 test('the report needs a recent check of the released app and has no details of own code', () => {
   assert.equal(full().version, '0.4');
+  assert.equal(full([], [analysis('2026-12-01T04:00:00Z'), analysis('2027-01-04T04:00:00Z')]).version, '0.4', 'the newest check counts');
   assert.throws(() => full([], [analysis('2026-12-01T04:00:00Z'), analysis('2027-01-11T04:00:00Z', '/language:csharp'),
     analysis('2027-01-11T04:00:00Z', undefined, 'failed')]), /last 8 days/);
   assert.throws(() => full([], []), /has not checked the app/);

@@ -21,6 +21,8 @@ on:
       - docker/android-build/**
       - scripts/**
       - src/site/**
+      - README.md
+      - SECURITY.md
   workflow_dispatch:
 
 permissions: {}
