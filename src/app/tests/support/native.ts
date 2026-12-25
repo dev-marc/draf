@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createCipheriv, createHash, randomBytes } from 'node:crypto';
 import { createSqlRunStore, type SqlDriver } from '../../src/data/sqlRunStore';
 import { openDb } from './nodeSqlite';
 
@@ -272,6 +272,23 @@ export const expoClipboard = {
     phone.clipboard = { text, isSensitive: options?.android?.isSensitive ?? false };
     return true;
   },
+};
+class AESEncryptionKey {
+  private constructor(readonly value: Buffer) {}
+  static async generate(size: number) { return new AESEncryptionKey(randomBytes(size / 8)); }
+  async encoded(encoding: 'base64') { return this.value.toString(encoding); }
+}
+/** Real encryption in the format of expo-crypto: nonce, text and tag. */
+export const expoCrypto = {
+  AESEncryptionKey,
+  aesEncryptAsync: async (text: Uint8Array, key: AESEncryptionKey) => {
+    const nonce = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', key.value, nonce);
+    const sealed = Buffer.concat([nonce, cipher.update(text), cipher.final(), cipher.getAuthTag()]);
+    return { combined: async (encoding: 'base64') => sealed.toString(encoding) };
+  },
+  getRandomBytes: (count: number) => new Uint8Array(randomBytes(count)),
+  getRandomValues: (array: Uint32Array) => array.map(() => randomBytes(4).readUInt32LE()),
 };
 export const expoSharing = {
   isAvailableAsync: async () => true,

@@ -74,7 +74,8 @@
   "list": {
     "title": "Activiteiten",
     "empty": "Nog geen activiteiten.",
-    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}"
+    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}",
+    "shared": "gedeeld"
   },
   "activity": {
     "title": "Activiteit",
@@ -92,6 +93,31 @@
     "noPoints": "Geen GPS-punten",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw."
   },
+  "share": {
+    "open": "Activiteit delen",
+    "trim": "Start en finish verbergen",
+    "trimText": "Haalt aan beide kanten een stuk van de route af, plus een willekeurig extra stuk, zodat moeilijker te achterhalen is waar je woont.",
+    "untrimmed": "Iedereen met de link ziet precies waar je begon en eindigde.",
+    "each": "Meters aan elke kant",
+    "metres": "{{value}} meter",
+    "tooShort": "Deze route is te kort om start en finish te verbergen. Ze wordt zonder kaart gedeeld.",
+    "previewAlt": "Het deel van je route dat mensen zien, noorden boven",
+    "who": "Iedereen met deze link kan deze activiteit 7 dagen zien.",
+    "privacy": "Privacy",
+    "create": "Link maken",
+    "creating": "Link maken…",
+    "failed": "Delen werkt nu niet. Controleer je internetverbinding of probeer het later opnieuw.",
+    "title": "Gedeeld",
+    "online": "Deze activiteit staat online tot {{date}}.",
+    "send": "Link delen",
+    "copy": "Link kopiëren",
+    "copied": "Link gekopieerd",
+    "remove": "Link verwijderen",
+    "removeTitle": "Link verwijderen?",
+    "removeText": "Niemand kan deze link hierna nog openen. De activiteit blijft op je telefoon.",
+    "removeFailed": "De link staat nog online. Controleer je internetverbinding en probeer het opnieuw.",
+    "cancel": "Annuleren"
+  },
   "deleteActivity": {
     "open": "Activiteit verwijderen",
     "title": "Activiteit verwijderen?",
@@ -100,7 +126,8 @@
     "confirm": "Activiteit verwijderen",
     "cancel": "Annuleren",
     "done": "Activiteit verwijderd",
-    "failed": "Verwijderen werkt niet. Probeer het opnieuw."
+    "failed": "Verwijderen werkt niet. Probeer het opnieuw.",
+    "shared": "De gedeelde link wordt ook verwijderd."
   },
   "route": {
     "title": "Route",

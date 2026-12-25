@@ -12,7 +12,7 @@ import { FinishMark, StartMark } from './RouteMarks';
 import { Body } from './Text';
 import { mapColors } from './tokens';
 
-/** The only server that Draf contacts. */
+/** Besides this, Draf only contacts its own server for shared runs: see platform/sharing.ts. */
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 

@@ -1,0 +1,314 @@
+import { createDecipheriv } from 'node:crypto';
+import type * as ReactNative from 'react-native';
+import { analyzeRun } from '../../src/core/runAnalysis';
+import { parseShareHash } from '../../src/core/sharing/link';
+import { parseSharedRun, toSharedRun } from '../../src/core/sharing/payload';
+import { createSqlRunStore } from '../../src/data/sqlRunStore';
+import en from '../../src/locales/en.json';
+import { fixAt, newRun } from '../support/fixtures';
+import { ACTIVITY, closeApp, launch, T0 } from '../support/launch';
+import type { Phone } from '../support/native';
+
+jest.mock('expo-location/next', () => require('../support/native').expoLocationNext);
+jest.mock('expo-sqlite', () => require('../support/native').expoSqlite);
+jest.mock('expo-file-system', () => require('../support/native').expoFileSystem);
+jest.mock('expo-sharing', () => require('../support/native').expoSharing);
+jest.mock('react-native-zip-archive', () => require('../support/native').zipArchive);
+jest.mock('expo-secure-store', () => require('../support/native').expoSecureStore);
+jest.mock('expo-clipboard', () => require('../support/native').expoClipboard);
+jest.mock('expo-crypto', () => require('../support/native').expoCrypto);
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native/Libraries/Components/ToastAndroid/ToastAndroid', () => ({
+  __esModule: true, default: { SHORT: 0, show: jest.fn() },
+}));
+jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
+
+const text = en.share;
+const DAY = 86_400_000;
+
+type Request = { method: string; url: string; code: string; body?: string };
+let requests: Request[];
+/** Encrypted runs by id. */
+let online: Map<string, { code: string; body: string }>;
+let refuses: number | 'offline' | null;
+let hold: Promise<void> | null;
+let server: jest.Mock;
+
+const answer = (status: number, body?: object) => ({ status, json: async () => { if (!body) throw new Error('no JSON'); return body; } });
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: T0 });
+  requests = [];
+  online = new Map();
+  refuses = null;
+  hold = null;
+  server = jest.fn(async (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
+    const code = init.headers['X-Draf-Delete-Code']!;
+    const id = url.split('/').pop()!;
+    requests.push({ method: init.method, url, code, body: init.body });
+    await hold;
+    if (refuses === 'offline') throw new TypeError('Network request failed');
+    if (refuses) return answer(refuses, { error: 'too_many' });
+    if (init.method === 'PUT') {
+      online.set(id, { code, body: init.body! });
+      return answer(201, { expiresAt: Date.now() + 7 * DAY });
+    }
+    if (online.get(id)?.code !== code) return answer(404, { error: 'not_found' });
+    online.delete(id);
+    return answer(204);
+  });
+});
+afterEach(async () => {
+  await closeApp();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+/** run-1 is the newest: `metres` long. run-2 has no GPS points. */
+function phoneWith(metres = 3000): Phone {
+  const phone: Phone = jest.requireActual('../support/native').newPhone();
+  const store = createSqlRunStore(phone.db);
+  const at = T0 - 3_600_000;
+  store.createRun(newRun({ id: 'run-1', startedAt: at }));
+  for (let i = 0; i * 3 <= metres; i++) store.appendFix('run-1', 0, { ...fixAt(0, i * 3), t: at + i * 1000 });
+  store.finish('run-1', at + metres * 400, { elapsedMs: metres * 400, distanceM: metres, pointCount: metres / 3 + 1 });
+  store.createRun(newRun({ id: 'run-2', startedAt: at - 3_600_000 }));
+  store.finish('run-2', at - 3_000_000, { elapsedMs: 60_000, distanceM: 0, pointCount: 0 });
+  return phone;
+}
+
+async function start(phone: Phone) {
+  const app = await launch(phone);
+  // Loading the app installs Expo's fetch, so this has to come after it.
+  globalThis.fetch = server as never;
+  const RN: typeof ReactNative = require('react-native');
+  const menu = jest.spyOn(RN.Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
+  const screen = () => app.screen;
+  return Object.assign(app, {
+    menu, RN,
+    sees: (words: string | RegExp) => screen().queryByText(words) !== null,
+    has: (name: string) => screen().queryByRole('button', { name }) !== null,
+    open: async () => { await app.openActivity(); await app.tap(text.open); },
+    choose: async (metres: string) => {
+      await app.fireEvent.press(screen().getByRole('radio', { name: `${metres} metres` }));
+    },
+    toggle: () => app.fireEvent.press(screen().getByRole('switch', { name: text.trim })),
+    create: async () => { await app.tap(text.create); await app.wait(0); },
+    icons: () => screen().getAllByRole('button', { name: ACTIVITY })
+      .map((item) => String(item.props.accessibilityLabel).endsWith(`, ${en.list.shared}`)),
+    confirmRemove: async () => {
+      const buttons = screen().getAllByRole('button', { name: text.remove });
+      await app.fireEvent.press(buttons[buttons.length - 1]!);
+      await app.wait(0);
+    },
+  });
+}
+
+/** What someone with the link sees. */
+function open(link: string) {
+  const { id, key } = parseShareHash(new URL(link).hash)!;
+  const sealed = Buffer.from(online.get(id)!.body, 'base64');
+  const decipher = createDecipheriv('aes-256-gcm', Buffer.from(key, 'base64url'), sealed.subarray(0, 12));
+  decipher.setAuthTag(sealed.subarray(-16));
+  return parseSharedRun(Buffer.concat([decipher.update(sealed.subarray(12, -16)), decipher.final()]).toString())!;
+}
+const north = ([lat]: [number, number]) => (lat + 45) * 111195;
+
+it('shares a run: the link opens the same figures and only the visible part of the route', async () => {
+  const phone = phoneWith();
+  const app = await start(phone);
+  expect(app.icons()).toEqual([false, false]);
+  await app.open();
+  expect(app.sees(text.who)).toBe(true);
+  expect(requests).toEqual([]);
+  await app.create();
+
+  expect(app.sees('This run is online until 30 December 2026, 18:35.')).toBe(true);
+  await app.tap(text.send);
+  const { message } = app.menu.mock.calls[0]![0] as { message: string };
+  expect(message).toMatch(/^https:\/\/share\.draf\.run\/#[\w-]{22}\.[\w-]{43}$/);
+  await app.tap(text.copy);
+  expect(phone.clipboard!.text).toBe(message);
+
+  const shared = open(message);
+  const data = createSqlRunStore(phone.db).loadRun('run-1')!;
+  const analysis = analyzeRun(data)!;
+  expect(shared).toEqual({ ...toSharedRun(data.run, analysis, analysis.points), route: shared.route });
+  const places = shared.route.flat().map(north);
+  expect(Math.min(...places)).toBeGreaterThan(399);
+  expect(Math.min(...places)).toBeLessThan(501);
+  expect(3000 - Math.max(...places)).toBeGreaterThan(399);
+  expect(3000 - Math.max(...places)).toBeLessThan(501);
+
+  // The server gets neither the key nor anything it can read.
+  const { key } = parseShareHash(new URL(message).hash)!;
+  expect(requests).toHaveLength(1);
+  expect(JSON.stringify(requests)).not.toContain(key);
+  expect(requests[0]!.body).toMatch(/^[A-Za-z0-9+/]+=*$/);
+
+  await app.tap(en.page.back);
+  expect(app.icons()).toEqual([true, false]);
+});
+
+it('cuts off what the runner chose', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  expect(app.screen.getByRole('radio', { name: '400 metres' }).props.accessibilityState).toMatchObject({ checked: true });
+  await app.choose('1,000');
+  await app.create();
+  await app.tap(text.send);
+  const places = open((app.menu.mock.calls[0]![0] as { message: string }).message).route.flat().map(north);
+  expect(Math.min(...places)).toBeCloseTo(1000, 0);
+  expect(3000 - Math.max(...places)).toBeCloseTo(1000, 0);
+});
+
+it('warns when trimming is off, and then shares everything; the next time it is on again', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  expect(app.sees(text.untrimmed)).toBe(false);
+  await app.toggle();
+  expect(app.sees(text.untrimmed)).toBe(true);
+  expect(app.screen.queryAllByRole('radio')).toEqual([]);
+  await app.create();
+  await app.tap(text.send);
+  expect(north(open((app.menu.mock.calls[0]![0] as { message: string }).message).route[0]![0]!)).toBeCloseTo(0, 0);
+  await app.tap(text.remove);
+  await app.confirmRemove();
+  await app.tap(text.open);
+  expect(app.sees(text.untrimmed)).toBe(false);
+});
+
+it('shares a route that is too short without a map', async () => {
+  const app = await start(phoneWith(600));
+  await app.open();
+  expect(app.sees(text.tooShort)).toBe(true);
+  await app.create();
+  await app.tap(text.send);
+  const shared = open((app.menu.mock.calls[0]![0] as { message: string }).message);
+  expect(shared.route).toEqual([]);
+  expect(shared.distanceM).toBeCloseTo(600, 0);
+});
+
+it.each(['offline', 429, 503, 500] as const)('says that sharing does not work when the server answers %s', async (problem) => {
+  const app = await start(phoneWith());
+  await app.open();
+  refuses = problem;
+  await app.create();
+  expect(app.sees(text.failed)).toBe(true);
+  refuses = null;
+  await app.create();
+  expect(app.sees(/^This run is online until/)).toBe(true);
+  expect(online.size).toBe(1);
+});
+
+it('goes on when Android destroys the screen during the upload', async () => {
+  let arrive = () => {};
+  hold = new Promise((resolve) => { arrive = resolve; });
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  expect(app.has(text.creating)).toBe(true);
+  await app.recreate();
+  await app.openActivity();
+  expect(app.has(text.creating)).toBe(true);
+  await app.report(arrive);
+  expect(app.has(text.send)).toBe(true);
+});
+
+it('gives up after a minute without an answer', async () => {
+  server.mockImplementationOnce((_: string, { signal }: { signal: AbortSignal }) =>
+    new Promise((_resolve, reject) => { signal.addEventListener('abort', () => reject(new Error('aborted'))); }));
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  await app.wait(59_000);
+  expect(app.sees(text.failed)).toBe(false);
+  await app.wait(1000);
+  expect(app.sees(text.failed)).toBe(true);
+});
+
+it('removes a link after confirming, and keeps it when the server cannot be reached', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  await app.tap(text.remove);
+  expect(app.sees(text.removeText)).toBe(true);
+  await app.tap(text.cancel);
+  expect(online.size).toBe(1);
+
+  refuses = 'offline';
+  await app.tap(text.remove);
+  await app.confirmRemove();
+  expect([app.sees(text.removeFailed), app.has(text.send), online.size]).toEqual([true, true, 1]);
+
+  refuses = null;
+  await app.tap(text.remove);
+  await app.confirmRemove();
+  expect([app.sees(text.removeFailed), app.has(text.send), app.has(text.open), online.size]).toEqual([false, false, true, 0]);
+  await app.tap(en.page.back);
+  expect(app.icons()).toEqual([false, false]);
+});
+
+it('says that deleting also removes the link, and does that later when there is no connection', async () => {
+  const app = await start(phoneWith());
+  await app.openActivity();
+  await app.tap(en.deleteActivity.open);
+  expect(app.sees(new RegExp(en.deleteActivity.shared))).toBe(false);
+  await app.tap(en.deleteActivity.cancel);
+  await app.tap(text.open);
+  await app.create();
+  refuses = 'offline';
+  await app.tap(en.deleteActivity.open);
+  expect(app.sees(`${en.deleteActivity.notBackedUp} ${en.deleteActivity.shared}`)).toBe(true);
+  const buttons = app.screen.getAllByRole('button', { name: en.deleteActivity.confirm });
+  await app.fireEvent.press(buttons[buttons.length - 1]!);
+  await app.wait(0);
+  expect([app.mode(), online.size]).toEqual(['idle', 1]);
+
+  refuses = null;
+  await app.appState('background');
+  await app.appState('active');
+  await app.wait(0);
+  expect(online.size).toBe(0);
+});
+
+it('forgets the link after seven days', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  await app.tap(en.page.back);
+  await app.appState('background');
+  jest.setSystemTime(Date.now() + 7 * DAY);
+  await app.appState('active');
+  await app.wait(0);
+  expect(app.icons()).toEqual([false, false]);
+  await app.openActivity();
+  expect(app.has(text.open)).toBe(true);
+});
+
+it('has no button for an activity without GPS points', async () => {
+  const app = await start(phoneWith());
+  await app.openActivity(1);
+  expect(app.sees(en.activity.title)).toBe(true);
+  expect(app.has(text.open)).toBe(false);
+});
+
+it('goes back to the activity with the button and with the back key', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  await app.tap(en.page.back);
+  expect(app.sees(en.activity.title)).toBe(true);
+  await app.tap(text.open);
+  await app.report(() => app.RN.DeviceEventEmitter.emit('hardwareBackPress'));
+  expect([app.sees(en.activity.title), app.has(text.open)]).toEqual([true, true]);
+});
+
+it('contacts no server until the runner shares something', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  await app.tap(en.page.back);
+  await app.appState('background');
+  await app.appState('active');
+  await app.wait(1000);
+  expect(requests).toEqual([]);
+});
