@@ -55,7 +55,8 @@ direction.
 A serious finding stops a new release, and the badge at the top turns red. The runs of
 [Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml) and
 [Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml) show the latest
-results; sign in to GitHub to read their logs. The checks find known problems; they cannot prove that there are none.
+results; sign in to GitHub to read their logs. The checks find known problems; they cannot
+prove that there are none.
 [ADR 006](.docs/adr/adr-006-security-checks-gate-releases.md) has the exact rules.
 
 To check that GitHub built an APK from this code, use the GitHub command line tool:

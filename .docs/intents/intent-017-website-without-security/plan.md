@@ -34,3 +34,14 @@
 - `scripts/security.mjs` and `android.yml` are in the list of files that make a release. Merging this
   makes a new version of the app, without changes to the app itself.
 - Publishing can only be fully tested after merging.
+
+## Test result (2026-12-25)
+
+- 34 script tests pass and `actionlint` 1.7.12 reports nothing. The built page is the same as the
+  mockup, and does not scroll sideways at 320 pixels wide.
+- The badge links open without signing in. The version 0.4 that is out now has an SBOM.
+- The reviewer and tester both approved at the first attempt. Three remarks were handled afterwards:
+  a lost test for the newest code check is back, ADR 007 and the README say that reading workflow
+  logs needs a GitHub account, and a pull request that changes only the README or `SECURITY.md` now
+  runs the test of the badges.
+- Not tested: publishing on GitHub and the weekly check, which run only after merging, and a phone.
