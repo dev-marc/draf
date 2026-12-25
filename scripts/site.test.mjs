@@ -15,7 +15,7 @@ test('contains only the expected files', () => {
   const files = readdirSync(site, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   assert.deepEqual(files.map((entry) => entry.name).sort(), [
     'anton-400.woff2', 'anton-OFL.txt', 'archivo-400.woff2', 'archivo-800.woff2', 'archivo-OFL.txt',
-    'icon.png', 'index.html', 'site.css',
+    'icon.png', 'index.html', 'runner.png', 'site.css',
   ]);
 });
 
@@ -32,9 +32,10 @@ test('mentions other hosts only in links that a visitor clicks', () => {
 test('loads files that exist', () => {
   const loaded = [
     ...[...html.matchAll(/<link\b[^>]*>/g)].flatMap(([tag]) => urls(tag, /\shref="([^"]*)"/g)),
+    ...urls(html, /<img\b[^>]*\ssrc="([^"]*)"/g),
     ...urls(css, /url\(\s*["']?([^"')]+)/g),
   ];
-  assert.equal(loaded.length, 5);
+  assert.equal(loaded.length, 6);
   for (const url of loaded) {
     assert.ok(existsSync(fileURLToPath(new URL(url, site))), `${url} does not exist`);
   }

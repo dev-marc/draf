@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Why Draf image - mockup</title>
+  <style>
+    :root {
+      --bg: #0b0b0c;
+      --lime: #c8ff00;
+      --ink: #fff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Arial, sans-serif;
+    }
+    .why {
+      background: var(--lime);
+      color: var(--bg);
+      padding: 88px 24px;
+    }
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .runner {
+      width: 320px;
+      height: 320px;
+      margin: 0;
+      border-radius: 50%;
+      overflow: hidden;
+    }
+    .runner img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+      object-position: center;
+    }
+    h2 {
+      margin: 0 0 32px;
+      font-family: Impact, "Arial Narrow", sans-serif;
+      font-size: 52px;
+      line-height: 1.05;
+      text-transform: uppercase;
+    }
+    p {
+      max-width: 36ch;
+      margin: 0 0 16px;
+      font-size: 24px;
+      line-height: 36px;
+    }
+    p:last-child {
+      margin: 0;
+      font-weight: 800;
+    }
+    @media (max-width: 760px) {
+      .why { padding: 64px 16px; }
+      .wrap {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+        justify-items: center;
+      }
+      .runner {
+        width: min(280px, calc(100vw - 32px));
+        height: min(280px, calc(100vw - 32px));
+      }
+      .copy { width: 100%; }
+      h2 { font-size: 36px; }
+      p { font-size: 21px; line-height: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="why">
+    <div class="wrap">
+      <figure class="runner">
+        <img src="runner.png" alt="">
+      </figure>
+      <div class="copy">
+        <h2>Why Draf</h2>
+        <p>A run shows where you live, when you leave home and which route you take. Most running apps want an account and store that on their servers.</p>
+        <p>I wanted an app that simply records my run and leaves it on my phone. So I made Draf: no account, no ads, no tracking.</p>
+        <p>Your runs are yours.</p>
+      </div>
+    </div>
+  </section>
+</body>
+</html>
