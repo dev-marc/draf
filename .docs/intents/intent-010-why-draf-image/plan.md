@@ -27,3 +27,7 @@
 - `node scripts/site.test.mjs`: passed, 7 tests.
 - Reviewer: approved; no defects found.
 - Browser preview: the local page loaded and showed the image in the “Why Draf” section.
+
+## Pull request
+
+- https://github.com/dev-marc/draf/pull/7
