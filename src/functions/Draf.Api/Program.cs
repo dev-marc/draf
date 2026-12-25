@@ -1,7 +1,13 @@
+using Draf.Api;
 using Microsoft.Azure.Functions.Worker.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 var builder = FunctionsApplication.CreateBuilder(args);
-builder.ConfigureFunctionsWebApplication();
-// No functions yet: backups and shared runs come here (ADR 003).
+var options = SharingOptions.From(builder.Configuration);
+// Without storage every request answers 503, so that a missing setting is easy to recognize.
+var store = options.CreateStore(TimeProvider.System);
+// In Azure the template makes the containers.
+if (store is not null && builder.Environment.IsDevelopment()) await store.CreateContainersAsync();
+builder.Services.AddSingleton(new SharedRunApi(store, options.TrustedProxies));
 builder.Build().Run();

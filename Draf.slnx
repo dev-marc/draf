@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/functions/Draf.Api/Draf.Api.csproj" />
+    <Project Path="src/functions/Draf.Api.Tests/Draf.Api.Tests.csproj" />
   </Folder>
 </Solution>
