@@ -22,7 +22,7 @@ export function PrivacyPage() {
           <h3 className="label">{t('privacy.contact.title')}</h3>
           <p>
             {/* Some mail programs read + as a space. */}
-            <Trans i18nKey="privacy.contact.mail" values={{ mail: MAIL }} components={{ a: <a href={`mailto:${MAIL.replace('+', '%2B')}`} /> }} />
+            <Trans i18nKey="privacy.contact.mail" values={{ mail: MAIL }} components={{ a: <a href={`mailto:${MAIL.replaceAll('+', '%2B')}`} /> }} />
           </p>
           <p><Trans i18nKey="privacy.contact.github" components={{ a: <a href={SECURITY} /> }} /></p>
         </section>
