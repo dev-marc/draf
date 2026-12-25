@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-019](intent.md)
 - **Date:** 2026-12-25
-- **Pull request:** not opened yet
+- **Pull request:** [dev-marc/draf#20](https://github.com/dev-marc/draf/pull/20)
 - **Check:** reviewer and tester. It decides when OpenStreetMap is contacted, so it touches privacy.
 
 ## Affected parts
