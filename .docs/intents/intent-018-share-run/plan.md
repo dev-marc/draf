@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-018](intent.md)
 - **Date:** 2026-12-25
-- **Pull request:** follows
+- **Pull request:** [dev-marc/draf#17](https://github.com/dev-marc/draf/pull/17)
 - **Check:** reviewer and tester. It is a new feature that puts location data online.
 
 ## Affected parts
