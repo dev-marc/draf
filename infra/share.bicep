@@ -1,0 +1,132 @@
+// The Azure environment for shared runs: share.draf.run. infra/README.md describes how to use it.
+// The choices are in .docs/adr/adr-008-shared-runs-on-azure.md.
+
+@description('Receives the budget warnings.')
+param alertEmail string
+
+@description('Warn when the costs of a month reach this amount, in the currency of the subscription.')
+param monthlyBudget int = 5
+
+@description('Whether new runs can be shared. Existing links always keep working.')
+param sharingEnabled bool = true
+
+param maxUploadsPerHourPerAddress int = 20
+param maxUploadsPerDay int = 200
+
+@description('How many addresses Azure adds after the address of the sender. See "Check the limit per address" in the guide.')
+param trustedProxies int = 0
+
+param location string = 'westeurope'
+
+@description('The first day of the budget. It must be the first day of this month.')
+param budgetStart string = utcNow('yyyy-MM-01')
+
+resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  // Unique in all of Azure, and the same every time for this resource group.
+  name: 'drafshare${uniqueString(resourceGroup().id)}'
+  location: location
+  kind: 'StorageV2'
+  sku: { name: 'Standard_LRS' }
+  properties: {
+    accessTier: 'Hot'
+    allowBlobPublicAccess: false
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+  }
+
+  resource blobs 'blobServices' = {
+    name: 'default'
+    properties: {
+      // A removed run must really be gone.
+      deleteRetentionPolicy: { enabled: false }
+      containerDeleteRetentionPolicy: { enabled: false }
+      isVersioningEnabled: false
+    }
+
+    resource runs 'containers' = { name: 'runs' }
+    resource counters 'containers' = { name: 'counters' }
+  }
+
+  // Azure applies these rules about once a day, so files can exist somewhat longer.
+  resource cleanUp 'managementPolicies' = {
+    name: 'default'
+    dependsOn: [ blobs ]
+    properties: {
+      policy: {
+        rules: [
+          {
+            name: 'delete-expired-runs'
+            type: 'Lifecycle'
+            definition: {
+              filters: { blobTypes: [ 'blockBlob' ], prefixMatch: [ 'runs/' ] }
+              actions: { baseBlob: { delete: { daysAfterCreationGreaterThan: 7 } } }
+            }
+          }
+          {
+            name: 'delete-old-counters'
+            type: 'Lifecycle'
+            definition: {
+              filters: { blobTypes: [ 'appendBlob' ], prefixMatch: [ 'counters/' ] }
+              actions: { baseBlob: { delete: { daysAfterModificationGreaterThan: 1 } } }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+
+resource site 'Microsoft.Web/staticSites@2023-12-01' = {
+  name: 'draf-share'
+  location: location
+  sku: { name: 'Free', tier: 'Free' }
+  properties: {
+    // GitHub Actions publishes with a token. Azure gets no access to the repository.
+    provider: 'Custom'
+    // For the trial of a pull request.
+    stagingEnvironmentPolicy: 'Enabled'
+  }
+
+  resource settings 'config' = {
+    name: 'appsettings'
+    properties: {
+      SHARE_STORAGE: 'DefaultEndpointsProtocol=https;AccountName=${storage.name};AccountKey=${storage.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
+      SHARE_ENABLED: string(sharingEnabled)
+      SHARE_MAX_PER_HOUR: string(maxUploadsPerHourPerAddress)
+      SHARE_MAX_PER_DAY: string(maxUploadsPerDay)
+      SHARE_TRUSTED_PROXIES: string(trustedProxies)
+    }
+  }
+}
+
+// Only warns. It does not stop anything.
+resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
+  name: 'draf-share'
+  properties: {
+    category: 'Cost'
+    amount: monthlyBudget
+    timeGrain: 'Monthly'
+    timePeriod: { startDate: budgetStart }
+    notifications: {
+      half: {
+        enabled: true
+        operator: 'GreaterThanOrEqualTo'
+        threshold: 50
+        thresholdType: 'Actual'
+        contactEmails: [ alertEmail ]
+      }
+      expected: {
+        enabled: true
+        operator: 'GreaterThanOrEqualTo'
+        threshold: 100
+        thresholdType: 'Forecasted'
+        contactEmails: [ alertEmail ]
+      }
+    }
+  }
+}
+
+@description('The CNAME record of share.draf.run points here.')
+output siteAddress string = site.properties.defaultHostname
+output siteName string = site.name
+output storageName string = storage.name

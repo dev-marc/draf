@@ -1,0 +1,178 @@
+# Setting up Azure for shared runs
+
+This guide sets up `share.draf.run`: the page that shows shared runs, and its API. You do it once.
+You need a browser, an [Azure subscription](https://azure.microsoft.com/free/), access to the DNS
+records of `draf.run`, and admin rights on this GitHub repository. Nothing has to be installed.
+
+Do steps 1 to 4 **before** merging the change that adds sharing. That merge also releases a new
+version of the app, and its Share button needs the server.
+
+| What the template makes | Name | Price |
+|---|---|---|
+| Static Web App, free plan: the page and the API | `draf-share` | Free, up to 100 GB of traffic a month |
+| Storage account in West Europe: the encrypted runs | `drafshare…` | See [Costs](#costs) |
+| Rules that delete old files | | Free |
+| A budget that warns you by email | `draf-share` | Free |
+
+## 1. Create everything in Azure
+
+1. Sign in to [portal.azure.com](https://portal.azure.com) and open **Cloud Shell**, the `>_` icon at
+   the top. Choose **Bash**, and **No storage account required** if it asks.
+2. If you have more than one subscription, choose the right one:
+
+   ```sh
+   az account set --subscription "<name of the subscription>"
+   ```
+
+3. Get this repository. Before the change is merged, add `--branch share-run`:
+
+   ```sh
+   git clone --depth 1 https://github.com/dev-marc/draf.git && cd draf
+   ```
+
+4. Allow the subscription to use the services. This can take a few minutes:
+
+   ```sh
+   for p in Microsoft.Web Microsoft.Storage Microsoft.Consumption; do az provider register --namespace $p --wait; done
+   ```
+
+5. Create a resource group. Everything goes in there, so it is easy to remove again:
+
+   ```sh
+   az group create --name draf-share --location westeurope
+   ```
+
+6. Run the template. Fill in the email address for the budget warnings:
+
+   ```sh
+   az deployment group create --resource-group draf-share --name share --template-file infra/share.bicep --parameters alertEmail=<your email address>
+   ```
+
+7. Show the address you need in the next step. It ends with `azurestaticapps.net`:
+
+   ```sh
+   az deployment group show --resource-group draf-share --name share --query properties.outputs.siteAddress.value --output tsv
+   ```
+
+## 2. Connect share.draf.run
+
+1. Go to the DNS records of `draf.run`, at the company where you manage the domain. Add:
+
+   | Type | Name | Value |
+   |---|---|---|
+   | CNAME | `share` | the address from step 1.7 |
+
+   Leave the other records as they are: they belong to the website `draf.run`.
+2. Wait a few minutes. Then connect the name in Cloud Shell:
+
+   ```sh
+   az staticwebapp hostname set --resource-group draf-share --name draf-share --hostname share.draf.run
+   ```
+
+   If Azure cannot find the record yet, try again later. Azure also makes the HTTPS certificate,
+   which can take some time.
+3. Open https://share.draf.run. A standard page of Azure is fine for now.
+
+## 3. Let GitHub publish
+
+1. In the Azure portal, open the Static Web App `draf-share` and choose **Manage deployment token**.
+   Copy the token. Anyone who has it can replace the page, so do not put it anywhere else.
+2. On GitHub, open this repository, then **Settings**, **Secrets and variables**, **Actions**,
+   **New repository secret**.
+3. Name: `AZURE_STATIC_WEB_APPS_API_TOKEN`. Paste the token as the value and save it.
+
+## 4. Try it before merging
+
+1. On GitHub, open **Actions**, **Shared runs**, the newest run of the pull request, and choose
+   **Re-run all jobs**.
+2. The job **publish** now puts the page and API in a temporary environment in Azure. It must turn
+   green. This is the first real test of the API on the free plan.
+
+If **publish** fails with "Failed to deploy the Azure Functions", it has already tried three times.
+Azure [sometimes refuses good files](https://github.com/Azure/static-web-apps/issues/1820): try again
+an hour later. If it keeps failing, do not merge.
+
+The temporary environment has no storage, so opening a shared run there does not work. It
+disappears when the pull request is closed.
+
+## 5. Merge and check
+
+1. Merge the pull request. Wait until **Shared runs** is green under **Actions** on GitHub.
+2. In Cloud Shell, in the folder `draf`:
+
+   ```sh
+   node scripts/check-share.mjs https://share.draf.run
+   ```
+
+   It uploads two random test files, reads them and removes them. The last line must be
+   `Sharing works.`
+3. Share a run from the new version of the app and open the link on another device.
+
+## 6. Check the limit per address
+
+Azure does not document how it passes on the address of a sender. If the setting is wrong, everyone
+together can share only 20 runs per hour, or one sender can avoid the limit of 20. The limit of 200 a day
+always works.
+
+1. Wait for a new hour, so that you start with an empty folder. Run the check of step 5.2 again.
+2. In the portal, open the storage account `drafshare…`, **Storage browser**, **Blob containers**,
+   `counters`, `address`, and the folder with the newest hour (in UTC). Count the files.
+3. Within the same hour, share a run from your phone on mobile data. Refresh and count again.
+
+| Files after the check | Files after the phone | Meaning |
+|---|---|---|
+| 1 | 2 | The setting is right |
+| 1 | 1 | The server sees an address of Azure instead of the sender. Raise `SHARE_TRUSTED_PROXIES` by 1 |
+| 2 | 3 | The server believes a made-up address. Lower `SHARE_TRUSTED_PROXIES` by 1 |
+
+It starts at 0. Change it as described below, and repeat this check. If no value works, set it to 0
+and open an issue.
+
+## Changing a setting
+
+Open the Static Web App `draf-share` in the portal, then **Settings**, **Environment variables**,
+environment **Production**. Change the value and choose **Apply**. It works within a few minutes,
+without a new version of the app.
+
+| Setting | Start value | |
+|---|---|---|
+| `SHARE_ENABLED` | `true` | **The switch.** `false` stops new uploads. Existing links keep working and can be removed |
+| `SHARE_MAX_PER_HOUR` | `20` | Uploads per hour from one IP address |
+| `SHARE_MAX_PER_DAY` | `200` | Uploads per day from everyone together |
+| `SHARE_TRUSTED_PROXIES` | `0` | See step 6 |
+| `SHARE_STORAGE` | | Has the key of the storage. Never share it |
+
+Do not run the template again for this: it puts all settings back to the values in the template.
+
+If the storage key leaks, open the storage account, **Access keys**, and rotate **key1**. Then put the
+new connection string of key1 in `SHARE_STORAGE`.
+
+## Removing one shared run
+
+For example after a complaint. You need the part of the link between `#` and the dot. Do not ask for
+the rest: that is the key.
+
+In the portal, open the storage account, **Storage browser**, **Blob containers**, `runs`. Search for
+that part, select the file and choose **Delete**. The link stops working at once.
+
+## Costs
+
+Prices of 25 December 2026 in West Europe, without VAT: €0.0179 per GB of storage a month,
+€0.0492 per 10,000 uploads and €0.0039 per 10,000 downloads.
+
+With every limit used all the time there is about 9 GB of storage and 30,000 write actions a month.
+That is about €0.35 a month. Normal use costs a few cents at most. The budget warns you at €2.50, or when
+Azure expects €5. It does not stop anything; the switch does.
+
+Above 100 GB of traffic a month, the free plan stops the page until the next month.
+
+## Removing everything
+
+This deletes all shared runs and cannot be undone. The app then says that sharing does not work.
+
+```sh
+az group delete --name draf-share
+```
+
+Also delete the CNAME record of `share` and the GitHub secret. Delete the record first: otherwise
+someone else could take over the address it points to.

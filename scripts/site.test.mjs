@@ -45,7 +45,7 @@ test('contains no scripts, forms, embeds or inline handlers', () => {
 
 test('mentions other hosts only in links that a visitor clicks', () => {
   for (const text of Object.values(pages)) {
-    const rest = text.replace(/<a (?:class="btn" )?href="https:\/\/(?:(?:docs\.)?github\.com|developer\.android\.com|www\.samsung\.com)\/[^"]*">/g, '');
+    const rest = text.replace(/<a (?:class="btn" )?href="https:\/\/(?:(?:docs\.)?github\.com|developer\.android\.com|www\.samsung\.com|share\.draf\.run)\/[^"]*">/g, '');
     assert.doesNotMatch(rest, /\/\/|data:/i);
   }
   assert.doesNotMatch(css, /\/\/|data:|@import|\\/i);
