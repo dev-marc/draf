@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draf: preview of a shared link, mockups</title>
+<style>
+@font-face{font-family:Anton;src:url(../../../../src/site/fonts/anton-400.woff2)}
+@font-face{font-family:Archivo;src:url(../../../../src/site/fonts/archivo-400.woff2)}
+*{box-sizing:border-box}
+body{margin:0;padding:32px;background:#0B0B0C;color:#FFF;font:16px/1.5 Archivo,sans-serif}
+h1{font:400 36px/1.05 Anton;text-transform:uppercase;transform:skewX(-8deg);transform-origin:left bottom;margin:0 0 12px}
+.intro,figcaption{color:#B3B3B8;max-width:760px}
+figure{margin:32px 0 0}figcaption{margin-bottom:12px}figcaption b{color:#FFF;display:block}
+img{display:block;width:100%;height:auto}
+.full{max-width:1200px}
+.row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start}
+.chat{width:360px;max-width:100%;padding:16px;background:#161618}
+.bubble{background:#222226;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.4}
+.text{padding:10px 12px}.text b{display:block}.muted{color:#B3B3B8}
+.link{padding:8px 12px;overflow-wrap:anywhere;color:#C8FF00}
+.small{display:flex}.small img{width:92px;height:92px;object-fit:cover;flex:none}
+</style>
+</head>
+<body>
+<h1>Preview of a shared link</h1>
+<p class="intro">Every shared run shows the same preview. The route and streets are made up. The frames below only sketch how chat apps show a link; each app decides its own layout.</p>
+<figure><figcaption><b>1. The image</b>1200 × 630 pixels.</figcaption><img class="full" src="share-image.png" alt="Check out my run. Shared with Draf, the privacy-first run tracking app."></figure>
+<div class="row">
+<figure><figcaption><b>2. In a chat, large</b></figcaption><div class="chat"><div class="bubble"><img src="share-image.png" alt=""><div class="text"><b>Check out my run</b>See the route, pace and splits. This link works for 7 days.<div class="muted">share.draf.run</div></div><div class="link">https://share.draf.run/#…</div></div></div></figure>
+<figure><figcaption><b>3. In a chat, small and cropped</b></figcaption><div class="chat"><div class="bubble"><div class="small"><img src="share-image.png" alt=""><div class="text"><b>Check out my run</b>See the route, pace and splits. This link works…<div class="muted">share.draf.run</div></div></div><div class="link">https://share.draf.run/#…</div></div></div></figure>
+</div>
+</body>
+</html>

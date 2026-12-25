@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Source of public/preview.png, 1200 x 630</title>
+<style>
+@font-face{font-family:Anton;src:url(../../site/fonts/anton-400.woff2)}
+@font-face{font-family:Archivo;src:url(../../site/fonts/archivo-400.woff2)}
+body{margin:0;background:#0B0B0C}
+.image{position:relative;width:1200px;height:630px;overflow:hidden;background:#0B0B0C;color:#FFF}
+svg{position:absolute;inset:0}
+.mark,h1{font-family:Anton;font-weight:400;text-transform:uppercase;margin:0}
+.mark,h1 span{display:block;width:max-content;transform:skewX(-8deg);transform-origin:left bottom}
+.mark{position:absolute;left:72px;top:56px;color:#C8FF00;font-size:64px;line-height:68px}
+.bar{position:absolute;left:70px;top:134px;width:126px;height:7px;background:#C8FF00;transform:skewX(-30deg)}
+h1{position:absolute;left:72px;top:202px;font-size:148px;line-height:154px;white-space:nowrap}
+h1 .lime{color:#C8FF00}
+p{position:absolute;left:72px;top:526px;margin:0;font:32px/40px Archivo;color:#B3B3B8}
+</style>
+</head>
+<body>
+<div class="image">
+<svg viewBox="0 0 1200 630" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Made-up streets and a made-up route: not a real place. -->
+  <defs>
+    <linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="690" y1="0" x2="840" y2="0"><stop stop-color="#000"/><stop offset="1" stop-color="#FFF"/></linearGradient>
+    <mask id="right" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="630"><rect width="1200" height="630" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#right)">
+  <g stroke="#1D1D20" stroke-width="10">
+    <path d="M640 -20 L760 650"/><path d="M850 -20 L905 300 L870 650"/><path d="M1060 -20 L1035 270 L1100 650"/>
+    <path d="M600 130 L905 90 L1220 150"/><path d="M640 330 L905 300 L1220 345"/><path d="M660 520 L880 480 L1220 545"/>
+  </g>
+  <g stroke="#1D1D20" stroke-width="4">
+    <path d="M745 -20 L775 110 L800 315 L815 492"/><path d="M965 -20 L960 100 L970 310 L985 500 L980 650"/><path d="M1150 -20 L1130 140 L1150 335 L1170 650"/>
+    <path d="M700 215 L890 205 L1220 245"/><path d="M700 425 L885 395 L1220 440"/>
+  </g>
+  </g>
+  <path id="route" stroke="#C8FF00" stroke-width="13" d="M812 498 C770 470 792 420 806 380 C820 338 768 312 772 262 C776 206 816 196 836 156 C858 110 912 82 962 98 C1006 112 1016 150 1056 158 C1104 168 1132 204 1122 252 C1114 292 1066 300 1062 342 C1058 384 1106 404 1098 450 C1090 500 1032 520 984 502 C944 487 934 452 896 456"/>
+  <rect x="794" y="480" width="36" height="36" fill="#C8FF00" stroke="#0B0B0C" stroke-width="5"/>
+  <circle cx="896" cy="456" r="19" fill="#FFF" stroke="#0B0B0C" stroke-width="5"/>
+</svg>
+<div class="mark">Draf</div><div class="bar"></div>
+<h1><span>Check out</span> <span class="lime">my run</span></h1>
+<p>Shared with Draf,<br>the privacy-first run tracking app</p>
+</div>
+</body>
+</html>

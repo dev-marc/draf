@@ -1,6 +1,6 @@
 // Checks that sharing works on a real server: uploads a random test file, reads it and removes it again.
 //   node scripts/check-share.mjs https://share.draf.run
-//   node scripts/check-share.mjs https://share.draf.run reachable   only checks that the page and the API answer
+//   node scripts/check-share.mjs https://share.draf.run reachable   only checks that the page, its preview image and the API answer
 // The test file is not a run. Each full check counts as two uploads for the limits.
 import { randomBytes } from 'node:crypto';
 
@@ -24,8 +24,14 @@ async function step(name, expected, response) {
 
 try {
   const page = await fetch(site, { signal: AbortSignal.timeout(60_000) });
-  await step('The page opens', 200, page);
+  const html = await step('The page opens', 200, page);
   if (!page.headers.get('content-security-policy')) throw new Error('The page has no security headers: staticwebapp.config.json is missing.');
+  // The address in the page is always that of the real site. This checks the same file on this server.
+  const image = /<meta property="og:image" content="([^"]+)"/.exec(html)?.[1];
+  if (!image) throw new Error('The page has no preview image.');
+  const preview = await fetch(new URL(new URL(image).pathname, site), { signal: AbortSignal.timeout(60_000) });
+  await step('The preview image opens', 200, preview);
+  if (preview.headers.get('content-type') !== 'image/png') throw new Error('The preview image is not a PNG.');
   const missing = await step('The API and the storage answer', 404, await call('GET', text(16)));
   if (JSON.parse(missing).error !== 'not_found') throw new Error('This answer does not come from the API of Draf.');
 
