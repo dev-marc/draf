@@ -35,3 +35,12 @@ The workflow does not change: it already publishes all of `src/site/` and runs a
 
 `reviewer` and `tester`: this is a new page, and a mistake in the build script would break the
 download button on the live site.
+
+## Test result
+
+- `node --test scripts/site.test.mjs scripts/version.test.mjs`: 17 passed. Six deliberate
+  breaks on a scratch copy were all noticed.
+- The site built from the real 0.1 release matches the mockups and does not scroll sideways at
+  320 pixels wide.
+- Reviewer and tester: approved `f39d53d`, without fixes. Their remarks are in the pull request.
+- Not tested: a real phone, publishing by GitHub Actions, and browsers other than Chrome.
