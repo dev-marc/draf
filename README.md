@@ -4,8 +4,8 @@ Draf is a running-activity application, for now in English only. The Android app
 records GPS runs, shows their statistics and shares them as GPX files. The local web
 page tests a GPX file in the browser.
 
-**[Website](https://www.draf.run/)** ·
-**[Download for Android](https://www.draf.run/#download)** ·
+**[Website](https://draf.run/)** ·
+**[Download for Android](https://draf.run/#download)** ·
 [All releases](https://github.com/dev-marc/draf/releases)
 
 - **Android app:** React Native/Expo recorder in [`src/app/`](src/app/).
@@ -42,8 +42,8 @@ direction.
 ## Install
 
 Draf works on Android 7.0 or newer with a 64-bit ARM processor. It is not in Google Play.
-The [installation page](https://www.draf.run/install.html) has the download and
-the steps, also for Samsung phones. The [website](https://www.draf.run/#download)
+The [installation page](https://draf.run/install.html) has the download and
+the steps, also for Samsung phones. The [website](https://draf.run/#download)
 explains how to check the file.
 
 > [!WARNING]
