@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { TrackPoint } from '../../../app/src/core/analysis/analyze';
-import { projectRoute, type Route } from '../../../app/src/core/analysis/route';
+import { projectRoute, type Route, type RoutePoint } from '../../../app/src/core/analysis/route';
 
 /** Plain line drawing, used when the map itself cannot start (no WebGL, or the library did not load). */
 function RouteSketch({ route, label }: { route: Route; label: string }) {
@@ -16,7 +15,7 @@ function RouteSketch({ route, label }: { route: Route; label: string }) {
   );
 }
 
-export function RouteMap({ points }: { points: TrackPoint[] }) {
+export function RouteMap({ points }: { points: RoutePoint[] }) {
   const { t } = useTranslation();
   const route = useMemo(() => projectRoute(points), [points]);
   const container = useRef<HTMLDivElement>(null);

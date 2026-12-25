@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Draf.Api.Tests;
 
-/// <summary>Against Azurite, the storage emulator: see the README in this folder.</summary>
+/// <summary>Against Azurite, the storage emulator: see src/functions/README.md.</summary>
 public sealed class SharedRunApiTests : IAsyncLifetime
 {
     private const string Azurite =
@@ -19,23 +19,15 @@ public sealed class SharedRunApiTests : IAsyncLifetime
     private static readonly BlobServiceClient Client = new(Azurite);
     private static readonly string Code = new('c', 43);
 
-    /// <summary>Every test starts on its own day, so that the counters of tests do not mix.</summary>
-    private static int day;
+    /// <summary>Every test has its own days, also when the tests run again, so that their counters do not mix.</summary>
     private readonly FakeTime time = new(new DateTimeOffset(2030, 1, 1, 12, 0, 0, TimeSpan.Zero)
-        .AddDays(30 * Interlocked.Increment(ref day)));
+        .AddDays(Random.Shared.Next(2_000_000)));
 
     private static readonly SharingOptions Options = new() { Storage = Azurite, Enabled = true };
 
     public async ValueTask InitializeAsync()
     {
         await Store(Options).CreateContainersAsync();
-        await foreach (var blob in Client.GetBlobContainerClient("counters").GetBlobsAsync())
-        {
-            if (blob.Name.Contains(time.GetUtcNow().ToString("yyyyMMdd"), StringComparison.Ordinal))
-            {
-                await Client.GetBlobContainerClient("counters").DeleteBlobAsync(blob.Name);
-            }
-        }
     }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;

@@ -1,0 +1,101 @@
+{
+  "app": {
+    "name": "Draf"
+  },
+  "about": {
+    "title": "Draf: the privacy-first run tracking app",
+    "open": "What is Draf?",
+    "text": "Draf records your run with GPS: time, distance and route. No account, no ads, no tracking. Your runs stay on your phone, and you choose what you share.",
+    "shared": "This run was shared by the runner and disappears after 7 days.",
+    "get": "Get Draf for Android"
+  },
+  "run": {
+    "title": "Activity",
+    "loading": "Loading run…"
+  },
+  "unavailable": {
+    "title": "Not available",
+    "text": "This run is no longer available."
+  },
+  "failed": {
+    "text": "The run could not be loaded. Check your internet connection.",
+    "retry": "Try again"
+  },
+  "figures": {
+    "distance": "Distance",
+    "time": "Time",
+    "movingTime": "Moving time",
+    "pace": "Pace",
+    "movingPace": "Moving pace",
+    "gain": "Elevation gain",
+    "loss": "Elevation loss"
+  },
+  "units": {
+    "km": "km",
+    "m": "m",
+    "perKm": "/km"
+  },
+  "route": {
+    "title": "Route",
+    "alt": "Map with the route, north up",
+    "start": "Start",
+    "finish": "Finish",
+    "none": "This run was shared without a map.",
+    "attribution": "OpenStreetMap contributors",
+    "privacy": "The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.",
+    "tilesFailed": "The map background could not be loaded (completely). The route is still shown.",
+    "mapFailed": "The map could not be loaded. Below is the shape of the route.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "gestureCtrl": "Hold Ctrl and scroll to zoom",
+    "gestureCmd": "Hold ⌘ and scroll to zoom",
+    "gestureTouch": "Use two fingers to move the map"
+  },
+  "charts": {
+    "pace": "Pace",
+    "paceHint": "Higher is faster. Outliers are not shown.",
+    "elevation": "Elevation",
+    "noPace": "No pace data.",
+    "noElevation": "There is no elevation for this activity.",
+    "distance": "Distance"
+  },
+  "splits": {
+    "title": "Splits",
+    "km": "Km",
+    "climb": "Climb",
+    "none": "No splits."
+  },
+  "footer": {
+    "privacy": "Privacy",
+    "home": "draf.run"
+  },
+  "privacy": {
+    "title": "Privacy of shared runs",
+    "intro": "A runner chose to share a run with a link. This page says what happens with it.",
+    "stored": {
+      "title": "What is stored",
+      "text": "The run, encrypted on the runner's phone. The key is only in the link, so I cannot read the run. With it are the time it expires and a scrambled form of the code that can remove it. There is no name, date or start time in it."
+    },
+    "duration": {
+      "title": "For how long",
+      "text": "A link works for 7 days, or until the runner removes it. An expired file is deleted within a few days."
+    },
+    "addresses": {
+      "title": "IP addresses",
+      "text": "To prevent misuse, a scrambled form of the runner's IP address is kept when a run is shared. It is normally gone within two days."
+    },
+    "others": {
+      "title": "Who else is involved",
+      "text": "Microsoft hosts this page and the encrypted runs, in Western Europe, and handles the IP addresses of visitors to do so. The map comes from OpenStreetMap, which sees your IP address and which area you view."
+    },
+    "unused": {
+      "title": "Not used",
+      "text": "No cookies, no analytics and no ads."
+    },
+    "contact": {
+      "title": "Questions or a complaint",
+      "mail": "Does a shared run show something about you? Mail <a>{{mail}}</a>. Send only the part of the link between # and the dot; the rest is the key. You can also complain to the data protection authority in your country.",
+      "github": "Report security problems and bugs <a>on GitHub</a>. Never put a shared link in a public issue."
+    }
+  }
+}

@@ -1,0 +1,55 @@
+/* On top of app.css, to look like the activity page of the app. */
+.share { display: flex; flex-direction: column; gap: var(--space-6); max-width: 1040px; }
+.share__main { display: contents; }
+.share p { margin: 0; }
+.share .header { margin: 0; }
+.share .wordmark { font-weight: 400; margin: 0; }
+.share .btn { width: 100%; min-height: 48px; text-align: center; text-decoration: none; }
+.share a:not(.btn) { color: inherit; text-underline-offset: 3px; }
+.share a:focus-visible, .share summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.share .card { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.share .card > * { margin: 0; }
+.share .error { border: 2px solid var(--danger); }
+
+.about { background: var(--surface); border: 1px solid var(--lime); }
+.about summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-4); cursor: pointer; list-style: none; }
+.about summary::-webkit-details-marker { display: none; }
+.about summary b { display: block; font-weight: 700; }
+.about summary u { display: block; margin-top: var(--space-2); text-underline-offset: 3px; }
+.about[open] summary u { display: none; }
+.about summary::after { content: ""; flex: none; width: 10px; height: 10px; margin: -6px 4px 0; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.about[open] summary::after { margin-top: 6px; transform: rotate(225deg); }
+.about__text { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-4) var(--space-4); }
+
+.columns, .column { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.share .figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 0; }
+.figure:first-child { grid-column: 1 / -1; }
+.figure dt { font-weight: 800; font-size: 13px; line-height: 16px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+.figure dd { display: flex; align-items: baseline; gap: 6px; margin: var(--space-1) 0 0; }
+.figure dd span { font: 400 28px/1.15 var(--font-display); transform: skewX(var(--skew-display)); transform-origin: left bottom; }
+.figure:first-child dd span { font-size: 48px; text-transform: uppercase; color: var(--lime-text); }
+.figure dd small { font-size: 13px; color: var(--ink-muted); }
+
+.share .map { height: auto; aspect-ratio: 300 / 236; }
+.share .map-marker { width: 14px; height: 14px; background: var(--lime); border: 2px solid var(--bg); }
+.share .map-marker--finish { background: var(--ink); border-radius: var(--radius-full); box-shadow: none; }
+.share .legend__start { width: 12px; height: 12px; background: var(--lime); }
+.share .legend__finish { width: 12px; height: 12px; background: var(--ink); border: 0; }
+.share .route__start { fill: var(--lime); }
+.share .route__finish { fill: var(--ink); stroke: var(--surface); stroke-width: 6; }
+.share .splits { margin: 0; font-size: 16px; line-height: 24px; table-layout: fixed; }
+.share .splits th, .share .splits td { padding: 10px 0; font-weight: 400; border: 0; border-top: 1px solid var(--line); }
+.share .splits thead th { font-size: 13px; line-height: 18px; text-transform: none; border: 0; }
+
+.privacy { max-width: 720px; }
+.privacy .label { margin-top: var(--space-3); }
+.privacy main { display: flex; flex-direction: column; gap: var(--space-3); }
+/* On a phone, the splits come last, like in the app. */
+@media (max-width: 859px) {
+  .column { display: contents; }
+  .share .card:has(#splits-title) { order: 1; }
+}
+@media (min-width: 860px) {
+  .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; }
+}
+.privacy section { display: flex; flex-direction: column; gap: var(--space-3); }

@@ -2,8 +2,7 @@
 import { AttributionControl, LngLatBounds, Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import type { TrackPoint } from '../../../app/src/core/analysis/analyze';
-import { routeLines } from '../../../app/src/core/analysis/route';
+import { routeLines, type RoutePoint } from '../../../app/src/core/analysis/route';
 
 setWorkerUrl(workerUrl);
 
@@ -19,10 +18,10 @@ export interface MapOptions {
 }
 
 /** Draws the route on OSM raster tiles. Returns a cleanup function; throws without WebGL. */
-export function createMap(container: HTMLElement, points: TrackPoint[], options: MapOptions): () => void {
+export function createMap(container: HTMLElement, points: RoutePoint[], options: MapOptions): () => void {
   const css = getComputedStyle(container);
   const color = (name: string) => css.getPropertyValue(name).trim();
-  const lngLat = (p: TrackPoint): [number, number] => [p.lon, p.lat];
+  const lngLat = (p: RoutePoint): [number, number] => [p.lon, p.lat];
 
   const bounds = new LngLatBounds();
   for (const p of points) bounds.extend(lngLat(p));
@@ -75,7 +74,7 @@ export function createMap(container: HTMLElement, points: TrackPoint[], options:
     if ((event as { sourceId?: string }).sourceId === 'osm') options.onTileError();
   });
 
-  const marker = (className: string, label: string, at: TrackPoint) => {
+  const marker = (className: string, label: string, at: RoutePoint) => {
     const element = document.createElement('div');
     element.className = className;
     element.title = label;

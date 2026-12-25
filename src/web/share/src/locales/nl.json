@@ -1,0 +1,101 @@
+{
+  "app": {
+    "name": "Draf"
+  },
+  "about": {
+    "title": "Draf: de hardloopapp die privacy vooropstelt",
+    "open": "Wat is Draf?",
+    "text": "Draf neemt je run op met GPS: tijd, afstand en route. Geen account, geen advertenties, geen tracking. Je runs blijven op je telefoon en jij kiest wat je deelt.",
+    "shared": "De loper heeft deze run gedeeld. Hij verdwijnt na 7 dagen.",
+    "get": "Draf voor Android"
+  },
+  "run": {
+    "title": "Activiteit",
+    "loading": "Run laden…"
+  },
+  "unavailable": {
+    "title": "Niet beschikbaar",
+    "text": "Deze run is niet meer beschikbaar."
+  },
+  "failed": {
+    "text": "De run kon niet worden geladen. Controleer je internetverbinding.",
+    "retry": "Opnieuw proberen"
+  },
+  "figures": {
+    "distance": "Afstand",
+    "time": "Tijd",
+    "movingTime": "Beweegtijd",
+    "pace": "Tempo",
+    "movingPace": "Tempo in beweging",
+    "gain": "Hoogtewinst",
+    "loss": "Hoogteverlies"
+  },
+  "units": {
+    "km": "km",
+    "m": "m",
+    "perKm": "/km"
+  },
+  "route": {
+    "title": "Route",
+    "alt": "Kaart met de route, noorden boven",
+    "start": "Start",
+    "finish": "Finish",
+    "none": "Deze run is zonder kaart gedeeld.",
+    "attribution": "OpenStreetMap-bijdragers",
+    "privacy": "De kaart komt van OpenStreetMap. OpenStreetMap ziet dan je IP-adres en welk gebied je bekijkt.",
+    "tilesFailed": "De kaartachtergrond kon niet (helemaal) worden geladen. De route staat er wel.",
+    "mapFailed": "De kaart kon niet worden geladen. Hieronder zie je de vorm van de route.",
+    "zoomIn": "Inzoomen",
+    "zoomOut": "Uitzoomen",
+    "gestureCtrl": "Houd Ctrl ingedrukt en scroll om te zoomen",
+    "gestureCmd": "Houd ⌘ ingedrukt en scroll om te zoomen",
+    "gestureTouch": "Gebruik twee vingers om de kaart te bewegen"
+  },
+  "charts": {
+    "pace": "Tempo",
+    "paceHint": "Hoger is sneller. Uitschieters vallen buiten beeld.",
+    "elevation": "Hoogte",
+    "noPace": "Geen tempogegevens.",
+    "noElevation": "Deze activiteit heeft geen hoogte.",
+    "distance": "Afstand"
+  },
+  "splits": {
+    "title": "Tussentijden",
+    "km": "Km",
+    "climb": "Gestegen",
+    "none": "Geen tussentijden."
+  },
+  "footer": {
+    "privacy": "Privacy",
+    "home": "draf.run"
+  },
+  "privacy": {
+    "title": "Privacy van gedeelde runs",
+    "intro": "Een loper heeft ervoor gekozen een run met een link te delen. Op deze pagina staat wat daarmee gebeurt.",
+    "stored": {
+      "title": "Wat wordt bewaard",
+      "text": "De run, versleuteld op de telefoon van de loper. De sleutel staat alleen in de link, dus ik kan de run niet lezen. Daarbij staan het moment waarop de run verloopt en een onleesbare vorm van de code waarmee hij kan worden verwijderd. Er staat geen naam, datum of starttijd in."
+    },
+    "duration": {
+      "title": "Hoe lang",
+      "text": "Een link werkt 7 dagen, of tot de loper hem verwijdert. Een verlopen bestand wordt binnen enkele dagen verwijderd."
+    },
+    "addresses": {
+      "title": "IP-adressen",
+      "text": "Om misbruik te voorkomen wordt bij het delen een onleesbare vorm van het IP-adres van de loper bewaard. Die is normaal binnen twee dagen weg."
+    },
+    "others": {
+      "title": "Wie er nog meer bij betrokken is",
+      "text": "Microsoft host deze pagina en de versleutelde runs, in West-Europa, en verwerkt daarvoor de IP-adressen van bezoekers. De kaart komt van OpenStreetMap, dat je IP-adres ziet en welk gebied je bekijkt."
+    },
+    "unused": {
+      "title": "Niet gebruikt",
+      "text": "Geen cookies, geen analytics en geen advertenties."
+    },
+    "contact": {
+      "title": "Vragen of een klacht",
+      "mail": "Laat een gedeelde run iets over jou zien? Mail <a>{{mail}}</a>. Stuur alleen het deel van de link tussen # en de punt; de rest is de sleutel. Je kunt ook een klacht indienen bij de privacytoezichthouder in je land.",
+      "github": "Meld beveiligingsproblemen en fouten <a>op GitHub</a>. Zet nooit een gedeelde link in een openbare melding."
+    }
+  }
+}
