@@ -452,6 +452,13 @@ describe('the map', () => {
     });
     const marks = () => app.native.mapState.marks.map(([, lat]) => Math.round(north([lat, 0])));
 
+    // Only the parts that are not shared are dashed, and nothing else is drawn over them.
+    expect(app.native.mapState.layers.map(({ filter, paint }) => [filter, Array.isArray(paint['line-dasharray'])])).toEqual([
+      [['==', ['get', 'isHidden'], true], true],
+      [['==', ['get', 'isHidden'], false], false],
+      [['==', ['get', 'isHidden'], false], false],
+    ]);
+
     const [start400, finish400, shared400] = parts();
     expect([start400![0], finish400![0], shared400![0]]).toEqual([true, true, false]);
     expect([start400![1], finish400![2]]).toEqual([0, 3000]);
@@ -481,6 +488,19 @@ describe('the map', () => {
     await fail(app);
     await app.create();
     expect(online.size).toBe(1);
+  });
+
+  it('is not asked for when all points are in one place, as there is no line to show', async () => {
+    const phone: Phone = jest.requireActual('../support/native').newPhone();
+    const store = createSqlRunStore(phone.db);
+    const at = T0 - 3_600_000;
+    store.createRun(newRun({ id: 'run-1', startedAt: at }));
+    for (let i = 0; i < 10; i++) store.appendFix('run-1', 0, { ...fixAt(0, 0), t: at + i * 1000 });
+    store.finish('run-1', at + 10_000, { elapsedMs: 10_000, distanceM: 0, pointCount: 10 });
+    const app = await start(phone);
+    await app.openActivity();
+    await app.tap(text.open);
+    expect([app.asks(), app.has(text.create), app.native.mapState.loaded]).toEqual([false, true, false]);
   });
 
   it('comes when a route that was too short is shared completely', async () => {
