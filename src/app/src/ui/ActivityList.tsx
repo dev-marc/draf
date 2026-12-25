@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { RunSummary } from '../core/types';
+import { BUILD, PULL_REQUEST, VERSION } from '../version';
 import { formatDay, formatDuration, formatKm, formatShortDay, formatTime } from './format';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
@@ -62,6 +63,13 @@ export function ActivityList({ runs, header, bottomInset, onOpen, hidden }: Prop
       }
       ListHeaderComponentStyle={styles.headerSpace}
       ListEmptyComponent={<Body style={styles.muted}>{t('list.empty')}</Body>}
+      ListFooterComponent={
+        <Body style={styles.version}>
+          {PULL_REQUEST === null
+            ? t('version.release', { version: VERSION, build: BUILD })
+            : t('version.test', { version: VERSION, build: BUILD, pullRequest: PULL_REQUEST })}
+        </Body>
+      }
       contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}
     />
   );
@@ -97,4 +105,5 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }],
   },
   muted: { color: colors.inkMuted },
+  version: { marginTop: space[4], fontSize: 13, lineHeight: 18, color: colors.inkMuted },
 });

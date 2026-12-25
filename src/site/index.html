@@ -24,8 +24,8 @@
     <div>
       <h1>Your run stays <em>yours</em></h1>
       <p class="lead">Draf records your run and keeps it on your phone. No account needed.</p>
-      <a class="btn" href="https://github.com/dev-marc/draf/releases/latest/download/draf.apk">Download for Android</a>
-      <p class="under muted small">Free. For Android 7.0 or newer. Not for iPhone.</p>
+      <a class="btn" href="{{URL}}">Download for Android</a>
+      <p class="under muted small">Version {{VERSION}}. Free. For Android 7.0 or newer. Not for iPhone.</p>
     </div>
     <figure>
       <div role="img" aria-label="Example of the recording screen: 32 minutes and 10 seconds, 5.84 kilometres.">
@@ -195,14 +195,18 @@
       <h2>Download</h2>
       <div class="get">
         <div>
-          <a class="btn" href="https://github.com/dev-marc/draf/releases/latest/download/draf.apk">Download for Android</a>
+          <a class="btn" href="{{URL}}">Download for Android</a>
           <ol>
-            <li>Download <b>draf.apk</b> on your phone and open the file.</li>
+            <li>Download <b>{{FILE}}</b> on your phone and open the file.</li>
             <li>Android asks whether your browser may install apps. Allow it and install Draf. You can turn it off again afterwards.</li>
             <li>Open Draf, tap Start and allow access to your precise location and notifications.</li>
           </ol>
         </div>
         <dl class="specs">
+          <div>
+            <dt>Version</dt>
+            <dd>{{VERSION}}, released on {{DATE}}. <a href="https://github.com/dev-marc/draf/releases">Earlier versions</a></dd>
+          </div>
           <div>
             <dt>Works on</dt>
             <dd>Android 7.0 or newer with a 64-bit ARM processor, which most phones have.</dd>
@@ -217,10 +221,15 @@
         <h3>Do not uninstall Draf without a backup</h3>
         <p>Your runs are only on your phone. If you uninstall the app, you lose them. Make a backup first and keep it outside your phone.</p>
       </div>
+      <div class="note sum">
+        <h3>Checksum of {{FILE}} (SHA-256)</h3>
+        <p><code>{{CHECKSUM}}</code></p>
+        <p class="muted small">On a Windows computer, <code>Get-FileHash {{FILE}}</code> in PowerShell must show the same code. Capital letters do not matter.</p>
+      </div>
       <details>
         <summary>Check that the file really comes from me</summary>
-        <p>Draf is not in Google Play, so Android may show a warning. Every <a href="https://github.com/dev-marc/draf/releases/latest">release on GitHub</a> has a SHA-256 checksum of the file.</p>
-        <p>For advanced users: the app is signed with a key that has this SHA-256 fingerprint. Check it with <code>apksigner verify --print-certs draf.apk</code>.</p>
+        <p>Draf is not in Google Play, so Android may show a warning.</p>
+        <p>For advanced users: the app is signed with a key that has this SHA-256 fingerprint. Check it with <code>apksigner verify --print-certs {{FILE}}</code>.</p>
         <p><code>9c9616bb588d42a73f4dee050aa06ec6986a035439b1c802f54fef8c27a165e2</code></p>
       </details>
     </div>

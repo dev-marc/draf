@@ -11,7 +11,7 @@ Records a run with GPS, shows its statistics, charts and route, shares it as a G
 | `npm test` | Vitest for `src/core` and `src/data`, then Jest for the interface |
 | `npm run prebuild` | Generate `android/` to inspect it; it is never edited or committed |
 
-Build the APK with `.\scripts\build-android.ps1` in the project folder (see `docker/android-build/README.md`).
+GitHub builds an APK for every pull request and release. To build one on a PC, or to release, see the [build guide](../../docker/android-build/README.md).
 
 ## Layout
 
@@ -25,6 +25,6 @@ Build the APK with `.\scripts\build-android.ps1` in the project folder (see `doc
 
 - `expo-location` is pinned to an exact version, because `expo-location/next` is a beta API. Only `src/platform/locationSource.ts` uses it for recording.
 - The app has network access for one thing: map images from OpenStreetMap, after the runner allowed them. Only `src/ui/RouteMap.tsx` uses it, and it is loaded only then. The tile address is in that file.
-- Raise `android.versionCode` in `app.config.ts` and the version in `src/version.ts` for every APK you hand out. Android refuses to go back to a lower one.
+- Do not edit version numbers. `src/version.ts` holds the values of a local build; the build replaces them. Android refuses to go back to a lower build number.
 - Runs are only on the phone. Uninstalling the app deletes them, unless there is a backup outside the app.
 - A backup is a zip with a password that opens in 7-Zip. Its format is described in the build contract, section 5.

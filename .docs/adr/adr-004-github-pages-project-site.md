@@ -1,6 +1,7 @@
 # ADR 004: GitHub Pages for the project website
 
-- **Status:** Accepted
+- **Status:** Accepted; building and signing on the owner's PC is superseded by
+  [ADR 005](adr-005-build-and-sign-in-github-actions.md)
 - **Decision date:** 2026-12-24
 - **Record date:** 2026-12-24
 

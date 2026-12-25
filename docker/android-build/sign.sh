@@ -2,6 +2,7 @@
 # Signs /staging/app-release.apk with the key in /signing (read-only), checks the result
 # and writes /out/draf.apk. Runs without network access.
 # EXPECTED_CERT is the recorded fingerprint: the APK must be signed with exactly that key.
+# EXPECTED_VERSION and EXPECTED_BUILD are the version name and code that the APK must have.
 set -euo pipefail
 tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
 apk=/tmp/draf.apk
@@ -23,6 +24,8 @@ files=$(unzip -Z1 "$apk")
 grep -q '^lib/arm64-v8a/' <<<"$files" || fail "No arm64-v8a libraries in the APK."
 grep -qx 'assets/index.android.bundle' <<<"$files" || fail "No embedded JavaScript bundle in the APK."
 badging=$("$tools/aapt2" dump badging "$apk")
+grep -qF " versionCode='${EXPECTED_BUILD:?}' versionName='${EXPECTED_VERSION:?}'" <<<"$badging" \
+  || fail "The APK does not have version $EXPECTED_VERSION with build number $EXPECTED_BUILD."
 ! grep -q '^application-debuggable' <<<"$badging" || fail "The APK is debuggable."
 
 # Manifest checks from .docs/design/android-app-v1.md (sections 2 and 9). A dependency can add

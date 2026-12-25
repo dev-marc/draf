@@ -5,7 +5,7 @@ records GPS runs, shows their statistics and shares them as GPX files. The local
 page tests a GPX file in the browser.
 
 **[Website](https://dev-marc.github.io/draf/)** ·
-**[Download for Android](https://github.com/dev-marc/draf/releases/latest/download/draf.apk)** ·
+**[Download for Android](https://dev-marc.github.io/draf/#download)** ·
 [All releases](https://github.com/dev-marc/draf/releases)
 
 - **Android app:** React Native/Expo recorder in [`src/app/`](src/app/).
@@ -41,9 +41,9 @@ direction.
 
 ## Install
 
-Draf works on Android 7.0 or newer with a 64-bit ARM processor. Download `draf.apk` on your
-phone and open it. The [website](https://dev-marc.github.io/draf/#download) has the steps
-and explains how to check the file.
+Draf works on Android 7.0 or newer with a 64-bit ARM processor. Download the latest
+version from the [website](https://dev-marc.github.io/draf/#download) on your phone and open
+it. The website has the steps and explains how to check the file.
 
 > [!WARNING]
 > Your runs are only on your phone. If you uninstall Draf without a backup, you lose them.
@@ -62,7 +62,11 @@ Draf is a personal project. Use it as it is; I do not promise support.
 **Android app:** see the [app guide](src/app/README.md) for development, and the
 [build guide](docker/android-build/README.md) for building, signing and releasing the APK.
 
-**Project website:** open `src/site/index.html` in a browser. Check it with
+**Releases:** merging a change to the app publishes a new version by itself. Every pull
+request that changes the app has an APK to test.
+
+**Project website:** open `src/site/index.html` in a browser. Texts such as `{{VERSION}}` are
+filled in from the latest release when the site is published. Check it with
 `node --test scripts/site.test.mjs`. Changes on `main` are published automatically.
 
 **GPX test page and API:** run this in the repository root:

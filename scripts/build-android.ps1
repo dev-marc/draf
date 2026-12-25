@@ -6,6 +6,8 @@
   See docker/android-build/README.md.
 .PARAMETER CreateSigningKey
   Only for the very first build: creates the signing key and records its fingerprint.
+.PARAMETER BuildNumber
+  Only to install over a release or test build: the build number at the bottom of the app's main screen.
 .PARAMETER AppDir
   For testing: another app folder.
 .PARAMETER OutputDir
@@ -18,6 +20,7 @@
 [CmdletBinding()]
 param(
     [switch]$CreateSigningKey,
+    [ValidateRange(1, 2100000000)][int]$BuildNumber = 3,
     [string]$AppDir,
     [string]$OutputDir,
     [string]$SigningDir,
@@ -164,6 +167,8 @@ try {
         '--mount', "type=bind,source=$staging,target=/staging",
         '--mount', 'type=volume,source=draf-android-npm,target=/cache/npm',
         '--mount', 'type=volume,source=draf-android-gradle,target=/cache/gradle',
+        '--env', 'DRAF_VERSION=local',
+        '--env', "DRAF_BUILD=$BuildNumber",
         $image)
 
     Write-Host '== Sign and check APK'
@@ -173,6 +178,8 @@ try {
         '--mount', "type=bind,source=$SigningDir,target=/signing,readonly",
         '--mount', "type=bind,source=$OutputDir,target=/out",
         '--env', "EXPECTED_CERT=$recorded",
+        '--env', 'EXPECTED_VERSION=local',
+        '--env', "EXPECTED_BUILD=$BuildNumber",
         $image, 'sign.sh')
 } finally {
     Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue

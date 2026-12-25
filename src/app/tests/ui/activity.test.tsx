@@ -182,7 +182,7 @@ describe('the map', () => {
     await app.tap('Show map');
     const { map, headers } = app.native.mapState;
     expect(JSON.stringify(map!.mapStyle).match(/https?:[^"]+/g)).toEqual(['https://tile.openstreetmap.org/{z}/{x}/{y}.png']);
-    expect(headers).toEqual([{ id: 'user-agent', name: 'User-Agent', value: expect.stringMatching(/^Draf\/\d+\.\d+\.\d+ /) }]);
+    expect(headers).toEqual([{ id: 'user-agent', name: 'User-Agent', value: expect.stringMatching(/^Draf\/local /) }]);
   });
 
   it('shows at once in every activity after Always show map, also after a restart, until it is turned off', async () => {
