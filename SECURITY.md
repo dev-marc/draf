@@ -15,5 +15,4 @@ I do not promise a response time and there is no reward. Only the
 
 ## What is checked
 
-The [website](https://draf.run/#security) shows which checks run and their latest
-result.
+The [README](README.md#security-checks) says which checks run and where to find their results.

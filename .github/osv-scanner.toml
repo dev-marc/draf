@@ -1,2 +1,2 @@
-# Empty on purpose: exceptions are in security-exceptions.json, so the website can show them.
+# Empty on purpose: exceptions are in security-exceptions.json, which has a reason and end date for each.
 # See .docs/adr/adr-006-security-checks-gate-releases.md.

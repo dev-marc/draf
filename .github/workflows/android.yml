@@ -255,7 +255,6 @@ jobs:
       contents: read
       pages: write
       id-token: write
-      security-events: read
     uses: ./.github/workflows/site.yml
 
   clean-up:

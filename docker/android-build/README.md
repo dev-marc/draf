@@ -75,8 +75,8 @@ A high or critical finding stops a release. [ADR 006](../../.docs/adr/adr-006-se
 
 | Check | Workflow | Where you see the findings |
 |---|---|---|
-| Packages in the app, with OSV-Scanner | `android.yml` before a release; `packages.yml` every week for the latest release | In the log of the workflow, on the website, and in an issue if a new serious one appears later |
-| Draf's own code, with CodeQL | `own-code.yml` | Only you, on GitHub under **Security**, **Code scanning**. Logs, issues and the website show only a number |
+| Packages in the app, with OSV-Scanner | `android.yml` before a release; `packages.yml` every week for the latest release | In the log of the workflow, and in an issue if a new serious one appears later |
+| Draf's own code, with CodeQL | `own-code.yml` | Only you, on GitHub under **Security**, **Code scanning**. Logs show only a number, and issues give no details |
 
 CodeQL can also place a comment on a pull request that adds a new problem. Everyone can read that, but the code is not in the app yet.
 
@@ -84,7 +84,7 @@ The badge **Packages** is red if a package in the latest release, or in a newer 
 
 **Fix it first:** update the package or the code in a normal pull request. If a package has no fix, or the finding does not matter for Draf, make an exception.
 
-**Exception for a package:** add it to `.github/security-exceptions.json` in a pull request. The website shows the reason. The end date is at most 90 days away; after that, the finding stops releases again.
+**Exception for a package:** add it to `.github/security-exceptions.json` in a pull request. Everyone can read the reason. The end date is at most 90 days away; after that, the finding stops releases again.
 
 ```json
 [
@@ -106,7 +106,7 @@ For an Android library, `package` is `group:name`.
 - After an exception for a package, open the workflow **Android app** and choose **Run workflow** on `main`. Running the failed job again would still use the old list.
 - After an exception for own code, first run the failed job of **Own code** again. When it passes, run the failed jobs of **Android app** again.
 
-GitHub stops weekly workflows after 60 days without activity in the repository. The website then shows an old date. Turn them on again under **Actions**.
+GitHub stops weekly workflows after 60 days without activity in the repository. The last runs then have an old date. Turn them on again under **Actions**.
 
 ## Build on your own PC
 
