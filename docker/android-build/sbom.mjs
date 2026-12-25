@@ -16,7 +16,7 @@ export function npmPackages(lock) {
     .map(([path, entry]) => {
       const name = entry.name ?? path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length);
       if (!entry.version) throw new Error(`${path} has no version in package-lock.json.`);
-      return { name, version: entry.version, purl: `pkg:npm/${name.replace('@', '%40')}@${encodeURIComponent(entry.version)}` };
+      return { name, version: entry.version, purl: `pkg:npm/${name.replaceAll('@', '%40')}@${encodeURIComponent(entry.version)}` };
     });
 }
 
