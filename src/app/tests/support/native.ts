@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { SqlDriver } from '../../src/data/sqlRunStore';
+import { createSqlRunStore, type SqlDriver } from '../../src/data/sqlRunStore';
 import { openDb } from './nodeSqlite';
 
 /**
@@ -14,6 +14,10 @@ export type Phone = {
   notification: string | null;
   location: 'full' | 'reduced' | 'notGranted';
   notificationsAllowed: boolean;
+  /** Android may stop the app to save battery. */
+  batteryLimited: boolean;
+  /** What the user answers when the app asks for a permission. */
+  answers: { location?: Phone['location']; notificationsAllowed?: boolean };
   servicesOn: boolean;
   /** What the user answers when the app asks to turn on location services. */
   turnsServicesOn: boolean;
@@ -48,13 +52,21 @@ export type Phone = {
   readable: string[][];
 };
 
-export const newPhone = (): Phone => ({
+/** A phone on which the app was never opened. */
+export const freshPhone = (): Phone => ({
   db: openDb(':memory:'), files: new Map(), notification: null,
-  location: 'full', notificationsAllowed: true, servicesOn: true, turnsServicesOn: false,
+  location: 'full', notificationsAllowed: true, batteryLimited: true, answers: {}, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFolder: null, pickedFile: null,
   folderCutsAt: Infinity, freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [],
 });
+
+/** A phone on which the onboarding is over. */
+export const newPhone = (): Phone => {
+  const phone = freshPhone();
+  createSqlRunStore(phone.db).finishOnboarding();
+  return phone;
+};
 
 let phone: Phone;
 export const usePhone = (p: Phone) => { phone = p; };
@@ -120,9 +132,15 @@ export const expoLocationNext = {
   LocationAccuracy: { FULL: 'full', REDUCED: 'reduced', NOT_GRANTED: 'notGranted' },
   LocationScope: { WHEN_IN_USE: 'whenInUse', NOT_GRANTED: 'notGranted' },
   Location: {
-    requestForegroundPermissions: async () => ({ granted: phone.location !== 'notGranted', accuracy: phone.location }),
+    requestForegroundPermissions: async () => {
+      phone.location = phone.answers.location ?? phone.location;
+      return { granted: phone.location !== 'notGranted', accuracy: phone.location };
+    },
     getForegroundPermissions: async () => ({ granted: phone.location !== 'notGranted', accuracy: phone.location }),
-    requestNotificationPermissions: async () => ({ granted: phone.notificationsAllowed }),
+    requestNotificationPermissions: async () => {
+      phone.notificationsAllowed = phone.answers.notificationsAllowed ?? phone.notificationsAllowed;
+      return { granted: phone.notificationsAllowed };
+    },
     getNotificationPermissions: async () => ({ granted: phone.notificationsAllowed }),
     hasLocationServicesEnabled: () => phone.servicesOn,
     enableLocationServices: async () => (phone.servicesOn ||= phone.turnsServicesOn),
@@ -141,6 +159,8 @@ export const expoLocationNext = {
     watchPosition: (o: Listeners) => new Watcher(o),
   },
 };
+
+export const expoBattery = { isBatteryOptimizationEnabledAsync: async () => phone.batteryLimited };
 
 export const expoSqlite = { openDatabaseSync: () => phone.db };
 

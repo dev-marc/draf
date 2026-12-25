@@ -35,6 +35,38 @@
     "notifications": "Zonder meldingen zie je niet dat de opname loopt.",
     "settings": "Instellingen openen"
   },
+  "onboarding": {
+    "step": "Stap {{step}} van {{total}}",
+    "skip": "Overslaan",
+    "continue": "Doorgaan",
+    "anyway": "Toch doorgaan",
+    "location": {
+      "title": "Precieze locatie",
+      "why": "Draf gebruikt GPS om je route en afstand op te nemen.",
+      "how": "Kies “Exact” en “Bij gebruik van de app”.",
+      "change": "Locatie toestaan",
+      "wrong": "Draf heeft je precieze locatie nog niet. Zonder die locatie kun je geen run opnemen.",
+      "fix": "In de instellingen: Rechten, Locatie, “Exacte locatie gebruiken”.",
+      "right": "Precieze locatie staat aan."
+    },
+    "notifications": {
+      "title": "Meldingen",
+      "why": "Een melding laat zien dat je opname loopt, ook als je scherm uit is.",
+      "change": "Meldingen toestaan",
+      "wrong": "Meldingen staan nog uit. Je kunt opnemen, maar je ziet niet dat de opname loopt.",
+      "fix": "In de instellingen: Meldingen, en sta ze toe.",
+      "right": "Meldingen staan aan."
+    },
+    "battery": {
+      "title": "Batterijgebruik",
+      "why": "Android kan Draf tijdens een run stoppen om batterij te sparen.",
+      "how": "Kies in de instellingen Batterij en daarna “Onbeperkt”.",
+      "change": "Instellingen openen",
+      "wrong": "Het batterijgebruik is nog beperkt. Android kan je opname onderbreken.",
+      "fix": "In de instellingen: Batterij, daarna “Onbeperkt”.",
+      "right": "Het batterijgebruik is onbeperkt."
+    }
+  },
   "version": {
     "release": "Draf {{version}} · build {{build}}",
     "test": "Draf {{version}} · PR {{pullRequest}} · build {{build}}"

@@ -34,6 +34,13 @@ export interface ActivityStore {
   setAlwaysShowsMap(on: boolean): void;
 }
 
+/** Synchronous; every method throws on failure. */
+export interface OnboardingStore {
+  /** Only true on a new install, until finishOnboarding. */
+  needsOnboarding(): boolean;
+  finishOnboarding(): void;
+}
+
 export interface LocationSource {
   /** Session first, then the watcher. */
   start(onFix: (fix: Fix) => void, onError: (code: string) => void): Promise<void>;

@@ -1,4 +1,4 @@
-import type { ActivityStore, BackupStore, RunStore } from '../core/ports';
+import type { ActivityStore, BackupStore, OnboardingStore, RunStore } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -56,16 +56,18 @@ function migrate(db: SqlDriver): void {
   const rows = db.getAllSync<{ user_version: number }>('PRAGMA user_version', []);
   const version = rows[0]?.user_version ?? 0;
   if (version > MIGRATIONS.length) throw new Error('database_too_new');
-  MIGRATIONS.slice(version).forEach((sql, index) => {
-    db.withTransactionSync(() => {
-      db.execSync(sql);
-      db.execSync(`PRAGMA user_version = ${version + index + 1}`);
-    });
+  if (version === MIGRATIONS.length) return;
+  db.withTransactionSync(() => {
+    MIGRATIONS.slice(version).forEach((sql) => db.execSync(sql));
+    // Only a new database gets this value, so an update from an older version never shows the onboarding.
+    // In the same transaction: a first launch that is cut off is still a first launch the next time.
+    if (version === 0) db.execSync("INSERT INTO settings(name, value) VALUES ('onboarding', 1)");
+    db.execSync(`PRAGMA user_version = ${MIGRATIONS.length}`);
   });
 }
 
 /** Creates or migrates the schema. */
-export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore {
+export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore & OnboardingStore {
   migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
@@ -197,6 +199,9 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & Activ
 
     alwaysShowsMap: () => setting('always_show_map') === 1,
     setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),
+
+    needsOnboarding: () => setting('onboarding') === 1,
+    finishOnboarding: () => saveSetting('onboarding', 0),
 
     backupState: () => ({
       lastBackupAt: setting('last_backup_at'),
