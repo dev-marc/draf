@@ -48,3 +48,15 @@
 
 - Publishing itself runs only after merging. The secrets must be set before that.
 - The first run on GitHub may show differences with a build on a PC, such as disk space.
+
+## Test result (2026-12-25)
+
+- Windows and Linux: type check, 246 unit tests, 119 interface tests and 15 website and version
+  tests pass. `actionlint` reports nothing.
+- The reviewer first rejected the work: three storage tests took longer than Vitest's 5 seconds
+  on a slow Linux disk, which could have blocked every release. The limit is now 60 seconds. After
+  this one fix attempt the reviewer approved. The tester approved the first version.
+- A real container build with a temporary key has the right version, build number and pull request
+  number. Signing refuses a wrong version, build number or key.
+- The publishing steps ran with a fake `gh`: 0.1 up to 0.11, and only the oldest release deleted.
+- Not tested: the workflows on GitHub, publishing, the website update and a real phone.

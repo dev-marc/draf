@@ -14,6 +14,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **Run Jest with `--no-cache` when reviewing.** A warm cache once hid a timeout.
 - **Compare a page's `scrollWidth` with the width you asked for, not with `innerWidth`.** In
   mobile emulation both grow along with content that is too wide, which hid an overflow.
+- **Run tests in a Linux container before a workflow depends on them.** The storage tests passed
+  on Windows but hit a time limit on Linux, where syncing to disk was slower.
 
 ## Android app
 
