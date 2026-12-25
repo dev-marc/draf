@@ -61,3 +61,17 @@
 - Everything together: `docker compose --profile share up --build`, then
   `node scripts/check-share.mjs http://127.0.0.1:5174`
 - The template with `az bicep build` and `az bicep lint`, and the workflow with actionlint
+
+## Test result (2026-12-25)
+
+All type checks and builds pass, with 312 logic and storage tests and 164 interface tests for the app,
+110 tests for the web pages, 27 for the API and 36 for the scripts. The page, the API and a storage
+emulator also work together in containers. The template compiles, and 128 packages have no known
+vulnerabilities.
+
+The reviewer and the tester rejected the first version. A trial of a pull request could have reached
+the real storage, a wrong phone clock could hide a link that was online, and six behaviours had no test
+that noticed a break. After one fix round both approved.
+
+Not tested: anything in real Azure, including .NET 10 on the free plan and the guide, and the app on a
+phone. The pull request has the steps.
