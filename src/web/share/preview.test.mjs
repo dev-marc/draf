@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url));
-const html = read('index.html').toString();
+const html = read('index.html').toString().replace(/<!--.*?-->/gs, '');
 const tags = Object.fromEntries(
   [...html.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]+)"/g)].map(([, name, content]) => [name, content]),
 );
@@ -21,7 +21,9 @@ it('invites people to open the run, with the same text for every run', () => {
     'og:image:alt': 'Check out my run. Shared with Draf, the privacy-first run tracking app.',
     'twitter:card': 'summary_large_image',
   });
-  expect(html.replace(/<!--.*?-->/gs, '')).not.toMatch(/og:url|canonical/);
+  // Also counts tags that are written in another way, or twice.
+  expect(html.match(/\b(?:og|twitter):/gi)).toHaveLength(Object.keys(tags).length);
+  expect(html).not.toMatch(/canonical/i);
 });
 
 it('has an image of the promised size that chat apps accept', () => {

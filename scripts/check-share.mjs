@@ -1,6 +1,6 @@
 // Checks that sharing works on a real server: uploads a random test file, reads it and removes it again.
 //   node scripts/check-share.mjs https://share.draf.run
-//   node scripts/check-share.mjs https://share.draf.run reachable   only checks that the page and the API answer
+//   node scripts/check-share.mjs https://share.draf.run reachable   only checks that the page, its preview image and the API answer
 // The test file is not a run. Each full check counts as two uploads for the limits.
 import { randomBytes } from 'node:crypto';
 
