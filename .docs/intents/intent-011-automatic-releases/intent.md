@@ -1,6 +1,6 @@
 # Intent: Automatic releases with a version number
 
-- **ID:** intent-010
+- **ID:** intent-011 (approved as intent-010; renumbered because another intent got that number first)
 - **Status:** approved
 - **Date:** 2026-12-25
 - **Approved by:** @dev-marc

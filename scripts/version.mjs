@@ -40,7 +40,7 @@ export function nextRelease(cwd = process.cwd(), main = MAIN_NUMBER) {
   const missing = parse(all).find(({ tag }) => !included.includes(tag));
   if (missing) throw new Error(`This commit does not contain release ${missing.tag}, which is newer.`);
   const [here] = parse(git(cwd, 'tag', '--points-at', 'HEAD'));
-  if (here) throw new Error(`This commit was already released as ${here.tag}. To finish that run, use "Re-run failed jobs".`);
+  if (here) throw new Error(`This commit was already released as ${here.tag}. Run the workflow "Project website" if the website does not show it.`);
   return nextVersion(all, main);
 }
 

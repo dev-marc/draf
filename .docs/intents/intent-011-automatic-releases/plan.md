@@ -1,6 +1,6 @@
 # Plan: Automatic releases with a version number
 
-- **Intent:** [intent-010](intent.md)
+- **Intent:** [intent-011](intent.md)
 - **Date:** 2026-12-25
 - **Check:** reviewer and tester. It is a new feature that handles the signing key and
   publishes by itself.
@@ -31,6 +31,8 @@
 - The checksum on the website is the one GitHub calculated for the released file.
 - The website is always built from the newest `main`, so a slow app build cannot bring back an
   older page. Without any release, publishing is skipped.
+- The workflow can also be started by hand on `main`. GitHub refuses a release when another merge
+  has changed a workflow file in the meantime; starting by hand then releases the newest `main`.
 - Downloads and the build image are not cached between runs. That is slower but simpler, and
   nothing from a pull request can end up in a release.
 

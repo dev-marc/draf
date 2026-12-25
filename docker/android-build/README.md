@@ -52,6 +52,8 @@ Keep your own backup of `.draf-signing`: GitHub never shows a secret again. Anyo
 2. On the pull request, open **Checks**, then **Android app**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-0.2-pr12.apk`. It is a zip file, kept for 14 days.
 3. Open the zip on your phone and install the APK. The bottom of the main screen shows the pull request number.
 
+If Android refuses the APK, it was probably built before the version on your phone. Push a new commit to the pull request; running the old build again keeps its old number.
+
 The release you make by merging installs over the test build. If you do not merge, the phone stays on the test build until the next release; going back sooner requires uninstalling, which deletes the runs.
 
 A pull request from a fork gets no APK, because GitHub does not give it the signing key.
@@ -61,6 +63,7 @@ A pull request from a fork gets no APK, because GitHub does not give it the sign
 The website and the earlier releases stay as they were, unless the release itself was already made. Open the failed run under **Actions**:
 
 - **Something temporary**, such as a download: choose **Re-run failed jobs**. Not **Re-run all jobs**: that refuses a commit that was already released.
+- **"Re-run failed jobs" keeps failing on the release itself**, for example because another merge changed a workflow file in the meantime: open the workflow **Android app** and choose **Run workflow** on `main`. That releases the newest code.
 - **An error in the code:** fix it in a new pull request. Merging that makes the release.
 - **The release is there but the website is not updated:** run the workflow **Project website** by hand.
 - **A released version is faulty:** merge a fix. Android does not install an older version over a newer one.
@@ -100,7 +103,7 @@ Only if there is no backup at all:
 1. On the phone, make a backup, copy it to the PC and check that it opens with the password. The next steps delete the runs in the app; restore the backup afterwards.
 2. Uninstall the app.
 3. On the PC, delete `.draf-signing` if it still exists, `docker/android-build/signing-certificate.sha256` and `dist\android`.
-4. Follow "First build" again.
+4. Follow "First build" again, then replace both secrets at GitHub; see [Set up the signing secrets](#set-up-the-signing-secrets). Commit the new fingerprint and put it on the website in `src/site/index.html`.
 
 ## How it works
 

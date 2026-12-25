@@ -19,6 +19,7 @@ on:
       - .github/workflows/android.yml
   pull_request:
     paths: *paths
+  workflow_dispatch: # Releases the newest main if an earlier release failed. See the build guide.
 
 permissions: {}
 
@@ -52,8 +53,8 @@ jobs:
 
   build:
     needs: test
-    # A pull request from a fork gets no secrets, so it cannot be signed.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # A pull request from a fork gets no secrets, so it cannot be signed. By hand, only main can be built.
+    if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
@@ -133,7 +134,7 @@ jobs:
 
   release:
     needs: build
-    if: github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
