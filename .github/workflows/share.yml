@@ -1,0 +1,196 @@
+# Tests the page and the API of share.draf.run, and publishes them to Azure after a merge to main.
+# A pull request gets a trial on a separate site in Azure that cannot reach the shared runs. Without the secrets
+# AZURE_STATIC_WEB_APPS_API_TOKEN and AZURE_STATIC_WEB_APPS_TRIAL_TOKEN nothing is published. See infra/README.md and .docs/adr/adr-008-shared-runs-on-azure.md.
+name: Shared runs
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - src/web/**
+      - src/app/src/core/**
+      - src/functions/**
+      - scripts/check-share.mjs
+      - docker-compose.yml
+      - scripts/share-sbom*.mjs
+      - .github/workflows/share.yml
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+    paths: *paths
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: share-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      storage:
+        image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+        ports: ['10000:10000']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Test and build the page
+        working-directory: src/web
+        run: |
+          npm ci
+          npm test
+          npm run build
+          npm run build:share
+      - name: Test and build the API
+        working-directory: src/functions
+        run: |
+          dotnet restore Draf.Api --locked-mode
+          dotnet restore Draf.Api.Tests --locked-mode
+          dotnet run --no-restore --project Draf.Api.Tests
+          dotnet publish Draf.Api -c Release -o "$RUNNER_TEMP/share/api"
+      - name: Try the page and the API together
+        run: |
+          docker compose --profile share up --build --detach
+          for _ in 1 2 3 4 5 6 7 8 9 10; do
+            if node scripts/check-share.mjs http://127.0.0.1:5174 reachable; then break; fi
+            sleep 5
+          done
+          node scripts/check-share.mjs http://127.0.0.1:5174
+          docker compose --profile share down
+      - name: Collect what is published
+        run: |
+          cp -r src/web/dist-share "$RUNNER_TEMP/share/page"
+          node --test scripts/share-sbom.test.mjs
+          node scripts/share-sbom.mjs src/web/package-lock.json src/functions/Draf.Api/packages.lock.json > "$RUNNER_TEMP/share/sbom.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: share
+          path: ${{ runner.temp }}/share
+          include-hidden-files: true # The API has a folder .azurefunctions.
+          if-no-files-found: error
+          retention-days: 7
+
+  # A serious vulnerability stops publishing, like for the app.
+  packages:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: share
+          path: ${{ runner.temp }}/share
+      - id: security
+        uses: ./.github/actions/security-report
+        with:
+          sbom: ${{ runner.temp }}/share/sbom.cdx.json
+      - name: Check whether a finding stops publishing
+        env:
+          FOLDER: ${{ steps.security.outputs.folder }}
+        run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"
+
+  publish:
+    needs: packages
+    # A pull request from a fork does not get the secret.
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]') || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      # Never the token of the real site for a pull request, also not when the other one is missing.
+      TOKEN: ${{ github.event_name == 'pull_request' && secrets.AZURE_STATIC_WEB_APPS_TRIAL_TOKEN || github.event_name != 'pull_request' && secrets.AZURE_STATIC_WEB_APPS_API_TOKEN || '' }}
+    steps:
+      - id: ready
+        run: |
+          if [ -n "$TOKEN" ]; then echo "yes=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Azure is not set up yet, so nothing is published. See infra/README.md."; fi
+      - if: steps.ready.outputs.yes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: steps.ready.outputs.yes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: share
+          path: share
+      # Azure sometimes refuses a good .NET API with "Failed to deploy the Azure Functions" and accepts the same
+      # files minutes later: https://github.com/Azure/static-web-apps/issues/1820. The previous version stays online.
+      - id: first
+        if: steps.ready.outputs.yes
+        continue-on-error: true
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with: &publish
+          action: upload
+          azure_static_web_apps_api_token: ${{ env.TOKEN }}
+          app_location: share/page
+          api_location: share/api
+          skip_app_build: true
+          skip_api_build: true
+      - if: steps.first.outcome == 'failure'
+        run: sleep 180
+      - id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with: *publish
+      - if: steps.second.outcome == 'failure'
+        run: sleep 600
+      - id: third
+        if: steps.second.outcome == 'failure'
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with: *publish
+      - name: Check that the page and the API answer
+        if: steps.ready.outputs.yes
+        env:
+          SITE: ${{ steps.first.outputs.static_web_app_url || steps.second.outputs.static_web_app_url || steps.third.outputs.static_web_app_url }}
+          IS_TRIAL: ${{ github.event_name == 'pull_request' }}
+        run: |
+          for _ in 1 2 3 4 5 6; do
+            if [ "$IS_TRIAL" = true ]; then
+              # This answer shows that the API runs and that it has no storage. A trial that has storage must fail.
+              answer=$(curl -s -m 60 "$SITE/api/runs/aaaaaaaaaaaaaaaaaaaaaa" || true)
+              echo "The API of the trial answers: $answer"
+              if [ "$answer" = '{"error":"unavailable"}' ]; then exit 0; fi
+              if [ "$answer" = '{"error":"not_found"}' ]; then echo "::error::The trial can reach a storage account."; exit 1; fi
+            elif node scripts/check-share.mjs "$SITE" reachable; then exit 0
+            fi
+            sleep 20
+          done
+          exit 1
+
+  # Removes the trial of a pull request.
+  close:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_TRIAL_TOKEN }}
+    steps:
+      - if: env.TOKEN != ''
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with:
+          action: close
+          app_location: share/page
+          azure_static_web_apps_api_token: ${{ env.TOKEN }}

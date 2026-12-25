@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, ToastAndroid, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { store } from '../platform/recorder';
+import { sharer } from '../platform/sharing';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Notice } from './Notice';
@@ -19,6 +20,7 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [backedUp, setBackedUp] = useState(false);
+  const [isShared, setIsShared] = useState(false);
   const [failed, setFailed] = useState(false);
   const cancel = () => setAsking(false);
 
@@ -26,6 +28,7 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
     setFailed(false);
     try {
       setBackedUp(store.isBackedUp(id));
+      setIsShared(sharer.isSharing(id) || store.activeShare(id, Date.now()) !== null);
       setAsking(true);
     } catch {
       setFailed(true);
@@ -39,6 +42,7 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
     } catch {
       return setFailed(true);
     }
+    sharer.refresh();
     ToastAndroid.show(t('deleteActivity.done'), ToastAndroid.SHORT);
     onDeleted();
   }
@@ -52,7 +56,10 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
         </View>
       )}
       <Dialog visible={asking} title={t('deleteActivity.title')} onCancel={cancel}>
-        <Body>{backedUp ? t('deleteActivity.backedUp') : t('deleteActivity.notBackedUp')}</Body>
+        <Body>
+          {backedUp ? t('deleteActivity.backedUp') : t('deleteActivity.notBackedUp')}
+          {isShared && ` ${t('deleteActivity.shared')}`}
+        </Body>
         <Button title={t('deleteActivity.confirm')} kind="primary" onPress={remove} />
         <Button title={t('deleteActivity.cancel')} onPress={cancel} />
       </Dialog>

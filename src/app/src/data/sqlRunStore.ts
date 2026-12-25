@@ -1,4 +1,4 @@
-import type { ActivityStore, BackupStore, OnboardingStore, RunStore } from '../core/ports';
+import type { ActiveShare, ActivityStore, BackupStore, OnboardingStore, RunStore, ShareStore } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -33,9 +33,16 @@ const MIGRATIONS = [
    CREATE TABLE settings(name TEXT PRIMARY KEY, value INTEGER NOT NULL);`,
   // 0: distance_m is still the live distance.
   'ALTER TABLE runs ADD COLUMN analyzed INTEGER NOT NULL DEFAULT 0',
+  `CREATE TABLE shares(
+     id TEXT PRIMARY KEY, run_id TEXT NOT NULL, status TEXT NOT NULL, secret TEXT NOT NULL,
+     delete_code TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER);
+   CREATE TABLE trim_extras(run_id TEXT PRIMARY KEY, start REAL NOT NULL, finish REAL NOT NULL);`,
 ];
 
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
+
+/** Without the key: the share only still has to be removed from the server. */
+const RETIRE = "UPDATE shares SET status = 'retired', secret = ''";
 
 /** Eight values per fix; SQLite accepts at least 999 per statement. */
 const FIXES_PER_INSERT = 100;
@@ -67,7 +74,7 @@ function migrate(db: SqlDriver): void {
 }
 
 /** Creates or migrates the schema. */
-export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore & OnboardingStore {
+export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore & OnboardingStore & ShareStore {
   migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
@@ -194,8 +201,48 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & Activ
         db.runSync('DELETE FROM fixes WHERE run_id = ?', [id]);
         db.runSync('DELETE FROM segments WHERE run_id = ?', [id]);
         db.runSync('DELETE FROM runs WHERE id = ?', [id]);
+        db.runSync('DELETE FROM trim_extras WHERE run_id = ?', [id]);
+        db.runSync(`${RETIRE} WHERE run_id = ?`, [id]);
       });
     },
+
+    addShare: ({ id, runId, key, deleteCode, createdAt }) =>
+      db.runSync(
+        "INSERT INTO shares(id, run_id, status, secret, delete_code, created_at) VALUES (?, ?, 'uploading', ?, ?, ?)",
+        [id, runId, key, deleteCode, createdAt],
+      ),
+
+    activateShare: (id, expiresAt) =>
+      db.runSync("UPDATE shares SET status = 'active', expires_at = ? WHERE id = ? AND status = 'uploading'", [expiresAt, id]),
+
+    retireShare: (id) => db.runSync(`${RETIRE} WHERE id = ?`, [id]),
+
+    retireUploads(expiredBefore) {
+      db.runSync(`${RETIRE} WHERE status = 'uploading'`, []);
+      db.runSync("DELETE FROM shares WHERE status = 'active' AND expires_at < ?", [expiredBefore]);
+    },
+
+    retiredShares: () =>
+      db.getAllSync("SELECT id, delete_code AS deleteCode, created_at AS createdAt FROM shares WHERE status = 'retired'", []),
+
+    forgetShare: (id) => db.runSync('DELETE FROM shares WHERE id = ?', [id]),
+
+    activeShare: (runId, now) =>
+      db.getAllSync<ActiveShare>(
+        `SELECT id, secret AS key, delete_code AS deleteCode, expires_at AS expiresAt
+         FROM shares WHERE run_id = ? AND status = 'active' AND expires_at > ?`,
+        [runId, now],
+      )[0] ?? null,
+
+    sharedRuns: (now) =>
+      db.getAllSync<{ runId: string }>("SELECT run_id AS runId FROM shares WHERE status = 'active' AND expires_at > ?", [now])
+        .map(({ runId }) => runId),
+
+    trimExtra: (runId) =>
+      db.getAllSync<{ start: number; finish: number }>('SELECT start, finish FROM trim_extras WHERE run_id = ?', [runId])[0] ?? null,
+
+    saveTrimExtra: (runId, { start, finish }) =>
+      db.runSync('INSERT INTO trim_extras(run_id, start, finish) VALUES (?, ?, ?)', [runId, start, finish]),
 
     alwaysShowsMap: () => setting('always_show_map') === 1,
     setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),

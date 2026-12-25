@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { openActivity, type Activity } from '../core/activity';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { gpxFileName, writeGpx } from '../core/gpx';
+import type { ActiveShare } from '../core/ports';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { shareGpx } from '../platform/share';
+import { sharer } from '../platform/sharing';
 import { Button } from './Button';
 import { ElevationChart, PaceChart } from './Chart';
 import { DeleteActivity } from './DeleteActivity';
@@ -15,6 +17,8 @@ import { DASH, formatDay, formatDuration, formatKm, formatMetres, formatPace, fo
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { RouteCard } from './RouteCard';
+import { ShareCard } from './ShareCard';
+import { ShareScreen } from './ShareScreen';
 import { SplitsCard } from './SplitsCard';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
@@ -116,6 +120,16 @@ function Download({ run }: { run: RunSummary }) {
   );
 }
 
+/** Draws again when something about shared runs changed. */
+function useActiveShare(runId: string): ActiveShare | null {
+  useSyncExternalStore(sharer.subscribe, sharer.changes);
+  try {
+    return store.activeShare(runId, Date.now());
+  } catch {
+    return null;
+  }
+}
+
 function load(run: RunSummary): Activity {
   try {
     const activity = openActivity(store, run.id);
@@ -130,6 +144,15 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   const { t, i18n } = useTranslation();
   const [activity, setActivity] = useState<Activity | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  const share = useActiveShare(run.id);
+  const [sharing, setSharing] = useState(false);
+  /** The link is below everything else, so show it once after sharing. */
+  const showsLink = useRef(false);
+  const closeShare = useCallback(() => setSharing(false), []);
+  const onShared = useCallback(() => {
+    showsLink.current = true;
+    setSharing(false);
+  }, []);
 
   useEffect(() => {
     // After the first drawing, so that the page opens at once.
@@ -146,6 +169,10 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   }, [onClose]);
 
   const shown = activity?.run ?? run;
+  const analysis = activity?.analysis;
+  if (sharing && analysis) {
+    return <ShareScreen run={shown} analysis={analysis} onClose={closeShare} onShared={onShared} bottomInset={bottomInset} />;
+  }
   return (
     <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
       <Page title={t('activity.title')} back={onClose}>
@@ -155,12 +182,37 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
         </View>
         <Card>
           <View style={styles.stats}>
-            <Stats run={shown} analysis={activity?.analysis ?? null} />
+            <Stats run={shown} analysis={analysis ?? null} />
           </View>
           {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
         </Card>
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {activity?.analysis && <Details analysis={activity.analysis} />}
+        {analysis && <Details analysis={analysis} />}
+        {share ? (
+          <View
+            onLayout={() => {
+              if (showsLink.current) scroll.current?.scrollToEnd();
+              showsLink.current = false;
+            }}
+          >
+            <ShareCard key={share.id} runId={run.id} share={share} />
+          </View>
+        ) : (
+          analysis && (
+            <>
+              {sharer.hasFailed(run.id) && <Notice error texts={[t('share.failed')]} />}
+              <Button
+                title={t(sharer.isSharing(run.id) ? 'share.creating' : 'share.open')}
+                kind="primary"
+                disabled={sharer.isSharing(run.id)}
+                onPress={() => {
+                  sharer.forgetFailure(run.id);
+                  setSharing(true);
+                }}
+              />
+            </>
+          )
+        )}
         <Download run={run} />
         <DeleteActivity id={run.id} onDeleted={onClose} onFailureShown={() => scroll.current?.scrollToEnd()} />
       </Page>

@@ -1,11 +1,12 @@
 # Draf: System Design
 A brief overview of the system and its components. The decisions behind it are in
-[ADR 003](../adr/adr-003-phone-first-storage.md) and, for Azure Storage,
+[ADR 003](../adr/adr-003-phone-first-storage.md),
+[ADR 008](../adr/adr-008-shared-runs-on-azure.md) for shared runs and, for Azure Storage,
 [ADR 001](../adr/adr-001-azure-storage-persistence.md).
 
 This is the target design. Built today: the Android recorder with GPX sharing, local
-backups, statistics and an optional map, and a local GPX test page. Both use the same
-TypeScript analysis. The API is still an empty project.
+backups, statistics and an optional map, shared runs with their page and API, and a local GPX
+test page. All use the same TypeScript analysis.
 
 ## 1. Components and data flow
 
@@ -36,7 +37,7 @@ flowchart LR
 | GPX test screen | A page behind the owner's sign-in that analyses a GPX file in the browser. Uploads and stores nothing. |
 | Analysis | One TypeScript implementation for the app and the website. See `src/app/src/core/analysis/`. |
 | API | .NET 10, Azure Functions (isolated worker) with HTTP triggers. Checks access and limits, and stores and returns encrypted files and statistics. It cannot decrypt runs. |
-| Clean-up | A daily Azure Function that deletes expired shared runs and cloud backups. |
+| Clean-up | A lifecycle rule of Blob Storage deletes expired shared runs and old upload counters. For cloud backups, a daily Azure Function. |
 | Data | Azure Blob Storage for encrypted backups and shared runs, and Azure Table Storage for statistics and administration, in an EU region. Azurite for local development. |
 | Languages | English first in the web app and the Android app, with a complete Dutch translation that cannot be chosen yet. All interface text comes from translation files, so languages can be added without code changes to screens. The API returns codes and numbers, not sentences. |
 
@@ -49,6 +50,6 @@ Draf, and hosted on Azure Static Web Apps. The public project website in
 retrying later if that fails. The phone always keeps its copy. Restoring downloads the
 files, decrypts them on the phone and adds the runs that are missing.
 
-**Sharing flow.** The app trims the route, calculates the statistics of the visible
-part, encrypts both and uploads them. The key is only in the link, after the `#`. The API
+**Sharing flow.** The app trims the route unless the runner turned that off, adds the statistics of
+the whole run, encrypts both and uploads them. The key is only in the link, after the `#`. The API
 refuses a link once it has expired.

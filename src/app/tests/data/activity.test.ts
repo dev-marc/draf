@@ -115,7 +115,7 @@ describe('analysing the runs that were not analysed yet', () => {
 it('updates a database of version 1.1 and keeps its runs, points and settings', () => {
   addRun('run-1');
   store.setAlwaysShowsMap(true);
-  db.execSync('ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2');
+  db.execSync('DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2');
   const before = [store.loadRun('run-1'), fixes()];
   store = createSqlRunStore(db);
   expect([store.loadRun('run-1'), fixes()]).toEqual(before);

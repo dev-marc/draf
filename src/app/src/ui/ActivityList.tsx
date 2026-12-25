@@ -4,20 +4,22 @@ import { useTranslation } from 'react-i18next';
 import type { RunSummary } from '../core/types';
 import { BUILD, PULL_REQUEST, VERSION } from '../version';
 import { formatDay, formatDuration, formatKm, formatShortDay, formatTime } from './format';
+import { ShareIcon } from './ShareIcon';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
 
-function Item({ run, onOpen }: { run: RunSummary; onOpen: (run: RunSummary) => void }) {
+function Item({ run, isShared, onOpen }: { run: RunSummary; isShared: boolean; onOpen: (run: RunSummary) => void }) {
   const { t, i18n } = useTranslation();
   const { startedAt, utcOffsetMin } = run;
   const time = formatTime(startedAt, utcOffsetMin, i18n.language);
   const distance = t('record.km', { value: formatKm(run.distanceM, i18n.language) });
   const duration = formatDuration(run.elapsedMs);
   const day = formatDay(startedAt, utcOffsetMin, i18n.language);
+  const label = t('list.openLabel', { day, time, distance, duration });
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('list.openLabel', { day, time, distance, duration })}
+      accessibilityLabel={isShared ? `${label}, ${t('list.shared')}` : label}
       onPress={() => onOpen(run)}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}
     >
@@ -31,6 +33,7 @@ function Item({ run, onOpen }: { run: RunSummary; onOpen: (run: RunSummary) => v
           <Display size={22}>{duration}</Display>
         </View>
       </View>
+      {isShared && <ShareIcon />}
       <View style={styles.arrow} />
     </Pressable>
   );
@@ -38,6 +41,8 @@ function Item({ run, onOpen }: { run: RunSummary; onOpen: (run: RunSummary) => v
 
 type Props = {
   runs: RunSummary[];
+  /** Ids of the runs with an active link. */
+  shared: ReadonlySet<string>;
   header: ReactElement;
   bottomInset: number;
   onOpen: (run: RunSummary) => void;
@@ -45,14 +50,15 @@ type Props = {
   hidden: boolean;
 };
 
-export function ActivityList({ runs, header, bottomInset, onOpen, hidden }: Props) {
+export function ActivityList({ runs, shared, header, bottomInset, onOpen, hidden }: Props) {
   const { t } = useTranslation();
   return (
     <FlatList
       style={hidden && styles.hidden}
       data={runs}
       keyExtractor={(run) => run.id}
-      renderItem={({ item }) => <Item run={item} onOpen={onOpen} />}
+      extraData={shared}
+      renderItem={({ item }) => <Item run={item} isShared={shared.has(item.id)} onOpen={onOpen} />}
       ListHeaderComponent={
         <View style={styles.header}>
           {header}

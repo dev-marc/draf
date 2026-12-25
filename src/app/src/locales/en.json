@@ -74,7 +74,8 @@
   "list": {
     "title": "Activities",
     "empty": "No activities yet.",
-    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}"
+    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}",
+    "shared": "shared"
   },
   "activity": {
     "title": "Activity",
@@ -92,6 +93,31 @@
     "noPoints": "No GPS points",
     "shareFailed": "Sharing does not work. Try again."
   },
+  "share": {
+    "open": "Share run",
+    "trim": "Hide start and finish",
+    "trimText": "Cuts a part off both ends of the route, plus a random extra, to make it harder to find out where you live.",
+    "untrimmed": "Everyone with the link sees exactly where you started and finished.",
+    "each": "Metres at each end",
+    "metres": "{{value}} metres",
+    "tooShort": "This route is too short to hide the start and finish. It is shared without a map.",
+    "previewAlt": "The part of your route that people see, north up",
+    "who": "Anyone with this link can see this run for 7 days.",
+    "privacy": "Privacy",
+    "create": "Create link",
+    "creating": "Creating link…",
+    "failed": "Sharing does not work now. Check your internet connection or try again later.",
+    "title": "Shared",
+    "online": "This run is online until {{date}}.",
+    "send": "Share link",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "remove": "Remove link",
+    "removeTitle": "Remove link?",
+    "removeText": "Nobody can open this link after this. The run stays on your phone.",
+    "removeFailed": "The link is still online. Check your internet connection and try again.",
+    "cancel": "Cancel"
+  },
   "deleteActivity": {
     "open": "Delete activity",
     "title": "Delete activity?",
@@ -100,7 +126,8 @@
     "confirm": "Delete activity",
     "cancel": "Cancel",
     "done": "Activity deleted",
-    "failed": "Deleting does not work. Try again."
+    "failed": "Deleting does not work. Try again.",
+    "shared": "Its shared link is removed too."
   },
   "route": {
     "title": "Route",

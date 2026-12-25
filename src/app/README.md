@@ -1,6 +1,6 @@
 # Draf for Android
 
-Records a run with GPS, shows its statistics, charts and route, shares it as a GPX file, and makes and restores encrypted backups. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
+Records a run with GPS, shows its statistics, charts and route, shares it with a link or as a GPX file, and makes and restores encrypted backups. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
 
 ## Commands
 
@@ -16,7 +16,8 @@ GitHub builds an APK for every pull request and release. To build one on a PC, o
 ## Layout
 
 - `src/core`, `src/data`: rules, GPX and SQLite storage. No React Native or Expo imports.
-- `src/core/analysis`: the run analysis, also used by the GPX test page in `src/web/`. No packages.
+- `src/core/analysis`: the run analysis, also used by the pages in `src/web/`. No packages.
+- `src/core/sharing`: trimming, the shared data and the link, also used by the page of a shared run. A change of the shared data needs a new version number in `payload.ts`, and the page must still open links of the last 7 days.
 - `src/platform`: everything that touches native modules.
 - `src/ui`, `src/App.tsx`: the screen. All text is in `src/locales/`, in English and Dutch. The app shows English.
 - `app.config.ts`, `plugins/`: Android settings and permissions.
@@ -24,7 +25,7 @@ GitHub builds an APK for every pull request and release. To build one on a PC, o
 ## Good to know
 
 - `expo-location` is pinned to an exact version, because `expo-location/next` is a beta API. Only `src/platform/locationSource.ts` uses it for recording.
-- The app has network access for one thing: map images from OpenStreetMap, after the runner allowed them. Only `src/ui/RouteMap.tsx` uses it, and it is loaded only then. The tile address is in that file.
+- The app has network access for two things. Map images come from OpenStreetMap, after the runner allowed them: only `src/ui/RouteMap.tsx` does this, and it is loaded only then. Runs shared with a link go to `share.draf.run`, encrypted: only `src/platform/sharing.ts` does this.
 - Do not edit version numbers. `src/version.ts` holds the values of a local build; the build replaces them. Android refuses to go back to a lower build number.
 - Runs are only on the phone. Uninstalling the app deletes them, unless there is a backup outside the app.
 - Deleting an activity is final. Only restoring a backup that contains it brings it back.

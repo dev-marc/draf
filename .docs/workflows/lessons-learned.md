@@ -18,6 +18,10 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   on Windows but hit a time limit on Linux, where syncing to disk was slower.
 - **Check that a scan covered everything before trusting a clean result.** `npm sbom --omit dev`
   listed 45 of about 500 packages, without `expo` and `react-native`, and gave no warning.
+- **Run new tests several times in a row.** Tests of the upload limits passed the first time and failed
+  later, because an earlier run had left its counters in the storage emulator.
+- **Check what a temporary environment inherits.** Azure Static Web Apps copies the settings of a site,
+  with its keys, to the environments of pull requests. Trials therefore have their own site.
 
 ## Android app
 
@@ -27,6 +31,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   two clocks that are intended; keep those.
 - **Set the time and time zone in UI tests after importing React Native Testing
   Library.** The import resets Jest's fake clock. Advance time in steps of one second.
+- **Do not compare a time from a server with the phone clock.** A phone clock that ran ahead hid shared
+  links that were still online. Store times that the app compares by the clock of the phone.
 - **List Expo config plugins written in TypeScript as `./plugins/x.ts`.** Importing
   them in `app.config.ts` fails.
 

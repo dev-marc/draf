@@ -3,6 +3,7 @@
 !app/src/core/**
 **/node_modules/
 **/dist/
+**/dist-share/
 **/.env
 **/.env.*
 **/*.gpx

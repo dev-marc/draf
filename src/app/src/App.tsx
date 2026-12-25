@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { locationSource } from './platform/locationSource';
 import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
 import { cleanUpShares } from './platform/share';
+import { sharer } from './platform/sharing';
 import { ActivityList } from './ui/ActivityList';
 import { ActivityScreen } from './ui/ActivityScreen';
 import { BackupReminder } from './ui/BackupReminder';
@@ -29,6 +30,15 @@ import { useRecorder } from './ui/useRecorder';
 
 // Once per process: a backup may still be running when Android creates the screen again.
 cleanUpBackups();
+
+function sharedRuns(): ReadonlySet<string> {
+  try {
+    return new Set(store.sharedRuns(Date.now()));
+  } catch {
+    // Only the icons are missing.
+    return new Set();
+  }
+}
 
 function Screen() {
   const { t, i18n } = useTranslation();
@@ -50,10 +60,17 @@ function Screen() {
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
 
+  const shareChanges = useSyncExternalStore(sharer.subscribe, sharer.changes);
+  const shared = useMemo(sharedRuns, [hasList, opened, shareChanges]);
+
   useEffect(() => {
     void controller.recover();
     cleanUpShares();
-    return onAppActive(() => locationSource.reviveIfNeeded());
+    sharer.refresh();
+    return onAppActive(() => {
+      void locationSource.reviveIfNeeded();
+      sharer.refresh();
+    });
   }, []);
 
   // One run at a time, so that the list keeps responding. Never during a recording.
@@ -134,6 +151,7 @@ function Screen() {
           {opened && <ActivityScreen run={opened} onClose={close} bottomInset={insets.bottom} />}
           <ActivityList
             runs={runs}
+            shared={shared}
             hidden={opened !== null}
             onOpen={setOpened}
             bottomInset={insets.bottom}
