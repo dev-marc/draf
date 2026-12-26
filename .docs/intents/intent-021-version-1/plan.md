@@ -49,3 +49,14 @@
 - `src/app`: `npm run typecheck`, `npm run test:unit`, `npm run test:ui`
 - `src/web`: `npm run typecheck`, `npm test`, `npm run build:share`
 - Root: `node --test scripts/*.test.mjs`
+
+## Test result (2026-12-26)
+
+All checks pass: 318 logic and storage tests, 205 interface tests, 123 tests of the web pages and 39 of the
+website, versions and scripts.
+
+The reviewer approved the change, and pointed out that an export without a password could stay in the cache when
+sharing failed. The tester found no fault in the app, but rejected two gaps in the tests: an export that fails
+halfway, and pausing while Android is slow. After one fix for all of this, the tester approved.
+
+Not tested: the app on a phone. The pull request has the steps.
