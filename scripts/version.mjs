@@ -1,4 +1,4 @@
-// Works out version numbers from the Git tags v0.1, v0.2 and so on. See docker/android-build/README.md.
+// Works out version numbers from the Git tags v1.0.0, v1.0.1 and so on. Before 1.0 they had two parts: v0.7. See docker/android-build/README.md.
 //   node scripts/version.mjs next      prints the version of the next release
 //   node scripts/version.mjs expected  the same for a pull request, without checking the commit
 //   node scripts/version.mjs expired   reads release tags from stdin and prints those to delete
@@ -6,26 +6,27 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** The main number. Change it to 1 to make the next release 1.0. */
-export const MAIN_NUMBER = 0;
+/** The first two parts of the version. Change it to 1.1 to make the next release 1.1.0. */
+export const SERIES = '1.0';
 export const KEEP = 5;
 
 function parse(tags) {
   return tags
-    .map((tag) => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(tag))
+    .map((tag) => /^v(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$/.exec(tag))
     .filter((match) => match !== null)
-    .map(([tag, main, minor]) => ({ tag, main: Number(main), minor: Number(minor) }))
-    .sort((a, b) => b.main - a.main || b.minor - a.minor);
+    .map(([tag, main, minor, patch = 0]) => ({ tag, main: Number(main), minor: Number(minor), patch: Number(patch) }))
+    .sort((a, b) => b.main - a.main || b.minor - a.minor || b.patch - a.patch);
 }
 
 /** Tags of deleted releases stay, so a number is never used twice. */
-export function nextVersion(tags, main = MAIN_NUMBER) {
+export function nextVersion(tags, series = SERIES) {
   const [newest] = parse(tags);
-  if (newest && newest.main > main) {
-    throw new Error(`Version ${newest.tag} exists, so the main number cannot go back to ${main}.`);
+  const [main, minor] = series.split('.').map(Number);
+  if (newest && (newest.main - main || newest.minor - minor) > 0) {
+    throw new Error(`Version ${newest.tag} exists, so the version cannot go back to ${series}.`);
   }
-  if (newest?.main === main) return `${main}.${newest.minor + 1}`;
-  return main === 0 ? '0.1' : `${main}.0`;
+  const isSame = newest?.main === main && newest.minor === minor;
+  return `${series}.${isSame ? newest.patch + 1 : 0}`;
 }
 
 /** Everything but the newest releases. Tags that are not a version are left alone. */
@@ -34,14 +35,14 @@ export const expired = (tags, keep = KEEP) => parse(tags).slice(keep).map(({ tag
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).split('\n').filter(Boolean);
 
 /** Refuses a commit that is already released or older than a release: running an old build again must not publish it. */
-export function nextRelease(cwd = process.cwd(), main = MAIN_NUMBER) {
+export function nextRelease(cwd = process.cwd(), series = SERIES) {
   const all = git(cwd, 'tag', '--list', 'v*');
   const included = parse(git(cwd, 'tag', '--list', 'v*', '--merged', 'HEAD')).map(({ tag }) => tag);
   const missing = parse(all).find(({ tag }) => !included.includes(tag));
   if (missing) throw new Error(`This commit does not contain release ${missing.tag}, which is newer.`);
   const [here] = parse(git(cwd, 'tag', '--points-at', 'HEAD'));
   if (here) throw new Error(`This commit was already released as ${here.tag}. Run the workflow "Project website" if the website does not show it.`);
-  return nextVersion(all, main);
+  return nextVersion(all, series);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
