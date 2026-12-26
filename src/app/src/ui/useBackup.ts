@@ -6,7 +6,7 @@ import {
   BackupError, backupFileName, isLastGroup, normalizePassword, openBackup, restoreBackup, writeBackup,
   type BackupErrorCode, type RestoreResult,
 } from '../core/backup';
-import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, releaseZip, shareZip, type PickedBackup } from '../platform/backupFiles';
+import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, releaseZip, shareZip, takeBackZip, type PickedBackup } from '../platform/backupFiles';
 import { copyPassword, loadPassword, newPassword, savePassword } from '../platform/password';
 import { store } from '../platform/recorder';
 import { formatShort } from './format';
@@ -137,18 +137,20 @@ export function useBackup(onBack: () => void) {
       await make(password);
     }),
     share: (made: Made) => run(async () => {
-      let released = made;
+      let released: File | null = null;
       try {
-        // Only the first time: the zip gets its own name when it is released.
-        if (made.zip.name !== made.name) {
-          const zip = await releaseZip(made.zip, made.name);
-          released = { ...made, zip, name: zip.name };
-        }
-        await shareZip(released.zip, t('save.share'));
-        released = { ...released, shared: true };
-        setStep({ name: 'save', made: released, asking: true, failed: false });
+        // After an earlier share the zip is already in the share folder.
+        if (!made.shared) released = await releaseZip(made.zip, made.name);
+        const zip = released ?? made.zip;
+        await shareZip(zip, t('save.share'));
+        setStep({ name: 'save', made: { ...made, zip, name: zip.name, shared: true }, asking: true, failed: false });
       } catch {
-        setStep({ name: 'save', made: released, asking: false, failed: true });
+        try {
+          const zip = released ? await takeBackZip(released) : made.zip;
+          setStep({ name: 'save', made: { ...made, zip }, asking: false, failed: true });
+        } catch {
+          await goHome(true);
+        }
       }
     }),
     answerShared: (made: Made, saved: boolean) => {

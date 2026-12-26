@@ -170,9 +170,10 @@ describe('the totals in the notification', () => {
     let finish = () => {};
     phone.notificationBusy = new Promise((resolve) => { finish = resolve; });
     source.show(LATER);
+    // Only that update is slow: whatever comes next would overtake it.
+    phone.notificationBusy = null;
     const ended = end === 'pause' ? source.pause(LATER) : source.stop();
     await settle();
-    phone.notificationBusy = null;
     finish();
     await ended;
     await settle();

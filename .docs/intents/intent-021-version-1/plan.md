@@ -39,7 +39,8 @@
 
 - **An update of the notification after stopping** could start the service again. Pausing and stopping first
   wait for an update that is still busy, and later ones are ignored. Tests cover a slow Android.
-- **A readable export left in temporary files.** It stays in the work folder until it is shared. Closing, leaving
+- **A readable export left in temporary files.** It stays in the work folder until it is shared, and goes back
+  there if sharing fails. Closing, leaving
   the page and the next start all empty that folder.
 - **Old backups.** The names inside the zip do not change, so files of 0.7 can still be restored.
 

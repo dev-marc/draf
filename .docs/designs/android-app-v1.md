@@ -121,7 +121,7 @@ Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md), [in
 [ADR 009](../adr/adr-009-optional-backup-password.md). The code and the table names still say backup.
 
 - **Zip:** flat names, with AES-256 unless the runner turned the password off (`export_password` in `settings`). `draf-back-up.json` holds `{ format, runs }`; `run-001.json` holds the stored data of the oldest run, and `run-001.gpx` its export if it has points. A change that older versions cannot read needs a higher `format`.
-- **Files:** runs are zipped one at a time in `cache/backup/`, which is emptied afterwards and at launch. The finished zip waits there too, and moves to `cache/share/` when the runner shares it. Closing without sharing, or leaving the page, removes it. Only a confirmed share counts.
+- **Files:** runs are zipped one at a time in `cache/backup/`, which is emptied afterwards and at launch. The finished zip waits there too, and moves to `cache/share/` when the runner shares it. If sharing fails, it moves back. Closing without sharing, or leaving the page, removes it. Only a confirmed share counts.
 - **Password:** 25 characters from an alphabet of 32, so 125 bits, from two `UUID.randomUUID` values without their fixed digits. Stored with `expo-secure-store`.
 - **Restore:** added runs are listed in the table `restoring` and stay hidden until the restore is complete. After a failure, or at the next launch, they are deleted.
 - **Schema version 2** adds `runs.backed_up`, `restoring` and `settings` (`last_backup_at`, `remind_after`).
@@ -149,7 +149,7 @@ Decisions are in [intent-018](../intents/intent-018-share-run/intent.md) and [AD
 
 Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.md).
 
-- **Shared analysis:** `src/core/analysis/` is also used by the GPX test page. It uses no packages, and works on the same rounded points as the GPX export (`src/core/runAnalysis.ts`).
+- **Shared analysis:** `src/core/analysis/` is also used by the test dashboard. It uses no packages, and works on the same rounded points as the GPX export (`src/core/runAnalysis.ts`).
 - **Distance:** the live distance of section 4 is shown while recording. After stopping, the analysed distance replaces it in `runs.distance_m`. The recorded fixes never change. If the analysis fails, the live distance stays.
 - **When:** the start screen analyses runs one at a time while it is shown, never during a recording. A run is marked first, so that a run on which the app crashes is not tried again at every start. Opening an activity also analyses it.
 - **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in an export.
@@ -196,7 +196,7 @@ Also used: `app.name` (Draf), `record.km` ({{value}} km) and `gpx.name` (Activit
 
 GPS status: searching = no accepted fix received for 10 s, measured on the phone clock at receipt (`lastFixAt`), never against the fix's own `t`; weak = last accuracy worse than 30 m; otherwise ok.
 
-**Hold feedback:** Stop takes exactly the place Pauze had, so the hint stands above it. The button fills from left to right in 3 s and the hint is always visible. Short vibration on press, longer on completion (React Native `Vibration`). With reduced motion on, show 3-2-1 instead of the fill.
+**Hold feedback:** Stop takes exactly the place Pauze had, so the hint stands above it. The button fills from left to right in 2 s and the hint is always visible. Short vibration on press, longer on completion (React Native `Vibration`). With reduced motion on, show 2-1 instead of the fill.
 **Accessible alternative:** the Stop button's `activate` accessibility action (TalkBack, switch access) opens `stopDialog`. An ordinary short tap does not. Main buttons at least 72 dp high, others 48 dp; labels and states set; no per-second announcements.
 
 ## 7. Modules
@@ -239,9 +239,12 @@ export interface RunStore { // synchronous; throws on failure
   finish(runId: string, at: number, totals: { elapsedMs: number; distanceM: number; pointCount: number }): void;
   loadUnfinished(): RunData | null; listFinished(): RunSummary[]; loadRun(id: string): RunData | null;
 }
+export type Totals = { distanceM: number; elapsedMs: number }; // in the notification
 export interface LocationSource {
-  start(onFix: (f: Fix) => void, onError: (code: string) => void): Promise<void>; // session, then watcher
-  pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;         // stop is safe to repeat
+  start(onFix: (f: Fix) => void, onError: (code: string) => void, totals: Totals): Promise<void>; // session, then watcher
+  pause(totals: Totals): Promise<void>; resume(totals: Totals): Promise<void>;
+  show(totals: Totals): void;                                                     // only while recording
+  stop(): Promise<void>;                                                          // safe to repeat
   reviveIfNeeded(): void;                                                         // on return to foreground
 }
 // src/core/controller.ts  (one module-level instance; survives screen re-creation)
@@ -290,7 +293,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 **Needs the A56** (install the APK by copying it to the phone; no adb from the container)
 
-10. Install, permission prompts, Start, Pause, Verder and the 3 s Stop work; the style looks right.
+10. Install, permission prompts, Start, Pause, Verder and the 2 s Stop work; the style looks right.
 11. Share sheet opens; the file arrives in at least one app and opens in the GPX test screen.
 12. First a 30-minute run with the screen off, then spike scenarios A to F of the system design, except syncing. Pass: never killed, at least 98% of 1 Hz fixes, no gap over 10 s in open sky, distance within 2% of the reference, 10% battery per hour or less.
 13. Swipe the app away while recording: it continues and reopening shows the live run. Press Stop under active apps: reopening shows the recovery notice and loses no stored fix.

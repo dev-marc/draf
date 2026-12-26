@@ -12,6 +12,7 @@ const MARGIN = 5 * MB;
 
 /** Holds readable run data for a short time. Private to the app. */
 const workFolder = (): Directory => new Directory(Paths.cache, 'backup');
+const newZip = (folder: Directory): File => new File(folder, 'new.zip');
 
 let lastWork: Promise<unknown> = Promise.resolve();
 
@@ -59,7 +60,7 @@ export async function createZip<T>(
 ): Promise<{ zip: File; result: T }> {
   const folder = emptyWorkFolder();
   try {
-    const target = new File(folder, 'new.zip');
+    const target = newZip(folder);
     const result = await write({
       async add(contents) {
         const files = contents.map((content) => new File(folder, content.name));
@@ -88,6 +89,21 @@ export async function releaseZip(zip: File, name: string): Promise<File> {
   const released = new File(share, freeFileName(name, share.list().map((entry) => entry.name)));
   await zip.move(released);
   return new File(released.uri);
+}
+
+/**
+ * After sharing failed: moves the zip back to the work folder, which is emptied when the runner leaves the page and
+ * when the app starts. Throws when that is impossible; the zip is then removed.
+ */
+export async function takeBackZip(zip: File): Promise<File> {
+  try {
+    const held = newZip(workFolder());
+    await zip.move(held);
+    return new File(held.uri);
+  } catch (error) {
+    discardZip(zip);
+    throw error;
+  }
 }
 
 /** The zip can always be made again. */

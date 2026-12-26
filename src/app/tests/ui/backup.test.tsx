@@ -316,6 +316,40 @@ describe('making an export', () => {
     expect([...phone.files.keys()]).toEqual([sharedUris(app)[1]]);
   });
 
+  it.each(['the screen is made again', 'Draf is closed'])('leaves no readable file when sharing failed and %s', async (what) => {
+    const phone = phoneWith(1);
+    const app = await launch(phone);
+    await app.openExport();
+    await protect(app);
+    await app.tap('Export runs');
+    app.native.expoSharing.shareAsync.mockRejectedValueOnce(new Error('no menu'));
+    await app.tap('Share');
+    app.screen.getByText(en.save.failed);
+    expect(phone.files.size).toBe(1);
+    if (what === 'Draf is closed') await launch(phone);
+    else await app.recreate();
+    await app.wait(0);
+    expect(phone.files.size).toBe(0);
+  });
+
+  it('leaves no readable file when making it fails halfway', async () => {
+    const phone = phoneWith(2);
+    const app = await launch(phone);
+    await app.openExport();
+    await protect(app);
+    const zip = app.native.zipArchive.zip;
+    let calls = 0;
+    let before = 0;
+    jest.spyOn(app.native.zipArchive, 'zip').mockImplementation(async (...args) => {
+      if (++calls < 3) return zip(...args);
+      before = [...phone.files.keys()].filter((uri) => uri.endsWith('.zip')).length;
+      throw new Error('full');
+    });
+    await app.tap('Export runs');
+    app.screen.getByText(en.backup.makeFailed);
+    expect([before, phone.files.size]).toEqual([1, 0]);
+  });
+
   it('counts only after a yes, and keeps a shared file for the other app', async () => {
     const phone = phoneWith(1);
     const app = await launch(phone);
