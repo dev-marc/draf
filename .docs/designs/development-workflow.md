@@ -1,48 +1,70 @@
 # Development workflow
 
-How a change to Draf gets from idea to `main`. The owner decides at the lime steps;
-Claude Code does the rest. The rules themselves are in the
-[change workflow](../workflows/ai-sdlc.md). If this page and the rules differ, the
-rules apply.
+How a change to Draf gets from idea to `main`. Green steps are for a human, the owner; the
+other steps are for Claude Code. The rules themselves are in the
+[change workflow](../workflows/ai-sdlc.md). If this page and the rules differ, the rules
+apply.
 
-## From idea to merge
+## The usual route
 
 ```mermaid
-flowchart TD
-    decision(["Owner starts an ADR"]) --> adr["Claude Code drafts the ADR<br/>as proposed"]
-    adr --> accept{"Owner accepts<br/>the decision?"}
-    accept -->|Not yet| adr
-    accept -->|Yes| adrs[("Accepted ADRs")]
-    adrs -.->|Context| grill
+%%{init: {"flowchart": {"rankSpacing": 25, "nodeSpacing": 25}}}%%
+flowchart LR
+    intent(["Intent"]) --> grill["Agent grill"]
+    grill --> visual{"Visual<br/>change?"}
+    visual -->|Yes| mockup["Agent mockup"]
+    mockup --> approve(["Approval"])
+    visual -->|No| approve
+    approve --> build["Agent build"]
+    build --> review["Agent review"]
+    build --> test["Agent test"]
+    review --> pr(["PR review"])
+    test --> pr
 
-    idea(["Owner describes a change"]) --> route{"Only documentation<br/>or interface wording?"}
-
-    route -->|No| grill["1. Grill<br/>One question at a time"]
-    grill -.->|"New big decision"| adr
-    grill --> intent["2. Intent<br/>intent.md, plus mockups<br/>if the look changes"]
-    intent --> approve{"Owner approves<br/>the intent?"}
-    approve -->|Not yet| grill
-    approve -->|Yes| build["3. Plan and build<br/>plan.md, code and tests"]
-
-    build --> check["4. Check<br/>Reviewer, and the tester<br/>if new or risky"]
-    check --> verdict{"Approved?"}
-    verdict -->|"No, at most two fix attempts"| build
-    verdict -->|"Still rejected"| stuck["Owner sees what is<br/>rejected and decides"]
-    stuck -->|"Gives directions"| build
-    stuck -->|"Wants the pull request anyway"| pr
-    verdict -->|Yes| pr["5. Deliver<br/>Pull request with QA report<br/>and new lessons"]
-
-    route -->|Yes| docs["Make the change and<br/>run the checks it affects"]
-    docs --> docspr["Pull request<br/>without QA report"]
-
-    pr --> merge{"Owner approves<br/>the pull request?"}
-    docspr --> merge
-    merge -->|Yes| done(["Owner merges to main"])
-    merge -->|"Changes requested"| rework["Claude Code updates the change;<br/>code is checked again"]
-    rework --> merge
+    subgraph legend["Legend"]
+        human(["Human"]) ~~~ claude["Claude"]
+    end
 
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
-    class decision,accept,idea,approve,stuck,merge,done owner
+    class intent,approve,pr,human owner
+    style legend fill:none,stroke:#8A8A8A
+```
+
+1. **Intent**: the owner describes a change.
+2. **Agent grill**: Claude Code asks one question at a time and writes the answers down in
+   `intent.md`.
+3. **Agent mockup**: only for a visual change, Claude Code makes HTML mockups.
+4. **Approval**: the owner approves the intent, together with any mockups, before anything is
+   built.
+5. **Agent build**: Claude Code writes `plan.md`, the code and the tests.
+6. **Agent review and agent test**: separate agents check the work. The tester joins only
+   for new features and risky changes. Rejected work goes back to the build, at most two
+   times; after that the owner decides.
+7. **PR review**: the owner reads the pull request with its QA report, and merges it or asks
+   for changes. Changed code is checked again.
+
+## Other routes
+
+Changes to only documentation or interface wording skip the questions, the intent and the
+QA report:
+
+```mermaid
+flowchart LR
+    idea(["Request"]) --> change["Agent change"] --> pr(["PR review"])
+
+    classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
+    class idea,pr owner
+```
+
+Architecture decisions (ADRs) start with the owner, or with a big decision that comes up
+during the grill or build:
+
+```mermaid
+flowchart LR
+    decision(["Decision"]) --> draft["Agent draft"] --> accept(["Owner accepts"]) --> context["Context for intents"]
+
+    classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
+    class decision,accept owner
 ```
 
 An ADR records a lasting decision; an intent describes one change. ADRs are context for
@@ -56,34 +78,32 @@ route.
 ## When Claude Code stops during the build
 
 ```mermaid
-flowchart TD
-    work["Planning, building or fixing"] --> goal{"Must the goal or an<br/>approved mockup change?"}
-    goal -->|Yes| ask["Ask the owner"]
-    goal -->|No| big{"Architecture decision,<br/>new dependency or costs?"}
+flowchart LR
+    goal{"Goal or mockup<br/>must change?"} -->|No| big{"Big decision<br/>not settled?"}
     big -->|No| go["Carry on"]
-    big -->|Yes| settled{"Settled in the approved<br/>intent, and any needed<br/>ADR accepted?"}
-    settled -->|Yes| go
-    settled -->|No| ask
+    goal -->|Yes| ask(["Ask the owner"])
+    big -->|Yes| ask
 
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class ask owner
 ```
 
+A big decision is an architecture decision, a new dependency or a cost. It is settled if the
+approved intent covers it and any ADR it needs is accepted.
+
 ## Who checks the change
 
 ```mermaid
-flowchart TD
-    built["Change is built"] --> risk{"New feature, or touches<br/>GPS recording, stored runs,<br/>privacy or security?"}
+flowchart LR
+    risk{"New or risky?"} -->|No| one["Reviewer"]
     risk -->|"Yes, or in doubt"| both["Reviewer and tester"]
-    risk -->|No| one["Reviewer only,<br/>also runs the tests"]
-    one -->|"Not small after all"| both
-    both --> result{"Approved?"}
-    one --> result
-    result -->|Yes| deliver["Pull request"]
-    result -->|No| fix["Builder fixes it"]
-    fix --> again["Only the agent that rejected it<br/>checks the fix"]
-    again --> result
+    one --> pr["Pull request"]
+    both --> pr
 ```
+
+New means a new feature. Risky means that the change touches GPS recording, stored runs,
+privacy or security. The reviewer runs the tests when it checks alone, and calls for the
+tester if the change is not small after all.
 
 This keeps the checks independent without using more tokens than needed:
 
