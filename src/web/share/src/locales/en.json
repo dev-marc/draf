@@ -2,6 +2,10 @@
   "app": {
     "name": "Draf"
   },
+  "page": {
+    "run": "A run shared with Draf",
+    "privacy": "Privacy of shared runs – Draf"
+  },
   "about": {
     "title": "Draf: the privacy-first run tracking app",
     "open": "What is Draf?",

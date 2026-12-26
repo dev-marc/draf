@@ -3,9 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { toBase64Url } from '../../../app/src/core/sharing/link';
 import type { SharedRun } from '../../../app/src/core/sharing/payload';
+import indexHtml from '../index.html?raw';
+import privacyHtml from '../privacy.html?raw';
 import config from '../public/staticwebapp.config.json';
 import { App } from './App';
-import { resources } from './i18n';
+import i18n, { describePage, pageLanguage, resources } from './i18n';
 import { PrivacyPage } from './PrivacyPage';
 
 vi.mock('../../src/components/mapView', () => ({ createMap: vi.fn(() => () => {}) }));
@@ -144,6 +146,37 @@ it('has every text in both languages, with the same links and values', () => {
     expect([key, parts(dutch.get(key)!)]).toEqual([key, parts(text)]);
     expect(dutch.get(key)!.trim()).not.toBe('');
   }
+});
+
+it.each([
+  ['nl', 'nl-NL'], ['nl-NL', 'nl-NL'], ['nl-BE', 'nl-NL'], ['NL-nl', 'nl-NL'],
+  ['en-US', 'en-GB'], ['de-DE', 'en-GB'], ['nds', 'en-GB'], ['', 'en-GB'],
+])('follows the language of the browser: %s gives %s', (browser, language) => {
+  expect(pageLanguage(browser)).toBe(language);
+});
+
+it('is completely Dutch in a Dutch browser, with Dutch numbers and title', async () => {
+  await i18n.changeLanguage(pageLanguage('nl-BE'));
+  try {
+    describePage('run');
+    expect([document.documentElement.lang, document.title]).toEqual(['nl-NL', 'Een run gedeeld met Draf']);
+    await open();
+    expect(await screen.findByRole('heading', { name: 'Activiteit' })).toBeTruthy();
+    expect(document.querySelector('.figure')!.textContent).toContain('2,35 km');
+    cleanup();
+    describePage('privacy');
+    render(<PrivacyPage />);
+    expect(document.title).toBe('Privacy van gedeelde runs – Draf');
+    expect(screen.getByRole('heading', { name: resources.nl.translation.privacy.title })).toBeTruthy();
+  } finally {
+    await i18n.changeLanguage('en-GB');
+  }
+});
+
+it('has the same English titles in the HTML files as in the texts', () => {
+  const { run: runTitle, privacy } = resources.en.translation.page;
+  expect(indexHtml).toContain(`<title>${runTitle}</title>`);
+  expect(privacyHtml).toContain(`<title>${privacy}</title>`);
 });
 
 it('may contact only its own server and OpenStreetMap', () => {

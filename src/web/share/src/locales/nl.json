@@ -2,6 +2,10 @@
   "app": {
     "name": "Draf"
   },
+  "page": {
+    "run": "Een run gedeeld met Draf",
+    "privacy": "Privacy van gedeelde runs – Draf"
+  },
   "about": {
     "title": "Draf: de hardloopapp die privacy vooropstelt",
     "open": "Wat is Draf?",

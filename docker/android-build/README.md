@@ -140,7 +140,7 @@ If they differ, you have the wrong key: restore the right one from your backup. 
 
 Only if there is no backup at all:
 
-1. On the phone, make a backup, copy it to the PC and check that it opens with the password. The next steps delete the runs in the app; restore the backup afterwards.
+1. On the phone, export the runs, copy the file to the PC and check that it opens. The next steps delete the runs in the app; restore the export afterwards.
 2. Uninstall the app.
 3. On the PC, delete `.draf-signing` if it still exists, `docker/android-build/signing-certificate.sha256` and `dist\android`.
 4. Follow "First build" again, then replace both secrets at GitHub; see [Set up the signing secrets](#set-up-the-signing-secrets). Commit the new fingerprint and put it on the website in `src/site/index.html`.
