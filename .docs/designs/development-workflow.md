@@ -1,36 +1,47 @@
 # Development workflow
 
-How a change to Draf gets from idea to `main`. The owner decides at the lime steps;
-Claude Code does the rest. The rules themselves are in the
-[change workflow](../workflows/ai-sdlc.md). If this page and the rules differ, the
-rules apply.
+How a change to Draf gets from idea to `main`. Green steps are for a human, the owner; black
+steps are for Claude Code. The rules themselves are in the
+[change workflow](../workflows/ai-sdlc.md). If this page and the rules differ, the rules
+apply.
 
 ## The usual route
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 25, "nodeSpacing": 25}}}%%
 flowchart LR
     intent(["Intent"]) --> grill["Agent grill"]
-    grill --> mockup["Agent mockup<br/>(only visual changes)"]
-    mockup -->|"Owner approves"| build["Agent build"]
+    grill --> visual{"Visual<br/>change?"}
+    visual -->|Yes| mockup["Agent mockup"]
+    mockup --> approve(["Approval"])
+    visual -->|No| approve
+    approve --> build["Agent build"]
     build --> review["Agent review"]
     build --> test["Agent test"]
     review --> pr(["PR review"])
     test --> pr
 
+    subgraph legend["Legend"]
+        human(["Human"]) ~~~ claude["Claude"]
+    end
+
+    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
-    class intent,pr owner
+    class intent,approve,pr,human owner
+    style legend fill:none,stroke:#8A8A8A
 ```
 
 1. **Intent**: the owner describes a change.
 2. **Agent grill**: Claude Code asks one question at a time and writes the answers down in
    `intent.md`.
-3. **Agent mockup**: if the look changes, Claude Code makes HTML mockups; otherwise this step
-   is skipped. The owner approves the intent and mockups together before anything is built.
-4. **Agent build**: Claude Code writes `plan.md`, the code and the tests.
-5. **Agent review and agent test**: separate agents check the work. The tester joins only
+3. **Agent mockup**: only for a visual change, Claude Code makes HTML mockups.
+4. **Approval**: the owner approves the intent, together with any mockups, before anything is
+   built.
+5. **Agent build**: Claude Code writes `plan.md`, the code and the tests.
+6. **Agent review and agent test**: separate agents check the work. The tester joins only
    for new features and risky changes. Rejected work goes back to the build, at most two
    times; after that the owner decides.
-6. **PR review**: the owner reads the pull request with its QA report, and merges it or asks
+7. **PR review**: the owner reads the pull request with its QA report, and merges it or asks
    for changes. Changed code is checked again.
 
 ## Other routes
@@ -42,6 +53,7 @@ QA report:
 flowchart LR
     idea(["Request"]) --> change["Agent change"] --> pr(["PR review"])
 
+    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class idea,pr owner
 ```
@@ -53,6 +65,7 @@ during the grill or build:
 flowchart LR
     decision(["Decision"]) --> draft["Agent draft"] --> accept(["Owner accepts"]) --> context["Context for intents"]
 
+    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class decision,accept owner
 ```
@@ -74,6 +87,7 @@ flowchart LR
     goal -->|Yes| ask(["Ask the owner"])
     big -->|Yes| ask
 
+    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class ask owner
 ```
@@ -89,6 +103,8 @@ flowchart LR
     risk -->|"Yes, or in doubt"| both["Reviewer and tester"]
     one --> pr["Pull request"]
     both --> pr
+
+    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
 ```
 
 New means a new feature. Risky means that the change touches GPS recording, stored runs,
