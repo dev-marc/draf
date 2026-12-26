@@ -67,6 +67,17 @@ describe('a backup', () => {
     expect(progress).toEqual([[0, 3], [1, 3], [2, 3], [3, 3]]);
   });
 
+  it('works the same without a password, whatever is typed', async () => {
+    const { store } = phone();
+    [1, 2].forEach((n) => addRun(store, n));
+    const { zip } = await backup(store, new FakeZip(null));
+    const opened = await openBackup(zip, 'anything');
+    expect(opened!.password).toBeNull();
+    const other = phone('other.db');
+    expect(await restoreBackup(other.store, opened!, none)).toEqual({ added: 2, present: 0, failed: 0 });
+    expect(all(other.store)).toEqual(all(store));
+  });
+
   it('gets the analysed distance again after restoring, with the same points', async () => {
     const { store } = phone();
     addRun(store, 1);

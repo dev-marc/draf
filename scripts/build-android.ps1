@@ -7,7 +7,7 @@
 .PARAMETER CreateSigningKey
   Only for the very first build: creates the signing key and records its fingerprint.
 .PARAMETER BuildNumber
-  Only to install over a release or test build: the build number at the bottom of the app's main screen.
+  Only to install over a release or test build: the build number at the bottom of the app's settings.
 .PARAMETER AppDir
   For testing: another app folder.
 .PARAMETER OutputDir

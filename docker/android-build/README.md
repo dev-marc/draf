@@ -28,7 +28,7 @@ GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.g
 
 Changes to only documentation, tests or the website release nothing.
 
-**Version:** goes up by itself: 0.1, 0.2, and after 0.9 comes 0.10. To make the next release 1.0, change `MAIN_NUMBER` in `scripts/version.mjs`.
+**Version:** the last number goes up by itself: 1.0.0, 1.0.1, and after 1.0.9 comes 1.0.10. To make the next release 1.1.0, change `SERIES` in `scripts/version.mjs`.
 
 **Build number:** counts test builds and releases together. Android uses it to refuse older versions. It is the run number of the workflow plus 3, so never rename `android.yml`.
 
@@ -48,9 +48,9 @@ Keep your own backup of `.draf-signing`: GitHub never shows a secret again. Anyo
 
 ### Test a pull request
 
-1. **Make a backup in Draf first**, and keep it outside the phone. The test build replaces your normal app and works with your real runs.
-2. On the pull request, open **Checks**, then **Android app**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-0.2-pr12.apk`. It is a zip file, kept for 14 days.
-3. Open the zip on your phone and install the APK. The bottom of the main screen shows the pull request number.
+1. **Export your runs in Draf first**, and keep the file outside the phone. The test build replaces your normal app and works with your real runs.
+2. On the pull request, open **Checks**, then **Android app**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-1.0.1-pr12.apk`. It is a zip file, kept for 14 days.
+3. Open the zip on your phone and install the APK. The bottom of the settings shows the pull request number.
 
 If Android refuses the APK, it was probably built before the version on your phone. Push a new commit to the pull request; running the old build again keeps its old number.
 
@@ -114,7 +114,7 @@ GitHub stops weekly workflows after 60 days without activity in the repository. 
 .\scripts\build-android.ps1
 ```
 
-The result is `dist\android\draf.apk`: a signed release build for arm64 phones, with the JavaScript embedded. The app calls itself `local`, and the build is not published. Copy it to the phone and open it there. It installs over the current app and keeps the recorded runs, but only with a build number that is not lower than that of the installed app. Take the number from the bottom of the app's main screen, for example 12:
+The result is `dist\android\draf.apk`: a signed release build for arm64 phones, with the JavaScript embedded. The app calls itself `local`, and the build is not published. Copy it to the phone and open it there. It installs over the current app and keeps the recorded runs, but only with a build number that is not lower than that of the installed app. Take the number from the bottom of the app's settings, for example 12:
 
 ```powershell
 .\scripts\build-android.ps1 -BuildNumber 12
@@ -140,7 +140,7 @@ If they differ, you have the wrong key: restore the right one from your backup. 
 
 Only if there is no backup at all:
 
-1. On the phone, make a backup, copy it to the PC and check that it opens with the password. The next steps delete the runs in the app; restore the backup afterwards.
+1. On the phone, export the runs, copy the file to the PC and check that it opens. The next steps delete the runs in the app; restore the export afterwards.
 2. Uninstall the app.
 3. On the PC, delete `.draf-signing` if it still exists, `docker/android-build/signing-certificate.sha256` and `dist\android`.
 4. Follow "First build" again, then replace both secrets at GitHub; see [Set up the signing secrets](#set-up-the-signing-secrets). Commit the new fingerprint and put it on the website in `src/site/index.html`.

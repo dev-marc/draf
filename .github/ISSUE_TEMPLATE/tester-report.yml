@@ -1,0 +1,39 @@
+name: Tester report
+description: Tell what works and what does not in Draf. English or Dutch.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing Draf! You can write in English or Dutch.
+
+        **This report is public.** Do not post real routes, GPX files, exports or links to shared runs, and check your screenshots for a map or a route. Did you find a security problem? Follow [SECURITY.md](https://github.com/dev-marc/draf/blob/main/SECURITY.md) instead.
+  - type: input
+    id: phone
+    attributes:
+      label: Phone model
+      placeholder: Samsung Galaxy S24
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      description: In the settings of your phone, under About phone.
+      placeholder: "16"
+    validations:
+      required: true
+  - type: input
+    id: draf
+    attributes:
+      label: Draf version
+      description: At the bottom of the settings in Draf.
+      placeholder: 1.0.0 · build 31
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect and what did you see? Reports about what works well are welcome too.
+    validations:
+      required: true

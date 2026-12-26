@@ -48,8 +48,8 @@ describe('interface text', () => {
 
   it('has the agreed English copy', () => {
     expect(Object.fromEntries(flatten(en))).toMatchObject({
-      'record.start': 'Start', 'record.pause': 'Pause', 'record.resume': 'Resume', 'record.stop': 'Stop',
-      'record.time': 'Time', 'record.distance': 'Distance', 'list.title': 'Activities', 'backup.open': 'Backup',
+      'record.start': 'Go', 'record.pause': 'Pause', 'record.resume': 'Resume', 'record.stop': 'Stop',
+      'record.time': 'Time', 'record.distance': 'Distance', 'list.title': 'Activities', 'backup.title': 'Export', 'settings.title': 'Settings',
       'activity.title': 'Activity', 'page.back': 'Back',
       'activity.movingTime': 'Moving time', 'activity.pace': 'Pace', 'activity.movingPace': 'Moving pace',
       'activity.gain': 'Elevation gain', 'activity.loss': 'Elevation loss',
@@ -57,8 +57,8 @@ describe('interface text', () => {
       'activity.failed': 'The statistics could not be calculated. Your activity is saved.',
       'activity.download': 'Download GPX', 'activity.noPoints': 'No GPS points',
       'deleteActivity.open': 'Delete activity', 'deleteActivity.title': 'Delete activity?',
-      'deleteActivity.notBackedUp': 'This activity is not in a backup. If you delete it, it is gone for good.',
-      'deleteActivity.backedUp': 'This activity is deleted from your phone. You can only get it back by restoring a backup that contains it.',
+      'deleteActivity.notBackedUp': 'This activity is not in an export. If you delete it, it is gone for good.',
+      'deleteActivity.backedUp': 'This activity is deleted from your phone. You can only get it back by restoring an export that contains it.',
       'deleteActivity.confirm': 'Delete activity', 'deleteActivity.cancel': 'Cancel',
       'deleteActivity.done': 'Activity deleted', 'deleteActivity.failed': 'Deleting does not work. Try again.',
       'route.always': 'Always show map', 'route.show': 'Show map', 'route.retry': 'Try again',

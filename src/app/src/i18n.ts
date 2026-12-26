@@ -3,7 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
 import nl from './locales/nl.json';
 
-// English for everyone for now, with British dates and numbers. Dutch is kept complete, but cannot be chosen.
+// platform/language.ts changes the language before the first screen.
 export const resources = { en: { translation: en }, nl: { translation: nl } };
 
 void i18n.use(initReactI18next).init({

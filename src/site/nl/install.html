@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draf installeren op je Android-telefoon</title>
+<meta name="description" content="Zo installeer je Draf, dat niet in Google Play staat: de gewone stappen, Samsung-telefoons en de geavanceerde procedure van Google.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="../icon.png">
+<link rel="canonical" href="https://draf.run/nl/install.html">
+<link rel="alternate" hreflang="en" href="https://draf.run/install.html">
+<link rel="alternate" hreflang="nl" href="https://draf.run/nl/install.html">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<a class="skip" href="#main">Naar de inhoud</a>
+<header class="wrap top">
+  <a class="mark" href="./" aria-label="Draf"><span>Draf</span></a>
+  <nav>
+    <a href="./#why">Waarom</a>
+    <a href="./#privacy">Privacy</a>
+    <a href="./#test">Testen</a>
+    <a href="./#download">Download</a>
+    <a class="lang" href="../install.html" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+<main id="main">
+  <div class="wrap intro">
+    <h1>Draf installeren</h1>
+    <p class="lead">Draf staat niet in Google Play. Je downloadt het hier en installeert het zelf, dus Android stelt een paar extra vragen.</p>
+    <ul class="routes">
+      <li><a href="#normal"><b>Gewone stappen</b>Begin hier, op elke telefoon.</a></li>
+      <li><a href="#samsung"><b>Samsung-telefoons</b>Als Auto Blocker de installatie tegenhoudt.</a></li>
+      <li><a href="#unverified"><b>Niet-geverifieerde ontwikkelaar</b>Als Android Draf om deze reden blokkeert. De meeste mensen hebben dit nu niet nodig.</a></li>
+    </ul>
+    <a class="btn" href="{{URL}}">Download voor Android</a>
+    <p class="under muted small">Versie {{VERSION}}. Gratis. Voor Android 7.0 of nieuwer. Niet voor iPhone.</p>
+  </div>
+  <section id="normal">
+    <div class="wrap">
+      <h2>Gewone stappen</h2>
+      <div class="steps">
+        <p>Doe dit op je telefoon. De namen van menu's en knoppen kunnen per telefoon verschillen.</p>
+        <ol>
+          <li>Tik hierboven op <b>Download voor Android</b>. Waarschuwt je browser voor dit soort bestanden, kies dan om het toch te downloaden.</li>
+          <li>Open <b>{{FILE}}</b> via de melding van de download, of via <b>Downloads</b> in je bestanden-app.</li>
+          <li>Android kan zeggen dat je browser geen onbekende apps mag installeren. Tik op <b>Instellingen</b>, zet <b>Toestaan van deze bron</b> aan en ga terug. Op Android 7 zet je <b>Onbekende bronnen</b> aan.</li>
+          <li>Tik op <b>Installeren</b>. Biedt Google Play Protect aan om de app te scannen, dan kun je dat toestaan.</li>
+          <li>Open Draf, tik op <b>Go</b> en geef toegang tot je precieze locatie en meldingen. Draf heeft je locatie nodig om je run op te nemen.</li>
+          <li>Zet de toestemming van stap 3 weer uit. Je vindt die door in de instellingen van je telefoon te zoeken op <b>onbekende apps</b>.</li>
+        </ol>
+        <div class="note">
+          <h3>Download Draf alleen hier</h3>
+          <p>Haal Draf alleen van deze website of van <a href="https://github.com/dev-marc/draf/releases">de releases op GitHub</a>. Zegt Android dat het bestand schadelijk is, stop dan en <a href="./#checksum">vergelijk eerst het controlegetal</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="samsung">
+    <div class="wrap">
+      <h2>Samsung-telefoons</h2>
+      <div class="steps">
+        <p>Op veel nieuwere Galaxy-telefoons staat Auto Blocker aan. Die blokkeert apps die niet uit Google Play of de Galaxy Store komen. Je hebt deze stappen alleen nodig als dat bij jou gebeurt. De Nederlandse naam op je telefoon kan anders zijn.</p>
+        <ol>
+          <li>Open <b>Instellingen</b>, dan <b>Beveiliging en privacy</b> en dan <b>Auto Blocker</b>.</li>
+          <li>Zet Auto Blocker uit.</li>
+          <li>Installeer Draf met de <a href="#normal">gewone stappen</a>.</li>
+          <li>Ga terug naar <b>Auto Blocker</b> en zet die weer aan. Draf blijft werken.</li>
+        </ol>
+        <p>Lees meer op de <a href="https://www.samsung.com/uk/support/mobile-devices/protect-your-galaxy-device-with-the-new-auto-blocker-feature/">hulppagina van Samsung over Auto Blocker</a> (Engels).</p>
+      </div>
+    </div>
+  </section>
+  <section id="unverified">
+    <div class="wrap">
+      <h2>Als Android een niet-geverifieerde ontwikkelaar blokkeert</h2>
+      <div class="steps">
+        <div class="note">
+          <h3>De meeste mensen hebben dit nu niet nodig</h3>
+          <p>Probeer eerst de <a href="#normal">gewone stappen</a>. Google begint apps te blokkeren van ontwikkelaars die zich niet bij Google hebben geregistreerd. Ik heb dat niet gedaan. Google wil dit vanaf 2027 naar meer landen uitbreiden.</p>
+        </div>
+        <p class="gap">Blokkeert Android Draf om deze reden, dan kun je het toestaan met de geavanceerde procedure van Google. Je doet dit één keer en je moet daarbij 24 uur wachten.</p>
+        <ol>
+          <li>Zet de ontwikkelaarsopties aan: open <b>Instellingen</b>, dan de informatie over je telefoon, en tik zeven keer op <b>Buildnummer</b>.</li>
+          <li>Open <b>Systeem</b>, dan <b>Ontwikkelaarsopties</b>, en zet <b>Apps van niet-geverifieerde ontwikkelaars toestaan</b> aan.</li>
+          <li>Android vraagt of iemand je hiertoe dwingt. Zegt iemand dat je dit moet doen, bijvoorbeeld aan de telefoon, stop dan.</li>
+          <li>Start je telefoon opnieuw op en ontgrendel hem.</li>
+          <li>Wacht 24 uur. Open daarna dezelfde instelling opnieuw en bevestig met je vingerafdruk, gezicht of pincode.</li>
+          <li>Kies of je deze apps 7 dagen of voor onbepaalde tijd toestaat. Bij 7 dagen moet je ze voor een latere update misschien opnieuw toestaan.</li>
+          <li>Installeer Draf met de <a href="#normal">gewone stappen</a>. Als Android je waarschuwt, tik je op <b>Toch installeren</b>.</li>
+        </ol>
+        <p>Deze instelling staat apps van alle niet-geverifieerde ontwikkelaars toe, niet alleen Draf. Je kunt de ontwikkelaarsopties daarna weer uitzetten.</p>
+        <p>Lees meer bij de <a href="https://developer.android.com/developer-verification/guides/faq">vragen en antwoorden van Google</a> (Engels).</p>
+      </div>
+    </div>
+  </section>
+  <section id="updates">
+    <div class="wrap">
+      <h2>Updates</h2>
+      <div class="steps">
+        <p>Draf meldt nieuwe versies niet. Kijk af en toe op deze website en installeer de nieuwe versie over de oude. Je runs blijven staan. Je telefoon kan een update net zo blokkeren als de eerste installatie; dezelfde stappen helpen dan.</p>
+        <div class="note warn">
+          <h3>Verwijder Draf niet zonder export</h3>
+          <p>Je runs staan alleen op je telefoon. Verwijder je de app, dan ben je ze kwijt. Exporteer ze eerst en bewaar het bestand buiten je telefoon.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Deze stappen zijn op 25 december 2026 vergeleken met de hulppagina's van Google en Samsung. Telefoons en de regels van Google veranderen, dus op jouw telefoon kan iets er anders uitzien.</p>
+    <p>Draf is een persoonlijk project. Gebruik het zoals het is; ik beloof geen ondersteuning. De <a href="https://github.com/dev-marc/draf">broncode staat openbaar op GitHub</a>.</p>
+    <p>Deze website gebruikt geen cookies of statistieken. GitHub host de website en bewaart IP-adressen van bezoekers voor de beveiliging. Lees de <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacyverklaring van GitHub</a> (Engels).</p>
+  </div>
+</footer>
+</body>
+</html>

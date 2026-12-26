@@ -2,7 +2,7 @@
 
 **Status:** Team proposal from the Design Review of 2026-12-23 (facilitator Lead; the Lead represented the other members' viewpoints). Not owner decisions, except where marked **[owner]**.
 **Scope [owner]:** same style; Start and Pause; while paused, Pause becomes a Stop button that must be held several seconds; per activity a download button that shares the GPX file.
-**Coordinator's reading (not owner-stated):** while paused, Start resumes; the hold is 3 seconds.
+**Coordinator's reading (not owner-stated):** while paused, Start resumes; the hold is 3 seconds (2 seconds since version 1.0.0, decided by the owner).
 
 ## 1. Folder, toolchain, build
 
@@ -47,7 +47,7 @@ Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; 
 
 ### Onboarding
 
-On a new install the app opens with three steps: precise location, notifications and battery usage ([intent-012](../intents/intent-012-onboarding/intent.md)).
+On a new install the app opens with four steps: precise location, notifications, battery usage ([intent-012](../intents/intent-012-onboarding/intent.md)) and, since version 1.0.0, an explanation that the runs are only on this phone.
 
 - Every step can be skipped with **Skip**, which closes the onboarding for good. A step that is still wrong offers **Open settings** and **Continue anyway**; one that is right shows **Continue**. The app checks again whenever it returns to the foreground.
 - `expo-battery` reads whether Android limits the battery usage. It adds no permission.
@@ -99,8 +99,8 @@ Any other combination is ignored without error (double taps, late fixes). STOP i
   - A usable fix that fits the last counted point is checked first; it is handled by the normal rule and clears the row. One that fits neither starts a new row. Inaccurate fixes change nothing. Every segment starts without a row, also in RECOVER; while paused an old row may remain in the state, because no fixes are accepted then.
   - Known limits: with one fix per second, an error of up to about 50 m at the first fix can still be counted, and so can a larger one when the next fix comes so much later that the speed is plausible. Fixes are still all stored and exported.
 - **While paused** the service stays on with the notification "Gepauzeerd", so the app is not killed, but GPS is off to save battery.
-- **Notification:** title "Draf", text "Opname loopt" or "Gepauzeerd". Tapping opens the app. No buttons in v1.
-- **Hold:** 3,000 ms unbroken. Releasing, sliding off or leaving the app resets it; the run stays paused and a hint appears.
+- **Notification:** title with the distance and time, such as "5.84 km · 32:10", text "Opname loopt" or "Gepauzeerd". Tapping opens the app. No buttons in v1. While recording, a new position updates it at most every 5 seconds; timers may stand still with the screen off. An update only replaces the text of the running service, and pausing or stopping waits for one that is still busy, so that it can never bring the notification back.
+- **Hold:** 2,000 ms unbroken. Releasing, sliding off or leaving the app resets it; the run stays paused and a hint appears.
 - **No usable points:** the activity is saved with its duration; the download button is disabled with "Geen GPS-punten".
 
 ## 5. GPX
@@ -115,12 +115,13 @@ Any other combination is ignored without error (double taps, late fixes). STOP i
 - **Clean-up:** at launch and before each share, delete files older than 1 hour. Not right after sharing: the receiving app may still be reading.
 - The analysis of the exported file gives the same distance, moving time, elevation and splits as the app (section 5a). Its total time includes pauses, because GPX has no place for them.
 
-### Backup (since version 1.1)
+### Export (since version 1.1, called backup before 1.0.0)
 
-Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md).
+Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md), [intent-021](../intents/intent-021-version-1/intent.md) and
+[ADR 009](../adr/adr-009-optional-backup-password.md). The code and the table names still say backup.
 
-- **Zip:** AES-256 with flat names. `draf-back-up.json` holds `{ format, runs }`; `run-001.json` holds the stored data of the oldest run, and `run-001.gpx` its export if it has points. A change that older versions cannot read needs a higher `format`.
-- **Files:** runs are zipped one at a time in `cache/backup/`, which is emptied afterwards and at launch. The finished zip moves to `cache/share/`. A copy to a chosen folder counts only if the SHA-256 is the same.
+- **Zip:** flat names, with AES-256 unless the runner turned the password off (`export_password` in `settings`). `draf-back-up.json` holds `{ format, runs }`; `run-001.json` holds the stored data of the oldest run, and `run-001.gpx` its export if it has points. A change that older versions cannot read needs a higher `format`.
+- **Files:** runs are zipped one at a time in `cache/backup/`, which is emptied afterwards and at launch. The finished zip waits there too, and moves to `cache/share/` when the runner shares it. If sharing fails, it moves back. Closing without sharing, or leaving the page, removes it. Only a confirmed share counts.
 - **Password:** 25 characters from an alphabet of 32, so 125 bits, from two `UUID.randomUUID` values without their fixed digits. Stored with `expo-secure-store`.
 - **Restore:** added runs are listed in the table `restoring` and stay hidden until the restore is complete. After a failure, or at the next launch, they are deleted.
 - **Schema version 2** adds `runs.backed_up`, `restoring` and `settings` (`last_backup_at`, `remind_after`).
@@ -129,8 +130,8 @@ Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md).
 
 Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 
-- **Delete:** from the activity page, after a confirmation. One transaction removes the run, its segments and its fixes. Nothing records that it was deleted, so restoring a backup that contains it brings it back.
-- **Confirmation:** its text depends on `runs.backed_up`. That says that the run was once in a confirmed backup, not that the file still exists.
+- **Delete:** from the activity page, after a confirmation. One transaction removes the run, its segments and its fixes. Nothing records that it was deleted, so restoring an export that contains it brings it back.
+- **Confirmation:** its text depends on `runs.backed_up`. That says that the run was once in a confirmed export, not that the file still exists.
 
 ### Sharing a run with a link
 
@@ -141,17 +142,17 @@ Decisions are in [intent-018](../intents/intent-018-share-run/intent.md) and [AD
 - **Trimming:** cuts by distance along the route, at an interpolated place. The random extra is chosen once per run (`trim_extras`), so that sharing again does not reveal more.
 - **Schema version 4** adds `shares` and `trim_extras`. A share is stored as `uploading` before the upload, then becomes `active`. A failed or cut-off upload and the link of a deleted run become `retired`: without the key, and removed from the server as soon as that works. An upload can arrive late, so a retired share that the server does not know is kept for 10 minutes.
 - **Expiry:** the app counts 7 days on the clock of the phone, from just before the upload. With the time of the server, a wrong clock would hide a link that is still online.
-- **Limit:** deleting an activity also deletes its random extra. If it comes back from a backup and is shared again, its cut can differ by up to 100 metres.
+- **Limit:** deleting an activity also deletes its random extra. If it comes back from an export and is shared again, its cut can differ by up to 100 metres.
 - **Network:** the app contacts `share.draf.run` only to share, to remove a link, or when something retired still has to be removed.
 
 ## 5a. Analysis, charts and map (since version 1.2)
 
 Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.md).
 
-- **Shared analysis:** `src/core/analysis/` is also used by the GPX test page. It uses no packages, and works on the same rounded points as the GPX export (`src/core/runAnalysis.ts`).
+- **Shared analysis:** `src/core/analysis/` is also used by the test dashboard. It uses no packages, and works on the same rounded points as the GPX export (`src/core/runAnalysis.ts`).
 - **Distance:** the live distance of section 4 is shown while recording. After stopping, the analysed distance replaces it in `runs.distance_m`. The recorded fixes never change. If the analysis fails, the live distance stays.
 - **When:** the start screen analyses runs one at a time while it is shown, never during a recording. A run is marked first, so that a run on which the app crashes is not tried again at every start. Opening an activity also analyses it.
-- **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in a backup.
+- **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in an export.
 - **Activity page:** opens from the list, only in the idle mode. Time leaves out pauses, as in the list; pace is that time divided by the distance.
 - **Route and charts:** drawn with `react-native-svg`. Pauses and gaps are never bridged.
 - **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only after **Show map** (this visit) or **Always show map**. **Share run** asks for the same permission first, and then shows the map with the parts that are not shared dashed. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
@@ -159,13 +160,13 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 
 ## 6. Screens and copy
 
-Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. Since version 1.2 the interface is in English, for every phone. The Dutch texts below are kept in `nl.json`; `en.json` has the same keys. The list shows date, time, distance and duration; the download button moved to the page of the activity. Below the list is the version and build number, and in a test build the number of the pull request.
+Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. The interface is in Dutch on a Dutch phone and in English on every other phone, until the runner chooses a language in the settings (`language` in `settings`; `src/platform/language.ts`). The Dutch texts below are in `nl.json`; `en.json` has the same keys. The list shows date, time, distance and duration; the download button moved to the page of the activity. The settings, behind the gear on the start screen, have the language, the export page and the version and build number, with the number of the pull request in a test build.
 
 One screen, two modes, dark theme only. Copy the values of `src/web/src/tokens.css` into `src/app/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
 
 | Mode | Content |
 |---|---|
-| Idle | Wordmark, Start button, list of activities, newest first: date, time, distance, "GPX downloaden" |
+| Idle | Bar with the wordmark, **Go** and the gear, list of activities, newest first: date, time, distance, "GPX downloaden" |
 | Recording | Time and distance (large), GPS status, **Pauze** |
 | Paused | As above with "Gepauzeerd", **Verder**, and **Stop** where Pauze was |
 
@@ -173,11 +174,11 @@ Keys in `src/app/src/locales/nl.json`:
 
 | Key | Text | Key | Text |
 |---|---|---|---|
-| `record.start` | Start | `gps.searching` | Zoeken naar GPS… |
+| `record.start` | Go | `gps.searching` | Zoeken naar GPS… |
 | `record.pause` | Pauze | `gps.ok` | GPS goed |
 | `record.resume` | Verder | `gps.weak` | GPS zwak |
 | `record.stop` | Stop | `permission.location` | Draf heeft je precieze locatie nodig om je run op te nemen. |
-| `record.stopHint` | Houd 3 seconden vast om te stoppen | `permission.notifications` | Zonder meldingen zie je niet dat de opname loopt. |
+| `record.stopHint` | Houd 2 seconden vast om te stoppen | `permission.notifications` | Zonder meldingen zie je niet dat de opname loopt. |
 | `record.paused` | Gepauzeerd | `permission.settings` | Instellingen openen |
 | `record.time` / `.distance` | Tijd / Afstand | `list.title` | Activiteiten |
 | `record.interrupted` | Je opname is onderbroken om {{time}}. Alles tot dat moment is bewaard. | `list.empty` | Nog geen activiteiten. |
@@ -187,7 +188,7 @@ Keys in `src/app/src/locales/nl.json`:
 | `stopDialog.title` | Activiteit stoppen? | `activity.shareFailed` | Delen lukt niet. Probeer het opnieuw. |
 | `stopDialog.confirm` / `.cancel` | Stoppen / Annuleren | `notification.recording` / `.paused` | Opname loopt / Gepauzeerd |
 
-The keys `backup.*`, `password.*`, `save.*` and `restore.*` belong to the Back-up screen; their text is approved with the [mockups](../intents/intent-007-local-backup/designs/back-up.html). The screen opens from the idle mode only.
+The keys `backup.*`, `password.*`, `save.*` and `restore.*` belong to the Export page; their text is approved with the [mockups](../intents/intent-021-version-1/designs/app.html). The screen opens from the idle mode only.
 
 Also used: `app.name` (Draf), `record.km` ({{value}} km) and `gpx.name` (Activiteit {{date}}). If the user refuses to turn on location services, `record.startFailed` is shown.
 
@@ -195,7 +196,7 @@ Also used: `app.name` (Draf), `record.km` ({{value}} km) and `gpx.name` (Activit
 
 GPS status: searching = no accepted fix received for 10 s, measured on the phone clock at receipt (`lastFixAt`), never against the fix's own `t`; weak = last accuracy worse than 30 m; otherwise ok.
 
-**Hold feedback:** Stop takes exactly the place Pauze had, so the hint stands above it. The button fills from left to right in 3 s and the hint is always visible. Short vibration on press, longer on completion (React Native `Vibration`). With reduced motion on, show 3-2-1 instead of the fill.
+**Hold feedback:** Stop takes exactly the place Pauze had, so the hint stands above it. The button fills from left to right in 2 s and the hint is always visible. Short vibration on press, longer on completion (React Native `Vibration`). With reduced motion on, show 2-1 instead of the fill.
 **Accessible alternative:** the Stop button's `activate` accessibility action (TalkBack, switch access) opens `stopDialog`. An ordinary short tap does not. Main buttons at least 72 dp high, others 48 dp; labels and states set; no per-second announcements.
 
 ## 7. Modules
@@ -226,7 +227,7 @@ export function elapsedMs(s: RecorderState, now: number): number;
 export function isUsable(fix: Fix): boolean; // accuracy rule, shared by distance and export
 export function writeGpx(data: RunData, name: string): string;
 export function gpxFileName(startedAt: number, utcOffsetMin: number): string;
-export const HOLD_MS = 3000;
+export const HOLD_MS = 2000;
 export function holdProgress(pressedAt: number | null, now: number): number; // 0..1
 
 // src/core/ports.ts
@@ -238,9 +239,12 @@ export interface RunStore { // synchronous; throws on failure
   finish(runId: string, at: number, totals: { elapsedMs: number; distanceM: number; pointCount: number }): void;
   loadUnfinished(): RunData | null; listFinished(): RunSummary[]; loadRun(id: string): RunData | null;
 }
+export type Totals = { distanceM: number; elapsedMs: number }; // in the notification
 export interface LocationSource {
-  start(onFix: (f: Fix) => void, onError: (code: string) => void): Promise<void>; // session, then watcher
-  pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;         // stop is safe to repeat
+  start(onFix: (f: Fix) => void, onError: (code: string) => void, totals: Totals): Promise<void>; // session, then watcher
+  pause(totals: Totals): Promise<void>; resume(totals: Totals): Promise<void>;
+  show(totals: Totals): void;                                                     // only while recording
+  stop(): Promise<void>;                                                          // safe to repeat
   reviveIfNeeded(): void;                                                         // on return to foreground
 }
 // src/core/controller.ts  (one module-level instance; survives screen re-creation)
@@ -267,9 +271,9 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 ## 8. Privacy
 
-- Location stays on the phone. Nothing leaves the phone until the runner chooses it: the share buttons, a backup (encrypted), or the map. A run shared with a link is encrypted first, and the server never gets the key. For the map, the app asks OpenStreetMap for the images around the route, so OpenStreetMap sees the IP address and the area. It never sends the route itself. Map images that were viewed are kept in the app's private storage.
+- Location stays on the phone. Nothing leaves the phone until the runner chooses it: the share buttons, an export (encrypted unless the runner turns that off), or the map. A run shared with a link is encrypted first, and the server never gets the key. For the map, the app asks OpenStreetMap for the images around the route, so OpenStreetMap sees the IP address and the area. It never sends the route itself. Map images that were viewed are kept in the app's private storage.
 - `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `src/app/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
-- The backup password is in Android's protected storage and never in a log. When copied, it is marked as sensitive for the clipboard.
+- The export password is in Android's protected storage and never in a log. When copied, it is marked as sensitive for the clipboard.
 - `expo-secure-store` brings in two fingerprint permissions. They are blocked in `app.config.ts`, because Draf does not use them.
 - Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. The exception is a map tile that fails (section 5a). No crash reporting service.
 - The database is private to the app but not separately encrypted. Accepted for a personal phone.
@@ -289,7 +293,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 **Needs the A56** (install the APK by copying it to the phone; no adb from the container)
 
-10. Install, permission prompts, Start, Pause, Verder and the 3 s Stop work; the style looks right.
+10. Install, permission prompts, Start, Pause, Verder and the 2 s Stop work; the style looks right.
 11. Share sheet opens; the file arrives in at least one app and opens in the GPX test screen.
 12. First a 30-minute run with the screen off, then spike scenarios A to F of the system design, except syncing. Pass: never killed, at least 98% of 1 Hz fixes, no gap over 10 s in open sky, distance within 2% of the reference, 10% battery per hour or less.
 13. Swipe the app away while recording: it continues and reopening shows the live run. Press Stop under active apps: reopening shows the recovery notice and loses no stored fix.
@@ -306,7 +310,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 | JavaScript or CPU sleeps with the screen off, or stops after the app is swiped away | Criteria 12 and 13; the fallback is the Kotlin service behind the same `LocationSource` |
 | Android delivers several fixes at once; the library keeps only the last | We request no batching; the 98% criterion shows it |
 | Beta API changes | Exact version pin, one adapter file |
-| Uninstalling or a lost signing key deletes all activities | Make a backup and keep a copy outside the phone; back up the key |
+| Uninstalling or a lost signing key deletes all activities | Export the runs and keep the file outside the phone; back up the key |
 
 **Unverified:** screen-off and swipe behaviour on any device; React Native timers pausing; whether `msl_alt` is filled on the A56 (if not, files have no elevation); `skewX` on Android; which apps accept `application/gpx+xml`; the A56's Android version. The Samsung guidance found does not cover One UI 7 or later.
 

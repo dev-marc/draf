@@ -24,6 +24,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   with its keys, to the environments of pull requests. Trials therefore have their own site.
 - **Let a test double record what it is given.** One for map layers drew nothing, so tests passed when hidden
   parts of a route were drawn as shared.
+- **Take texts from the translation files in checks that something is not shown.** After a change of wording, a
+  check for the absence of the old text passes for the wrong reason.
 - **Use a separate worktree when another session may use the folder.** One switched the branch while an
   agent was testing.
 

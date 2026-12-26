@@ -114,9 +114,14 @@ async function start(phone: Phone) {
       await app.fireEvent.press(screen().getByRole('radio', { name: `${metres} metres` }));
     },
     toggle: () => app.fireEvent.press(screen().getByRole('switch', { name: text.trim })),
-    create: async () => { await app.tap(text.create); await app.wait(0); },
-    /** Drawings on the screen: the list has no others than the icon. */
-    drawings: () => count(screen().toJSON(), (node) => node.type === 'RNSVGSvgViewAndroid'),
+    /** Closes the window that shows a new link. */
+    create: async () => {
+      await app.tap(text.create);
+      await app.wait(0);
+      if (screen().queryByText(text.ready)) await app.tap(text.close);
+    },
+    /** Drawings on the screen, apart from the two icons in the bar above the list. */
+    drawings: () => count(screen().toJSON(), (node) => node.type === 'RNSVGSvgViewAndroid') - 2,
     dashes: () => count(screen().toJSON(), (node) => Array.isArray(node.props.strokeDasharray)),
     icons: () => screen().getAllByRole('button', { name: ACTIVITY })
       .map((item) => String(item.props.accessibilityLabel).endsWith(`, ${en.list.shared}`)),
@@ -172,6 +177,64 @@ it('shares a run: the link opens the same figures and only the visible part of t
 
   await app.tap(en.page.back);
   expect([app.icons(), app.drawings()]).toEqual([[true, false], 1]);
+});
+
+it('shows a window with the new link once, with the same two buttons as the page', async () => {
+  const phone = phoneWith();
+  const app = await start(phone);
+  await app.open();
+  await app.tap(text.create);
+  await app.wait(0);
+  expect(app.sees(text.ready)).toBe(true);
+  expect(app.sees('This run is online until 30 December 2026, 18:35. Anyone with the link can see it.')).toBe(true);
+  const press = async (name: string) => {
+    const buttons = app.screen.getAllByRole('button', { name });
+    expect(buttons).toHaveLength(2);
+    await app.fireEvent.press(buttons[1]!);
+    await app.wait(0);
+  };
+  await press(text.copy);
+  await press(text.send);
+  const { message } = app.menu.mock.calls[0]![0] as { message: string };
+  expect(message).toBe(phone.clipboard!.text);
+  expect(open(message).distanceM).toBeCloseTo(3000, 0);
+
+  // Copying and sharing leave the window open.
+  await app.tap(text.close);
+  expect([app.sees(text.ready), app.has(text.copy), app.has(text.send), app.has(text.remove)]).toEqual([false, true, true, true]);
+  await app.tap(en.page.back);
+  await app.openActivity();
+  expect([app.sees(text.ready), app.has(text.send)]).toEqual([false, true]);
+});
+
+it('closes the window with the back key, and shows it again for the next link', async () => {
+  const app = await start(phoneWith());
+  await app.open();
+  await app.tap(text.create);
+  await app.wait(0);
+  await app.fireEvent(app.screen.getByText(text.ready), 'requestClose');
+  await app.wait(0);
+  expect([app.sees(text.ready), app.sees(en.activity.title)]).toEqual([false, true]);
+  await app.tap(text.remove);
+  await app.confirmRemove();
+  await app.tap(text.open);
+  await app.tap(text.create);
+  await app.wait(0);
+  expect(app.sees(text.ready)).toBe(true);
+});
+
+it('shows no window to a runner who left the page during the upload', async () => {
+  let arrive = () => {};
+  hold = new Promise((resolve) => { arrive = resolve; });
+  const app = await start(phoneWith());
+  await app.open();
+  await app.create();
+  await app.tap(en.page.back);
+  await app.tap(en.page.back);
+  await app.report(arrive);
+  expect([app.mode(), app.sees(text.ready)]).toEqual(['idle', false]);
+  await app.openActivity();
+  expect([app.sees(text.ready), app.has(text.send)]).toEqual([false, true]);
 });
 
 it.each([-400, 400])('shows the link when the clock of the phone is %i days off', async (days) => {

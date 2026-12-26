@@ -9,6 +9,7 @@ on:
       - src/site/**
       - scripts/site.test.mjs
       - scripts/build-site.mjs
+      - .github/ISSUE_TEMPLATE/tester-report.yml
       - docker/android-build/signing-certificate.sha256
       - .github/workflows/site.yml
   workflow_dispatch:

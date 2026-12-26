@@ -86,7 +86,7 @@ describe('the page of an activity', () => {
   it('does not analyse other activities during a recording', async () => {
     const phone = phoneWith(8);
     const app = await launch(phone);
-    await app.tap('Start');
+    await app.tap('Go');
     const left = () => phone.db.getAllSync<{ n: number }>('SELECT count(*) AS n FROM runs WHERE analyzed = 0 AND ended_at IS NOT NULL', [])[0]!.n;
     const before = left();
     expect(before).toBeGreaterThan(0);
@@ -124,7 +124,7 @@ describe('the page of an activity', () => {
   it('goes back to the list with the button and with the back key', async () => {
     const app = await launch(phoneWith(2));
     await app.openActivity();
-    expect(has(app, 'Start')).toBe(false);
+    expect(has(app, 'Go')).toBe(false);
     await app.tap('Back');
     expect(app.mode()).toBe('idle');
     await app.openActivity(1);

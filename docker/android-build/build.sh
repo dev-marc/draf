@@ -4,7 +4,7 @@
 # This container never gets the signing key: npm and Gradle run third-party code.
 set -euo pipefail
 
-[[ "${DRAF_VERSION:-}" =~ ^(local|[0-9]+\.[0-9]+)$ ]] || { echo "ERROR: DRAF_VERSION is not a version." >&2; exit 1; }
+[[ "${DRAF_VERSION:-}" =~ ^(local|[0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "ERROR: DRAF_VERSION is not a version." >&2; exit 1; }
 [[ "${DRAF_BUILD:-}" =~ ^[1-9][0-9]*$ ]] || { echo "ERROR: DRAF_BUILD is not a build number." >&2; exit 1; }
 [[ "${DRAF_PR:-}" =~ ^([1-9][0-9]*)?$ ]] || { echo "ERROR: DRAF_PR is not a pull request number." >&2; exit 1; }
 [ -f /src/package-lock.json ] || { echo "ERROR: package-lock.json is missing in the app folder." >&2; exit 1; }

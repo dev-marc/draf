@@ -95,12 +95,36 @@ function Step({ setting, onNext }: { setting: PhoneSetting; onNext: () => void }
   );
 }
 
+/** Only an explanation: there is nothing to set up. */
+function ExportStep({ onNext }: { onNext: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Display size={36} accessibilityRole="header" style={styles.title}>
+        {t('onboarding.export.title')}
+      </Display>
+      <Body>{t('onboarding.export.why')}</Body>
+      <View style={[styles.card, styles.right]}>
+        <Label>{t('onboarding.export.remember')}</Label>
+        <Body>{t('onboarding.export.how')}</Body>
+      </View>
+      <Muted>{t('onboarding.export.where')}</Muted>
+      <View style={styles.actions}>
+        <Button title={t('onboarding.export.done')} kind="primary" large onPress={onNext} />
+      </View>
+    </>
+  );
+}
+
+const STEPS = [...PHONE_SETTINGS, 'export'] as const;
+
 /** Sets up the phone on a new install. The runner can leave at any time. */
 export function Onboarding({ onClose, bottomInset }: { onClose: () => void; bottomInset: number }) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(0);
-  const setting = PHONE_SETTINGS[index]!;
-  const total = PHONE_SETTINGS.length;
+  const step = STEPS[index]!;
+  const total = STEPS.length;
+  const next = () => (index + 1 < total ? setIndex(index + 1) : onClose());
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[4] + bottomInset }]}>
@@ -111,15 +135,11 @@ export function Onboarding({ onClose, bottomInset }: { onClose: () => void; bott
         <Button title={t('onboarding.skip')} onPress={onClose} />
       </View>
       <View style={styles.bars}>
-        {PHONE_SETTINGS.map((name, i) => (
+        {STEPS.map((name, i) => (
           <View key={name} style={[styles.bar, i <= index && styles.barOn]} />
         ))}
       </View>
-      <Step
-        key={setting}
-        setting={setting}
-        onNext={() => (index + 1 < total ? setIndex(index + 1) : onClose())}
-      />
+      {step === 'export' ? <ExportStep onNext={next} /> : <Step key={step} setting={step} onNext={next} />}
     </ScrollView>
   );
 }

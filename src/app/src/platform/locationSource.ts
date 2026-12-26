@@ -5,15 +5,20 @@ import {
   type Position,
   type PositionWatchHandle,
 } from 'expo-location/next';
-import type { LocationSource } from '../core/ports';
+import type { LocationSource, Totals } from '../core/ports';
 import type { Fix } from '../core/types';
 import i18n from '../i18n';
+import { formatDuration, formatKm } from '../ui/format';
 import { untilActive } from './appState';
 
 /** The native side only holds a weak reference, so the handle must stay reachable here. */
 let watcher: PositionWatchHandle | null = null;
 /** One immediate restart per failure; the next one waits for the foreground. */
 let restarted = false;
+/** Only then may show() touch the notification. */
+let isRecording = false;
+/** A change of the notification that Android did not finish yet. */
+let showing: Promise<void> | null = null;
 
 const toFix = (p: Position): Fix => ({
   t: Math.round(p.timestamp),
@@ -25,12 +30,21 @@ const toFix = (p: Position): Fix => ({
 });
 
 /** Starts the foreground service, or changes its notification when it already runs. */
-function showSession(status: 'recording' | 'paused'): Promise<void> {
-  return Location.ensureBackgroundSessionStarted({
-    notificationTitle: i18n.t('app.name'),
+async function showSession(status: 'recording' | 'paused', { distanceM, elapsedMs }: Totals): Promise<void> {
+  await Location.ensureBackgroundSessionStarted({
+    notificationTitle: i18n.t('notification.totals', {
+      distance: i18n.t('record.km', { value: formatKm(distanceM, i18n.language) }),
+      time: formatDuration(elapsedMs),
+    }),
     notificationBody: i18n.t(`notification.${status}`),
     stopOnTaskRemoved: false,
   });
+}
+
+/** After this, no earlier change can replace the notification or start the service again. */
+async function endShowing(): Promise<void> {
+  isRecording = false;
+  await showing;
 }
 
 /** Starting is refused while the previous session is still stopping. */
@@ -47,10 +61,10 @@ function disposeWatcher(): void {
 }
 
 export const locationSource: LocationSource = {
-  async start(onFix, onError) {
+  async start(onFix, onError, totals) {
     await untilActive();
     await untilSessionSettled();
-    await showSession('recording');
+    await showSession('recording', totals);
     disposeWatcher();
     restarted = false;
     watcher = Location.watchPosition({
@@ -69,25 +83,42 @@ export const locationSource: LocationSource = {
     });
     // The profile alone gives one fix per 2 s.
     if (!watcher.withInterval(1).restart()) throw new Error('watch_refused');
+    isRecording = true;
   },
 
-  async pause() {
+  async pause(totals) {
     // The service stays on so that Android keeps the app alive; only GPS goes off.
     watcher?.pause();
-    await showSession('paused');
+    await endShowing();
+    await showSession('paused', totals);
   },
 
-  async resume() {
+  async resume(totals) {
     await untilActive();
-    await showSession('recording');
-    if (watcher?.resume()) return;
+    await showSession('recording', totals);
+    if (watcher?.resume()) {
+      isRecording = true;
+      return;
+    }
     watcher?.pause();
-    await showSession('paused');
+    await showSession('paused', totals);
     throw new Error('watch_refused');
+  },
+
+  show(totals) {
+    if (!isRecording || showing) return;
+    showing = showSession('recording', totals)
+      .catch(() => {
+        // The next change tries again.
+      })
+      .finally(() => {
+        showing = null;
+      });
   },
 
   async stop() {
     disposeWatcher();
+    await endShowing();
     await Location.stopBackgroundSession();
   },
 

@@ -78,11 +78,28 @@ export interface OnboardingStore {
   finishOnboarding(): void;
 }
 
+export type Language = 'en' | 'nl';
+
+/** Synchronous; every method throws on failure. */
+export interface SettingsStore {
+  /** Null until the runner chooses one. */
+  language(): Language | null;
+  setLanguage(language: Language): void;
+  /** Whether an export gets a password. True until the runner turns it off. */
+  protectsExport(): boolean;
+  setProtectsExport(on: boolean): void;
+}
+
+/** What the notification shows about the run. */
+export type Totals = { distanceM: number; elapsedMs: number };
+
 export interface LocationSource {
   /** Session first, then the watcher. */
-  start(onFix: (fix: Fix) => void, onError: (code: string) => void): Promise<void>;
-  pause(): Promise<void>;
-  resume(): Promise<void>;
+  start(onFix: (fix: Fix) => void, onError: (code: string) => void, totals: Totals): Promise<void>;
+  pause(totals: Totals): Promise<void>;
+  resume(totals: Totals): Promise<void>;
+  /** Changes the notification of a running recording. Never fails, and does nothing after a pause or stop. */
+  show(totals: Totals): void;
   /** Safe to repeat. */
   stop(): Promise<void>;
   /** Called when the app returns to the foreground. */
@@ -117,8 +134,9 @@ export interface ZipWriter {
 
 /** Every method throws a BackupError on failure. */
 export interface ZipReader {
-  files(): Promise<{ name: string; size: number }[]>;
-  read(name: string, password: string): Promise<string>;
+  files(): Promise<{ name: string; size: number; isEncrypted: boolean }[]>;
+  /** Without a password only for a zip that has none. */
+  read(name: string, password: string | null): Promise<string>;
   /** Free storage in bytes. */
   freeSpace(): number;
 }

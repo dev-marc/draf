@@ -28,22 +28,16 @@ afterEach(async () => {
   jest.useRealTimers();
 });
 
-it('shows the version and build number on the main screen, but not while recording or paused', async () => {
+it('shows the version and build number in the settings only', async () => {
   const app = await launch(newPhone());
+  expect(app.screen.queryByText(/build 12/, { includeHiddenElements: true })).toBeNull();
+  await app.tap('Settings');
   app.screen.getByText('Draf 0.1 · build 12');
-  await app.tap('Start');
-  await app.run(5);
-  expect(app.screen.queryByText(/build 12/, { includeHiddenElements: true })).toBeNull();
-  await app.tap('Pause');
-  expect(app.screen.queryByText(/build 12/, { includeHiddenElements: true })).toBeNull();
-  await app.hold();
-  app.screen.getByText('Draf 0.1 · build 12');
-  await app.tap('Backup');
-  expect(app.screen.queryByText(/build 12/, { includeHiddenElements: true })).toBeNull();
 });
 
 it('names the pull request in a test build', async () => {
   mockVersion.PULL_REQUEST = 7;
   const app = await launch(newPhone());
+  await app.tap('Settings');
   app.screen.getByText('Draf 0.1 · PR 7 · build 12');
 });

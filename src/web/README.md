@@ -1,4 +1,10 @@
-# GPX test page
+# Test dashboard and shared runs
+
+This folder has two things: a test dashboard for GPX files that runs only on your computer, and the
+[pages of shared runs](#shared-runs) on `share.draf.run`. Later, the dashboard is also for managing the platform
+and for debugging runs that runners choose to send. It never gives access to other runs.
+
+## Test dashboard
 
 Shows the statistics of a GPX file. The file is processed in the browser: it is not sent
 or stored. Only the map images come from the internet, from OpenStreetMap.
@@ -18,14 +24,15 @@ In this folder: `npm ci`, then `npm run dev`, `npm test` or `npm run typecheck`.
 
 - The run analysis is in [`src/app/src/core/analysis/`](../app/src/core/analysis/) and shared
   with the Android app. Reading GPX files is in `src/lib/gpx.ts`.
-- The page is in English. All text is in `src/locales/`, in English and Dutch.
+- The dashboard is in English. All text is in `src/locales/`, in English and Dutch.
 - A file of the maximum size, 20 MB, holds about two days of running. The page then stops
   responding for a few seconds; a normal run takes less than half a second.
 
 ## Shared runs
 
-[`share/`](share/) has the two pages of `share.draf.run`: a shared run and the privacy text. They use the
-map and charts of the GPX test page. The API is in [`src/functions/`](../functions/README.md), and
+[`share/`](share/) has the two pages of `share.draf.run`: a shared run and the privacy text. They are
+in Dutch for a browser set to Dutch, and in English for every other browser. They use the map and charts of
+the test dashboard. The API is in [`src/functions/`](../functions/README.md), and
 [`infra/`](../../infra/README.md) describes Azure.
 
 To try everything on this computer, with a storage emulator instead of Azure:

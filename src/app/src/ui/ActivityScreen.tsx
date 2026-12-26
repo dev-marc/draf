@@ -20,6 +20,7 @@ import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { RouteCard } from './RouteCard';
 import { ShareCard } from './ShareCard';
+import { LinkReady } from './ShareLink';
 import { ShareScreen } from './ShareScreen';
 import { SplitsCard } from './SplitsCard';
 import { Body, Display, Label } from './Text';
@@ -153,11 +154,12 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   /** Sharing needs the map, and that needs permission. */
   const [asking, setAsking] = useState(false);
   const cancelShare = () => setAsking(false);
-  /** The link is below everything else, so show it once after sharing. */
-  const showsLink = useRef(false);
+  /** A link was made during this visit, and its window is still open. */
+  const [isReady, setIsReady] = useState(false);
+  const closeReady = () => setIsReady(false);
   const closeShare = useCallback(() => setSharing(false), []);
   const onShared = useCallback(() => {
-    showsLink.current = true;
+    setIsReady(true);
     setSharing(false);
   }, []);
 
@@ -203,14 +205,10 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
         {analysis && <Details analysis={analysis} mapChoice={mapChoice} />}
         {share ? (
-          <View
-            onLayout={() => {
-              if (showsLink.current) scroll.current?.scrollToEnd();
-              showsLink.current = false;
-            }}
-          >
+          <>
             <ShareCard key={share.id} runId={run.id} share={share} />
-          </View>
+            {isReady && <LinkReady share={share} onClose={closeReady} />}
+          </>
         ) : (
           analysis && (
             <>

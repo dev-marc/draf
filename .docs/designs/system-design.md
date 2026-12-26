@@ -5,8 +5,8 @@ A brief overview of the system and its components. The decisions behind it are i
 [ADR 001](../adr/adr-001-azure-storage-persistence.md).
 
 This is the target design. Built today: the Android recorder with GPX sharing, local
-backups, statistics and an optional map, shared runs with their page and API, and a local GPX
-test page. All use the same TypeScript analysis.
+exports, statistics and an optional map, shared runs with their page and API, and a local test
+dashboard for GPX files. All use the same TypeScript analysis.
 
 ## 1. Components and data flow
 
@@ -15,7 +15,7 @@ optional and off until the runner uses it.
 
 ```mermaid
 flowchart LR
-  App["Android app<br/>keeps all runs"] -->|"encrypted zip, on request"| File[("File chosen<br/>by the runner")]
+  App["Android app<br/>keeps all runs"] -->|"zip, with a password by default"| File[("File chosen<br/>by the runner")]
   App <-->|"encrypted runs"| API["HTTP API<br/>Azure Functions"]
   App -->|"encrypted shared run"| API
   App -->|"opt-in statistics"| API

@@ -2,7 +2,8 @@
 
 - **Status:** Accepted, website hosting narrowed by
   [ADR 004](adr-004-github-pages-project-site.md), shared runs changed by
-  [ADR 008](adr-008-shared-runs-on-azure.md)
+  [ADR 008](adr-008-shared-runs-on-azure.md), local backups changed by
+  [ADR 009](adr-009-optional-backup-password.md)
 - **Decision date:** 2026-12-24
 - **Record date:** 2026-12-24
 

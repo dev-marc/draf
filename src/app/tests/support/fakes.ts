@@ -1,4 +1,4 @@
-import type { LocationSource, RunStore } from '../../src/core/ports';
+import type { LocationSource, RunStore, Totals } from '../../src/core/ports';
 import type { Fix, RunData } from '../../src/core/types';
 
 type StoreMethod = 'createRun' | 'appendFix' | 'pause' | 'resume' | 'finish';
@@ -76,6 +76,9 @@ export class FakeSource implements LocationSource {
   active = false;
   /** What the notification says, or null without a session. */
   shows: 'recording' | 'paused' | null = null;
+  /** The totals in the notification, and all totals that show() got. */
+  totals: Totals | null = null;
+  shown: Totals[] = [];
   failing = new Set<SourceMethod>();
   private onFix: ((f: Fix) => void) | null = null;
   private onError: ((code: string) => void) | null = null;
@@ -100,16 +103,25 @@ export class FakeSource implements LocationSource {
     this.session = this.active = true;
     this.shows = 'recording';
   }
-  start: LocationSource['start'] = (onFix, onError) => {
+  start: LocationSource['start'] = (onFix, onError, totals) => {
+    this.totals = totals;
     this.onFix = onFix;
     this.onError = onError;
     return this.command('start', () => this.turnOn());
   };
-  pause = () => this.command('pause', () => {
+  pause = (totals: Totals) => this.command('pause', () => {
+    this.totals = totals;
     this.active = false;
     this.shows = 'paused'; // also starts the service when it was off
   });
-  resume = () => this.command('resume', () => { if (this.session) this.turnOn(); });
+  resume = (totals: Totals) => this.command('resume', () => {
+    this.totals = totals;
+    if (this.session) this.turnOn();
+  });
+  show = (totals: Totals) => {
+    this.totals = totals;
+    this.shown.push(totals);
+  };
   stop = () => this.command('stop', () => {
     this.session = this.active = false;
     this.shows = null;
