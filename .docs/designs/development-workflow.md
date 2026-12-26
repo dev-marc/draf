@@ -1,7 +1,7 @@
 # Development workflow
 
-How a change to Draf gets from idea to `main`. Green steps are for a human, the owner; black
-steps are for Claude Code. The rules themselves are in the
+How a change to Draf gets from idea to `main`. Green steps are for a human, the owner; the
+other steps are for Claude Code. The rules themselves are in the
 [change workflow](../workflows/ai-sdlc.md). If this page and the rules differ, the rules
 apply.
 
@@ -25,7 +25,6 @@ flowchart LR
         human(["Human"]) ~~~ claude["Claude"]
     end
 
-    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class intent,approve,pr,human owner
     style legend fill:none,stroke:#8A8A8A
@@ -53,7 +52,6 @@ QA report:
 flowchart LR
     idea(["Request"]) --> change["Agent change"] --> pr(["PR review"])
 
-    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class idea,pr owner
 ```
@@ -65,7 +63,6 @@ during the grill or build:
 flowchart LR
     decision(["Decision"]) --> draft["Agent draft"] --> accept(["Owner accepts"]) --> context["Context for intents"]
 
-    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class decision,accept owner
 ```
@@ -87,7 +84,6 @@ flowchart LR
     goal -->|Yes| ask(["Ask the owner"])
     big -->|Yes| ask
 
-    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
     classDef owner fill:#C8FF00,stroke:#0B0B0C,color:#0B0B0C
     class ask owner
 ```
@@ -103,8 +99,6 @@ flowchart LR
     risk -->|"Yes, or in doubt"| both["Reviewer and tester"]
     one --> pr["Pull request"]
     both --> pr
-
-    classDef default fill:#0B0B0C,stroke:#8A8A8A,color:#FFFFFF
 ```
 
 New means a new feature. Risky means that the change touches GPS recording, stored runs,
