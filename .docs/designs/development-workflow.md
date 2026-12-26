@@ -10,7 +10,8 @@ rules apply.
 ```mermaid
 flowchart LR
     intent(["Intent"]) --> grill["Agent grill"]
-    grill -->|"Owner approves"| build["Agent build"]
+    grill --> mockup["Agent mockup"]
+    mockup -->|"Owner approves"| build["Agent build"]
     build --> review["Agent review"]
     build --> test["Agent test"]
     review --> pr(["PR review"])
@@ -22,13 +23,14 @@ flowchart LR
 
 1. **Intent**: the owner describes a change.
 2. **Agent grill**: Claude Code asks one question at a time and writes the answers down in
-   `intent.md`, with mockups if the look changes. The owner approves it before anything is
-   built.
-3. **Agent build**: Claude Code writes `plan.md`, the code and the tests.
-4. **Agent review and agent test**: separate agents check the work. The tester joins only
+   `intent.md`.
+3. **Agent mockup**: if the look changes, Claude Code makes HTML mockups; otherwise this step
+   is skipped. The owner approves the intent and mockups together before anything is built.
+4. **Agent build**: Claude Code writes `plan.md`, the code and the tests.
+5. **Agent review and agent test**: separate agents check the work. The tester joins only
    for new features and risky changes. Rejected work goes back to the build, at most two
    times; after that the owner decides.
-5. **PR review**: the owner reads the pull request with its QA report, and merges it or asks
+6. **PR review**: the owner reads the pull request with its QA report, and merges it or asks
    for changes. Changed code is checked again.
 
 ## Other routes
