@@ -5,7 +5,7 @@
 [Report it privately on GitHub](https://github.com/dev-marc/draf/security/advisories/new). You
 need a free GitHub account. Please do not open a public issue for it.
 
-**Do not send real routes, GPX files or backups.** Use made-up data to show the problem.
+**Do not send real routes, GPX files or exports.** Use made-up data to show the problem.
 
 ## What to expect
 
