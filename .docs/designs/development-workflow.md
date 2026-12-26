@@ -10,7 +10,7 @@ rules apply.
 ```mermaid
 flowchart LR
     intent(["Intent"]) --> grill["Agent grill"]
-    grill --> mockup["Agent mockup"]
+    grill --> mockup["Agent mockup<br/>(only visual changes)"]
     mockup -->|"Owner approves"| build["Agent build"]
     build --> review["Agent review"]
     build --> test["Agent test"]
