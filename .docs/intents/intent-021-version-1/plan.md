@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-021](intent.md)
 - **Date:** 2026-12-26
-- **Pull request:** to be opened
+- **Pull request:** [dev-marc/draf#22](https://github.com/dev-marc/draf/pull/22)
 - **Check:** reviewer and tester. It touches GPS recording, stored runs and privacy.
 
 ## Affected parts
