@@ -28,6 +28,42 @@ const started = async (delays?: Delays) => {
   return s;
 };
 
+describe('the totals in the notification', () => {
+  it('change at most every five seconds, with new positions only', async () => {
+    const { source, clock } = await started();
+    expect(source.totals).toEqual({ distanceM: 0, elapsedMs: 0 });
+    for (let s = 1; s <= 12; s++) {
+      clock.now = T0 + s * 1000;
+      source.emit(fixAt(s * 1000, s * 3));
+    }
+    expect(source.shown.map((totals) => totals.elapsedMs)).toEqual([5000, 10_000]);
+    expect(source.shown[1]!.distanceM).toBeGreaterThan(source.shown[0]!.distanceM);
+    clock.now = T0 + 60_000;
+    expect(source.shown).toHaveLength(2);
+  });
+
+  it('change at once with pause and resume, and never after a pause or stop', async () => {
+    const { source, clock, attempt } = await started();
+    await attempt('pause', 7000);
+    expect(source.totals!.elapsedMs).toBe(7000);
+    clock.now = T0 + 20_000;
+    source.emit(fixAt(20_000, 60));
+    await attempt('resume', 30_000);
+    expect(source.totals!.elapsedMs).toBe(7000);
+    await attempt('pause', 31_000);
+    await attempt('stop', 32_000);
+    source.emit(fixAt(60_000, 90));
+    expect(source.shown).toEqual([]);
+  });
+
+  it('go on when the clock is set back', async () => {
+    const { source, clock } = await started();
+    clock.now = T0 - 3_600_000;
+    source.emit(fixAt(1000, 3));
+    expect(source.shown).toHaveLength(1);
+  });
+});
+
 describe('order of work', () => {
   it('starts GPS before it creates the run', async () => {
     const { journal, controller, phase, status } = setup();

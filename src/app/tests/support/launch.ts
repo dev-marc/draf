@@ -38,6 +38,9 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
   const vibrate = jest.spyOn(RN.Vibration, 'vibrate').mockImplementation(() => {});
   const openSettings = jest.spyOn(RN.Linking, 'openSettings').mockResolvedValue();
 
+  const { getConstants } = RN.I18nManager;
+  jest.spyOn(RN.I18nManager, 'getConstants').mockReturnValue({ ...getConstants(), localeIdentifier: phone.language });
+
   const App = require('../../src/App').default;
   await rntl.render(React.createElement(App));
   const { fireEvent, act } = rntl;
@@ -68,6 +71,11 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
     tap: async (name: string | RegExp) => {
       await fireEvent.press(button(name));
       await wait(0);
+    },
+    /** To the export page, through the settings. */
+    openExport: async () => {
+      await app.tap('Settings');
+      await app.tap(/^Export, /);
     },
     /** Opens an activity from the list; 0 is the newest. */
     openActivity: async (index = 0) => {
@@ -101,12 +109,12 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
         await act(async () => { native.sendPosition(Date.now(), ((Date.now() - T0) / 1000) * metresPerSecond); });
       }
     },
-    mode: () => screen.queryByRole('button', { name: 'Start' }) ? 'idle'
+    mode: () => screen.queryByRole('button', { name: 'Go' }) ? 'idle'
       : screen.queryByRole('button', { name: 'Pause' }) ? 'recording'
         : screen.queryByRole('button', { name: 'Stop' }) ? 'paused' : 'unknown',
     hold: async () => {
       await app.finger.down();
-      await wait(3000);
+      await wait(2000);
       await app.finger.up();
       await wait(0);
     },

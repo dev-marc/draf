@@ -1,4 +1,6 @@
-import type { ActiveShare, ActivityStore, BackupStore, OnboardingStore, RunStore, ShareStore } from '../core/ports';
+import type {
+  ActiveShare, ActivityStore, BackupStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
+} from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -39,6 +41,9 @@ const MIGRATIONS = [
    CREATE TABLE trim_extras(run_id TEXT PRIMARY KEY, start REAL NOT NULL, finish REAL NOT NULL);`,
 ];
 
+/** Settings only hold numbers. Never change one. */
+const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
+
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
 
 /** Without the key: the share only still has to be removed from the server. */
@@ -74,7 +79,9 @@ function migrate(db: SqlDriver): void {
 }
 
 /** Creates or migrates the schema. */
-export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & ActivityStore & OnboardingStore & ShareStore {
+export function createSqlRunStore(
+  db: SqlDriver,
+): RunStore & BackupStore & ActivityStore & OnboardingStore & ShareStore & SettingsStore {
   migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
@@ -246,6 +253,14 @@ export function createSqlRunStore(db: SqlDriver): RunStore & BackupStore & Activ
 
     alwaysShowsMap: () => setting('always_show_map') === 1,
     setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),
+
+    language() {
+      const value = setting('language');
+      return value === LANGUAGES.en ? 'en' : value === LANGUAGES.nl ? 'nl' : null;
+    },
+    setLanguage: (language) => saveSetting('language', LANGUAGES[language]),
+    protectsExport: () => setting('export_password') !== 0,
+    setProtectsExport: (on) => saveSetting('export_password', on ? 1 : 0),
 
     needsOnboarding: () => setting('onboarding') === 1,
     finishOnboarding: () => saveSetting('onboarding', 0),

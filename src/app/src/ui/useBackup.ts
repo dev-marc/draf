@@ -6,7 +6,7 @@ import {
   BackupError, backupFileName, isLastGroup, normalizePassword, openBackup, restoreBackup, writeBackup,
   type BackupErrorCode, type RestoreResult,
 } from '../core/backup';
-import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, saveToFolder, shareZip, type PickedBackup } from '../platform/backupFiles';
+import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, releaseZip, shareZip, type PickedBackup } from '../platform/backupFiles';
 import { copyPassword, loadPassword, newPassword, savePassword } from '../platform/password';
 import { store } from '../platform/recorder';
 import { formatShort } from './format';
@@ -30,11 +30,21 @@ export type BackupStep =
   | { name: 'restored'; result: RestoreResult }
   | { name: 'refused'; code: BackupErrorCode };
 
-/** The steps of making and restoring a backup. `onClose` returns to the start screen. */
-export function useBackup(onClose: () => void) {
+function storedProtection(): boolean {
+  try {
+    return store.protectsExport();
+  } catch {
+    return true;
+  }
+}
+
+/** The steps of making and restoring an export. `onBack` leaves the page. */
+export function useBackup(onBack: () => void) {
   const { t, i18n } = useTranslation();
   const [step, setStep] = useState<BackupStep>({ name: 'home', hasPassword: false, failed: false });
-  /** True while waiting for Android, for example for the folder picker. Prevents a second tap. */
+  /** Whether an export gets a password. */
+  const [isProtected, setIsProtected] = useState(storedProtection);
+  /** True while waiting for Android, for example for the file picker. Prevents a second tap. */
   const [waiting, setWaiting] = useState(true);
   const isWaiting = useRef(true);
 
@@ -52,16 +62,26 @@ export function useBackup(onClose: () => void) {
     setStep({ name: 'home', hasPassword: (await loadPassword()) !== null, failed });
   }
 
-  async function make(password: string): Promise<void> {
+  function protect(on: boolean): void {
+    setIsProtected(on);
+    try {
+      store.setProtectsExport(on);
+    } catch {
+      // Storage is full: the choice then lasts for this visit.
+    }
+  }
+
+  /** Without a password when it is null. */
+  async function make(password: string | null): Promise<void> {
     const progress = (done: number, total: number) => setStep({ name: 'busy', kind: 'make', done, total });
     try {
       progress(0, store.listFinished().length);
       const now = Date.now();
       const name = backupFileName(now, -new Date(now).getTimezoneOffset());
-      const { zip, result } = await inTurn(() => createZip(name, password, (writer) =>
+      const { zip, result } = await inTurn(() => createZip(password, (writer) =>
         writeBackup(store, writer, (r) =>
           t('gpx.name', { date: formatShort(r.startedAt, r.utcOffsetMin, i18n.language) }), progress)));
-      setStep({ name: 'save', made: { zip, name: zip.name, ids: result, shared: false }, asking: false, failed: false });
+      setStep({ name: 'save', made: { zip, name, ids: result, shared: false }, asking: false, failed: false });
     } catch {
       await goHome(true);
     }
@@ -80,7 +100,7 @@ export function useBackup(onClose: () => void) {
       const opened = await openBackup(picked.zip, password || '-');
       if (!opened) return setStep({ name: 'unlock', picked, wrong: input !== null });
       // The phone keeps working without it: the next backup then makes a new one.
-      if (stored === null) await savePassword(opened.password).catch(() => {});
+      if (stored === null && opened.password !== null) await savePassword(opened.password).catch(() => {});
       const result = await restoreBackup(store, opened, (done, total) =>
         setStep({ name: 'busy', kind: 'restore', done, total }));
       cleanUpBackups();
@@ -92,7 +112,9 @@ export function useBackup(onClose: () => void) {
   }
 
   const actions = {
+    protect,
     make: () => run(async () => {
+      if (!isProtected) return make(null);
       const password = await loadPassword();
       if (password) await make(password);
       else actions.showNewPassword();
@@ -110,24 +132,23 @@ export function useBackup(onClose: () => void) {
       } catch {
         return setStep({ name: 'check', password, failed: true });
       }
+      // Someone who makes a new password wants to use it.
+      if (!isProtected) protect(true);
       await make(password);
     }),
-    saveToFolder: (made: Made) => run(async () => {
-      try {
-        const name = await saveToFolder(made.zip);
-        if (name === null) return;
-        confirm({ ...made, name });
-        if (!made.shared) discardZip(made.zip);
-      } catch {
-        setStep({ name: 'save', made, asking: false, failed: true });
-      }
-    }),
     share: (made: Made) => run(async () => {
+      let released = made;
       try {
-        await shareZip(made.zip, t('save.share'));
-        setStep({ name: 'save', made: { ...made, shared: true }, asking: true, failed: false });
+        // Only the first time: the zip gets its own name when it is released.
+        if (made.zip.name !== made.name) {
+          const zip = await releaseZip(made.zip, made.name);
+          released = { ...made, zip, name: zip.name };
+        }
+        await shareZip(released.zip, t('save.share'));
+        released = { ...released, shared: true };
+        setStep({ name: 'save', made: released, asking: true, failed: false });
       } catch {
-        setStep({ name: 'save', made, asking: false, failed: true });
+        setStep({ name: 'save', made: released, asking: false, failed: true });
       }
     }),
     answerShared: (made: Made, saved: boolean) => {
@@ -153,7 +174,7 @@ export function useBackup(onClose: () => void) {
   /** Also the back button of the phone. Nothing happens during a backup or restore. */
   function back(): void {
     if (isWaiting.current) return;
-    if (step.name === 'home') return onClose();
+    if (step.name === 'home') return onBack();
     if (step.name === 'check') {
       return setStep({ name: 'password', password: step.password, copied: false });
     }
@@ -174,8 +195,12 @@ export function useBackup(onClose: () => void) {
       latestBack.current();
       return true;
     });
-    return () => subscription.remove();
+    return () => {
+      subscription.remove();
+      // An export that was not shared may be readable. Waits for work that is still running.
+      void inTurn(async () => cleanUpBackups());
+    };
   }, []);
 
-  return { step, waiting, back, actions };
+  return { step, waiting, isProtected, back, actions };
 }

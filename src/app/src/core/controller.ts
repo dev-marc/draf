@@ -1,9 +1,12 @@
-import type { LocationSource, RunStore } from './ports';
+import type { LocationSource, RunStore, Totals } from './ports';
 import { elapsedMs, reduce, type RecorderState } from './recorder';
 import type { Fix, NewRun } from './types';
 
 /** Error.message when start or resume fails on storage; view().saveFailed is then true. */
 export const STORAGE_UNAVAILABLE = 'storage_unavailable';
+
+/** Every change of the notification costs a little battery. */
+const SHOW_EVERY_MS = 5000;
 
 export type ControllerView = {
   state: RecorderState;
@@ -45,11 +48,19 @@ export function createController(d: {
   /** After a relaunch the source knows no callbacks yet, so resuming means starting it. */
   let sourceStarted = false;
   let recoverFailed = false;
+  /** When the notification last got new totals. */
+  let shownAt = 0;
   let queue: Promise<unknown> = Promise.resolve();
 
   function update(change: Partial<ControllerView>): void {
     view = { ...view, ...change };
     listeners.forEach((listener) => listener());
+  }
+
+  function totals(): Totals {
+    const { state } = view;
+    shownAt = d.now();
+    return { distanceM: state.phase === 'idle' ? 0 : state.distanceM, elapsedMs: elapsedMs(state, shownAt) };
   }
 
   /** Runs steps that wait for the source one after the other, also after quick taps. */
@@ -92,6 +103,8 @@ export function createController(d: {
     unsaved.push({ runId: state.run.id, segment: state.segments.length - 1, fix });
     const saved = save(saveFixes);
     update({ state, saveFailed: !saved, gpsError: false, lastFixAt: d.now() });
+    // The clock can also be set back.
+    if (Math.abs(d.now() - shownAt) >= SHOW_EVERY_MS) source.show(totals());
   }
 
   function onError(): void {
@@ -99,13 +112,13 @@ export function createController(d: {
   }
 
   async function startSource(): Promise<void> {
-    await source.start(onFix, onError);
+    await source.start(onFix, onError, totals());
     sourceStarted = true;
   }
 
   /** GPS off and the notification on "paused", also when the source failed halfway. */
   async function pauseSource(): Promise<void> {
-    await source.pause().catch(() => {});
+    await source.pause(totals()).catch(() => {});
   }
 
   async function stopSource(): Promise<void> {
@@ -176,7 +189,7 @@ export function createController(d: {
       enqueue(async () => {
         if (view.state.phase !== 'paused') return;
         try {
-          await (sourceStarted ? source.resume() : startSource());
+          await (sourceStarted ? source.resume(totals()) : startSource());
         } catch (error) {
           await pauseSource();
           clearOldSaveFailure();

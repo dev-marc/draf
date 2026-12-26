@@ -9,6 +9,7 @@ import type { RunSummary } from './core/types';
 import './i18n';
 import { onAppActive } from './platform/appState';
 import { cleanUpBackups } from './platform/backupFiles';
+import { startLanguage } from './platform/language';
 import { locationSource } from './platform/locationSource';
 import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
@@ -18,18 +19,22 @@ import { ActivityList } from './ui/ActivityList';
 import { ActivityScreen } from './ui/ActivityScreen';
 import { BackupReminder } from './ui/BackupReminder';
 import { BackupScreen } from './ui/BackupScreen';
-import { Button } from './ui/Button';
 import { formatTime } from './ui/format';
 import { Notice } from './ui/Notice';
 import { Onboarding } from './ui/Onboarding';
 import { RecordingView } from './ui/RecordingView';
+import { SettingsScreen } from './ui/SettingsScreen';
 import { StopDialog } from './ui/StopDialog';
-import { Wordmark } from './ui/Text';
 import { colors } from './ui/tokens';
+import { TopBar } from './ui/TopBar';
 import { useRecorder } from './ui/useRecorder';
 
 // Once per process: a backup may still be running when Android creates the screen again.
 cleanUpBackups();
+startLanguage();
+
+/** Where the runner is, apart from the activities. The reminder opens the export page directly. */
+type OpenPage = 'settings' | 'exportFromSettings' | 'exportFromList' | null;
 
 function sharedRuns(): ReadonlySet<string> {
   try {
@@ -49,14 +54,15 @@ function Screen() {
   const [readiness, setReadiness] = useState<Readiness>('ready');
   const [failed, setFailed] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [inBackup, setInBackup] = useState(false);
+  const [page, setPage] = useState<OpenPage>(null);
   const [onboarding, setOnboarding] = useState(() => store.needsOnboarding());
   const [opened, setOpened] = useState<RunSummary | null>(null);
   const close = useCallback(() => setOpened(null), []);
+  const closePage = useCallback(() => setPage(null), []);
   /** Goes up when a distance in the list changed. */
   const [analyzed, setAnalyzed] = useState(0);
   const isIdle = state.phase === 'idle';
-  const hasList = isIdle && !inBackup && !onboarding;
+  const hasList = isIdle && !page && !onboarding;
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
 
@@ -89,7 +95,7 @@ function Screen() {
   async function record(begin: () => Promise<void>) {
     setBusy(true);
     setFailed(false);
-    setInBackup(false);
+    setPage(null);
     try {
       const result = await prepareRecording();
       setReadiness(result);
@@ -144,8 +150,14 @@ function Screen() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {isIdle && onboarding ? (
         <Onboarding onClose={finishOnboarding} bottomInset={insets.bottom} />
-      ) : isIdle && inBackup ? (
-        <BackupScreen onClose={() => setInBackup(false)} bottomInset={insets.bottom} />
+      ) : isIdle && page === 'settings' ? (
+        <SettingsScreen onBack={closePage} onExport={() => setPage('exportFromSettings')} bottomInset={insets.bottom} />
+      ) : isIdle && page ? (
+        <BackupScreen
+          onBack={() => setPage(page === 'exportFromSettings' ? 'settings' : null)}
+          onClose={closePage}
+          bottomInset={insets.bottom}
+        />
       ) : isIdle ? (
         <>
           {opened && <ActivityScreen run={opened} onClose={close} bottomInset={insets.bottom} />}
@@ -157,19 +169,9 @@ function Screen() {
             bottomInset={insets.bottom}
             header={
               <>
-                <View style={styles.top}>
-                  <Wordmark />
-                  <Button title={t('backup.open')} disabled={busy} onPress={() => setInBackup(true)} />
-                </View>
-                <Button
-                  title={t('record.start')}
-                  kind="primary"
-                  large
-                  disabled={busy}
-                  onPress={() => void record(controller.start)}
-                />
+                <TopBar disabled={busy} onGo={() => void record(controller.start)} onSettings={() => setPage('settings')} />
                 {notices}
-                {!busy && <BackupReminder onOpen={() => setInBackup(true)} />}
+                {!busy && <BackupReminder onOpen={() => setPage('exportFromList')} />}
               </>
             }
           />
@@ -208,5 +210,4 @@ export default function App() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

@@ -45,8 +45,8 @@ describe('password', () => {
 describe('file name', () => {
   it('has the local date', () => {
     const at = Date.UTC(2026, 11, 24, 23, 30);
-    expect(backupFileName(at, 60)).toBe('draf-back-up-2026-12-25.zip');
-    expect(backupFileName(at, -300)).toBe('draf-back-up-2026-12-24.zip');
+    expect(backupFileName(at, 60)).toBe('draf-export-2026-12-25.zip');
+    expect(backupFileName(at, -300)).toBe('draf-export-2026-12-24.zip');
   });
 
   it('never replaces a file that is already there', () => {

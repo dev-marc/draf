@@ -3,12 +3,13 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { useTranslation } from 'react-i18next';
 import { isLastGroup } from '../core/backup';
 import { store } from '../platform/recorder';
-import { Button } from './Button';
+import { Button, ButtonRow } from './Button';
 import { Dialog } from './Dialog';
 import { formatDate } from './format';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { PasswordInput } from './PasswordInput';
+import { Switch } from './Switch';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
 import { useBackup, type BackupStep } from './useBackup';
@@ -20,7 +21,9 @@ type StepProps<N extends BackupStep['name']> = {
   actions: Backup['actions'];
 };
 
-function Home({ step, waiting, actions }: StepProps<'home'>) {
+type HomeProps = { hasPassword: boolean; failed: boolean; isProtected: boolean; waiting: boolean; actions: Backup['actions'] };
+
+function Home({ hasPassword, failed, isProtected, waiting, actions }: HomeProps) {
   const { t, i18n } = useTranslation();
   const [renewing, setRenewing] = useState(false);
   const { lastBackupAt, missing } = store.backupState();
@@ -45,14 +48,26 @@ function Home({ step, waiting, actions }: StepProps<'home'>) {
         </View>
         <Body>{status()}</Body>
       </Card>
-      {step.failed && <Notice error texts={[t('backup.makeFailed')]} />}
+      <View style={styles.hint}>
+        <Label accessibilityRole="header">{t('backup.whyTitle')}</Label>
+        <Body>{t('backup.why')}</Body>
+      </View>
+      {failed && <Notice error texts={[t('backup.makeFailed')]} />}
+      <View style={styles.section}>
+        <Switch strong title={t('backup.protect')} on={isProtected} onChange={actions.protect} disabled={waiting} />
+        {isProtected ? (
+          <Muted>{t('backup.protected')}</Muted>
+        ) : (
+          <Body style={styles.warning} accessibilityLiveRegion="polite">{t('backup.unprotected')}</Body>
+        )}
+      </View>
       <Button title={t('backup.make')} kind="primary" large disabled={waiting || isEmpty} onPress={actions.make} />
       <View style={styles.section}>
         <Label accessibilityRole="header">{t('restore.title')}</Label>
         <Muted>{t('restore.hint')}</Muted>
         <Button title={t('restore.choose')} disabled={waiting} onPress={actions.restore} />
       </View>
-      {step.hasPassword && !isEmpty && (
+      {hasPassword && !isEmpty && (
         <View style={styles.section}>
           <Label accessibilityRole="header">{t('password.section')}</Label>
           <Muted>{t('password.lost')}</Muted>
@@ -112,30 +127,28 @@ function Busy({ step: { kind, done, total } }: StepProps<'busy'>) {
   );
 }
 
-function Save({ step: { made, asking, failed }, waiting, actions }: StepProps<'save'>) {
+/** Over the page: the finished export, and after sharing the question whether it was saved. */
+function Ready({ step: { made, asking, failed }, waiting, onClose, actions }: StepProps<'save'> & { onClose: () => void }) {
   const { t } = useTranslation();
   const count = made.ids.length;
-  return (
-    <>
-      {failed ? (
-        <Notice error texts={[t('save.failed')]} />
-      ) : (
-        <Body>{`${count === 1 ? t('save.readyOne') : t('save.ready', { count })} ${t('save.where')}`}</Body>
-      )}
-      <View style={styles.section}>
-        <Button title={t('save.folder')} kind="primary" large disabled={waiting} onPress={() => actions.saveToFolder(made)} />
-        {!failed && <Muted>{t('save.folderHint')}</Muted>}
-      </View>
-      <View style={styles.section}>
-        <Button title={t('save.share')} disabled={waiting} onPress={() => actions.share(made)} />
-        {!failed && <Muted>{t('save.shareHint')}</Muted>}
-      </View>
-      <Dialog visible={asking} title={t('save.askTitle')} onCancel={() => actions.answerShared(made, false)}>
+  if (asking) {
+    return (
+      <Dialog visible title={t('save.askTitle')} onCancel={() => actions.answerShared(made, false)}>
         <Body>{t('save.ask')}</Body>
         <Button title={t('save.yes')} kind="primary" onPress={() => actions.answerShared(made, true)} />
         <Button title={t('save.no')} onPress={() => actions.answerShared(made, false)} />
       </Dialog>
-    </>
+    );
+  }
+  return (
+    <Dialog visible title={t('save.title')} onCancel={onClose}>
+      <Body>{count === 1 ? t('save.readyOne') : t('save.ready', { count })}</Body>
+      {failed && <Notice error texts={[t('save.failed')]} />}
+      <ButtonRow>
+        <Button shared icon="share" title={t('save.share')} kind="primary" disabled={waiting} onPress={() => actions.share(made)} />
+      </ButtonRow>
+      <Button title={t('save.dismiss')} disabled={waiting} onPress={onClose} />
+    </Dialog>
   );
 }
 
@@ -214,18 +227,26 @@ function Refused({ step: { code }, waiting, actions }: StepProps<'refused'>) {
   );
 }
 
-export function BackupScreen({ onClose, bottomInset }: { onClose: () => void; bottomInset: number }) {
+/** `onBack` returns to where the runner came from, `onClose` to the activities. */
+type Props = { onBack: () => void; onClose: () => void; bottomInset: number };
+
+export function BackupScreen({ onBack, onClose, bottomInset }: Props) {
   const { t } = useTranslation();
-  const { step, waiting, back, actions } = useBackup(onClose);
+  const { step, waiting, isProtected, back, actions } = useBackup(onBack);
   const common = { waiting, actions };
 
   function content(): [title: string, body: ReactNode] {
     switch (step.name) {
-      case 'home': return [t('backup.title'), <Home step={step} {...common} />];
+      case 'home': return [t('backup.title'), <Home {...step} isProtected={isProtected} {...common} />];
       case 'password': return [t('password.title'), <Password step={step} {...common} />];
       case 'check': return [t('password.checkTitle'), <Check step={step} {...common} />];
       case 'busy': return [step.kind === 'make' ? t('backup.title') : t('restore.title'), <Busy step={step} {...common} />];
-      case 'save': return [t('save.title'), <Save step={step} {...common} />];
+      case 'save': return [t('backup.title'), (
+        <>
+          <Home hasPassword={false} failed={false} isProtected={isProtected} {...common} />
+          <Ready step={step} onClose={back} {...common} />
+        </>
+      )];
       case 'saved': return [t('backup.title'), <Saved step={step} {...common} />];
       case 'unlock': return [t('restore.title'), <Unlock step={step} {...common} />];
       case 'restored': return [t('restore.title'), <Restored step={step} {...common} onClose={onClose} />];
@@ -254,6 +275,8 @@ const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[6] },
   section: { gap: space[3] },
   muted: { color: colors.inkMuted },
+  hint: { gap: space[3], padding: space[4], borderWidth: 1, borderColor: colors.lime, backgroundColor: colors.surface },
+  warning: { color: colors.danger },
   password: {
     padding: space[4],
     borderWidth: 2,

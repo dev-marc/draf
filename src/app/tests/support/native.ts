@@ -1,4 +1,4 @@
-import { createCipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, randomBytes } from 'node:crypto';
 import { createSqlRunStore, type SqlDriver } from '../../src/data/sqlRunStore';
 import { openDb } from './nodeSqlite';
 
@@ -12,6 +12,8 @@ export type Phone = {
   files: Map<string, { content: string; lastModified: number }>;
   /** Notification text of the foreground service, or null when it is off. */
   notification: string | null;
+  /** The language of the phone, as Android writes it. */
+  language: string;
   location: 'full' | 'reduced' | 'notGranted';
   notificationsAllowed: boolean;
   /** Android may stop the app to save battery. */
@@ -34,17 +36,18 @@ export type Phone = {
   secrets: Map<string, string>;
   secretsBroken: boolean;
   clipboard: { text: string; isSensitive: boolean } | null;
-  /** What the user chooses in the folder and file pickers; null cancels. */
-  pickedFolder: string | null;
+  /** What the user chooses in the file picker; null cancels. */
   pickedFile: string | null;
-  /** The chosen folder cuts files off after this many bytes, without an error. */
-  folderCutsAt: number;
   freeSpace: number;
   zipFails: boolean;
   /** Unpacking and copying a picked file fail. */
   unpackFails: boolean;
   copyFails: boolean;
-  /** The folder picker stays open until this is resolved. */
+  /** The share folder cannot be used. */
+  moveFails: boolean;
+  /** Changing the notification takes until this is resolved. */
+  notificationBusy: Promise<void> | null;
+  /** The file picker stays open until this is resolved. */
   pickerOpen: Promise<void> | null;
   /** Making a zip takes until this is resolved. */
   zipBusy: Promise<void> | null;
@@ -54,11 +57,11 @@ export type Phone = {
 
 /** A phone on which the app was never opened. */
 export const freshPhone = (): Phone => ({
-  db: openDb(':memory:'), files: new Map(), notification: null,
+  db: openDb(':memory:'), files: new Map(), notification: null, language: 'en_US',
   location: 'full', notificationsAllowed: true, batteryLimited: true, answers: {}, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
-  secrets: new Map(), secretsBroken: false, clipboard: null, pickedFolder: null, pickedFile: null,
-  folderCutsAt: Infinity, freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [],
+  secrets: new Map(), secretsBroken: false, clipboard: null, pickedFile: null, moveFails: false, notificationBusy: null,
+  freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [],
 });
 
 /** A phone on which the onboarding is over. */
@@ -146,6 +149,7 @@ export const expoLocationNext = {
     enableLocationServices: async () => (phone.servicesOn ||= phone.turnsServicesOn),
     ensureBackgroundSessionStarted: async (o: Phone['sessions'][number]) => {
       if (isStopping()) throw new Error('the previous session is still stopping');
+      await phone.notificationBusy;
       phone.sessions.push(o);
       phone.notification = o.notificationBody ?? '';
     },
@@ -171,16 +175,11 @@ const nativeError = (code: string) => Object.assign(new Error(code), { code });
 
 class Handle {
   private at = 0;
-  constructor(private readonly uri: string, private readonly limit: number) {}
+  constructor(private readonly uri: string) {}
   readBytesSync(length: number) {
     const bytes = Buffer.from(phone.files.get(this.uri)!.content).subarray(this.at, this.at + length);
     this.at += bytes.length;
     return new Uint8Array(bytes);
-  }
-  async readBytes(length: number) { return this.readBytesSync(length); }
-  async writeBytes(bytes: Uint8Array) {
-    const all = Buffer.concat([Buffer.from(phone.files.get(this.uri)!.content), bytes]).subarray(0, this.limit);
-    phone.files.set(this.uri, { content: all.toString(), lastModified: Date.now() });
   }
   close() {}
 }
@@ -201,28 +200,16 @@ class File {
   writeSync(content: string) { phone.files.set(this.uri, { content, lastModified: Date.now() }); }
   async write(content: string) { this.writeSync(content); }
   async text() { return phone.files.get(this.uri)!.content; }
-  async digest() { return createHash('sha256').update(phone.files.get(this.uri)!.content).digest('hex'); }
-  open() { return new Handle(this.uri, this.uri.startsWith('content:') ? phone.folderCutsAt : Infinity); }
+  open() { return new Handle(this.uri); }
   async copy(to: File) { if (phone.copyFails) throw new Error('copy'); to.writeSync(await this.text()); }
-  async move(to: File) { to.writeSync(await this.text()); this.delete(); this.uri = to.uri; }
+  async move(to: File) { if (phone.moveFails) throw new Error('move'); to.writeSync(await this.text()); this.delete(); this.uri = to.uri; }
   delete() { if (!phone.files.delete(this.uri)) throw new Error('no such file'); }
 }
-export const folderPicker = { opened: 0 };
 class Directory {
   uri: string;
   constructor(...parts: (string | { uri: string })[]) { this.uri = join(parts); }
-  static async pickDirectoryAsync() {
-    folderPicker.opened++;
-    await phone.pickerOpen;
-    if (phone.pickedFolder === null) throw nativeError('ERR_PICKER_CANCELLED');
-    return new Directory(phone.pickedFolder);
-  }
   get exists() { return true; }
   create() {}
-  // Android adds a number when the name is taken.
-  createFile(name: string) {
-    const taken = new File(this, name).exists;
-    const file = new File(this, taken ? name.replace('.zip', ' (1).zip') : name); file.create(); return file; }
   delete() { this.list().forEach((file) => file.delete()); }
   list() { return [...phone.files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri)); }
 }
@@ -235,15 +222,13 @@ export const expoFileSystem = {
 /** Readable run data in the app's own folders, except files shared with the GPX button. */
 export const readableFiles = () => [...phone.files.keys()].filter((uri) => uri.startsWith(`${CACHE}/backup/`) && !uri.endsWith('.zip'));
 
-type Zip = { password: string; method: string; entries: Record<string, string> };
+type Zip = { password: string | null; method: string | null; entries: Record<string, string> };
 const loadZip = (uri: string): Zip => {
   const content = phone.files.get(uri)?.content;
   if (content === undefined) throw nativeError('ERR_FILE_NOT_FOUND');
   try { return JSON.parse(content.slice(2)); } catch { throw nativeError('ERR_CORRUPT_ARCHIVE'); }
 };
-/** Same results as react-native-zip-archive with zip4j; a zip is "PK" and JSON here. */
-export const zipArchive = {
-  zipWithPassword: async (files: string[], target: string, password: string, method: string) => {
+async function addToZip(files: string[], target: string, password: string | null, method: string | null) {
     await phone.zipBusy;
     if (phone.zipFails) throw nativeError('ERR_ZIP');
     phone.readable.push(readableFiles());
@@ -251,15 +236,31 @@ export const zipArchive = {
     for (const uri of files) zip.entries[new File(uri).name] = phone.files.get(uri)!.content;
     phone.files.set(target, { content: `PK${JSON.stringify(zip)}`, lastModified: Date.now() });
     return target;
-  },
-  listContents: async (uri: string) => Object.entries(loadZip(uri).entries).map(([path, text]) => ({ path, size: text.length })),
-  unzipWithPassword: async (uri: string, folder: string, password: string, [name]: string[]) => {
-    const zip = loadZip(uri);
-    if (zip.password !== password) throw nativeError('ERR_WRONG_PASSWORD');
+}
+function takeFromZip(zip: Zip, folder: string, name: string | undefined) {
     if (phone.unpackFails || zip.entries[name!] === 'DAMAGED') throw nativeError('ERR_UNZIP');
     new File(folder, name!).writeSync(zip.entries[name!]!);
     phone.readable.push(readableFiles());
     return folder;
+}
+/** Same results as react-native-zip-archive with zip4j; a zip is "PK" and JSON here. */
+export const zipArchive = {
+  zip: (files: string[], target: string) => addToZip(files, target, null, null),
+  zipWithPassword: (files: string[], target: string, password: string, method: string) => addToZip(files, target, password, method),
+  listContents: async (uri: string) => {
+    const { password, entries } = loadZip(uri);
+    return Object.entries(entries).map(([path, text]) => ({ path, size: text.length, isEncrypted: password !== null }));
+  },
+  unzip: async (uri: string, folder: string, { entries: [name] }: { entries: string[] }) => {
+    const zip = loadZip(uri);
+    if (zip.password !== null) throw nativeError('ERR_WRONG_PASSWORD');
+    return takeFromZip(zip, folder, name);
+  },
+  unzipWithPassword: async (uri: string, folder: string, password: string, [name]: string[]) => {
+    const zip = loadZip(uri);
+    if (zip.password === null) throw nativeError('ERR_NOT_PASSWORD_PROTECTED');
+    if (zip.password !== password) throw nativeError('ERR_WRONG_PASSWORD');
+    return takeFromZip(zip, folder, name);
   },
 };
 

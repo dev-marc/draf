@@ -134,10 +134,10 @@ it('stays on the page with a message when the storage fails, and can try again',
 
 it('hides the backup reminder when fewer than five activities are missing', async () => {
   const app = await start(phoneWith(5));
-  expect(app.sees('5 activities are not in a backup yet.')).toBe(true);
+  expect(app.sees('5 activities are not in an export yet.')).toBe(true);
   await app.openActivity();
   await app.ask();
   await app.confirm();
-  expect(app.sees('4 activities are not in a backup yet.')).toBe(false);
+  expect(app.sees('4 activities are not in an export yet.')).toBe(false);
   expect(app.screen.queryByRole('button', { name: en.backup.later })).toBeNull();
 });

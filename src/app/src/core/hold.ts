@@ -1,4 +1,4 @@
-export const HOLD_MS = 3000;
+export const HOLD_MS = 2000;
 
 /** How far the hold is, from 0 to 1. */
 export function holdProgress(pressedAt: number | null, now: number): number {

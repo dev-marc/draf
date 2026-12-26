@@ -3,6 +3,7 @@ import type { Fix, RunData, RunSummary } from './types';
 import { writeGpx } from './gpx';
 
 const FORMAT = 1;
+/** Keeps its old name, so that every version can read every file. */
 export const MANIFEST = 'draf-back-up.json';
 const RUN_ENTRY = /^run-\d{3,}\.json$/;
 
@@ -65,7 +66,7 @@ export const isLastGroup = (password: string, input: string): boolean =>
 
 /** Name with the local date. */
 export const backupFileName = (at: number, utcOffsetMin: number): string =>
-  `draf-back-up-${new Date(at + utcOffsetMin * 60_000).toISOString().slice(0, 10)}.zip`;
+  `draf-export-${new Date(at + utcOffsetMin * 60_000).toISOString().slice(0, 10)}.zip`;
 
 /** The same name, or the first one with a number that is still free. */
 export function freeFileName(name: string, taken: readonly string[]): string {
@@ -178,15 +179,17 @@ export async function writeBackup(
 const codeOf = (error: unknown): BackupErrorCode | null =>
   error instanceof BackupError ? error.code : null;
 
-export type OpenBackup = { zip: ZipReader; password: string; entries: string[]; missing: number };
+/** `password` is null when the file has none. */
+export type OpenBackup = { zip: ZipReader; password: string | null; entries: string[]; missing: number };
 
 /**
- * Tries a password. Returns null when it is wrong; throws a BackupError when no password can help.
- * Changes nothing on the phone.
+ * Tries a password; a file without one ignores it. Returns null when it is wrong; throws a BackupError when
+ * no password can help. Changes nothing on the phone.
  */
-export async function openBackup(zip: ZipReader, password: string): Promise<OpenBackup | null> {
+export async function openBackup(zip: ZipReader, input: string): Promise<OpenBackup | null> {
   const files = await zip.files();
   if (!files.some((file) => file.name === MANIFEST)) throw new BackupError('notBackup');
+  const password = files.some((file) => file.isEncrypted) ? input : null;
   const runFiles = files.filter((file) => RUN_ENTRY.test(file.name));
   const size = runFiles.reduce((sum, file) => sum + file.size, 0);
   if (size * SPACE_FACTOR > zip.freeSpace()) throw new BackupError('noSpace');

@@ -1,6 +1,6 @@
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { listContents, unzipWithPassword, zipWithPassword } from 'react-native-zip-archive';
+import { listContents, unzip, unzipWithPassword, zip as zipFiles, zipWithPassword } from 'react-native-zip-archive';
 import { BackupError, freeFileName } from '../core/backup';
 import type { ZipReader, ZipWriter } from '../core/ports';
 import { shareFolder } from './share';
@@ -49,10 +49,12 @@ function remove(file: File): void {
 const errorCode = (error: unknown): unknown =>
   typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
 
-/** Lets `write` fill a zip and puts the finished zip in the share folder. Leaves nothing readable behind. */
+/**
+ * Lets `write` fill a zip in the work folder. Leaves no loose files behind. Without a password the zip itself is
+ * readable too, so it must be shared or discarded.
+ */
 export async function createZip<T>(
-  name: string,
-  password: string,
+  password: string | null,
   write: (zip: ZipWriter) => Promise<T>,
 ): Promise<{ zip: File; result: T }> {
   const folder = emptyWorkFolder();
@@ -63,21 +65,29 @@ export async function createZip<T>(
         const files = contents.map((content) => new File(folder, content.name));
         try {
           for (const [i, file] of files.entries()) await file.write(contents[i]!.content);
-          await zipWithPassword(files.map((file) => file.uri), target.uri, password, 'AES-256');
+          const uris = files.map((file) => file.uri);
+          if (password === null) await zipFiles(uris, target.uri);
+          else await zipWithPassword(uris, target.uri, password, 'AES-256');
         } finally {
           files.forEach(remove);
         }
       },
     });
-    const share = shareFolder();
-    share.create({ intermediates: true, idempotent: true });
-    // An app may still be reading a zip that was shared just now.
-    const zip = new File(share, freeFileName(name, share.list().map((entry) => entry.name)));
-    await target.move(zip);
-    return { zip: new File(zip.uri), result };
-  } finally {
+    return { zip: target, result };
+  } catch (error) {
     cleanUpBackups();
+    throw error;
   }
+}
+
+/** Moves the zip to the share folder, which is cleaned up later. Returns the zip in its new place. */
+export async function releaseZip(zip: File, name: string): Promise<File> {
+  const share = shareFolder();
+  share.create({ intermediates: true, idempotent: true });
+  // An app may still be reading a zip that was shared just now.
+  const released = new File(share, freeFileName(name, share.list().map((entry) => entry.name)));
+  await zip.move(released);
+  return new File(released.uri);
 }
 
 /** The zip can always be made again. */
@@ -85,7 +95,7 @@ export function discardZip(zip: File): void {
   try {
     remove(zip);
   } catch {
-    // Cleaned up with the shared files.
+    // Cleaned up with the shared files, or at the next start.
   }
 }
 
@@ -93,50 +103,6 @@ export function discardZip(zip: File): void {
 function readableName(file: File): string | null {
   const name = file.name.split(':').at(-1)!;
   return name.endsWith('.zip') ? name : null;
-}
-
-async function copyContent(from: File, to: File): Promise<void> {
-  const source = from.open(FileMode.ReadOnly);
-  try {
-    const target = to.open(FileMode.WriteOnly);
-    try {
-      for (let left = from.size ?? 0; left > 0; ) {
-        const bytes = await source.readBytes(Math.min(left, MB));
-        if (bytes.length === 0) throw new Error('file_ended_early');
-        await target.writeBytes(bytes);
-        left -= bytes.length;
-      }
-    } finally {
-      target.close();
-    }
-  } finally {
-    source.close();
-  }
-}
-
-/**
- * Returns the name of the saved file, or null when the user cancels. Throws unless the whole file is in
- * the chosen folder.
- */
-export async function saveToFolder(zip: File): Promise<string | null> {
-  let folder: Directory;
-  try {
-    folder = await Directory.pickDirectoryAsync();
-  } catch (error) {
-    if (errorCode(error) === 'ERR_PICKER_CANCELLED') return null;
-    throw error;
-  }
-  // Android adds a number to the name when the file is already there.
-  const saved = folder.createFile(zip.name, ZIP);
-  try {
-    await copyContent(zip, saved);
-    const [expected, actual] = [await zip.digest('SHA-256'), await saved.digest('SHA-256')];
-    if (expected !== actual) throw new Error('file_differs');
-  } catch (error) {
-    discardZip(saved);
-    throw error;
-  }
-  return readableName(saved) ?? zip.name;
 }
 
 /** Android does not tell whether the other app saved the file. */
@@ -163,9 +129,9 @@ function reader(zip: File, folder: Directory): ZipReader {
     async files() {
       try {
         const files = await listContents(zip.uri);
-        return files.map(({ path, size }) => {
+        return files.map(({ path, size, isEncrypted }) => {
           sizes.set(path, size);
-          return { name: path, size };
+          return { name: path, size, isEncrypted };
         });
       } catch {
         throw new BackupError(isZip(zip) ? 'unreadable' : 'notBackup');
@@ -175,12 +141,12 @@ function reader(zip: File, folder: Directory): ZipReader {
     async read(name, password) {
       const file = new File(folder, name);
       try {
-        await unzipWithPassword(zip.uri, folder.uri, password, [name]);
+        if (password === null) await unzip(zip.uri, folder.uri, { entries: [name] });
+        else await unzipWithPassword(zip.uri, folder.uri, password, [name]);
         return await file.text();
       } catch (error) {
         const code = errorCode(error);
         if (code === 'ERR_WRONG_PASSWORD') throw new BackupError('wrongPassword');
-        if (code === 'ERR_NOT_PASSWORD_PROTECTED') throw new BackupError('notBackup');
         if (!zip.exists) throw new BackupError('unreadable');
         throw new BackupError(freeSpace() < (sizes.get(name) ?? 0) + MARGIN ? 'noSpace' : 'damaged');
       } finally {

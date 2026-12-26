@@ -23,8 +23,15 @@ const fresh = (over: Partial<Phone> = {}): Phone => ({
   answers: { location: 'full', notificationsAllowed: true }, ...over,
 });
 
-const at = (app: App, step: number) => app.screen.getByText(`Step ${step} of 3`);
+const at = (app: App, step: number) => app.screen.getByText(`Step ${step} of 4`);
 const isOver = (app: App) => app.mode() === 'idle' && app.screen.queryByText(/^Step /) === null;
+/** The last step only explains. */
+async function finishExport(app: App) {
+  at(app, 4);
+  app.screen.getByRole('header', { name: en.onboarding.export.title });
+  app.screen.getByText(en.onboarding.export.how);
+  await app.tap('Got it');
+}
 async function comeBack(app: App) {
   await app.appState('background');
   await app.appState('active');
@@ -64,16 +71,18 @@ it('sets everything up, ends at the activities and never comes back', async () =
   await comeBack(app);
   app.screen.getByText(new RegExp(battery.right));
   await app.tap('Continue');
+  await finishExport(app);
   expect(isOver(app)).toBe(true);
   expect(phone.notification).toBeNull();
   expect(isOver(await launch(phone))).toBe(true);
 });
 
-it.each([1, 2, 3])('closes for good with Skip on step %i', async (step) => {
+it.each([1, 2, 3, 4])('closes for good with Skip on step %i', async (step) => {
   const phone = fresh({ answers: {} });
   const app = await launch(phone);
-  for (const change of ['Allow location', 'Allow notifications'].slice(0, step - 1)) {
+  for (const change of ['Allow location', 'Allow notifications', 'Open settings'].slice(0, step - 1)) {
     await app.tap(change);
+    if (change === 'Open settings') await comeBack(app);
     await app.tap('Continue anyway');
   }
   at(app, step);
@@ -111,13 +120,14 @@ it('goes on with everything still wrong; Start then still guards the precise loc
   await comeBack(app);
   app.screen.getByText(battery.wrong);
   await app.tap('Continue anyway');
+  await finishExport(app);
   expect(isOver(app)).toBe(true);
 
-  await app.tap('Start');
+  await app.tap('Go');
   expect(app.mode()).toBe('idle');
   app.screen.getByText(en.permission.location);
   phone.answers = { location: 'full', notificationsAllowed: true };
-  await app.tap('Start');
+  await app.tap('Go');
   expect(app.mode()).toBe('recording');
 });
 
@@ -127,6 +137,7 @@ it('shows a setting as done when it was right from the start', async () => {
     at(app, step);
     await app.tap('Continue');
   }
+  await finishExport(app);
   expect(isOver(app)).toBe(true);
 });
 
@@ -169,6 +180,7 @@ it('counts a setting that cannot be read as wrong, and lets the runner go on', a
   expect(app.screen.queryByText(new RegExp(battery.right))).toBeNull();
   app.screen.getByText(battery.wrong);
   await app.tap('Continue anyway');
+  await finishExport(app);
   expect(isOver(app)).toBe(true);
 });
 
@@ -219,7 +231,7 @@ it('shows an interrupted recording first', async () => {
   const phone = fresh();
   const app = await launch(phone);
   await app.tap('Skip');
-  await app.tap('Start');
+  await app.tap('Go');
   await app.run(5);
   // As when the choice could not be stored.
   phone.db.execSync("UPDATE settings SET value = 1 WHERE name = 'onboarding'");
