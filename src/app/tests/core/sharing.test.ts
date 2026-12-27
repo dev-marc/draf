@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { analyze, type Analysis } from '../../src/core/analysis/analyze';
-import { toChartRows } from '../../src/core/analysis/chart';
 import { haversineM } from '../../src/core/analysis/geo';
 import { parseShareHash, shareLink, toBase64Url } from '../../src/core/sharing/link';
 import { FIRST_CHOICES, isLastFigure, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
@@ -109,7 +108,8 @@ describe('the shared data', () => {
       splits: analysis.splits.map(({ index, distanceM, durationS, elevationGainM }) => ({ index, distanceM, durationS, elevationGainM })),
     });
     expect(shared.total!.paceSPerKm).toBeCloseTo(run.elapsedMs / run.distanceM, 0);
-    expect(shared.paces).toHaveLength(toChartRows(analysis.points).length);
+    // Every 20 metres.
+    expect(shared.paces!.slice(0, 3).map(({ km }) => km)).toEqual([0, 0.02, 0.04]);
     expect(shared.paces!.at(-1)!.km).toBeCloseTo(analysis.distanceM / 1000, 1);
   });
 
@@ -158,6 +158,28 @@ describe('the shared data', () => {
       const count = (one: typeof a) => [one!.route?.flat().length, one!.shape?.flat().length, one!.heights?.length];
       expect(count(a), JSON.stringify(choices)).toEqual(count(b));
     }
+  });
+
+  it('does not tell the total time or a standstill when only the moving time is on', () => {
+    const waiting = (seconds: number) => {
+      const first = straight(3000);
+      const wait = Array.from({ length: seconds }, (_, i) => at(1000 + i + 1, 3000));
+      const rest = straight(6000).slice(1001).map((p) => ({ ...p, t: p.t + seconds * 1000 }));
+      return analyze([[...first, ...wait, ...rest]]);
+    };
+    const [short, long] = [waiting(120), waiting(1200)];
+    expect(long!.elapsedS - short!.elapsedS).toBe(1080);
+    const [a, b] = [short, long].map((one) => toSharedRun(
+      { ...run, distanceM: 6000, elapsedMs: one!.elapsedS * 1000 }, one!, one!.points, only('distance', 'moving', 'elevation', 'map'),
+    ));
+    expect(a!.total).toBeUndefined();
+    for (const part of ['route', 'heights', 'paces'] as const) expect(a![part]!.flat().length, part).toBe(b![part]!.flat().length);
+    // The time that the pace chart adds up to is far from the total time.
+    const seconds = (one: typeof a) => one!.paces!.reduce((sum, { pace }) => sum + (pace ?? 0) * 0.02, 0);
+    expect(Math.abs(seconds(b) - seconds(a))).toBeLessThan(60);
+    // No place has many points.
+    const places = b!.route!.flat().map(String);
+    expect(new Set(places).size).toBe(places.length);
   });
 
   it('keeps the segments apart, so that the page does not draw a line across a pause', () => {

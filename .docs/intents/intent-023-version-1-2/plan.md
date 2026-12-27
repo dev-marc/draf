@@ -37,7 +37,8 @@
 - **A changed name in the cloud backup:** the API never replaces a file, and does not change. The app therefore deletes the file and
   uploads it again. Until that upload is done, the run is only on the phone, and it counts as waiting.
 - **The shape** is resampled at equal distances. One point each second would give away the time, and with it the scale. For the same
-  reason, the route on the map is resampled when both time switches are off.
+  reason, the route on the map and the charts in the link always have equal distances, and a standstill in the pace chart is cut off at
+  the edge of the chart.
 - **Splits hold moving time.** With only "Total time" on, they still show it. The intent asks for this: splits need one of the two time switches.
 - **Checking the AAB:** its manifest is converted with `aapt2` and then goes through the same checks as that of the APK. This needs no extra tool.
 

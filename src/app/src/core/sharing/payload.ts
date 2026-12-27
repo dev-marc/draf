@@ -1,5 +1,5 @@
 import { paceSPerKm, type Analysis, type Split } from '../analysis/analyze';
-import { toChartRows, type ChartRow } from '../analysis/chart';
+import { paceDomain, toChartRows, toLines, type ChartRow } from '../analysis/chart';
 import type { RoutePoint } from '../analysis/route';
 import { nameOf } from '../runName';
 import type { RunSummary } from '../types';
@@ -38,12 +38,12 @@ export type SharedRun = {
 const round = (value: number, decimals: number): number => Number(value.toFixed(decimals));
 const orNull = (value: number | null, decimals: number) => (value === null ? null : round(value, decimals));
 
-/** Without a time in the link, the points must not tell it either. See evenly. */
+/** The points of the route must not tell a time that is off. See evenly. */
 const EVEN_M = 10;
 
-function toRoute(visible: RoutePoint[], choices: ShareChoices): Place[][] {
+function toRoute(visible: RoutePoint[]): Place[][] {
   const lines = new Map<number, Place[]>();
-  for (const { lat, lon, segment } of choices.moving || choices.total ? visible : evenRoute(visible, EVEN_M)) {
+  for (const { lat, lon, segment } of evenRoute(visible, EVEN_M)) {
     const line = lines.get(segment) ?? [];
     // Six decimals are about 10 cm.
     line.push([round(lat, 6), round(lon, 6)]);
@@ -52,30 +52,43 @@ function toRoute(visible: RoutePoint[], choices: ShareChoices): Place[][] {
   return [...lines.values()].filter((line) => line.length > 1);
 }
 
-type Heights = { km: number; ele: number | null }[];
 const MIN_STEP_KM = 0.02;
-const MAX_HEIGHTS = 400;
+const MAX_ROWS = 400;
+type Row = { km: number; value: number | null };
 
-/** At equal distances, because the rows of the chart are at equal times. Without gaps, which would show the pauses. */
-function evenHeights(rows: Heights): Heights {
-  const known = rows.filter((row): row is { km: number; ele: number } => row.ele !== null);
-  const [first, last] = [known[0], known.at(-1)];
-  if (!first || !last) return [];
-  const step = Math.max(MIN_STEP_KM, (last.km - first.km) / MAX_HEIGHTS);
-  const result: Heights = [];
-  let i = 0;
-  for (let km = first.km; km <= last.km; km += step) {
-    while (i + 2 < known.length && known[i + 1]!.km < km) i++;
-    const [a, b] = [known[i]!, known[i + 1] ?? known[i]!];
-    result.push({ km, ele: b.km > a.km ? a.ele + ((b.ele - a.ele) * (km - a.km)) / (b.km - a.km) : a.ele });
-  }
-  return result;
+/**
+ * The rows of the chart are at equal times, so their number and places would tell how long the run took. These are at round,
+ * equal distances, from the start to `endKm`. A gap is a pause, and stays when `gaps` is on.
+ */
+function evenRows(rows: ChartRow[], value: 'pace' | 'ele', gaps: boolean, endKm: number): Row[] {
+  const lines = toLines(gaps ? rows : rows.filter((row) => row[value] !== null), value);
+  const step = Math.max(MIN_STEP_KM, Math.ceil((endKm / MAX_ROWS) * 100) / 100);
+  return lines.flatMap((line, n) => {
+    const result: Row[] = n > 0 ? [{ km: line[0]!.km, value: null }] : [];
+    const last = n === lines.length - 1 ? Math.floor(endKm / step) : Math.floor(line.at(-1)!.km / step);
+    let i = 0;
+    for (let k = n === 0 ? 0 : Math.ceil(line[0]!.km / step); k <= last; k++) {
+      const km = k * step;
+      while (i + 2 < line.length && line[i + 1]!.km < km) i++;
+      const [a, b] = [line[i]!, line[i + 1]!];
+      const part = b.km > a.km ? Math.min(1, Math.max(0, (km - a.km) / (b.km - a.km))) : 0;
+      result.push({ km, value: a.value + (b.value - a.value) * part });
+    }
+    return result;
+  });
+}
+
+/** Within the limits of the chart: how slow a standstill was would tell how long it took. */
+function evenPaces(rows: ChartRow[], endKm: number): Row[] {
+  const [min, max] = paceDomain(rows) ?? [0, 0];
+  return evenRows(rows.map((row) => ({ ...row, pace: row.pace === null ? null : Math.min(max, Math.max(min, row.pace)) })), 'pace', true, endKm);
 }
 
 /** With the same figures as the activity page. */
 export function toSharedRun(run: RunSummary, analysis: Analysis, visible: RoutePoint[], choices: ShareChoices): SharedRun {
   const local = new Date(run.startedAt + run.utcOffsetMin * 60_000).toISOString();
   const rows = toChartRows(analysis.points);
+  const endKm = analysis.distanceM / 1000;
   const hasTime = choices.moving || choices.total;
   // Field by field, so that a new field of the analysis is not shared by accident.
   return {
@@ -93,10 +106,10 @@ export function toSharedRun(run: RunSummary, analysis: Analysis, visible: RouteP
       splits: analysis.splits.map(({ index, distanceM, durationS, elevationGainM }) => ({
         index, distanceM, durationS, ...(choices.elevation && { elevationGainM }),
       })),
-      paces: rows.map(({ km, pace }) => ({ km: round(km, 3), pace: orNull(pace, 1) })),
+      paces: evenPaces(rows, endKm).map(({ km, value }) => ({ km: round(km, 3), pace: orNull(value, 1) })),
     }),
-    ...(showsHeights(choices) && { heights: (hasTime ? rows : evenHeights(rows)).map(({ km, ele }) => ({ km: round(km, 3), ele: orNull(ele, 1) })) }),
-    ...(hasLine(visible) && (choices.map ? { route: toRoute(visible, choices) } : { shape: toShape(visible) })),
+    ...(showsHeights(choices) && { heights: evenRows(rows, 'ele', hasTime, endKm).map(({ km, value }) => ({ km: round(km, 3), ele: orNull(value, 1) })) }),
+    ...(hasLine(visible) && (choices.map ? { route: toRoute(visible) } : { shape: toShape(visible) })),
   };
 }
 

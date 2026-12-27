@@ -4,7 +4,8 @@
   [ADR 004](adr-004-github-pages-project-site.md), shared runs changed by
   [ADR 008](adr-008-shared-runs-on-azure.md), local backups changed by
   [ADR 009](adr-009-optional-backup-password.md), cloud backup changed by
-  [ADR 010](adr-010-cloud-backup-with-one-password.md)
+  [ADR 010](adr-010-cloud-backup-with-one-password.md), what a shared run contains changed by
+  [ADR 012](adr-012-runner-chooses-what-is-shared.md)
 - **Decision date:** 2026-12-24
 - **Record date:** 2026-12-24
 
