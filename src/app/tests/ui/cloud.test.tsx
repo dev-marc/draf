@@ -1,0 +1,340 @@
+import type * as ReactNative from 'react-native';
+import { createSqlRunStore } from '../../src/data/sqlRunStore';
+import en from '../../src/locales/en.json';
+import { FakeCloud } from '../support/cloud';
+import { fetchFrom } from '../support/cloudFetch';
+import { fixAt, newRun } from '../support/fixtures';
+import { closeApp, launch, T0 } from '../support/launch';
+import type { Phone } from '../support/native';
+
+jest.mock('expo-location/next', () => require('../support/native').expoLocationNext);
+jest.mock('expo-sqlite', () => require('../support/native').expoSqlite);
+jest.mock('expo-file-system', () => require('../support/native').expoFileSystem);
+jest.mock('expo-sharing', () => require('../support/native').expoSharing);
+jest.mock('react-native-zip-archive', () => require('../support/native').zipArchive);
+jest.mock('expo-secure-store', () => require('../support/native').expoSecureStore);
+jest.mock('expo-clipboard', () => require('../support/native').expoClipboard);
+jest.mock('expo-crypto', () => require('../support/native').expoCrypto);
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native/Libraries/Components/ToastAndroid/ToastAndroid', () => ({
+  __esModule: true, default: { SHORT: 0, show: jest.fn() },
+}));
+jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
+
+const text = en.cloud;
+const DAY = 86_400_000;
+const SHOWN = /^[A-Z2-9]{5}-[A-Z2-9]{5}-\s/;
+let cloud: FakeCloud;
+
+beforeEach(() => {
+  jest.useFakeTimers({ now: T0 });
+  cloud = new FakeCloud();
+});
+afterEach(async () => {
+  await closeApp();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+function phoneWith(runs: number): Phone {
+  const phone: Phone = jest.requireActual('../support/native').newPhone();
+  const store = createSqlRunStore(phone.db);
+  for (let n = 1; n <= runs; n++) {
+    const at = T0 - n * 3_600_000;
+    store.createRun(newRun({ id: `run-${n}`, startedAt: at }));
+    [0, 1, 2].forEach((i) => store.appendFix(`run-${n}`, 0, { ...fixAt(0, i * 5), t: at + 1000 + i * 1000 }));
+    store.finish(`run-${n}`, at + 60_000, { elapsedMs: 60_000, distanceM: 10, pointCount: 3 });
+  }
+  return phone;
+}
+const runIds = (phone: Phone) => phone.db.getAllSync<{ id: string }>('SELECT id FROM runs ORDER BY id', []).map(({ id }) => id);
+
+async function start(phone: Phone) {
+  const app = await launch(phone);
+  // Loading the app installs Expo's fetch, so this has to come after it.
+  globalThis.fetch = fetchFrom(cloud) as never;
+  const RN: typeof ReactNative = require('react-native');
+  const { screen } = app;
+  const last = async (name: string) => {
+    await app.fireEvent.press(screen.getAllByRole('button', { name }).at(-1)!);
+    await app.wait(0);
+  };
+  const type = (label: string, words: string) => app.fireEvent.changeText(screen.getByLabelText(label), words);
+  /** From the page with the new password until the backup is on. */
+  const confirm = async (): Promise<string> => {
+    const password = (screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
+    await app.tap(en.password.saved);
+    await type(text.passwordCheck, password.slice(-5));
+    await app.tap(en.password.continue);
+    await app.wait(100);
+    return password;
+  };
+  const openCloud = async () => { await app.tap(en.settings.title); await app.tap(new RegExp(`^${text.title}, `)); };
+  return Object.assign(app, {
+    last, type, confirm, openCloud,
+    sees: (words: string | RegExp) => screen.queryByText(words) !== null,
+    has: (name: string) => screen.queryByRole('button', { name }) !== null,
+    row: (status: string) => screen.queryByRole('button', { name: `${text.title}, ${status}` }) !== null,
+    reopen: async () => { await app.appState('background'); await app.appState('active'); await app.wait(100); },
+    setUp: async () => { await openCloud(); await app.tap(text.setUp); return confirm(); },
+    restore: async (password: string) => { await type(text.restoreLabel, password); await app.tap(text.start); await app.wait(100); },
+    pressBack: () => app.report(() => RN.DeviceEventEmitter.emit('hardwareBackPress')),
+  });
+}
+
+it('is off at first, contacts nobody, and explains itself', async () => {
+  const app = await start(phoneWith(2));
+  await app.tap(en.settings.title);
+  expect(app.row(text.off)).toBe(true);
+  await app.tap(new RegExp(`^${text.title}, `));
+  expect([app.sees(text.introTitle), app.sees(text.intro), app.has(text.setUp), app.has(text.restore)]).toEqual([true, true, true, true]);
+  await app.reopen();
+  expect(cloud.requests).toEqual([]);
+  await app.tap(en.page.back);
+  expect(app.sees(en.settings.language)).toBe(true);
+});
+
+it('goes online only after the runner showed to have the password, with all runs and nothing readable', async () => {
+  const phone = phoneWith(2);
+  const app = await start(phone);
+  await app.openCloud();
+  await app.tap(text.setUp);
+  await app.tap(en.password.copy);
+  const password = phone.clipboard!.text;
+  expect(phone.clipboard!.isSensitive).toBe(true);
+  await app.tap(en.password.saved);
+  await app.type(text.passwordCheck, 'WRONG');
+  expect(app.button(en.password.continue).props.accessibilityState).toMatchObject({ disabled: true });
+  expect(cloud.requests).toEqual([]);
+  await app.pressBack();
+  await app.confirm();
+
+  expect([app.sees(text.complete), app.has(text.tryNow)]).toEqual([true, false]);
+  expect(cloud.files(cloud.only).size).toBe(2);
+  const sent = JSON.stringify(cloud.requests);
+  for (const secret of [password, password.replaceAll('-', ''), 'run-1', 'segments']) expect(sent).not.toContain(secret);
+  await app.tap(en.page.back);
+  expect(app.row('Last backup: 23 December 2026')).toBe(true);
+});
+
+it('uploads a run right after stopping, and not while running', async () => {
+  const app = await start(phoneWith(1));
+  await app.setUp();
+  await app.pressBack();
+  await app.pressBack();
+  cloud.requests.length = 0;
+  await app.go();
+  await app.run(5);
+  await app.reopen();
+  await app.tap('Pause');
+  expect(cloud.requests).toEqual([]);
+  await app.hold();
+  await app.wait(100);
+  expect(cloud.files(cloud.only).size).toBe(2);
+});
+
+it('says how many runs are waiting, and tries again', async () => {
+  const app = await start(phoneWith(2));
+  cloud.before = (method) => { if (method === 'add') cloud.mode = 'offline'; };
+  await app.setUp();
+  expect([app.sees(text.again.replace('{{count}}', '2')), app.sees(text.complete)]).toEqual([true, false]);
+  cloud.before = null;
+  await app.tap(text.tryNow);
+  await app.wait(100);
+  expect(app.sees(text.again.replace('{{count}}', '2'))).toBe(true);
+  cloud.mode = 'ok';
+  await app.tap(text.tryNow);
+  await app.wait(100);
+  expect([app.sees(text.complete), app.has(text.tryNow)]).toEqual([true, false]);
+});
+
+it.each([['full', text.full], ['off', text.refused]] as const)('explains why runs wait when the server answers "%s"', async (mode, words) => {
+  const app = await start(phoneWith(1));
+  cloud.before = (method) => { if (method === 'add') cloud.mode = mode; };
+  await app.setUp();
+  expect([app.sees(words), app.sees(text.againOne)]).toEqual([true, true]);
+});
+
+it('gets the runs back on a new phone, and goes on with the same backup', async () => {
+  const old = await start(phoneWith(3));
+  const password = await old.setUp();
+  const phone = phoneWith(0);
+  const app = await start(phone);
+  await app.openCloud();
+  await app.tap(text.restore);
+  await app.restore('AAAAA-AAAAA-AAAAA-AAAAA-AAAAA');
+  expect(app.sees(text.notFound)).toBe(true);
+  // Like the export, it forgives small letters and missing dashes.
+  await app.restore(password.toLowerCase().replaceAll('-', ' '));
+  expect([app.sees(en.restore.done), app.screen.queryByLabelText(`${en.restore.added} 3`) !== null]).toEqual([true, true]);
+  expect(runIds(phone)).toEqual(['run-1', 'run-2', 'run-3']);
+  await app.tap(en.restore.toList);
+  await app.go();
+  await app.run(3);
+  await app.tap('Pause');
+  await app.hold();
+  await app.wait(100);
+  expect(cloud.files(cloud.only).size).toBe(4);
+});
+
+it('keeps what was typed when restoring fails, and says why', async () => {
+  const old = await start(phoneWith(1));
+  const password = await old.setUp();
+  const app = await start(phoneWith(0));
+  await app.openCloud();
+  await app.tap(text.restore);
+  cloud.mode = 'offline';
+  await app.restore(password);
+  expect(app.sees(text.offline)).toBe(true);
+  cloud.mode = 'ok';
+  await app.tap(text.start);
+  await app.wait(100);
+  expect(app.sees(en.restore.done)).toBe(true);
+});
+
+it('makes a new password: everything goes to a new backup, and the old one is closed', async () => {
+  const phone = phoneWith(2);
+  const app = await start(phone);
+  await app.setUp();
+  const old = cloud.only;
+  await app.tap(text.renew);
+  await app.confirm();
+  await app.wait(100);
+  expect(app.sees(text.complete)).toBe(true);
+  const [first, second] = [...cloud.backups].map(([id, { closed, files }]) => [id === old, closed, files.size]);
+  expect([first, second]).toEqual([[true, true, 0], [false, false, 2]]);
+});
+
+it('turns off after confirming, and stays on when the server cannot be reached', async () => {
+  const phone = phoneWith(2);
+  const app = await start(phone);
+  await app.setUp();
+  await app.tap(text.turnOff);
+  expect(app.sees(text.offAskText)).toBe(true);
+  await app.tap(text.cancel);
+  expect(cloud.backups.get(cloud.only)!.closed).toBe(false);
+
+  cloud.mode = 'offline';
+  await app.tap(text.turnOff);
+  await app.last(text.offConfirm);
+  expect([app.sees(text.offFailed), app.has(text.turnOff)]).toEqual([true, true]);
+
+  cloud.mode = 'ok';
+  await app.tap(text.turnOff);
+  await app.last(text.offConfirm);
+  await app.wait(100);
+  expect([app.sees(text.introTitle), app.sees(text.offFailed)]).toEqual([true, false]);
+  expect([cloud.files(cloud.only).size, runIds(phone)]).toEqual([0, ['run-1', 'run-2']]);
+});
+
+it('says that the backup was turned off on another phone, and uploads nothing more', async () => {
+  const app = await start(phoneWith(1));
+  await app.setUp();
+  const backup = cloud.backups.get(cloud.only)!;
+  backup.closed = true;
+  backup.files.clear();
+  jest.setSystemTime(Date.now() + 2 * DAY);
+  await app.reopen();
+  expect([app.sees(text.closed), app.has(text.setUp), app.has(text.restore)]).toEqual([true, true, true]);
+  await app.pressBack();
+  expect([app.row(text.closedRow), backup.files.size]).toEqual([true, 0]);
+});
+
+it('asks for the password again when the phone cannot read it any more', async () => {
+  const phone = phoneWith(1);
+  let app = await start(phone);
+  const password = await app.setUp();
+  phone.secrets.clear();
+  app = await start(phone);
+  await app.reopen();
+  await app.go();
+  await app.run(2);
+  await app.tap('Pause');
+  await app.hold();
+  await app.wait(100);
+  await app.tap(en.settings.title);
+  expect(app.row(text.lockedRow)).toBe(true);
+  await app.tap(new RegExp(`^${text.title}, `));
+  expect(app.sees(text.locked)).toBe(true);
+  await app.tap(text.enter);
+  await app.restore(password);
+  await app.wait(100);
+  expect(cloud.files(cloud.only).size).toBe(2);
+});
+
+it('does not turn on when the password cannot be kept', async () => {
+  const phone = phoneWith(1);
+  const app = await start(phone);
+  phone.secretsBroken = true;
+  await app.setUp();
+  expect([app.sees(en.password.saveFailed), cloud.backups.size === 0 || cloud.files(cloud.only).size === 0]).toEqual([true, true]);
+});
+
+describe('the start screen', () => {
+  const STUCK = `${text.stuckOne} ${text.stuckHint}`;
+
+  it('warns after a week of waiting, until it is dismissed or Draf is opened again', async () => {
+    const app = await start(phoneWith(1));
+    cloud.before = (method) => { if (method === 'add') cloud.mode = 'offline'; };
+    await app.setUp();
+    await app.pressBack();
+    await app.pressBack();
+    expect(app.sees(STUCK)).toBe(false);
+    jest.setSystemTime(Date.now() + 6 * DAY);
+    await app.reopen();
+    expect(app.sees(STUCK)).toBe(false);
+    jest.setSystemTime(Date.now() + 2 * DAY);
+    await app.reopen();
+    expect(app.sees(STUCK)).toBe(true);
+    await app.tap(en.backup.dismiss);
+    expect(app.sees(STUCK)).toBe(false);
+    await app.reopen();
+    await app.tap(text.view);
+    expect(app.sees(text.againOne)).toBe(true);
+    await app.pressBack();
+    expect(app.mode()).toBe('idle');
+    cloud.before = null;
+    cloud.mode = 'ok';
+    await app.reopen();
+    expect(app.sees(STUCK)).toBe(false);
+  });
+
+  it('does not ask for an export while the cloud backup works', async () => {
+    const app = await start(phoneWith(6));
+    const reminder = '6 activities are not in an export yet.';
+    expect(app.sees(reminder)).toBe(true);
+    await app.setUp();
+    await app.pressBack();
+    await app.pressBack();
+    expect(app.sees(reminder)).toBe(false);
+  });
+});
+
+it('deletes an activity from the backup too, and later when there is no connection', async () => {
+  const app = await start(phoneWith(2));
+  await app.setUp();
+  await app.pressBack();
+  await app.pressBack();
+  cloud.mode = 'offline';
+  await app.openActivity();
+  await app.tap(en.deleteActivity.open);
+  expect(app.sees(`${en.deleteActivity.cloud} ${en.deleteActivity.cloudGone}`)).toBe(true);
+  await app.last(en.deleteActivity.confirm);
+  await app.wait(100);
+  expect(cloud.files(cloud.only).size).toBe(2);
+  cloud.mode = 'ok';
+  await app.reopen();
+  expect(cloud.files(cloud.only).size).toBe(1);
+});
+
+it('does not say on the export page that runs are only on this phone', async () => {
+  const app = await start(phoneWith(2));
+  await app.openExport();
+  expect(app.sees(en.backup.why)).toBe(true);
+  await app.pressBack();
+  await app.pressBack();
+  await app.setUp();
+  await app.pressBack();
+  await app.tap(/^Export, /);
+  expect([app.sees(en.backup.whyCloud), app.sees(en.backup.why), app.sees(en.backup.onlyHere.replace('{{count}}', '2'))]).toEqual([true, false, false]);
+});

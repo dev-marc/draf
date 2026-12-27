@@ -231,14 +231,13 @@ describe('what is backed up', () => {
   it('counts finished runs that are not in a confirmed backup', async () => {
     const { store } = phone();
     [1, 2].forEach((n) => addRun(store, n));
-    expect(store.backupState()).toEqual({ lastBackupAt: null, remindAfter: null, missing: 2 });
+    expect(store.backupState()).toEqual({ lastBackupAt: null, missing: 2 });
     const { ids } = await backup(store);
     expect(store.backupState().missing).toBe(2); // made, but not confirmed yet
     addRun(store, 3);
     store.confirmBackup(ids, T0);
-    store.setRemindAfter(T0 + 5);
     store.createRun(newRun({ id: 'busy' }));
-    expect(phone().store.backupState()).toEqual({ lastBackupAt: T0, remindAfter: T0 + 5, missing: 1 });
+    expect(phone().store.backupState()).toEqual({ lastBackupAt: T0, missing: 1 });
   });
 
   it('counts restored runs as backed up', async () => {
@@ -247,7 +246,7 @@ describe('what is backed up', () => {
     const { zip } = await backup(store);
     const other = phone('other.db');
     await restore(other.store, zip);
-    expect(other.store.backupState()).toEqual({ lastBackupAt: null, remindAfter: null, missing: 0 });
+    expect(other.store.backupState()).toEqual({ lastBackupAt: null, missing: 0 });
   });
 });
 
@@ -255,8 +254,19 @@ it('updates a database of version 1.0 and keeps its runs', () => {
   const { db, store } = phone();
   addRun(store, 1);
   const before = all(store);
-  db.execSync('DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1');
+  db.execSync('DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1');
   const updated = phone();
   expect(all(updated.store)).toEqual(before);
   expect(updated.store.backupState().missing).toBe(1);
+});
+
+it('updates a database of version 1.0.0 from the store, and keeps its runs, links and settings', () => {
+  const { db, store } = phone();
+  addRun(store, 1);
+  store.setLanguage('nl');
+  const before = all(store);
+  db.execSync('DROP TABLE cloud_files; DROP TABLE cloud_backups; PRAGMA user_version = 4');
+  const updated = phone().store;
+  expect(all(updated)).toEqual(before);
+  expect([updated.language(), updated.backupState().missing, updated.cloudBackups('current')]).toEqual(['nl', 1, []]);
 });

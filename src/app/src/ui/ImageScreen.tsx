@@ -1,0 +1,169 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Image, PixelRatio, ScrollView, StyleSheet, View } from 'react-native';
+import type Svg from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
+import type { RoutePoint } from '../core/analysis/route';
+import { backgroundSize, IMAGE, placeRoute } from '../core/shareImage';
+import type { RunSummary } from '../core/types';
+import { onAppVisible } from '../platform/appState';
+import { deleteFile, loadBackground, saveImage, shareImage } from '../platform/shareImage';
+import { Button } from './Button';
+import { Notice } from './Notice';
+import { Page } from './Page';
+import { ShareImage } from './ShareImage';
+import { colors, space } from './tokens';
+
+/** Drawing takes a second at most. After this, something went wrong that Android does not report. */
+const DRAW_TIMEOUT_MS = 10_000;
+
+type State =
+  | { name: 'loading' }
+  /** The drawing is on the screen, but not visible. The background is null without a map. */
+  | { name: 'drawing'; background: string | null }
+  | { name: 'ready'; uri: string }
+  | { name: 'failed'; isMap: boolean };
+
+/** `visible` is the part of the route that is shared. It has no line when the route is too short to hide its ends. */
+type Props = { run: RunSummary; visible: RoutePoint[]; onBack: () => void; bottomInset: number };
+
+/** Makes the image on the phone, and opens Android's share menu once when it is ready. */
+export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
+  const { t } = useTranslation();
+  const density = PixelRatio.get();
+  const route = useMemo(() => placeRoute(visible, density), [visible, density]);
+  const size = backgroundSize(density);
+  const [state, setState] = useState<State>({ name: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const [shareFailed, setShareFailed] = useState(false);
+  const drawing = useRef<Svg>(null);
+  /** Not in front of another app. */
+  const mayOpenMenu = useRef(true);
+
+  useEffect(() => onAppVisible((isVisible) => {
+    if (!isVisible) mayOpenMenu.current = false;
+  }), []);
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBack();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [onBack]);
+
+  useEffect(() => {
+    let isOver = false;
+    let file: string | null = null;
+    if (!route) {
+      setState({ name: 'drawing', background: null });
+      return;
+    }
+    loadBackground(route, size.units).then(
+      (uri) => {
+        if (isOver) return deleteFile(uri);
+        file = uri;
+        setState({ name: 'drawing', background: uri });
+      },
+      () => {
+        if (!isOver) setState({ name: 'failed', isMap: true });
+      },
+    );
+    return () => {
+      isOver = true;
+      if (file) deleteFile(file);
+    };
+  }, [route, size.units, attempt]);
+
+  const isDrawing = state.name === 'drawing';
+  useEffect(() => {
+    if (!isDrawing) return;
+    const timer = setTimeout(() => setState({ name: 'failed', isMap: false }), DRAW_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [isDrawing]);
+
+  async function share(uri: string): Promise<void> {
+    setShareFailed(false);
+    // Nothing waits for this: Android does not always say that the menu was closed.
+    await shareImage(uri, t('image.dialog')).catch(() => setShareFailed(true));
+  }
+
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => { isOpen.current = false; };
+  }, []);
+
+  /** The background can report more than once that it is there. */
+  const isKept = useRef(false);
+
+  function draw(): void {
+    // The drawing gets its background in the frame after it was loaded.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      drawing.current?.toDataURL((base64) => void keep(base64), { width: IMAGE.width, height: IMAGE.height });
+    }));
+  }
+
+  async function keep(base64: string): Promise<void> {
+    if (!drawing.current || isKept.current) return;
+    isKept.current = true;
+    try {
+      const uri = await saveImage(base64);
+      if (!isOpen.current) return;
+      setState({ name: 'ready', uri });
+      if (mayOpenMenu.current) void share(uri);
+    } catch {
+      setState({ name: 'failed', isMap: false });
+    }
+  }
+
+  function retry(): void {
+    mayOpenMenu.current = true;
+    isKept.current = false;
+    setState({ name: 'loading' });
+    setAttempt((n) => n + 1);
+  }
+
+  return (
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
+      <Page title={t('image.title')} back={onBack}>
+        {state.name === 'failed' ? (
+          <>
+            <Notice error texts={[t(state.isMap ? 'image.mapFailed' : 'image.failed')]} />
+            <Button title={t('image.retry')} kind="primary" onPress={retry} />
+          </>
+        ) : (
+          <>
+            <View style={styles.frame}>
+              {state.name === 'ready' && (
+                <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={t('image.alt')} />
+              )}
+              {isDrawing && (
+                <View
+                  style={[StyleSheet.absoluteFill, styles.invisible]} importantForAccessibility="no-hide-descendants"
+                  onLayout={state.background === null ? draw : undefined}
+                >
+                  <ShareImage ref={drawing} run={run} route={route} background={state.background} pixels={size.pixels} onBackground={draw} />
+                </View>
+              )}
+            </View>
+            {shareFailed && <Notice error texts={[t('image.shareFailed')]} />}
+            {state.name === 'ready' ? (
+              <Button title={t('image.again')} icon="share" kind="primary" large onPress={() => void share(state.uri)} />
+            ) : (
+              <Button title={t('image.making')} large disabled />
+            )}
+          </>
+        )}
+      </Page>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, padding: space[4], gap: space[6] },
+  frame: {
+    alignSelf: 'center', width: 281, maxWidth: '100%', aspectRatio: IMAGE.width / IMAGE.height,
+    borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.surface,
+  },
+  invisible: { opacity: 0 },
+});

@@ -23,23 +23,10 @@ import { ShareCard } from './ShareCard';
 import { LinkReady } from './ShareLink';
 import { ShareScreen } from './ShareScreen';
 import { SplitsCard } from './SplitsCard';
-import { Body, Display, Label } from './Text';
-import { colors, space } from './tokens';
+import { Stat } from './Stat';
+import { Body, Label } from './Text';
+import { space } from './tokens';
 import { useMapChoice, type MapChoice } from './useMapChoice';
-
-type StatProps = { label: string; value: string; unit?: string; main?: boolean };
-
-function Stat({ label, value, unit, main = false }: StatProps) {
-  return (
-    <View style={styles.stat} accessible accessibilityLabel={[label, value, unit].filter(Boolean).join(' ')}>
-      <Label style={styles.muted}>{label}</Label>
-      <View style={styles.value}>
-        <Display size={main ? 48 : 28} color={main ? colors.limeText : undefined}>{value}</Display>
-        {unit !== undefined && <Muted small>{unit}</Muted>}
-      </View>
-    </View>
-  );
-}
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
   const { t, i18n } = useTranslation();
@@ -187,7 +174,11 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   }
 
   if (sharing && analysis) {
-    return <ShareScreen run={shown} analysis={analysis} onClose={closeShare} onShared={onShared} bottomInset={bottomInset} />;
+    return (
+      <ShareScreen
+        run={shown} analysis={analysis} share={share} onClose={closeShare} onShared={onShared} bottomInset={bottomInset}
+      />
+    );
   }
   return (
     <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
@@ -204,37 +195,37 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
         </Card>
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
         {analysis && <Details analysis={analysis} mapChoice={mapChoice} />}
-        {share ? (
+        {share && (
           <>
             <ShareCard key={share.id} runId={run.id} share={share} />
             {isReady && <LinkReady share={share} onClose={closeReady} />}
           </>
-        ) : (
-          analysis && (
-            <>
-              {sharer.hasFailed(run.id) && <Notice error texts={[t('share.failed')]} />}
+        )}
+        {analysis && (
+          <>
+            {!share && sharer.hasFailed(run.id) && <Notice error texts={[t('share.failed')]} />}
+            <Button
+              title={t(sharer.isSharing(run.id) ? 'share.creating' : 'share.open')}
+              // The card of the link has the main button.
+              kind={share ? undefined : 'primary'}
+              disabled={sharer.isSharing(run.id)}
+              // Without a line there is no map to ask for.
+              onPress={() => (mapChoice.allowed || !hasLine(analysis.points) ? openShare() : setAsking(true))}
+            />
+            <Dialog visible={asking} title={t('share.mapTitle')} onCancel={cancelShare}>
+              <Body>{t('share.mapText')}</Body>
+              <Muted small>{t('route.privacy')}</Muted>
               <Button
-                title={t(sharer.isSharing(run.id) ? 'share.creating' : 'share.open')}
+                title={t('route.show')}
                 kind="primary"
-                disabled={sharer.isSharing(run.id)}
-                // Without a line there is no map to ask for.
-                onPress={() => (mapChoice.allowed || !hasLine(analysis.points) ? openShare() : setAsking(true))}
+                onPress={() => {
+                  mapChoice.allow();
+                  openShare();
+                }}
               />
-              <Dialog visible={asking} title={t('share.mapTitle')} onCancel={cancelShare}>
-                <Body>{t('share.mapText')}</Body>
-                <Muted small>{t('route.privacy')}</Muted>
-                <Button
-                  title={t('route.show')}
-                  kind="primary"
-                  onPress={() => {
-                    mapChoice.allow();
-                    openShare();
-                  }}
-                />
-                <Button title={t('share.cancel')} onPress={cancelShare} />
-              </Dialog>
-            </>
-          )
+              <Button title={t('share.cancel')} onPress={cancelShare} />
+            </Dialog>
+          </>
         )}
         <Download run={run} />
         <DeleteActivity id={run.id} onDeleted={onClose} onFailureShown={() => scroll.current?.scrollToEnd()} />
@@ -247,7 +238,4 @@ const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[6] },
   stats: { gap: 20 },
   row: { flexDirection: 'row', gap: space[4] },
-  stat: { flex: 1, gap: space[1] },
-  value: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: space[1] },
-  muted: { color: colors.inkMuted },
 });

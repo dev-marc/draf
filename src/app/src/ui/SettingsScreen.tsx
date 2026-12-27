@@ -10,6 +10,7 @@ import { Notice } from './Notice';
 import { Muted, Page } from './Page';
 import { Body, Label } from './Text';
 import { colors, space } from './tokens';
+import { useCloud } from './useCloud';
 
 const LANGUAGES: Language[] = ['en', 'nl'];
 
@@ -41,31 +42,48 @@ function Languages({ onChoose }: { onChoose: (language: Language) => void }) {
   );
 }
 
-function ExportRow({ onOpen }: { onOpen: () => void }) {
-  const { t, i18n } = useTranslation();
-  const { lastBackupAt: at } = store.backupState();
-  const last = at === null
-    ? t('settings.noExport')
-    : t('settings.lastExport', { date: formatDate(at, -new Date(at).getTimezoneOffset(), i18n.language) });
+function Row({ title, status, onOpen }: { title: string; status: string; onOpen: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${t('backup.title')}, ${last}`}
+      accessibilityLabel={`${title}, ${status}`}
       onPress={onOpen}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.text}>
-        <Label>{t('backup.title')}</Label>
-        <Muted>{last}</Muted>
+        <Label>{title}</Label>
+        <Muted>{status}</Muted>
       </View>
       <View style={styles.arrow} />
     </Pressable>
   );
 }
 
-type Props = { onBack: () => void; onExport: () => void; bottomInset: number };
+const dateOf = (at: number, language: string) => formatDate(at, -new Date(at).getTimezoneOffset(), language);
 
-export function SettingsScreen({ onBack, onExport, bottomInset }: Props) {
+function ExportRow({ onOpen }: { onOpen: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { lastBackupAt: at } = store.backupState();
+  const last = at === null ? t('settings.noExport') : t('settings.lastExport', { date: dateOf(at, i18n.language) });
+  return <Row title={t('backup.title')} status={last} onOpen={onOpen} />;
+}
+
+function CloudRow({ onOpen }: { onOpen: () => void }) {
+  const { t, i18n } = useTranslation();
+  const { state, waiting, lastAt } = useCloud();
+  const status = () => {
+    if (state === 'off') return t('cloud.off');
+    if (state === 'closed') return t('cloud.closedRow');
+    if (state === 'locked') return t('cloud.lockedRow');
+    if (waiting > 0) return waiting === 1 ? t('cloud.waitingOne') : t('cloud.waiting', { count: waiting });
+    return lastAt === null ? t('cloud.onNever') : t('cloud.on', { date: dateOf(lastAt, i18n.language) });
+  };
+  return <Row title={t('cloud.title')} status={status()} onOpen={onOpen} />;
+}
+
+type Props = { onBack: () => void; onCloud: () => void; onExport: () => void; bottomInset: number };
+
+export function SettingsScreen({ onBack, onCloud, onExport, bottomInset }: Props) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
 
@@ -82,7 +100,10 @@ export function SettingsScreen({ onBack, onExport, bottomInset }: Props) {
       <Page title={t('settings.title')} back={onBack}>
         {failed && <Notice error texts={[t('settings.languageFailed')]} />}
         <Languages onChoose={(language) => setFailed(!chooseLanguage(language))} />
-        <ExportRow onOpen={onExport} />
+        <View style={styles.rows}>
+          <CloudRow onOpen={onCloud} />
+          <ExportRow onOpen={onExport} />
+        </View>
         <Muted small>
           {PULL_REQUEST === null
             ? t('version.release', { version: VERSION, build: BUILD })
@@ -96,6 +117,7 @@ export function SettingsScreen({ onBack, onExport, bottomInset }: Props) {
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[6] },
   section: { gap: space[3] },
+  rows: { gap: space[2] },
   options: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   option: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4] },
   next: { borderTopWidth: 1, borderTopColor: colors.line },

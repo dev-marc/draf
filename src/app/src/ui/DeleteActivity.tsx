@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, ToastAndroid, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { cloud } from '../platform/cloud';
 import { store } from '../platform/recorder';
 import { sharer } from '../platform/sharing';
 import { Button } from './Button';
@@ -20,6 +21,7 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [backedUp, setBackedUp] = useState(false);
+  const [isInCloud, setIsInCloud] = useState(false);
   const [isShared, setIsShared] = useState(false);
   const [failed, setFailed] = useState(false);
   const cancel = () => setAsking(false);
@@ -28,6 +30,8 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
     setFailed(false);
     try {
       setBackedUp(store.isBackedUp(id));
+      const { state } = cloud.status();
+      setIsInCloud(state === 'on' || state === 'locked');
       setIsShared(sharer.isSharing(id) || store.activeShare(id, Date.now()) !== null);
       setAsking(true);
     } catch {
@@ -43,6 +47,7 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
       return setFailed(true);
     }
     sharer.refresh();
+    cloud.refresh();
     ToastAndroid.show(t('deleteActivity.done'), ToastAndroid.SHORT);
     onDeleted();
   }
@@ -57,7 +62,9 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
       )}
       <Dialog visible={asking} title={t('deleteActivity.title')} onCancel={cancel}>
         <Body>
-          {backedUp ? t('deleteActivity.backedUp') : t('deleteActivity.notBackedUp')}
+          {isInCloud
+            ? `${t('deleteActivity.cloud')} ${t(backedUp ? 'deleteActivity.cloudExport' : 'deleteActivity.cloudGone')}`
+            : t(backedUp ? 'deleteActivity.backedUp' : 'deleteActivity.notBackedUp')}
           {isShared && ` ${t('deleteActivity.shared')}`}
         </Body>
         <Button title={t('deleteActivity.confirm')} kind="primary" onPress={remove} />

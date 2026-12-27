@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
-  backupFileName, createPassword, freeFileName, isLastGroup, normalizePassword, parseRun, remindAfter,
+  backupFileName, createPassword, freeFileName, isLastGroup, normalizePassword, parseRun,
   serializeRun, shouldRemind,
 } from '../../src/core/backup';
 import { fixAt, runData, T0 } from '../support/fixtures';
@@ -57,15 +57,7 @@ describe('file name', () => {
 
 describe('reminder', () => {
   it('starts at five runs', () => {
-    expect([0, 4, 5, 6].map((n) => shouldRemind(n, null, T0))).toEqual([false, false, true, true]);
-  });
-
-  it('stays away for a week, also when the clock is set back a long way afterwards', () => {
-    const after = remindAfter(T0);
-    expect(shouldRemind(5, after, T0)).toBe(false);
-    expect(shouldRemind(5, after, T0 + 7 * DAY - 1)).toBe(false);
-    expect(shouldRemind(5, after, T0 + 7 * DAY)).toBe(true);
-    expect(shouldRemind(5, after, T0 - 400 * DAY)).toBe(true);
+    expect([0, 4, 5, 6].map((n) => shouldRemind(n))).toEqual([false, false, true, true]);
   });
 });
 

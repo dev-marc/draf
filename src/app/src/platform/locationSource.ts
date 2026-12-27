@@ -60,29 +60,37 @@ function disposeWatcher(): void {
   watcher = null;
 }
 
+function watch(onFix: (fix: Fix) => void, onError: (code: string) => void): void {
+  disposeWatcher();
+  restarted = false;
+  watcher = Location.watchPosition({
+    profile: LocationProfile.FITNESS,
+    onPosition: (position) => {
+      restarted = false;
+      onFix(toFix(position));
+    },
+    onError: ({ code }) => {
+      if (!restarted) {
+        restarted = true;
+        watcher?.restart();
+      }
+      onError(code);
+    },
+  });
+  // The profile alone gives one fix per 2 s.
+  if (!watcher.withInterval(1).restart()) throw new Error('watch_refused');
+}
+
 export const locationSource: LocationSource = {
+  async search(onFix, onError) {
+    watch(onFix, onError);
+  },
+
   async start(onFix, onError, totals) {
     await untilActive();
     await untilSessionSettled();
     await showSession('recording', totals);
-    disposeWatcher();
-    restarted = false;
-    watcher = Location.watchPosition({
-      profile: LocationProfile.FITNESS,
-      onPosition: (position) => {
-        restarted = false;
-        onFix(toFix(position));
-      },
-      onError: ({ code }) => {
-        if (!restarted) {
-          restarted = true;
-          watcher?.restart();
-        }
-        onError(code);
-      },
-    });
-    // The profile alone gives one fix per 2 s.
-    if (!watcher.withInterval(1).restart()) throw new Error('watch_refused');
+    watch(onFix, onError);
     isRecording = true;
   },
 

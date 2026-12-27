@@ -7,7 +7,7 @@ import { ShareIcon } from './ShareIcon';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
 
-function Item({ run, isShared, onOpen }: { run: RunSummary; isShared: boolean; onOpen: (run: RunSummary) => void }) {
+export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShared: boolean; onOpen: (run: RunSummary) => void }) {
   const { t, i18n } = useTranslation();
   const { startedAt, utcOffsetMin } = run;
   const time = formatTime(startedAt, utcOffsetMin, i18n.language);
@@ -57,7 +57,7 @@ export function ActivityList({ runs, shared, header, bottomInset, onOpen, hidden
       data={runs}
       keyExtractor={(run) => run.id}
       extraData={shared}
-      renderItem={({ item }) => <Item run={item} isShared={shared.has(item.id)} onOpen={onOpen} />}
+      renderItem={({ item }) => <ActivityRow run={item} isShared={shared.has(item.id)} onOpen={onOpen} />}
       ListHeaderComponent={
         <View style={styles.header}>
           {header}

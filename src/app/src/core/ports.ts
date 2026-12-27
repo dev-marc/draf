@@ -165,6 +165,8 @@ export interface SettingsStore {
 export type Totals = { distanceM: number; elapsedMs: number };
 
 export interface LocationSource {
+  /** Only GPS, without a session or notification, for as long as the app is visible. `start` or `stop` ends it. */
+  search(onFix: (fix: Fix) => void, onError: (code: string) => void): Promise<void>;
   /** Session first, then the watcher. */
   start(onFix: (fix: Fix) => void, onError: (code: string) => void, totals: Totals): Promise<void>;
   pause(totals: Totals): Promise<void>;

@@ -72,6 +72,11 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
       await fireEvent.press(button(name));
       await wait(0);
     },
+    /** From the start screen until the run is recorded, if everything is allowed. */
+    go: async () => {
+      await app.tap('Go');
+      if (app.mode() === 'ready') await app.tap('Start');
+    },
     /** To the export page, through the settings. */
     openExport: async () => {
       await app.tap('Settings');
@@ -110,6 +115,7 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
       }
     },
     mode: () => screen.queryByRole('button', { name: 'Go' }) ? 'idle'
+      : screen.queryByRole('button', { name: 'Start' }) ? 'ready'
       : screen.queryByRole('button', { name: 'Pause' }) ? 'recording'
         : screen.queryByRole('button', { name: 'Stop' }) ? 'paused' : 'unknown',
     hold: async () => {

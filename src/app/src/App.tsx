@@ -13,17 +13,20 @@ import { startLanguage } from './platform/language';
 import { locationSource } from './platform/locationSource';
 import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
+import { cloud } from './platform/cloud';
 import { cleanUpShares } from './platform/share';
 import { sharer } from './platform/sharing';
 import { ActivityList } from './ui/ActivityList';
 import { ActivityScreen } from './ui/ActivityScreen';
-import { BackupReminder } from './ui/BackupReminder';
 import { BackupScreen } from './ui/BackupScreen';
 import { formatTime } from './ui/format';
 import { Notice } from './ui/Notice';
 import { Onboarding } from './ui/Onboarding';
-import { RecordingView } from './ui/RecordingView';
+import { CloudScreen } from './ui/CloudScreen';
+import { ReadyView, RecordingView } from './ui/RecordingView';
+import { Reminder } from './ui/Reminder';
 import { SettingsScreen } from './ui/SettingsScreen';
+import { StatisticsScreen } from './ui/StatisticsScreen';
 import { StopDialog } from './ui/StopDialog';
 import { colors } from './ui/tokens';
 import { TopBar } from './ui/TopBar';
@@ -33,8 +36,9 @@ import { useRecorder } from './ui/useRecorder';
 cleanUpBackups();
 startLanguage();
 
-/** Where the runner is, apart from the activities. The reminder opens the export page directly. */
-type OpenPage = 'settings' | 'exportFromSettings' | 'exportFromList' | null;
+/** Where the runner is, apart from the activities. A reminder opens its page directly. `ready` is after Go and before Start. */
+type OpenPage =
+  | 'ready' | 'statistics' | 'settings' | 'exportFromSettings' | 'exportFromList' | 'cloudFromSettings' | 'cloudFromList' | null;
 
 function sharedRuns(): ReadonlySet<string> {
   try {
@@ -61,8 +65,12 @@ function Screen() {
   const closePage = useCallback(() => setPage(null), []);
   /** Goes up when a distance in the list changed. */
   const [analyzed, setAnalyzed] = useState(0);
+  /** The reminder stays away until Draf is opened again. */
+  const [dismissed, setDismissed] = useState(false);
+  /** Of the statistics. Null is the current month. */
+  const [month, setMonth] = useState<number | null>(null);
   const isIdle = state.phase === 'idle';
-  const hasList = isIdle && !page && !onboarding;
+  const hasList = isIdle && (!page || page === 'statistics') && !onboarding;
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
 
@@ -70,12 +78,15 @@ function Screen() {
   const shared = useMemo(sharedRuns, [hasList, opened, shareChanges]);
 
   useEffect(() => {
-    void controller.recover();
+    // After that, it is known whether a run is still going on.
+    void controller.recover().then(cloud.refresh);
     cleanUpShares();
     sharer.refresh();
     return onAppActive(() => {
       void locationSource.reviveIfNeeded();
       sharer.refresh();
+      cloud.refresh();
+      setDismissed(false);
     });
   }, []);
 
@@ -92,10 +103,9 @@ function Screen() {
     return () => clearTimeout(timer);
   }, [showsList, busy, analyzed]);
 
-  async function record(begin: () => Promise<void>) {
+  async function record(begin: () => Promise<void> | void) {
     setBusy(true);
     setFailed(false);
-    setPage(null);
     try {
       const result = await prepareRecording();
       setReadiness(result);
@@ -106,6 +116,21 @@ function Screen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function start() {
+    await controller.start();
+    setPage(null);
+  }
+
+  function leaveReady() {
+    setFailed(false);
+    setPage(null);
+  }
+
+  function openStatistics() {
+    setMonth(null);
+    setPage('statistics');
   }
 
   function finishOnboarding() {
@@ -140,7 +165,7 @@ function Screen() {
       {view.saveFailed && <Notice error texts={[t('record.saveFailed')]} />}
       {(failed || readiness === 'servicesOff') && <Notice error texts={[t('record.startFailed')]} />}
       {readiness === 'locationDenied' && <Notice error withSettings texts={[t('permission.location')]} />}
-      {readiness === 'noNotifications' && !isIdle && (
+      {readiness === 'noNotifications' && (!isIdle || page === 'ready') && (
         <Notice withSettings texts={[t('permission.notifications')]} />
       )}
     </>
@@ -150,8 +175,37 @@ function Screen() {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {isIdle && onboarding ? (
         <Onboarding onClose={finishOnboarding} bottomInset={insets.bottom} />
+      ) : isIdle && page === 'ready' ? (
+        <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
+          <ReadyView view={view} busy={busy} notices={notices} onStart={() => void record(start)} onBack={leaveReady} />
+        </View>
       ) : isIdle && page === 'settings' ? (
-        <SettingsScreen onBack={closePage} onExport={() => setPage('exportFromSettings')} bottomInset={insets.bottom} />
+        <SettingsScreen
+          onBack={closePage}
+          onCloud={() => setPage('cloudFromSettings')}
+          onExport={() => setPage('exportFromSettings')}
+          bottomInset={insets.bottom}
+        />
+      ) : isIdle && (page === 'cloudFromSettings' || page === 'cloudFromList') ? (
+        <CloudScreen
+          onBack={() => setPage(page === 'cloudFromSettings' ? 'settings' : null)}
+          onClose={closePage}
+          bottomInset={insets.bottom}
+        />
+      ) : isIdle && page === 'statistics' ? (
+        <>
+          {opened && <ActivityScreen run={opened} onClose={close} bottomInset={insets.bottom} />}
+          <StatisticsScreen
+            runs={runs}
+            shared={shared}
+            month={month}
+            onMonth={setMonth}
+            hidden={opened !== null}
+            onOpen={setOpened}
+            onBack={closePage}
+            bottomInset={insets.bottom}
+          />
+        </>
       ) : isIdle && page ? (
         <BackupScreen
           onBack={() => setPage(page === 'exportFromSettings' ? 'settings' : null)}
@@ -169,9 +223,20 @@ function Screen() {
             bottomInset={insets.bottom}
             header={
               <>
-                <TopBar disabled={busy} onGo={() => void record(controller.start)} onSettings={() => setPage('settings')} />
+                <TopBar
+                  disabled={busy}
+                  onGo={() => void record(() => setPage('ready'))}
+                  onStatistics={openStatistics}
+                  onSettings={() => setPage('settings')}
+                />
                 {notices}
-                {!busy && <BackupReminder onOpen={() => setPage('exportFromList')} />}
+                {!busy && !dismissed && (
+                  <Reminder
+                    onCloud={() => setPage('cloudFromList')}
+                    onExport={() => setPage('exportFromList')}
+                    onDismiss={() => setDismissed(true)}
+                  />
+                )}
               </>
             }
           />

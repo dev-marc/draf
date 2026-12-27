@@ -11,7 +11,7 @@ const view = (acc: number | null, offset = 0, over: Partial<ControllerView> = {}
     ...[1000, 2000].map((ms) => ({ type: 'FIX' as const, fix: fixAt(ms + offset, 0, { acc }) }))];
   return {
     state: events.reduce<RecorderState>(reduce, { phase: 'idle' }),
-    saveFailed: false, gpsError: false, lastFixAt: RECEIVED, ...over,
+    saveFailed: false, gpsError: false, lastFixAt: RECEIVED, found: null, ...over,
   };
 };
 

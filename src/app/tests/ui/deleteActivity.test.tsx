@@ -139,5 +139,5 @@ it('hides the backup reminder when fewer than five activities are missing', asyn
   await app.ask();
   await app.confirm();
   expect(app.sees('4 activities are not in an export yet.')).toBe(false);
-  expect(app.screen.queryByRole('button', { name: en.backup.later })).toBeNull();
+  expect(app.screen.queryByRole('button', { name: en.backup.dismiss })).toBeNull();
 });
