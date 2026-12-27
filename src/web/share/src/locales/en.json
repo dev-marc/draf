@@ -4,7 +4,7 @@
   },
   "page": {
     "run": "A run shared with Draf",
-    "privacy": "Privacy of shared runs – Draf"
+    "privacy": "Privacy – Draf"
   },
   "about": {
     "title": "Draf: the privacy-first run tracking app",
@@ -74,23 +74,31 @@
     "home": "draf.run"
   },
   "privacy": {
-    "title": "Privacy of shared runs",
-    "intro": "A runner chose to share a run with a link. This page says what happens with it.",
+    "title": "Privacy of shared runs and the cloud backup",
+    "intro": "What happens with a run that a runner shares with a link, and with the encrypted cloud backup of the app.",
     "stored": {
-      "title": "What is stored",
+      "title": "What is stored of a shared run",
       "text": "The run, encrypted on the runner's phone. The key is only in the link, so I cannot read the run. With it are the time it expires and a scrambled form of the code that can remove it. There is no name, date or start time in it."
     },
     "duration": {
-      "title": "For how long",
+      "title": "How long a shared run stays",
       "text": "A link works for 7 days, or until the runner removes it. An expired file is deleted within a few days."
+    },
+    "backup": {
+      "title": "What is stored of a cloud backup",
+      "text": "Each run as its own file, encrypted on the runner's phone. Only the runner's password opens them. It never leaves the phone, so I cannot read the runs, and I cannot get them back for someone who lost the password. What I can see: the number and size of the files, when each was uploaded and when the app last made contact. With it is a scrambled form of the code that gives access."
+    },
+    "backupDuration": {
+      "title": "How long a cloud backup stays",
+      "text": "Until the runner turns it off, or until the app has made no contact for about a year. Opening Draf counts as contact. After turning it off, a small marker without runs stays for about a year, so that another phone cannot put the backup back."
     },
     "addresses": {
       "title": "IP addresses",
-      "text": "To prevent misuse, a scrambled form of the runner's IP address is kept when a run is shared. It is normally gone within two days."
+      "text": "The server handles the IP address of the phone during a request. To prevent misuse, a scrambled form of it is kept when a run is shared or a cloud backup is made. It is normally gone within two days."
     },
     "others": {
       "title": "Who else is involved",
-      "text": "Microsoft hosts this page and the encrypted runs, in Western Europe, and handles the IP addresses of visitors to do so. The map comes from OpenStreetMap, which sees your IP address and which area you view."
+      "text": "Microsoft hosts this page, the shared runs and the cloud backups, in Western Europe, and handles IP addresses to do so. The map comes from OpenStreetMap, which sees your IP address and which area you view."
     },
     "unused": {
       "title": "Not used",

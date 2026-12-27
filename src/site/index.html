@@ -83,15 +83,19 @@
         <div>
           <div class="feature">
             <h3>Record your run</h3>
-            <p class="muted">Press Go and Draf tracks your time, distance and route, even with the screen off. You can always pause. To stop, pause first and then hold the button for 2 seconds, so you never stop by accident.</p>
+            <p class="muted">Press Go to look for GPS, and Start when you are ready. Draf tracks your time, distance and route, even with the screen off. You can always pause. To stop, pause first and then hold the button for 2 seconds, so you never stop by accident.</p>
           </div>
           <div class="feature">
             <h3>Share a run, not your address</h3>
-            <p class="muted">Send a link that works for 7 days. Your run is encrypted on your phone before it goes online, and Draf hides the start and finish unless you turn that off. You can stop sharing at any time.</p>
+            <p class="muted">Make an image for social media, on your phone. Or send a link that works for 7 days: your run is encrypted on your phone before it goes online, and you can stop sharing at any time. Draf hides the start and finish on both, unless you turn that off.</p>
+          </div>
+          <div class="feature">
+            <h3>Encrypted cloud backup</h3>
+            <p class="muted">Turn it on, and new runs are backed up by themselves. They are encrypted on your phone, and we can't see them: only your password opens them. With it you get your runs back on a new phone, without an account.</p>
           </div>
           <div class="feature">
             <h3>Export all your runs</h3>
-            <p class="muted">Put them in one file, encrypted with a password unless you turn that off. Keep it outside your phone: with this file you get your runs back on a new phone. It works without an account or a server.</p>
+            <p class="muted">Put them in one file, encrypted with a password unless you turn that off. Keep it outside your phone: with this file you also get your runs back on a new phone. It works without a server.</p>
           </div>
           <div class="feature">
             <h3>Take your run with you</h3>
@@ -107,6 +111,7 @@
                     <span class="d g s32">Draf</span><i></i>
                   </div>
                   <span class="b p go"><svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.2" r="1.8" fill="currentColor"/><path d="M13.5 8.5L10.5 14l3.5 3l-1 4.5M10.5 14l-2 3.5H4M13.5 8.5l2.5 3l3.5-.5M13.5 8.5L9 8l-2.5 3.5"/></svg>Go</span>
+                  <span class="b sq"><svg class="gear chart" viewBox="0 0 24 24"><path d="M3 21h18M6.5 17v-5M12 17V5M17.5 17V9"/></svg></span>
                   <span class="b sq"><svg class="gear" viewBox="0 0 24 24"><use href="#gear"/></svg></span>
                 </div>
                 <span class="d s32">Activities</span>
@@ -179,8 +184,9 @@
         </div>
         <div>
           <dt>You choose what you share</dt>
-          <dd>Your runs are on your phone. You decide whether to share a run or make an export. An export is encrypted unless you turn that off. A GPX file never is: anyone who has it can see your route.</dd>
-          <dd>A run that you share with a link is encrypted on your phone and stored online for 7 days. The key is only in the link. Draf hides the start and finish unless you turn that off. <a href="https://share.draf.run/privacy.html">More about shared runs</a></dd>
+          <dd>Your runs are on your phone. You decide whether to share a run, make an export or turn on the cloud backup. An export is encrypted unless you turn that off. A GPX file never is: anyone who has it can see your route.</dd>
+          <dd>A run that you share with a link is encrypted on your phone and stored online for 7 days. The key is only in the link. Draf hides the start and finish unless you turn that off.</dd>
+          <dd>The cloud backup is encrypted on your phone too, and only your password opens it. If you do not open Draf for about a year, it is deleted. <a href="https://share.draf.run/privacy.html">More about shared runs and the cloud backup</a></dd>
         </div>
         <div>
           <dt>A map only if you want it</dt>
@@ -195,20 +201,12 @@
       <p>These are plans, without dates or promises. None of this is in Draf yet.</p>
       <dl class="facts four plans">
         <div>
-          <dt>Encrypted online backup</dt>
-          <dd>Optional, and we can't see your runs.</dd>
-        </div>
-        <div>
           <dt>External heart rate monitors</dt>
           <dd>Connect one to see your heart rate with your run.</dd>
         </div>
         <div>
           <dt>Anonymous usage statistics</dt>
           <dd>Only if you turn them on. They help improve Draf and contain metrics only, never your runs.</dd>
-        </div>
-        <div>
-          <dt>An image of your run</dt>
-          <dd>Made to share on social media.</dd>
         </div>
       </dl>
     </div>
@@ -253,8 +251,8 @@
         </dl>
       </div>
       <div class="note warn">
-        <h3>Do not uninstall Draf without an export</h3>
-        <p>Your runs are only on your phone. If you uninstall the app, you lose them. Export them first and keep the file outside your phone.</p>
+        <h3>Do not uninstall Draf without a backup or export</h3>
+        <p>If you uninstall the app, the runs on your phone are gone. First turn on the encrypted cloud backup and save its password, or export your runs and keep the file outside your phone.</p>
       </div>
       <div class="note sum" id="checksum">
         <h3>Checksum of {{FILE}} (SHA-256)</h3>

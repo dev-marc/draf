@@ -27,7 +27,7 @@ body:
     attributes:
       label: Draf version
       description: At the bottom of the settings in Draf.
-      placeholder: 1.0.0 · build 31
+      placeholder: 1.1.0 · build 34
     validations:
       required: true
   - type: textarea

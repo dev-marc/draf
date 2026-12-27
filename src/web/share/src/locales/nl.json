@@ -4,7 +4,7 @@
   },
   "page": {
     "run": "Een run gedeeld met Draf",
-    "privacy": "Privacy van gedeelde runs – Draf"
+    "privacy": "Privacy – Draf"
   },
   "about": {
     "title": "Draf: de hardloopapp die privacy vooropstelt",
@@ -74,23 +74,31 @@
     "home": "draf.run"
   },
   "privacy": {
-    "title": "Privacy van gedeelde runs",
-    "intro": "Een loper heeft ervoor gekozen een run met een link te delen. Op deze pagina staat wat daarmee gebeurt.",
+    "title": "Privacy van gedeelde runs en de cloudback-up",
+    "intro": "Wat er gebeurt met een run die een loper met een link deelt, en met de versleutelde cloudback-up van de app.",
     "stored": {
-      "title": "Wat wordt bewaard",
+      "title": "Wat van een gedeelde run wordt bewaard",
       "text": "De run, versleuteld op de telefoon van de loper. De sleutel staat alleen in de link, dus ik kan de run niet lezen. Daarbij staan het moment waarop de run verloopt en een onleesbare vorm van de code waarmee hij kan worden verwijderd. Er staat geen naam, datum of starttijd in."
     },
     "duration": {
-      "title": "Hoe lang",
+      "title": "Hoelang een gedeelde run blijft",
       "text": "Een link werkt 7 dagen, of tot de loper hem verwijdert. Een verlopen bestand wordt binnen enkele dagen verwijderd."
+    },
+    "backup": {
+      "title": "Wat van een cloudback-up wordt bewaard",
+      "text": "Elke run als eigen bestand, versleuteld op de telefoon van de loper. Alleen het wachtwoord van de loper opent ze. Dat verlaat de telefoon nooit, dus ik kan de runs niet lezen en ze ook niet terughalen voor wie het wachtwoord kwijt is. Wat ik wel kan zien: het aantal bestanden en hun grootte, wanneer elk bestand is geüpload en wanneer de app het laatst contact had. Daarbij staat een onleesbare vorm van de code die toegang geeft."
+    },
+    "backupDuration": {
+      "title": "Hoelang een cloudback-up blijft",
+      "text": "Tot de loper hem uitzet, of tot de app ongeveer een jaar geen contact heeft gehad. Draf openen telt als contact. Na het uitzetten blijft ongeveer een jaar een kleine markering zonder runs staan, zodat een andere telefoon de back-up niet kan terugzetten."
     },
     "addresses": {
       "title": "IP-adressen",
-      "text": "Om misbruik te voorkomen wordt bij het delen een onleesbare vorm van het IP-adres van de loper bewaard. Die is normaal binnen twee dagen weg."
+      "text": "De server verwerkt het IP-adres van de telefoon tijdens een verzoek. Om misbruik te voorkomen wordt een onleesbare vorm daarvan bewaard bij het delen van een run of het maken van een cloudback-up. Die is normaal binnen twee dagen weg."
     },
     "others": {
       "title": "Wie er nog meer bij betrokken is",
-      "text": "Microsoft host deze pagina en de versleutelde runs, in West-Europa, en verwerkt daarvoor de IP-adressen van bezoekers. De kaart komt van OpenStreetMap, dat je IP-adres ziet en welk gebied je bekijkt."
+      "text": "Microsoft host deze pagina, de gedeelde runs en de cloudback-ups, in West-Europa, en verwerkt daarvoor IP-adressen. De kaart komt van OpenStreetMap, dat je IP-adres ziet en welk gebied je bekijkt."
     },
     "unused": {
       "title": "Niet gebruikt",

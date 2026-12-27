@@ -197,7 +197,8 @@ test('tells what may come later as a plan, and links to the story and the form f
   for (const [text, plan] of [[html, /None of this is in Draf yet/], [htmlNl, /Niets hiervan zit al in Draf/]]) {
     const roadmap = /<section id="roadmap">[\s\S]*?<\/section>/.exec(text)[0];
     assert.match(roadmap, plan);
-    assert.equal(roadmap.match(/<dt>/g).length, 4);
+    assert.equal(roadmap.match(/<dt>/g).length, 2);
+    assert.doesNotMatch(roadmap, /back-?up|image|afbeelding/i);
     assert.doesNotMatch(text.replace(roadmap, ''), /heart rate|hartslag|statistics on|gebruiksstatistieken/i);
     assert.ok(text.includes('href="https://www.marcmathijssen.nl/2026/12/25/draf/"'));
     assert.ok(text.includes('href="https://github.com/dev-marc/draf/issues/new?template=tester-report.yml"'));
@@ -207,11 +208,12 @@ test('tells what may come later as a plan, and links to the story and the form f
   assert.match(form, /SECURITY\.md/);
 });
 
-test('calls the file with all runs an export, except for the plan of an online backup', () => {
+test('calls the file with all runs an export, and only the online one a backup', () => {
   for (const text of Object.values(pages)) {
-    const rest = text.replace(/Encrypted online backup|Versleutelde online back-up/, '');
+    const rest = text.replace(/cloud ?back-?up|(without a|zonder) back-?up (or|of) export/gi, '');
     assert.doesNotMatch(rest, /back-?up/i);
   }
+  for (const text of [html, htmlNl]) assert.match(text, /<h3>(Encrypted cloud backup|Versleutelde cloudback-up)<\/h3>/);
 });
 
 test('builds the whole site with the release filled in on every page', () => {

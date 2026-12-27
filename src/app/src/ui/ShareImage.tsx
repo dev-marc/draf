@@ -37,7 +37,7 @@ function Name({ x, y, children }: { x: number; y: number; children: string }) {
 function RouteOnMap({ route, background, pixels, onLoad }: { route: ImageRoute; background: string; pixels: number; onLoad: () => void }) {
   const { t } = useTranslation();
   const credit = t('route.attribution');
-  const width = credit.length * 14 + 28;
+  const width = credit.length * 13 + 28;
   const { start, finish } = route;
   return (
     <>

@@ -6,8 +6,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** The first two parts of the version. Change it to 1.1 to make the next release 1.1.0. */
-export const SERIES = '1.0';
+/** The first two parts of the version. Change it to 1.2 to make the next release 1.2.0. */
+export const SERIES = '1.1';
 export const KEEP = 5;
 
 function parse(tags) {
