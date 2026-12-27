@@ -95,7 +95,7 @@ The rows on the start screen and in Statistics show the average pace after the t
 ### Sharing
 
 - The share screen opens with all options collapsed in one panel, **What you share**. Labels on it say what is on, first whether the
-  start and finish are hidden. If they are visible, that label is red.
+  start and finish are hidden, with the chosen metres: "Start and finish hidden: 400 m". If they are visible, that label is red.
 - Tapping the panel opens or collapses it. The labels follow each change. It is collapsed each time the share screen opens.
 - **Hide start and finish** with its distance comes first in the panel. Below it are eight switches, for the image and the link alike:
 
@@ -132,7 +132,7 @@ The rows on the start screen and in Statistics show the average pace after the t
 
 In English and Dutch:
 
-- **Main message:** "The privacy-first run tracking app" is at the top of the homepage, in the title of the site and in the preview on social
+- **Main message:** "The privacy-first run tracking app", in Dutch "De privacy-first hardloop app", is at the top of the homepage, in the title of the site and in the preview on social
   media. That Draf is free, "and I plan to keep it that way", is mentioned in small print at the top and as the last feature.
 - **Homepage:** has the buttons **Install Draf** and **Become a beta tester**. The sections Privacy and Download disappear.
 - **Reporting:** "Report what you found" leads to the issues on GitHub. The explanation about reporting and the note "Reports are public" disappear; the
@@ -150,6 +150,11 @@ In English and Dutch:
   in the page itself. The page of shared runs keeps following the browser.
 - **Social media:** every page has a title, a description and a preview image of 1200 × 630 pixels, in its own language.
 - The app screens on the homepage show the new names and pace.
+
+### Dutch slogan
+
+"De privacy-first hardloop app" replaces "De hardloopapp die je privacy vooropstelt" everywhere: in the app, the share image, the page of
+shared runs and the website.
 
 ### Style guide
 
