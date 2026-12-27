@@ -65,7 +65,7 @@ export class FakeStore implements RunStore {
   }
 }
 
-type SourceMethod = 'start' | 'pause' | 'resume' | 'stop';
+type SourceMethod = 'search' | 'start' | 'pause' | 'resume' | 'stop';
 
 /**
  * Behaves like a GPS source: fixes only flow after start(), while the watcher is on. Each command
@@ -103,6 +103,11 @@ export class FakeSource implements LocationSource {
     this.session = this.active = true;
     this.shows = 'recording';
   }
+  search: LocationSource['search'] = (onFix, onError) => {
+    this.onFix = onFix;
+    this.onError = onError;
+    return this.command('search', () => { this.active = true; });
+  };
   start: LocationSource['start'] = (onFix, onError, totals) => {
     this.totals = totals;
     this.onFix = onFix;

@@ -1,36 +1,17 @@
 // Only loaded after the runner agreed. See RouteFrame.
-import {
-  Camera, GeoJSONSource, Layer, LogManager, Map, Marker, TransformRequestManager, type StyleSpecification,
-} from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { routeBounds, routeLines, type RoutePoint } from '../core/analysis/route';
-import { VERSION } from '../version';
+import { MAP_STYLE, MAX_ZOOM, onTileFailed } from '../platform/mapTiles';
 import { FinishMark, StartMark } from './RouteMarks';
 import { Body } from './Text';
 import { mapColors } from './tokens';
 
-/** Besides this, Draf only contacts its own server for shared runs: see platform/sharing.ts. */
-const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 const PADDING = { top: 32, right: 32, bottom: 32, left: 32 };
-/** OpenStreetMap has no tiles beyond this. */
-const MAX_ZOOM = 19;
-
-// OpenStreetMap requires apps to say who they are, and blocks the default name of the HTTP library.
-TransformRequestManager.addHeader({ id: 'user-agent', name: 'User-Agent', value: `Draf/${VERSION} (Android)` });
-LogManager.setLogLevel('error');
-
-const MAP_STYLE: StyleSpecification = {
-  version: 8,
-  sources: { osm: { type: 'raster', tiles: [TILE_URL], tileSize: 256, maxzoom: MAX_ZOOM } },
-  layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': mapColors.bg } },
-    { id: 'osm', type: 'raster', source: 'osm' },
-  ],
-};
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
 const NOTHING: RoutePoint[][] = [];
 
@@ -50,12 +31,7 @@ export default function RouteMap({ points, visible, hidden = NOTHING, label, onS
   failed.current = onFailed;
 
   useEffect(() => {
-    LogManager.onLog(({ level, message }) => {
-      // MapLibre reports a tile that does not load only here.
-      if (level === 'error' && message.includes('Failed to load tile')) failed.current();
-      // Handled: not also to the JavaScript log. Android's own log on the phone does get it.
-      return true;
-    });
+    onTileFailed(() => failed.current());
   }, []);
 
   const bounds = useMemo(() => routeBounds(points), [points]);

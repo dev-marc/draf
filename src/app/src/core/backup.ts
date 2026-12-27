@@ -18,7 +18,6 @@ const SPACE_FACTOR = 3;
 const MAX_WRONG = 5;
 
 const REMIND_FROM = 5;
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type BackupErrorCode =
   | 'notBackup'
@@ -75,11 +74,7 @@ export function freeFileName(name: string, taken: readonly string[]): string {
   return free;
 }
 
-export const remindAfter = (now: number): number => now + WEEK_MS;
-
-export const shouldRemind = (missing: number, after: number | null, now: number): boolean =>
-  // Further away than a week means that the clock was changed.
-  missing >= REMIND_FROM && (after === null || now >= after || after - now > WEEK_MS);
+export const shouldRemind = (missing: number): boolean => missing >= REMIND_FROM;
 
 export function serializeRun({ run, segments }: RunData): string {
   const { status: _, ...rest } = run;
@@ -217,7 +212,7 @@ export async function openBackup(zip: ZipReader, input: string): Promise<OpenBac
  * no run was added.
  */
 export async function restoreBackup(
-  store: BackupStore,
+  store: Pick<BackupStore, 'hasRun' | 'addRestored' | 'commitRestored' | 'discardRestored'>,
   { zip, password, entries, missing }: OpenBackup,
   onProgress: Progress,
 ): Promise<RestoreResult> {

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { isLastGroup } from '../core/backup';
+import { cloud } from '../platform/cloud';
 import { store } from '../platform/recorder';
+import { NewPassword, PasswordCheck, Progress, Restored } from './BackupParts';
 import { Button, ButtonRow } from './Button';
 import { Dialog } from './Dialog';
 import { formatDate } from './format';
@@ -28,13 +29,15 @@ function Home({ hasPassword, failed, isProtected, waiting, actions }: HomeProps)
   const [renewing, setRenewing] = useState(false);
   const { lastBackupAt, missing } = store.backupState();
   const isEmpty = store.listFinished().length === 0;
+  const { state } = cloud.status();
+  const isInCloud = state === 'on' || state === 'locked';
   const last = lastBackupAt === null
     ? t('backup.never')
     : formatDate(lastBackupAt, -new Date(lastBackupAt).getTimezoneOffset(), i18n.language);
   const status = () => {
     if (isEmpty) return t('backup.empty');
     if (missing === 0) return t('backup.complete');
-    if (lastBackupAt === null) {
+    if (lastBackupAt === null && !isInCloud) {
       return missing === 1 ? t('backup.onlyHereOne') : t('backup.onlyHere', { count: missing });
     }
     return missing === 1 ? t('backup.missingOne') : t('backup.missing', { count: missing });
@@ -50,7 +53,7 @@ function Home({ hasPassword, failed, isProtected, waiting, actions }: HomeProps)
       </Card>
       <View style={styles.hint}>
         <Label accessibilityRole="header">{t('backup.whyTitle')}</Label>
-        <Body>{t('backup.why')}</Body>
+        <Body>{t(isInCloud ? 'backup.whyCloud' : 'backup.why')}</Body>
       </View>
       {failed && <Notice error texts={[t('backup.makeFailed')]} />}
       <View style={styles.section}>
@@ -80,50 +83,6 @@ function Home({ hasPassword, failed, isProtected, waiting, actions }: HomeProps)
         <Button title={t('password.cancel')} onPress={() => setRenewing(false)} />
       </Dialog>
     </>
-  );
-}
-
-function Password({ step: { password, copied }, waiting, actions }: StepProps<'password'>) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <Body>{t('password.explain')}</Body>
-      <View style={styles.password}>
-        <Label style={styles.passwordText} maxFontSizeMultiplier={1.3} accessibilityLabel={[...password].join(' ')}>
-          {password.replace(/((?:\w{5}-){2})/g, '$1\n')}
-        </Label>
-      </View>
-      <Button title={copied ? t('password.copied') : t('password.copy')} disabled={waiting} onPress={() => actions.copy(password)} />
-      <Notice error texts={[t('password.once')]} />
-      <Button title={t('password.saved')} kind="primary" onPress={() => actions.askCheck(password)} />
-    </>
-  );
-}
-
-function Check({ step: { password, failed }, waiting, actions }: StepProps<'check'>) {
-  const { t } = useTranslation();
-  const [input, setInput] = useState('');
-  const submit = () => actions.check(password, input);
-  return (
-    <>
-      <Body>{t('password.check')}</Body>
-      <PasswordInput label={t('password.check')} value={input} onChange={setInput} onSubmit={submit} />
-      {failed && <Notice error texts={[t('password.saveFailed')]} />}
-      <Button title={t('password.continue')} kind="primary" disabled={waiting || !isLastGroup(password, input)} onPress={submit} />
-    </>
-  );
-}
-
-function Busy({ step: { kind, done, total } }: StepProps<'busy'>) {
-  const { t } = useTranslation();
-  return (
-    <Card>
-      <Body>{kind === 'make' ? t('backup.making') : t('backup.restoring')}</Body>
-      <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: total, now: done }}>
-        <View style={[styles.bar, { width: `${total === 0 ? 0 : (100 * done) / total}%` }]} />
-      </View>
-      <Muted>{t('backup.progress', { done, total })}</Muted>
-    </Card>
   );
 }
 
@@ -185,30 +144,6 @@ function Unlock({ step: { picked, wrong }, waiting, actions }: StepProps<'unlock
   );
 }
 
-function Restored({ step: { result }, onClose }: StepProps<'restored'> & { onClose: () => void }) {
-  const { t } = useTranslation();
-  const row = (label: string, value: number) => (
-    <View style={styles.row} accessible accessibilityLabel={`${label} ${value}`}>
-      <Body>{label}</Body>
-      <Display size={28}>{value}</Display>
-    </View>
-  );
-  return (
-    <>
-      <Card>
-        <Display size={28} color={colors.limeText}>{t('restore.done')}</Display>
-        {row(t('restore.added'), result.added)}
-        {row(t('restore.present'), result.present)}
-        {row(t('restore.failed'), result.failed)}
-      </Card>
-      {result.failed > 0 && (
-        <Notice error texts={[result.failed === 1 ? t('restore.damagedOne') : t('restore.damaged', { count: result.failed })]} />
-      )}
-      <Button title={t('restore.toList')} kind="primary" onPress={onClose} />
-    </>
-  );
-}
-
 function Refused({ step: { code }, waiting, actions }: StepProps<'refused'>) {
   const { t } = useTranslation();
   const text = {
@@ -238,9 +173,21 @@ export function BackupScreen({ onBack, onClose, bottomInset }: Props) {
   function content(): [title: string, body: ReactNode] {
     switch (step.name) {
       case 'home': return [t('backup.title'), <Home {...step} isProtected={isProtected} {...common} />];
-      case 'password': return [t('password.title'), <Password step={step} {...common} />];
-      case 'check': return [t('password.checkTitle'), <Check step={step} {...common} />];
-      case 'busy': return [step.kind === 'make' ? t('backup.title') : t('restore.title'), <Busy step={step} {...common} />];
+      case 'password': return [t('password.title'), (
+        <NewPassword
+          password={step.password} explanation={t('password.explain')} once={t('password.once')} copied={step.copied}
+          waiting={waiting} onCopy={() => actions.copy(step.password)} onSaved={() => actions.askCheck(step.password)}
+        />
+      )];
+      case 'check': return [t('password.checkTitle'), (
+        <PasswordCheck
+          password={step.password} question={t('password.check')} failed={step.failed}
+          waiting={waiting} onChecked={(input) => actions.check(step.password, input)}
+        />
+      )];
+      case 'busy': return [step.kind === 'make' ? t('backup.title') : t('restore.title'), (
+        <Progress text={step.kind === 'make' ? t('backup.making') : t('backup.restoring')} done={step.done} total={step.total} />
+      )];
       case 'save': return [t('backup.title'), (
         <>
           <Home hasPassword={false} failed={false} isProtected={isProtected} {...common} />
@@ -249,7 +196,12 @@ export function BackupScreen({ onBack, onClose, bottomInset }: Props) {
       )];
       case 'saved': return [t('backup.title'), <Saved step={step} {...common} />];
       case 'unlock': return [t('restore.title'), <Unlock step={step} {...common} />];
-      case 'restored': return [t('restore.title'), <Restored step={step} {...common} onClose={onClose} />];
+      case 'restored': return [t('restore.title'), (
+        <Restored
+          result={step.result} onClose={onClose}
+          damaged={step.result.failed === 1 ? t('restore.damagedOne') : t('restore.damaged', { count: step.result.failed })}
+        />
+      )];
       case 'refused': return [t('restore.title'), <Refused step={step} {...common} />];
     }
   }
@@ -277,14 +229,4 @@ const styles = StyleSheet.create({
   muted: { color: colors.inkMuted },
   hint: { gap: space[3], padding: space[4], borderWidth: 1, borderColor: colors.lime, backgroundColor: colors.surface },
   warning: { color: colors.danger },
-  password: {
-    padding: space[4],
-    borderWidth: 2,
-    borderColor: colors.lime,
-    backgroundColor: colors.limeSoft,
-  },
-  passwordText: { fontSize: 22, lineHeight: 32, letterSpacing: 1, textAlign: 'center' },
-  track: { height: 8, backgroundColor: colors.surfaceRaised },
-  bar: { height: 8, backgroundColor: colors.lime },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
 });

@@ -3,7 +3,7 @@ import { Frame } from './Frame';
 
 const MAIL = 'marcmathijssen+draf@gmail.com';
 const SECURITY = 'https://github.com/dev-marc/draf/security';
-const TOPICS = ['stored', 'duration', 'addresses', 'others', 'unused'] as const;
+const TOPICS = ['stored', 'duration', 'backup', 'backupDuration', 'addresses', 'others', 'unused'] as const;
 
 export function PrivacyPage() {
   const { t } = useTranslation();

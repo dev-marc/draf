@@ -1,5 +1,5 @@
-// The Azure environment for shared runs: share.draf.run. infra/README.md describes how to use it.
-// The choices are in .docs/adr/adr-008-shared-runs-on-azure.md.
+// The Azure environment for shared runs and the encrypted cloud backup: share.draf.run. infra/README.md describes how
+// to use it. The choices are in .docs/adr/adr-008-shared-runs-on-azure.md and adr-010-cloud-backup-with-one-password.md.
 
 @description('Receives the budget warnings.')
 param alertEmail string
@@ -12,6 +12,14 @@ param sharingEnabled bool = true
 
 param maxUploadsPerHourPerAddress int = 20
 param maxUploadsPerDay int = 200
+
+@description('Whether the cloud backup accepts new backups and runs. Restoring and deleting always keep working.')
+param backupEnabled bool = true
+
+param maxNewBackupsPerDayPerAddress int = 5
+param maxNewBackupsPerDay int = 50
+param maxBackupUploadsPerDayPerBackup int = 1000
+param maxBackupUploadsPerDay int = 5000
 
 @description('How many addresses Azure adds after the address of the sender. See "Check the limit per address" in the guide.')
 param trustedProxies int = 0
@@ -45,6 +53,8 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
 
     resource runs 'containers' = { name: 'runs' }
     resource counters 'containers' = { name: 'counters' }
+    // No rule deletes these by age: the API deletes backups that were not used for a year.
+    resource backups 'containers' = { name: 'backups' }
   }
 
   // Azure applies these rules about once a day, so files can exist somewhat longer.
@@ -96,6 +106,11 @@ resource site 'Microsoft.Web/staticSites@2023-12-01' = {
       SHARE_MAX_PER_HOUR: string(maxUploadsPerHourPerAddress)
       SHARE_MAX_PER_DAY: string(maxUploadsPerDay)
       SHARE_TRUSTED_PROXIES: string(trustedProxies)
+      BACKUP_ENABLED: string(backupEnabled)
+      BACKUP_MAX_NEW_PER_ADDRESS: string(maxNewBackupsPerDayPerAddress)
+      BACKUP_MAX_NEW_PER_DAY: string(maxNewBackupsPerDay)
+      BACKUP_MAX_UPLOADS_PER_BACKUP: string(maxBackupUploadsPerDayPerBackup)
+      BACKUP_MAX_UPLOADS_PER_DAY: string(maxBackupUploadsPerDay)
     }
   }
 }

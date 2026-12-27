@@ -6,7 +6,7 @@ services:
     ports:
       - "127.0.0.1:5173:80"
 
-  # Shared runs: docker compose --profile share up --build. See src/web/README.md.
+  # Shared runs and the cloud backup: docker compose --profile share up --build. See src/web/README.md.
   share:
     profiles: [share]
     build:
@@ -24,6 +24,7 @@ services:
       # The public test key of the storage emulator, not a secret.
       SHARE_STORAGE: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://share-storage:10000/devstoreaccount1;"
       SHARE_ENABLED: "true"
+      BACKUP_ENABLED: "true"
     depends_on: [share-storage]
     restart: on-failure
 

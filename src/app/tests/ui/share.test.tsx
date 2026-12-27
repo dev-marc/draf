@@ -23,6 +23,8 @@ jest.mock('react-native/Libraries/Components/ToastAndroid/ToastAndroid', () => (
 }));
 jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
 
+jest.mock('react-native-svg/lib/commonjs/fabric/NativeSvgViewModule', () => ({ __esModule: true, default: { toDataURL: jest.fn() } }));
+
 const text = en.share;
 const DAY = 86_400_000;
 
@@ -120,8 +122,8 @@ async function start(phone: Phone) {
       await app.wait(0);
       if (screen().queryByText(text.ready)) await app.tap(text.close);
     },
-    /** Drawings on the screen, apart from the two icons in the bar above the list. */
-    drawings: () => count(screen().toJSON(), (node) => node.type === 'RNSVGSvgViewAndroid') - 2,
+    /** Drawings on the screen, apart from the three icons in the bar above the list. */
+    drawings: () => count(screen().toJSON(), (node) => node.type === 'RNSVGSvgViewAndroid') - 3,
     dashes: () => count(screen().toJSON(), (node) => Array.isArray(node.props.strokeDasharray)),
     icons: () => screen().getAllByRole('button', { name: ACTIVITY })
       .map((item) => String(item.props.accessibilityLabel).endsWith(`, ${en.list.shared}`)),
@@ -576,13 +578,225 @@ describe('the map', () => {
   });
 });
 
-it('starts with who can see the run', async () => {
+it('starts with the route and the setting for both, and then the image before the link', async () => {
   const app = await start(phoneWith());
   await app.open();
   const words = app.screen.getAllByText(/./).map((item) => item.props.children as unknown);
-  const places = [text.who, text.privacy, en.route.title, text.trim, text.create].map((part) => words.indexOf(part));
+  const places = [en.route.title, text.trim, text.asImage, text.createImage, text.asLink, text.who, text.privacy, text.create].map((part) => words.indexOf(part));
   expect(places).not.toContain(-1);
   expect(places).toEqual([...places].sort((a, b) => a - b));
+});
+
+describe('the image', () => {
+  const words = en.image;
+  type Node = { type?: unknown; props: Record<string, unknown>; children: unknown[] };
+
+  async function making(phone = phoneWith()) {
+    const app = await start(phone);
+    const { toDataURL } = (require('react-native-svg/lib/commonjs/fabric/NativeSvgViewModule') as { default: { toDataURL: jest.Mock } }).default;
+    /** What the phone would draw. */
+    let drawn: Node[] = [];
+    const nodes = (): Node[] => {
+      const all: Node[] = [];
+      const collect = (node: Node) => {
+        all.push(node);
+        node.children.forEach((child) => typeof child === 'object' && child && collect(child as Node));
+      };
+      let root = app.screen.getAllByText(words.title)[0] as unknown as Node & { parent: Node | null };
+      while (root.parent) root = root.parent as typeof root;
+      collect(root);
+      return all;
+    };
+    toDataURL.mockImplementation((_: unknown, _size: object, done: (base64: string) => void) => {
+      drawn = nodes().filter(({ type }) => String(type).startsWith('RNSVG'));
+      done('UE5H');
+    });
+    const { shareAsync } = app.native.expoSharing;
+    const drawingLoads = async () => {
+      const image = nodes().find(({ type }) => type === 'RNSVGImage');
+      if (image) await app.report(() => (image.props.onLoad as (event: object) => void)({ nativeEvent: {} }));
+      await app.wait(100);
+    };
+    return Object.assign(app, {
+      phone,
+      toDataURL, shareAsync,
+      /** Texts of the image, and the lines of the route. */
+      drawn: () => ({
+        texts: drawn.filter(({ type }) => type === 'RNSVGTSpan').map(({ props }) => props.content).filter(Boolean),
+        paths: drawn.filter(({ type }) => type === 'RNSVGPath').map(({ props }) => String(props.d)),
+      }),
+      pictures: () => app.native.mapState.pictures,
+      open: async () => { await app.openActivity(); await app.tap(text.open); await app.allowMap(); },
+      /** The map library is ready, and then the drawing has it. */
+      mapArrives: async (uri = 'file:///data/user/0/nl.draf.app/cache/BitmapUtils1.png') => {
+        phone.files.set(uri, { content: 'map', lastModified: Date.now() });
+        await app.report(() => app.native.mapState.pictures.at(-1)!.finish(uri));
+        await drawingLoads();
+      },
+      drawingLoads,
+      layout: async () => {
+        const view = nodes().find(({ props }) => typeof props.onLayout === 'function' && props.importantForAccessibility === 'no-hide-descendants')!;
+        await app.report(() => (view.props.onLayout as (event: object) => void)({ nativeEvent: {} }));
+        await app.wait(100);
+      },
+      files: () => [...phone.files.keys()],
+    });
+  }
+
+  it('is made on the phone, shows only what is shared, and opens the share menu once', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    expect([app.sees(words.title), app.has(words.making)]).toEqual([true, true]);
+    const [picture] = app.pictures();
+    // Three kilometres north from 45 degrees south. The middle of the shared part is within 50 m of the middle of the route.
+    expect(Math.abs(north([picture!.center[1], 0]) - 1500)).toBeLessThan(51);
+    expect(picture!.width * app.RN.PixelRatio.get()).toBeGreaterThanOrEqual(1080);
+    await app.mapArrives();
+
+    // The test renderer has no handles of native views.
+    expect(app.toDataURL.mock.calls[0]).toMatchObject([null, { width: 1080, height: 1920 }, expect.any(Function)]);
+    const { texts, paths } = app.drawn();
+    expect(texts).toEqual([en.route.attribution, 'DISTANCE', '3.00 KM', 'TIME', '20:00', 'AVERAGE PACE', '6:40', '/KM', 'DRAF', words.slogan, 'draf.run']);
+    const ys = paths[0]!.match(/-?[\d.]+/g)!.map(Number).filter((_, i) => i % 2 === 1);
+    // From the bottom to the top of the shared part. What is hidden is not in it.
+    expect([Math.max(...ys), Math.min(...ys)]).toEqual([930, 150]);
+
+    expect(app.shareAsync.mock.calls).toEqual([[expect.stringMatching(/\/share\/draf-[0-9a-f]{8}\.png$/), { mimeType: 'image/png', dialogTitle: words.dialog }]]);
+    expect([app.label(words.alt), app.files().some((uri) => uri.includes('BitmapUtils'))]).toEqual([true, false]);
+    await app.tap(words.again);
+    expect(app.shareAsync).toHaveBeenCalledTimes(2);
+    expect(requests).toEqual([]);
+    expect(app.native.mapState.listening).toBe(0);
+  });
+
+  it('follows the choice on the share screen, which stays after going back', async () => {
+    const app = await making();
+    await app.open();
+    await app.choose('1,000');
+    await app.tap(text.createImage);
+    const { zoom } = app.pictures()[0]!;
+    await app.tap(en.page.back);
+    expect(app.screen.getByRole('radio', { name: '1,000 metres' }).props.accessibilityState).toMatchObject({ checked: true });
+    await app.toggle();
+    await app.tap(text.createImage);
+    // One instead of three kilometres on the same map.
+    expect(zoom - app.pictures()[1]!.zoom).toBeCloseTo(Math.log2(3), 1);
+  });
+
+  it('does not open the menu after going back, or after leaving Draf', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    await app.report(() => app.RN.DeviceEventEmitter.emit('hardwareBackPress'));
+    expect(app.sees(text.asImage)).toBe(true);
+    await app.report(() => app.pictures()[0]!.finish('file:///x.png'));
+    await app.tap(text.createImage);
+    await app.appState('background');
+    await app.appState('active');
+    await app.mapArrives();
+    expect([app.shareAsync.mock.calls.length, app.label(words.alt)]).toEqual([0, true]);
+    await app.tap(words.again);
+    expect(app.shareAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open the menu after going back while the image is being kept', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    let written = () => {};
+    app.phone.writing = new Promise((resolve) => { written = resolve; });
+    await app.mapArrives();
+    expect([app.toDataURL.mock.calls.length, app.has(words.making)]).toEqual([1, true]);
+    await app.report(() => app.RN.DeviceEventEmitter.emit('hardwareBackPress'));
+    written();
+    await app.wait(100);
+    expect([app.sees(text.asImage), app.shareAsync.mock.calls.length]).toEqual([true, 0]);
+  });
+
+  it('is there after coming back to Draf, however long that took', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    await app.appState('background');
+    const uri = 'file:///data/user/0/nl.draf.app/cache/BitmapUtils1.png';
+    app.phone.files.set(uri, { content: 'map', lastModified: Date.now() });
+    await app.report(() => app.pictures()[0]!.finish(uri));
+    // Android draws nothing now.
+    await app.wait(60_000);
+    await app.appState('active');
+    expect([app.sees(words.failed), app.has(words.making)]).toEqual([false, true]);
+    await app.drawingLoads();
+    expect([app.label(words.alt), app.shareAsync.mock.calls.length]).toEqual([true, 0]);
+  });
+
+  it('starts again once when the map failed while Draf was not visible', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    await app.appState('background');
+    await app.wait(30_000);
+    expect(app.pictures()).toHaveLength(1);
+    await app.appState('active');
+    expect([app.pictures().length, app.sees(words.mapFailed)]).toEqual([2, false]);
+    await app.wait(30_000);
+    expect([app.pictures().length, app.sees(words.mapFailed)]).toEqual([2, true]);
+    // A failure that the runner has seen stays.
+    await app.appState('background');
+    await app.appState('active');
+    expect([app.pictures().length, app.sees(words.mapFailed)]).toEqual([2, true]);
+  });
+
+  it.each([
+    ['a tile fails', async (app: Awaited<ReturnType<typeof making>>) => app.report(() => app.native.mapState.log!({ level: 'error', tag: 'Mbgl', message: 'Failed to load tile 1/2/3' }))],
+    ['the map does not answer', async (app: Awaited<ReturnType<typeof making>>) => app.wait(30_000)],
+  ])('is not made without its map when %s, and can be tried again', async (_, fail) => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    await fail(app);
+    expect([app.sees(words.mapFailed), app.shareAsync.mock.calls.length]).toEqual([true, 0]);
+    await app.tap(words.retry);
+    expect(app.sees(words.mapFailed)).toBe(false);
+    await app.mapArrives();
+    expect(app.shareAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('has figures and no map when the route is too short to hide its ends', async () => {
+    const app = await making(phoneWith(600));
+    await app.open();
+    await app.tap(text.createImage);
+    await app.layout();
+    expect(app.pictures()).toEqual([]);
+    expect(app.drawn().texts).toEqual(['DISTANCE', '0.60 KM', 'TIME', '4:00', 'AVERAGE PACE', '6:40', '/KM', 'DRAF', words.slogan, 'draf.run']);
+    expect(app.shareAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the image cannot be drawn, or the menu does not open', async () => {
+    const app = await making();
+    await app.open();
+    app.toDataURL.mockImplementationOnce(() => {});
+    await app.tap(text.createImage);
+    await app.mapArrives();
+    await app.wait(10_000);
+    expect(app.sees(words.failed)).toBe(true);
+    app.shareAsync.mockRejectedValueOnce(new Error('no menu'));
+    await app.tap(words.retry);
+    await app.mapArrives();
+    expect([app.sees(words.shareFailed), app.has(words.again)]).toEqual([true, true]);
+  });
+
+  it('is possible for a run that has a link, which stays as it is', async () => {
+    const app = await making();
+    await app.open();
+    await app.create();
+    await app.tap(text.open);
+    expect([app.sees('This run is online until 30 December 2026, 18:35. Changing the setting above does not change that link.'),
+      app.has(text.create), app.has(text.copy), app.has(text.send)]).toEqual([true, false, true, true]);
+    await app.tap(text.createImage);
+    await app.mapArrives();
+    expect([app.shareAsync.mock.calls.length, requests.length]).toEqual([1, 1]);
+  });
 });
 
 it('contacts no server until the runner shares something', async () => {

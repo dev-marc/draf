@@ -16,7 +16,7 @@ export async function closeApp() {
 }
 
 /** Starts the app as a new process on the given phone. */
-export async function launch(phone: Phone, { reducedMotion = false } = {}) {
+export async function launch(phone: Phone, { reducedMotion = false, fetch }: { reducedMotion?: boolean; fetch?: unknown } = {}) {
   await close?.();
   const now = Date.now();
   jest.resetModules();
@@ -42,6 +42,8 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
   jest.spyOn(RN.I18nManager, 'getConstants').mockReturnValue({ ...getConstants(), localeIdentifier: phone.language });
 
   const App = require('../../src/App').default;
+  // Loading the app installs Expo's fetch, so this has to come after it.
+  if (fetch) globalThis.fetch = fetch as never;
   await rntl.render(React.createElement(App));
   const { fireEvent, act } = rntl;
   let { screen } = rntl;
@@ -71,6 +73,11 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
     tap: async (name: string | RegExp) => {
       await fireEvent.press(button(name));
       await wait(0);
+    },
+    /** From the start screen until the run is recorded, if everything is allowed. */
+    go: async () => {
+      await app.tap('Go');
+      if (app.mode() === 'ready') await app.tap('Start');
     },
     /** To the export page, through the settings. */
     openExport: async () => {
@@ -110,6 +117,7 @@ export async function launch(phone: Phone, { reducedMotion = false } = {}) {
       }
     },
     mode: () => screen.queryByRole('button', { name: 'Go' }) ? 'idle'
+      : screen.queryByRole('button', { name: 'Start' }) ? 'ready'
       : screen.queryByRole('button', { name: 'Pause' }) ? 'recording'
         : screen.queryByRole('button', { name: 'Stop' }) ? 'paused' : 'unknown',
     hold: async () => {

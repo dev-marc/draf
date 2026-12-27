@@ -14,7 +14,9 @@ export function formatExpiry({ expiresAt }: ActiveShare, locale: string): string
   return `${formatDate(expiresAt, offset, locale)}, ${formatTime(expiresAt, offset, locale)}`;
 }
 
-export function LinkButtons({ share, disabled = false }: { share: ActiveShare; disabled?: boolean }) {
+type LinkProps = { share: ActiveShare; disabled?: boolean; /** Next to a more important button. */ plain?: boolean };
+
+export function LinkButtons({ share, disabled = false, plain = false }: LinkProps) {
   const { t } = useTranslation();
   const link = shareLink(share.id, share.key);
 
@@ -29,7 +31,7 @@ export function LinkButtons({ share, disabled = false }: { share: ActiveShare; d
         disabled={disabled} onPress={() => void copy().catch(() => {})}
       />
       <Button
-        shared icon="share" title={t('share.send')} kind="primary"
+        shared icon="share" title={t('share.send')} kind={plain ? undefined : 'primary'}
         disabled={disabled} onPress={() => void shareText(link).catch(() => {})}
       />
     </ButtonRow>

@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { expired, nextRelease, nextVersion } from './version.mjs';
 
 test('goes from 0.7 to 1.0.0 and counts on, also past 1.0.9', () => {
-  assert.equal(nextVersion(['v0.7', 'v0.6']), '1.0.0');
-  assert.equal(nextVersion(['v0.7', 'v1.0.0']), '1.0.1');
+  assert.equal(nextVersion(['v0.7', 'v0.6'], '1.0'), '1.0.0');
+  assert.equal(nextVersion(['v0.7', 'v1.0.0'], '1.0'), '1.0.1');
   assert.equal(nextVersion(['v1.0.10', 'v1.0.9', 'v1.0.2', 'v0.7'], '1.0'), '1.0.11');
   assert.equal(nextVersion([], '1.0'), '1.0.0');
 });

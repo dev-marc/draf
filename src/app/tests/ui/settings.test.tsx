@@ -82,7 +82,7 @@ it('changes everything at once, and keeps the choice after a restart, whatever t
   await app.tap(en.settings.title);
   await choose(app, 'Nederlands');
   await app.tap(nl.page.back);
-  await app.tap('Go');
+  await app.go();
   expect(phone.sessions.at(-1)).toMatchObject({ notificationTitle: '0,00 km · 0:00', notificationBody: nl.notification.recording });
   phone.language = 'en_US';
   app = await launch(phone);
@@ -119,7 +119,7 @@ it('goes back one page at a time, with the button and with the back key', async 
 it('shows live totals in the notification of a run', async () => {
   const phone = phoneIn('en_US');
   const app = await launch(phone);
-  await app.tap('Go');
+  await app.go();
   await app.run(12);
   const titles = phone.sessions.map((session) => session.notificationTitle);
   expect(titles).toEqual(['0.00 km · 0:00', expect.stringMatching(/^0\.01 km · 0:05$/), expect.stringMatching(/^0\.03 km · 0:10$/)]);

@@ -123,11 +123,11 @@ it('goes on with everything still wrong; Start then still guards the precise loc
   await finishExport(app);
   expect(isOver(app)).toBe(true);
 
-  await app.tap('Go');
+  await app.go();
   expect(app.mode()).toBe('idle');
   app.screen.getByText(en.permission.location);
   phone.answers = { location: 'full', notificationsAllowed: true };
-  await app.tap('Go');
+  await app.go();
   expect(app.mode()).toBe('recording');
 });
 
@@ -231,7 +231,7 @@ it('shows an interrupted recording first', async () => {
   const phone = fresh();
   const app = await launch(phone);
   await app.tap('Skip');
-  await app.tap('Go');
+  await app.go();
   await app.run(5);
   // As when the choice could not be stored.
   phone.db.execSync("UPDATE settings SET value = 1 WHERE name = 'onboarding'");

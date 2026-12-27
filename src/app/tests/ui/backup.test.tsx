@@ -602,19 +602,22 @@ describe('when a restore is still running and Android makes the screen again', (
 describe('the start screen', () => {
   const REMINDER = '5 activities are not in an export yet.';
 
-  it('reminds from five runs, and "Later" hides that for a week, also after a restart', async () => {
+  it('reminds from five runs, and "Dismiss" hides that until Draf is opened again', async () => {
     const phone = phoneWith(4);
     let app = await launch(phone);
-    expect(has(app, 'Later')).toBe(false);
+    expect(has(app, 'Dismiss')).toBe(false);
     addRuns(phone, 5, 5);
     app = await launch(phone);
     app.screen.getByText(REMINDER);
-    await app.tap('Later');
+    await app.tap('Dismiss');
     expect(sees(app, REMINDER)).toBe(false);
-    jest.setSystemTime(T0 + 6 * 86_400_000);
-    app = await launch(phone);
+    await app.tap('Settings');
+    await app.tap('Back');
     expect(sees(app, REMINDER)).toBe(false);
-    jest.setSystemTime(T0 + 8 * 86_400_000);
+    await app.appState('background');
+    await app.appState('active');
+    app.screen.getByText(REMINDER);
+    await app.tap('Dismiss');
     app = await launch(phone);
     app.screen.getByText(REMINDER);
   });
@@ -638,7 +641,7 @@ describe('the start screen', () => {
 
   it('has no way to the settings or the export page during a run', async () => {
     const app = await launch(phoneWith(5));
-    await app.tap('Go');
+    await app.go();
     expect([app.mode(), has(app, 'Settings'), sees(app, REMINDER)]).toEqual(['recording', false, false]);
     await app.run(3);
     await app.tap('Pause');

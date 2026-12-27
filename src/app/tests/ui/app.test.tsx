@@ -32,7 +32,7 @@ const newPhone = (): Phone => jest.requireActual('../support/native').newPhone()
 async function paused(options?: { reducedMotion?: boolean }) {
   const phone = newPhone();
   const app = await launch(phone, options);
-  await app.tap('Go');
+  await app.go();
   await app.run(10);
   await app.tap('Pause');
   expect(app.mode()).toBe('paused');
@@ -58,7 +58,7 @@ describe('the three modes', () => {
   it('recording: time, distance, GPS status and Pause, but no Stop or Resume', async () => {
     const phone = newPhone();
     const app = await launch(phone);
-    await app.tap('Go');
+    await app.go();
     expect(app.mode()).toBe('recording');
     app.screen.getByText('Searching for GPS…');
     expect(phone.notification).toBe('Recording');
@@ -103,10 +103,10 @@ it('buttons are large enough: 72 dp for the main ones, 48 dp for the others', as
     (jest.requireActual<typeof ReactNative>('react-native').StyleSheet.flatten(b.props.style as object) as { minHeight?: number }).minHeight;
   const app = await launch(newPhone());
   // In the top bar: as tall as the logo, but they react to a touch around them too.
-  for (const name of ['Go', 'Settings']) {
+  for (const name of ['Go', 'Statistics', 'Settings']) {
     expect(height(app.button(name))! + 2 * (app.button(name).props.hitSlop as number)).toBeGreaterThanOrEqual(48);
   }
-  await app.tap('Go');
+  await app.go();
   await app.run(5);
   expect(height(app.button('Pause'))).toBeGreaterThanOrEqual(72);
   await app.tap('Pause');
@@ -120,7 +120,7 @@ it('buttons are large enough: 72 dp for the main ones, 48 dp for the others', as
 
 it('Stop takes exactly the place of Pause, with the hint above it', async () => {
   const app = await launch(newPhone());
-  await app.tap('Go');
+  await app.go();
   type Instance = ReturnType<typeof app.button>;
   const style = (i: Instance) => (jest.requireActual<typeof ReactNative>('react-native').StyleSheet
     .flatten(i.props.style as object) ?? {}) as Record<string, unknown>;
@@ -303,7 +303,7 @@ describe('sharing', () => {
   it.each([['no fixes', {}], ['only inaccurate fixes', { horizontalAccuracy: 80 }]])(
     'saves an activity with %s, but does not offer a download', async (_, over) => {
       const app = await launch(newPhone());
-      await app.tap('Go');
+      await app.go();
       await app.wait(5000);
       if ('horizontalAccuracy' in over) await app.position(over);
       await app.tap('Pause');
@@ -322,7 +322,7 @@ describe('sharing', () => {
   it('lists the newest activity first', async () => {
     const { app } = await finished();
     await app.wait(HOUR);
-    await app.tap('Go');
+    await app.go();
     await app.run(20);
     await app.tap('Pause');
     await app.hold();
@@ -347,7 +347,7 @@ describe('permissions and errors', () => {
   it.each(['reduced', 'notGranted'] as const)('does not start with location access "%s", and explains', async (location) => {
     const phone: Phone = { ...newPhone(), location };
     const app = await launch(phone);
-    await app.tap('Go');
+    await app.go();
     expect(app.mode()).toBe('idle');
     app.screen.getByText(en.permission.location);
     await app.tap('Open settings');
@@ -355,14 +355,14 @@ describe('permissions and errors', () => {
     expect(phone.notification).toBeNull();
 
     phone.location = 'full';
-    await app.tap('Go');
+    await app.go();
     expect(app.mode()).toBe('recording');
     expect(app.screen.queryByText(en.permission.location)).toBeNull();
   });
 
   it('records without notifications, with a warning', async () => {
     const app = await launch({ ...newPhone(), notificationsAllowed: false });
-    await app.tap('Go');
+    await app.go();
     expect(app.mode()).toBe('recording');
     app.screen.getByText(en.permission.notifications);
   });
@@ -370,31 +370,33 @@ describe('permissions and errors', () => {
   it('says so when GPS refuses, and leaves nothing behind', async () => {
     const phone = { ...newPhone(), watchRefused: true };
     const app = await launch(phone);
-    await app.tap('Go');
-    expect(app.mode()).toBe('idle');
+    await app.go();
+    expect(app.mode()).toBe('ready');
     app.screen.getByText(en.record.startFailed);
     expect(phone.notification).toBeNull();
+    await app.tap('Back');
+    expect(app.screen.queryByText(en.record.startFailed)).toBeNull();
     app.screen.getByText('No activities yet.');
   });
 
   it('does not start while location services stay off, and says so', async () => {
     const phone: Phone = { ...newPhone(), servicesOn: false };
     const app = await launch(phone);
-    await app.tap('Go');
+    await app.go();
     expect(app.mode()).toBe('idle');
     expect(errors(app)).toEqual(['startFailed']);
     expect(phone.sessions).toEqual([]);
     expect(app.native.unpausedWatchers()).toEqual([]);
 
     phone.servicesOn = true;
-    await app.tap('Go');
+    await app.go();
     expect(app.mode()).toBe('recording');
     expect(errors(app)).toEqual([]);
   });
 
   it('starts when the user turns location services on', async () => {
     const app = await launch({ ...newPhone(), servicesOn: false, turnsServicesOn: true });
-    await app.tap('Go');
+    await app.go();
     expect(app.mode()).toBe('recording');
     expect(errors(app)).toEqual([]);
   });
@@ -413,7 +415,7 @@ describe('permissions and errors', () => {
     const { app, phone } = await paused();
     phone.stopTakesMs = 1000;
     await app.hold();
-    await app.tap('Go');
+    await app.go();
     await app.wait(2000);
     expect(app.mode()).toBe('recording');
     expect(errors(app)).toEqual([]);
@@ -422,7 +424,7 @@ describe('permissions and errors', () => {
   it('warns while fixes cannot be saved, and stores them later', async () => {
     const phone = newPhone();
     const app = await launch(phone);
-    await app.tap('Go');
+    await app.go();
     await app.run(2);
     const repair = blockInserts(phone, 'fixes');
     await app.run(3);
@@ -436,7 +438,7 @@ describe('permissions and errors', () => {
 
 it('GPS status and distance work when the phone clock is an hour ahead', async () => {
   const app = await launch(newPhone());
-  await app.tap('Go');
+  await app.go();
   for (let s = 1; s <= 20; s++) {
     await app.wait(1000);
     await app.position({ timestamp: Date.now() - 3_600_000, coordinates: { latitude: -45 + s * 0.00004, longitude: -30 } });
@@ -471,7 +473,7 @@ it.each([['after a pause', false], ['after a recovery', true]])(
 it('GPS that stopped with an error comes back when the app returns to the foreground', async () => {
   const phone = newPhone();
   const app = await launch(phone);
-  await app.tap('Go');
+  await app.go();
   await app.run(5);
   phone.watchFails = true;
   await app.failGps();
@@ -533,7 +535,7 @@ describe('which error is shown', () => {
   async function pausedWithUnsavedFixes() {
     const phone = newPhone();
     const app = await launch(phone);
-    await app.tap('Go');
+    await app.go();
     await app.run(3);
     const repair = blockInserts(phone, 'fixes');
     await app.run(2);
@@ -583,12 +585,12 @@ describe('which error is shown', () => {
       return read(sql, params);
     };
     const app = await launch(phone);
-    await app.tap('Go');
-    expect(app.mode()).toBe('idle');
-    expect(app.native.unpausedWatchers()).toEqual([]);
+    await app.go();
+    expect(app.mode()).toBe('ready');
+    expect(app.native.unpausedWatchers()).toHaveLength(1); // still searching
     expect(errors(app)).toEqual(['saveFailed']);
     phone.db.getAllSync = read;
-    await app.tap('Go');
+    await app.tap('Start');
     expect(app.mode()).toBe('paused'); // the unfinished run comes back instead of a new one
     expect(errors(app)).toEqual([]);
   });
@@ -597,8 +599,8 @@ describe('which error is shown', () => {
     const phone = newPhone();
     const app = await launch(phone);
     blockInserts(phone, 'runs');
-    await app.tap('Go');
-    expect(app.mode()).toBe('idle');
+    await app.go();
+    expect(app.mode()).toBe('ready');
     expect(phone.notification).toBeNull();
     expect(errors(app)).toEqual(['startFailed']);
   });
@@ -608,7 +610,7 @@ describe('after the app was killed', () => {
   async function relaunched() {
     const phone = newPhone();
     const app = await launch(phone);
-    await app.tap('Go');
+    await app.go();
     await app.run(30);
     await app.wait(600_000); // no fixes any more: the process is gone
     return { phone, app: await launch(phone) };

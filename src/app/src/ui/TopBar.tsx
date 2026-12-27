@@ -7,9 +7,9 @@ import { colors, space } from './tokens';
 /** The buttons look as tall as the logo, but react to a touch just outside them too. */
 const TOUCH = 4;
 
-type Props = { disabled: boolean; onGo: () => void; onSettings: () => void };
+type Props = { disabled: boolean; onGo: () => void; onStatistics: () => void; onSettings: () => void };
 
-export function TopBar({ disabled, onGo, onSettings }: Props) {
+export function TopBar({ disabled, onGo, onStatistics, onSettings }: Props) {
   const { t } = useTranslation();
   const common = { accessibilityRole: 'button', accessibilityState: { disabled }, disabled, hitSlop: TOUCH } as const;
   return (
@@ -22,6 +22,14 @@ export function TopBar({ disabled, onGo, onSettings }: Props) {
       >
         <Icon name="runner" color={colors.ctaInk} />
         <Label style={styles.goLabel} maxFontSizeMultiplier={1.3}>{t('record.start')}</Label>
+      </Pressable>
+      <Pressable
+        {...common}
+        accessibilityLabel={t('statistics.title')}
+        onPress={onStatistics}
+        style={({ pressed }) => [styles.button, styles.gear, pressed && styles.gearPressed, disabled && styles.disabled]}
+      >
+        <Icon name="chart" color={colors.ink} size={24} />
       </Pressable>
       <Pressable
         {...common}

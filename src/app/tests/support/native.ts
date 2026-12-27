@@ -1,4 +1,4 @@
-import { createCipheriv, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { createSqlRunStore, type SqlDriver } from '../../src/data/sqlRunStore';
 import { openDb } from './nodeSqlite';
 
@@ -12,6 +12,8 @@ export type Phone = {
   files: Map<string, { content: string; lastModified: number }>;
   /** Notification text of the foreground service, or null when it is off. */
   notification: string | null;
+  /** Writing a file takes until this is done. */
+  writing?: Promise<void>;
   /** The language of the phone, as Android writes it. */
   language: string;
   location: 'full' | 'reduced' | 'notGranted';
@@ -198,7 +200,7 @@ class File {
   get modificationTime() { return this.lastModified; }
   create() { this.writeSync(''); }
   writeSync(content: string) { phone.files.set(this.uri, { content, lastModified: Date.now() }); }
-  async write(content: string) { this.writeSync(content); }
+  async write(content: string) { this.writeSync(content); await phone.writing; }
   async text() { return phone.files.get(this.uri)!.content; }
   open() { return new Handle(this.uri); }
   async copy(to: File) { if (phone.copyFails) throw new Error('copy'); to.writeSync(await this.text()); }
@@ -267,6 +269,7 @@ export const zipArchive = {
 export const expoSecureStore = {
   getItemAsync: async (key: string) => { if (phone.secretsBroken) throw new Error('broken'); return phone.secrets.get(key) ?? null; },
   setItemAsync: async (key: string, value: string) => { if (phone.secretsBroken) throw new Error('broken'); phone.secrets.set(key, value); },
+  deleteItemAsync: async (key: string) => { phone.secrets.delete(key); },
 };
 export const expoClipboard = {
   setStringAsync: async (text: string, options?: { android?: { isSensitive?: boolean } }) => {
@@ -277,14 +280,23 @@ export const expoClipboard = {
 class AESEncryptionKey {
   private constructor(readonly value: Buffer) {}
   static async generate(size: number) { return new AESEncryptionKey(randomBytes(size / 8)); }
+  static async import(bytes: Uint8Array) { return new AESEncryptionKey(Buffer.from(bytes)); }
   async encoded(encoding: 'base64') { return this.value.toString(encoding); }
 }
 /** Real encryption in the format of expo-crypto: nonce, text and tag. */
 export const expoCrypto = {
   AESEncryptionKey,
-  aesEncryptAsync: async (text: Uint8Array, key: AESEncryptionKey) => {
+  AESSealedData: { fromCombined: (content: string) => Buffer.from(content, 'base64') },
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digest: async (_: string, bytes: Uint8Array) => new Uint8Array(createHash('sha256').update(bytes).digest()).buffer,
+  aesDecryptAsync: async (sealed: Buffer, key: AESEncryptionKey, { additionalData }: { additionalData: Uint8Array }) => {
+    const cipher = createDecipheriv('aes-256-gcm', key.value, sealed.subarray(0, 12)).setAAD(additionalData).setAuthTag(sealed.subarray(-16));
+    return new Uint8Array(Buffer.concat([cipher.update(sealed.subarray(12, -16)), cipher.final()]));
+  },
+  aesEncryptAsync: async (text: Uint8Array, key: AESEncryptionKey, options?: { additionalData?: Uint8Array }) => {
     const nonce = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', key.value, nonce);
+    if (options?.additionalData) cipher.setAAD(options.additionalData);
     const sealed = Buffer.concat([nonce, cipher.update(text), cipher.final(), cipher.getAuthTag()]);
     return { combined: async (encoding: 'base64') => sealed.toString(encoding) };
   },
@@ -312,7 +324,11 @@ export const mapState: {
   opened: number;
   headers: { name: string; value: string }[];
   log: ((event: { level: string; tag: string; message: string }) => boolean) | null;
-} = { loaded: false, map: null, route: [], marks: [], layers: [], opened: 0, headers: [], log: null };
+  /** How many listen to the log. Without any, nothing arrives. */
+  listening: number;
+  /** Pictures of the map that were asked for, and how each of them ends. */
+  pictures: { mapStyle: object; center: [number, number]; zoom: number; width: number; height: number; output: string; finish: (uri: string) => void }[];
+} = { loaded: false, map: null, route: [], marks: [], layers: [], opened: 0, headers: [], log: null, listening: 0, pictures: [] };
 
 const createMapLibre = () => {
   mapState.loaded = true;
@@ -320,7 +336,12 @@ const createMapLibre = () => {
   const { View } = require('react-native') as typeof import('react-native');
   return {
     __esModule: true,
-    LogManager: { onLog: (handler: typeof mapState.log) => { mapState.log = handler; }, setLogLevel: () => {} },
+    LogManager: { onLog: (handler: typeof mapState.log) => { mapState.log = handler; }, setLogLevel: () => {},
+      start: () => { mapState.listening++; }, stop: () => { mapState.listening--; } },
+    StaticMapImageManager: {
+      createImage: (options: Omit<(typeof mapState.pictures)[number], 'finish'>) =>
+        new Promise<string>((finish) => { mapState.pictures.push({ ...options, finish }); }),
+    },
     TransformRequestManager: { addHeader: (header: { name: string; value: string }) => mapState.headers.push(header) },
     Map: (props: MapProps) => {
       React.useEffect(() => {

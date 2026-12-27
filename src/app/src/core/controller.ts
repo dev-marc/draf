@@ -14,11 +14,17 @@ export type ControllerView = {
   gpsError: boolean;
   /** Phone time at which the last accepted fix came in; null after start and resume. */
   lastFixAt: number | null;
+  /** The last fix while searching before the start. Never stored, and not part of the run. */
+  found: Fix | null;
 };
 
 export type Controller = {
   /** Restores an unfinished run after the app was killed. Does nothing during a run. */
   recover(): Promise<void>;
+  /** Turns GPS on before the start. Does nothing during a run. Never rejects: starting works without a position too. */
+  search(): Promise<void>;
+  /** Turns it off again. Does nothing during a run. */
+  stopSearch(): Promise<void>;
   /** Rejects when recording cannot start; the state is then still idle. */
   start(): Promise<void>;
   pause(): Promise<void>;
@@ -41,7 +47,10 @@ export function createController(d: {
     saveFailed: false,
     gpsError: false,
     lastFixAt: null,
+    found: null,
   };
+  /** Whether GPS must be on before the start. */
+  let wantsSearch = false;
   const listeners = new Set<() => void>();
   /** Fixes whose insert failed, oldest first. */
   let unsaved: { runId: string; segment: number; fix: Fix }[] = [];
@@ -111,6 +120,17 @@ export function createController(d: {
     if (view.state.phase === 'recording') update({ gpsError: true });
   }
 
+  function onFound(fix: Fix): void {
+    if (wantsSearch && view.state.phase === 'idle') update({ found: fix, gpsError: false, lastFixAt: d.now() });
+  }
+
+  async function searchNow(): Promise<void> {
+    if (!wantsSearch || view.state.phase !== 'idle') return;
+    await source.search(onFound, () => {
+      if (wantsSearch && view.state.phase === 'idle') update({ gpsError: true });
+    }).catch(() => update({ gpsError: true }));
+  }
+
   async function startSource(): Promise<void> {
     await source.start(onFix, onError, totals());
     sourceStarted = true;
@@ -152,6 +172,21 @@ export function createController(d: {
   return {
     recover: () => enqueue(recoverRun),
 
+    search: () => {
+      wantsSearch = true;
+      if (view.state.phase === 'idle') update({ found: null, gpsError: false, lastFixAt: null });
+      return enqueue(searchNow);
+    },
+
+    stopSearch: () => {
+      wantsSearch = false;
+      return enqueue(async () => {
+        if (wantsSearch || view.state.phase !== 'idle') return;
+        await stopSource();
+        update({ found: null, gpsError: false, lastFixAt: null });
+      });
+    },
+
     start: () =>
       enqueue(async () => {
         if (recoverFailed) await recoverRun();
@@ -166,10 +201,12 @@ export function createController(d: {
             saveFailed: false,
             gpsError: false,
             lastFixAt: null,
+            found: null,
           });
         } catch (error) {
           await stopSource();
           clearOldSaveFailure();
+          await searchNow();
           throw error;
         }
       }),

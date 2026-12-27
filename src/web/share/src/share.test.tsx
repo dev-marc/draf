@@ -166,7 +166,7 @@ it('is completely Dutch in a Dutch browser, with Dutch numbers and title', async
     cleanup();
     describePage('privacy');
     render(<PrivacyPage />);
-    expect(document.title).toBe('Privacy van gedeelde runs – Draf');
+    expect(document.title).toBe('Privacy – Draf');
     expect(screen.getByRole('heading', { name: resources.nl.translation.privacy.title })).toBeTruthy();
   } finally {
     await i18n.changeLanguage('en-GB');

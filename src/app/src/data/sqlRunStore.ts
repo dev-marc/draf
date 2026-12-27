@@ -1,5 +1,5 @@
 import type {
-  ActiveShare, ActivityStore, BackupStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
+  ActiveShare, ActivityStore, BackupStore, CloudBackup, CloudStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
 } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
@@ -39,6 +39,14 @@ const MIGRATIONS = [
      id TEXT PRIMARY KEY, run_id TEXT NOT NULL, status TEXT NOT NULL, secret TEXT NOT NULL,
      delete_code TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER);
    CREATE TABLE trim_extras(run_id TEXT PRIMARY KEY, start REAL NOT NULL, finish REAL NOT NULL);`,
+  `CREATE TABLE cloud_backups(
+     id TEXT PRIMARY KEY, role TEXT NOT NULL, access_key TEXT NOT NULL, closed INTEGER NOT NULL DEFAULT 0,
+     contact_at INTEGER, last_at INTEGER);
+   CREATE UNIQUE INDEX one_cloud_backup_in_use ON cloud_backups(role) WHERE role <> 'retired';
+   -- state: waiting, uploaded, too_large or removing. A run without a row is waiting too.
+   CREATE TABLE cloud_files(
+     backup_id TEXT NOT NULL, run_id TEXT NOT NULL, state TEXT NOT NULL, since INTEGER,
+     PRIMARY KEY(backup_id, run_id));`,
 ];
 
 /** Settings only hold numbers. Never change one. */
@@ -81,7 +89,7 @@ function migrate(db: SqlDriver): void {
 /** Creates or migrates the schema. */
 export function createSqlRunStore(
   db: SqlDriver,
-): RunStore & BackupStore & ActivityStore & OnboardingStore & ShareStore & SettingsStore {
+): RunStore & BackupStore & ActivityStore & OnboardingStore & ShareStore & SettingsStore & CloudStore {
   migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
@@ -127,6 +135,11 @@ export function createSqlRunStore(
         DELETE FROM runs WHERE id IN (SELECT run_id FROM restoring);
         DELETE FROM restoring;`);
     });
+  }
+
+  function forgetCloudBackup(id: string): void {
+    db.runSync('DELETE FROM cloud_files WHERE backup_id = ?', [id]);
+    db.runSync('DELETE FROM cloud_backups WHERE id = ?', [id]);
   }
 
   try {
@@ -210,6 +223,8 @@ export function createSqlRunStore(
         db.runSync('DELETE FROM runs WHERE id = ?', [id]);
         db.runSync('DELETE FROM trim_extras WHERE run_id = ?', [id]);
         db.runSync(`${RETIRE} WHERE run_id = ?`, [id]);
+        // Also when it is still waiting: its upload can be under way.
+        db.runSync("UPDATE cloud_files SET state = 'removing' WHERE run_id = ?", [id]);
       });
     },
 
@@ -267,7 +282,6 @@ export function createSqlRunStore(
 
     backupState: () => ({
       lastBackupAt: setting('last_backup_at'),
-      remindAfter: setting('remind_after'),
       missing: db.getAllSync<{ n: number }>(`SELECT COUNT(*) AS n FROM runs WHERE ${VISIBLE} AND backed_up = 0`, [])[0]?.n ?? 0,
     }),
 
@@ -278,19 +292,17 @@ export function createSqlRunStore(
       });
     },
 
-    setRemindAfter: (at) => saveSetting('remind_after', at),
-
     hasRun: (id) => selectRuns('id = ?', [id]).length > 0,
 
-    addRestored({ run, segments }) {
+    addRestored({ run, segments }, isInExport = true) {
       db.withTransactionSync(() => {
         db.runSync('INSERT INTO restoring(run_id) VALUES (?)', [run.id]);
         db.runSync(
           `INSERT INTO runs(id, status, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
              distance_m, point_count, backed_up)
-           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, 1)`,
+           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?)`,
           [run.id, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
-            run.distanceM, run.pointCount],
+            run.distanceM, run.pointCount, isInExport ? 1 : 0],
         );
         for (const { seq, startedAt, endedAt, fixes } of segments) {
           db.runSync('INSERT INTO segments(run_id, seq, started_at, ended_at) VALUES (?, ?, ?, ?)', [
@@ -311,5 +323,73 @@ export function createSqlRunStore(
     commitRestored: () => db.runSync('DELETE FROM restoring', []),
 
     discardRestored,
+
+    cloudBackups: (role) =>
+      db.getAllSync<Omit<CloudBackup, 'isClosed'> & { closed: number }>(
+        `SELECT id, access_key AS accessKey, closed, contact_at AS contactAt, last_at AS lastAt
+         FROM cloud_backups WHERE role = ?`,
+        [role],
+      ).map(({ closed, ...backup }) => ({ ...backup, isClosed: closed === 1 })),
+
+    addCloudBackup({ id, accessKey, role }) {
+      db.withTransactionSync(() => {
+        if (role === 'next') db.runSync("UPDATE cloud_backups SET role = 'retired' WHERE role = 'next'", []);
+        db.runSync('INSERT INTO cloud_backups(id, role, access_key) VALUES (?, ?, ?)', [id, role, accessKey]);
+      });
+      return { id, accessKey, isClosed: false, contactAt: null, lastAt: null };
+    },
+
+    promoteCloudBackup(id) {
+      db.withTransactionSync(() => {
+        db.runSync("UPDATE cloud_backups SET role = 'retired' WHERE role = 'current'", []);
+        db.runSync("UPDATE cloud_backups SET role = 'current' WHERE id = ?", [id]);
+      });
+    },
+
+    closeCloudBackup: (id) => db.runSync('UPDATE cloud_backups SET closed = 1 WHERE id = ?', [id]),
+    forgetCloudBackup: (id) => db.withTransactionSync(() => forgetCloudBackup(id)),
+    saveCloudContact: (id, at) => db.runSync('UPDATE cloud_backups SET contact_at = ? WHERE id = ?', [at, id]),
+
+    noteWaiting: (id, at) =>
+      db.runSync(
+        `INSERT INTO cloud_files(backup_id, run_id, state, since)
+         SELECT ?, id, 'waiting', ? FROM runs WHERE ${VISIBLE} ON CONFLICT DO NOTHING`,
+        [id, at],
+      ),
+
+    nextCloudFile(id) {
+      const file = db.getAllSync<{ runId: string; state: string }>(
+        `SELECT run_id AS runId, state FROM cloud_files LEFT JOIN runs ON runs.id = run_id
+         WHERE backup_id = ? AND state IN ('waiting', 'removing')
+         ORDER BY state = 'waiting', started_at DESC LIMIT 1`,
+        [id],
+      )[0];
+      return file ? { runId: file.runId, isRemoval: file.state === 'removing' } : null;
+    },
+
+    cloudRemovals: (id) =>
+      db.getAllSync<{ runId: string }>("SELECT run_id AS runId FROM cloud_files WHERE backup_id = ? AND state = 'removing'", [id])
+        .map(({ runId }) => runId),
+
+    saveCloudFile(id, runId, state, at) {
+      db.withTransactionSync(() => {
+        db.runSync("UPDATE cloud_files SET state = ? WHERE backup_id = ? AND run_id = ? AND state = 'waiting'", [
+          state === 'uploaded' ? 'uploaded' : 'too_large', id, runId,
+        ]);
+        if (at !== null) db.runSync('UPDATE cloud_backups SET last_at = ? WHERE id = ?', [at, id]);
+      });
+    },
+
+    forgetCloudFile: (id, runId) => db.runSync('DELETE FROM cloud_files WHERE backup_id = ? AND run_id = ?', [id, runId]),
+    clearCloudFiles: (id) => db.runSync('DELETE FROM cloud_files WHERE backup_id = ?', [id]),
+
+    cloudCounts(id) {
+      const count = (state: string) => db.getAllSync<{ n: number; since: number | null }>(
+        'SELECT COUNT(*) AS n, MIN(since) AS since FROM cloud_files WHERE backup_id = ? AND state = ?', [id, state])[0]!;
+      const waiting = count('waiting');
+      const unknown = db.getAllSync<{ n: number }>(
+        `SELECT COUNT(*) AS n FROM runs WHERE ${VISIBLE} AND id NOT IN (SELECT run_id FROM cloud_files WHERE backup_id = ?)`, [id])[0]!;
+      return { waiting: waiting.n + unknown.n, waitingSince: waiting.since, tooLarge: count('too_large').n };
+    },
   };
 }

@@ -1,18 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
 import { projectRoute, type Route, type RoutePoint } from '../core/analysis/route';
-import { SHARE_PRIVACY } from '../core/sharing/link';
-import { DEFAULT_TRIM_M, hasLine, TRIM_CHOICES, trimRoute, type TrimExtra } from '../core/sharing/trim';
+import { DEFAULT_TRIM_M, hasLine, TRIM_CHOICES, trimRoute, type TrimExtra, type TrimmedRoute } from '../core/sharing/trim';
+import type { ActiveShare } from '../core/ports';
 import type { RunSummary } from '../core/types';
 import { sharer } from '../platform/sharing';
 import { Button } from './Button';
 import { formatMetres } from './format';
+import { ImageScreen } from './ImageScreen';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
+import { PrivacyLink } from './PrivacyLink';
 import { MapFailed, RouteFrame, useMapProgress } from './RouteFrame';
 import { ROUTE_SIZE, RouteLegend, RouteLine } from './RouteLine';
+import { formatExpiry, LinkButtons } from './ShareLink';
 import { Switch } from './Switch';
 import { Body, Label } from './Text';
 import { colors, space } from './tokens';
@@ -49,10 +52,10 @@ function Drawing({ points, visible, hidden, route, hiddenLines, isWhole }: Drawi
   );
 }
 
-function Preview({ points, trimM, extra }: { points: Analysis['points']; trimM: number | null; extra: TrimExtra }) {
+function Preview({ points, trimM, parts }: { points: Analysis['points']; trimM: number | null; parts: TrimmedRoute }) {
   const { t } = useTranslation();
   const { visible, hidden, route, hiddenLines } = useMemo(() => {
-    const { start, visible, finish } = trimRoute(points, trimM, extra);
+    const { start, visible, finish } = parts;
     const hidden = [start, finish];
     const project = (part: RoutePoint[]) => projectRoute(part, ROUTE_SIZE, 40, points);
     return {
@@ -60,7 +63,7 @@ function Preview({ points, trimM, extra }: { points: Analysis['points']; trimM: 
       route: hasLine(visible) ? project(visible) : null,
       hiddenLines: hidden.flatMap((part) => project(part)?.lines ?? []),
     };
-  }, [points, trimM, extra]);
+  }, [points, parts]);
   return (
     <Card>
       <Label accessibilityRole="header">{t('route.title')}</Label>
@@ -103,17 +106,24 @@ function Distances({ chosen, onChoose, disabled }: { chosen: number; onChoose: (
   );
 }
 
-type Props = { run: RunSummary; analysis: Analysis; onClose: () => void; onShared: () => void; bottomInset: number };
+type Props = {
+  run: RunSummary; analysis: Analysis;
+  /** The link of the run, if it has one. */
+  share: ActiveShare | null; onClose: () => void; onShared: () => void; bottomInset: number;
+};
 
-export function ShareScreen({ run, analysis, onClose, onShared, bottomInset }: Props) {
-  const { t } = useTranslation();
+export function ShareScreen({ run, analysis, share, onClose, onShared, bottomInset }: Props) {
+  const { t, i18n } = useTranslation();
   // Always on at first, whatever the runner chose the last time.
   const [trims, setTrims] = useState(true);
   const [metres, setMetres] = useState<number>(DEFAULT_TRIM_M);
   const [extra] = useState(() => loadExtra(run.id));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [showsImage, setShowsImage] = useState(false);
+  const closeImage = useCallback(() => setShowsImage(false), []);
   const trimM = trims ? metres : null;
+  const parts = useMemo(() => trimRoute(analysis.points, trimM, extra), [analysis, trimM, extra]);
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
@@ -142,21 +152,12 @@ export function ShareScreen({ run, analysis, onClose, onShared, bottomInset }: P
     }
   }
 
+  // The choices above the buttons stay as they were.
+  if (showsImage) return <ImageScreen run={run} visible={parts.visible} onBack={closeImage} bottomInset={bottomInset} />;
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
       <Page title={t('share.open')} back={onClose}>
-        <View>
-          <Body>{t('share.who')}</Body>
-          <Pressable
-            accessibilityRole="link"
-            hitSlop={{ top: 4, bottom: 20, left: 16, right: 32 }}
-            style={styles.link}
-            onPress={() => void Linking.openURL(SHARE_PRIVACY).catch(() => {})}
-          >
-            <Body style={styles.linkText}>{t('share.privacy')}</Body>
-          </Pressable>
-        </View>
-        <Preview points={analysis.points} trimM={trimM} extra={extra} />
+        <Preview points={analysis.points} trimM={trimM} parts={parts} />
         <Card>
           <Switch strong title={t('share.trim')} on={trims} onChange={setTrims} disabled={busy} />
           {trims ? (
@@ -168,8 +169,29 @@ export function ShareScreen({ run, analysis, onClose, onShared, bottomInset }: P
             <Body style={styles.warning} accessibilityLiveRegion="polite">{t('share.untrimmed')}</Body>
           )}
         </Card>
-        {failed && <Notice error texts={[t('share.failed')]} />}
-        <Button title={t(busy ? 'share.creating' : 'share.create')} kind="primary" disabled={busy} onPress={() => void create()} />
+        <View style={styles.section}>
+          <Label accessibilityRole="header">{t('share.asImage')}</Label>
+          <Muted>{t('share.imageText')}</Muted>
+          <Button title={t('share.createImage')} kind="primary" large disabled={busy} onPress={() => setShowsImage(true)} />
+        </View>
+        <View style={styles.section}>
+          <Label accessibilityRole="header">{t('share.asLink')}</Label>
+          {share && !busy ? (
+            <>
+              <Muted>{t('share.linkOnline', { date: formatExpiry(share, i18n.language) })}</Muted>
+              <LinkButtons plain share={share} />
+            </>
+          ) : (
+            <>
+              <View>
+                <Muted>{t('share.who')}</Muted>
+                <PrivacyLink />
+              </View>
+              {failed && <Notice error texts={[t('share.failed')]} />}
+              <Button title={t(busy ? 'share.creating' : 'share.create')} disabled={busy} onPress={() => void create()} />
+            </>
+          )}
+        </View>
       </Page>
     </ScrollView>
   );
@@ -177,6 +199,7 @@ export function ShareScreen({ run, analysis, onClose, onShared, bottomInset }: P
 
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[6] },
+  section: { gap: space[3] },
   choices: { flexDirection: 'row', gap: space[1] },
   choice: {
     flex: 1,
@@ -189,6 +212,4 @@ const styles = StyleSheet.create({
   chosen: { backgroundColor: colors.lime, borderColor: colors.lime },
   chosenText: { color: colors.onLime },
   warning: { fontSize: 13, lineHeight: 18, color: colors.danger },
-  link: { alignSelf: 'flex-start' },
-  linkText: { textDecorationLine: 'underline' },
 });

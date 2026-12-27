@@ -17,7 +17,7 @@ app does, how it handles your data and how to install it are on the website, in
 | [`src/app/`](src/app/README.md) | The Android app, in React Native and Expo |
 | [`src/app/src/core/analysis/`](src/app/src/core/analysis/) | The run analysis in TypeScript, shared by the app and the web pages |
 | [`src/web/`](src/web/README.md) | In React and Vite: a test dashboard for GPX files, and the pages of shared runs on `share.draf.run` |
-| [`src/functions/`](src/functions/README.md) | The .NET 10 API on Azure Functions that keeps shared runs |
+| [`src/functions/`](src/functions/README.md) | The .NET 10 API on Azure Functions that keeps shared runs and encrypted cloud backups |
 | [`src/site/`](src/site/) | The website `draf.run`, in plain HTML and CSS, in English and Dutch |
 | [`infra/`](infra/README.md) | The Azure template, and how to set it up |
 
@@ -53,7 +53,7 @@ Found a problem? See the [security policy](SECURITY.md).
 [build guide](docker/android-build/README.md) for building, signing and releasing the APK.
 
 **Releases:** merging a change to the app publishes a new version by itself. Every pull
-request that changes the app has an APK to test. Versions count on by themselves: `1.0.0`, `1.0.1` and so
+request that changes the app has an APK to test. Versions count on by themselves: `1.1.0`, `1.1.1` and so
 on. For a larger step, change `SERIES` in [`scripts/version.mjs`](scripts/version.mjs).
 
 **Website:** open `src/site/index.html` or `src/site/nl/index.html` in a browser. Texts such as `{{VERSION}}` are
