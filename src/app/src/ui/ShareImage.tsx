@@ -17,8 +17,9 @@ const COLUMN = (RIGHT - LEFT) / 2;
 const TOP_TEXT = 36;
 const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
 
-/** About the width of a character, as a part of the font size. SVG cannot measure it. */
-const DISPLAY_WIDTH = 0.44;
+/** About the width of a figure in Anton, as a part of the font size. SVG cannot measure it. */
+const displayWidth = (value: string): number =>
+  [...value].reduce((width, character) => width + (/[:.,]/.test(character) ? 0.24 : character === '1' ? 0.33 : 0.49), 0);
 
 type DisplayProps = { x: number; y: number; size: number; color?: string; children: string };
 
@@ -184,7 +185,7 @@ export function ShareImage({ ref, run, analysis, choices, layout, route, backgro
             </Text>
             <Display x={x} y={base} size={size} color={i === 0 && j === 0 ? colors.limeText : colors.ink}>{value}</Display>
             {unit !== undefined && (
-              <Display x={x + value.length * size * DISPLAY_WIDTH + 14} y={base} size={38}>{unit}</Display>
+              <Display x={x + displayWidth(value) * size + 14} y={base} size={38}>{unit}</Display>
             )}
           </G>
         );
