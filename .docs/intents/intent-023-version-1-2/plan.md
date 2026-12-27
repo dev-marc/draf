@@ -2,7 +2,7 @@
 
 - **Intent:** [intent-023](intent.md)
 - **Date:** 2026-12-27
-- **Pull request:** not opened yet
+- **Pull request:** [dev-marc/draf#24](https://github.com/dev-marc/draf/pull/24)
 - **Check:** reviewer and tester. It has new features and touches stored runs, privacy and signing.
 
 ## Affected parts
