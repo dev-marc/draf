@@ -2,6 +2,7 @@
 
 - **Intent:** [intent-022](intent.md)
 - **Date:** 2026-12-27
+- **Pull request:** [dev-marc/draf#23](https://github.com/dev-marc/draf/pull/23)
 - **Check:** reviewer and tester. It has new features and touches GPS recording, stored runs, privacy and security.
 
 ## Affected parts
