@@ -1,5 +1,6 @@
 #!/bin/bash
-# Builds the release APK from /src (read-only) and writes it to /staging, with its list of packages (SBOM).
+# Builds the release APK and the app bundle for Google Play (AAB) from /src (read-only). Writes them to /staging,
+# with their list of packages (SBOM).
 # DRAF_VERSION, DRAF_BUILD and, for a pull request, DRAF_PR end up in the app.
 # This container never gets the signing key: npm and Gradle run third-party code.
 set -euo pipefail
@@ -30,7 +31,7 @@ npx --no-install expo prebuild --platform android --clean --no-install
 echo "== Gradle release build (arm64-v8a)"
 cd android
 export LIBRARIES=/work/libraries.txt
-sh ./gradlew :app:assembleRelease :app:listLibraries --init-script /usr/local/bin/libraries.gradle \
+sh ./gradlew :app:assembleRelease :app:bundleRelease :app:listLibraries --init-script /usr/local/bin/libraries.gradle \
   -PreactNativeArchitectures=arm64-v8a \
   --no-daemon --build-cache --console=plain
 
@@ -38,6 +39,9 @@ shopt -s nullglob
 apks=(app/build/outputs/apk/release/*.apk)
 [ "${#apks[@]}" -eq 1 ] || { echo "ERROR: expected one release APK, found ${#apks[@]}: ${apks[*]}" >&2; exit 1; }
 cp "${apks[0]}" /staging/app-release.apk
+bundles=(app/build/outputs/bundle/release/*.aab)
+[ "${#bundles[@]}" -eq 1 ] || { echo "ERROR: expected one release AAB, found ${#bundles[@]}: ${bundles[*]}" >&2; exit 1; }
+cp "${bundles[0]}" /staging/app-release.aab
 
 echo "== SBOM"
 node /usr/local/bin/sbom.mjs /src/package-lock.json "$LIBRARIES" "$DRAF_VERSION" > /staging/sbom.cdx.json

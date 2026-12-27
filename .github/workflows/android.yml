@@ -1,5 +1,6 @@
 # Tests, builds and signs the Android app. A pull request gets a test APK; main gets a release.
-# See docker/android-build/README.md and .docs/adr/adr-005-build-and-sign-in-github-actions.md.
+# Both also get an app bundle (AAB), which the owner uploads to Google Play by hand.
+# See docker/android-build/README.md, and ADR 005 and 011 in .docs/adr/.
 #
 # Do not rename this file: the build number is its run number, which would start again at 1.
 name: Android app
@@ -124,8 +125,10 @@ jobs:
             draf-android-build sign.sh
           mkdir "$RUNNER_TEMP/apk"
           mv "$RUNNER_TEMP/out/draf.apk" "$RUNNER_TEMP/apk/$NAME"
+          mv "$RUNNER_TEMP/out/draf.aab" "$RUNNER_TEMP/apk/${NAME%.apk}.aab"
           cd "$RUNNER_TEMP/apk"
           sha256sum "$NAME" > "$NAME.sha256"
+          sha256sum "${NAME%.apk}.aab" > "${NAME%.apk}.aab.sha256"
           echo "**$NAME**, build $EXPECTED_BUILD" >> "$GITHUB_STEP_SUMMARY"
       # Apart from signing: code from others wrote this file and could have made it a link to the secrets of that step.
       - name: Add the SBOM, without the signing key
@@ -219,12 +222,15 @@ jobs:
           NAME: ${{ needs.build.outputs.name }}
         run: |
           cd "$RUNNER_TEMP/apk"
-          sha256sum --check --strict "$NAME.sha256"
+          sha256sum --check --strict "$NAME.sha256" "${NAME%.apk}.aab.sha256"
           echo "apk=$RUNNER_TEMP/apk/$NAME" >> "$GITHUB_OUTPUT"
+          echo "aab=$RUNNER_TEMP/apk/${NAME%.apk}.aab" >> "$GITHUB_OUTPUT"
           echo "sbom=$RUNNER_TEMP/apk/${NAME%.apk}.cdx.json" >> "$GITHUB_OUTPUT"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: ${{ steps.files.outputs.apk }}
+          subject-path: |
+            ${{ steps.files.outputs.apk }}
+            ${{ steps.files.outputs.aab }}
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: ${{ steps.files.outputs.apk }}
@@ -239,7 +245,7 @@ jobs:
           next=$(node scripts/version.mjs next)
           if [ "$next" != "$VERSION" ]; then echo "::error::The next version is now $next, not $VERSION."; exit 1; fi
           cd "$RUNNER_TEMP/apk"
-          gh release create "v$VERSION" "$NAME" "$NAME.sha256" "${NAME%.apk}.cdx.json" --repo "$GITHUB_REPOSITORY" \
+          gh release create "v$VERSION" "$NAME" "$NAME.sha256" "${NAME%.apk}.aab" "${NAME%.apk}.cdx.json" --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "Draf $VERSION" --generate-notes --latest
           # The website reads the latest release, so wait until GitHub reports this one.
           for _ in {1..12}; do

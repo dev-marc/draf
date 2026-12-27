@@ -30,8 +30,8 @@ In this folder: `npm ci`, then `npm run dev`, `npm test` or `npm run typecheck`.
 
 ## Shared runs
 
-[`share/`](share/) has the two pages of `share.draf.run`: a shared run and the privacy text. They are
-in Dutch for a browser set to Dutch, and in English for every other browser. They use the map and charts of
+[`share/`](share/) has the page of `share.draf.run`: a shared run. The privacy text is on `draf.run`, and the old address forwards to it. The page is
+in Dutch for a browser set to Dutch, and in English for every other browser. It uses the map and charts of
 the test dashboard. The API is in [`src/functions/`](../functions/README.md), and
 [`infra/`](../../infra/README.md) describes Azure.
 

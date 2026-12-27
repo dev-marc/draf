@@ -130,7 +130,7 @@ The rows on the start screen and in Statistics show the average pace after the t
 
 In English and Dutch:
 
-- **Main message:** "The privacy-first run tracking app", in Dutch "De privacy-first hardloopapp", is at the top of the homepage, in the title of the site and in the preview on social
+- **Main message:** "The privacy-first run tracking app", in Dutch "De privacy-first hardloop-app", is at the top of the homepage, in the title of the site and in the preview on social
   media. That Draf is free, "and I plan to keep it that way", is mentioned in small print at the top and as the last feature.
 - **Homepage:** has the buttons **Install Draf** and **Become a beta tester**. The sections Privacy and Download disappear.
 - **Reporting:** "Report what you found" leads to the issues on GitHub. The explanation about reporting and the note "Reports are public" disappear; the
@@ -151,7 +151,7 @@ In English and Dutch:
 
 ### Dutch slogan
 
-"De privacy-first hardloopapp" replaces "De hardloopapp die je privacy vooropstelt" everywhere: in the app, the share image, the page of
+"De privacy-first hardloop-app" replaces "De hardloopapp die je privacy vooropstelt" everywhere: in the app, the share image, the page of
 shared runs and the website.
 
 ### Style guide

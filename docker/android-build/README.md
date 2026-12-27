@@ -1,4 +1,4 @@
-# Build the Android APK
+# Build the Android app
 
 Normally GitHub builds the app; see [Releases](#releases). To build on a PC, only Docker Desktop is needed. Nothing for Android or Java is installed on Windows.
 
@@ -21,14 +21,14 @@ If this run stops halfway, run the script again and follow its message. An exist
 
 GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.github/workflows/android.yml). Merging a pull request that changes the app is enough:
 
-1. The tests run, then the APK is built, signed and checked. The [security checks](#security-checks) must pass too.
-2. `draf-<version>.apk`, its checksum and its list of packages (`draf-<version>.cdx.json`) become a [GitHub release](https://github.com/dev-marc/draf/releases).
+1. The tests run, then the APK and the app bundle (AAB) are built, signed and checked. The [security checks](#security-checks) must pass too.
+2. `draf-<version>.apk`, its checksum, `draf-<version>.aab` for Google Play and the list of packages (`draf-<version>.cdx.json`) become a [GitHub release](https://github.com/dev-marc/draf/releases).
 3. The [website](https://draf.run/) shows the new version and checksum.
 4. All but the 5 newest releases are deleted. Their tags stay, so a version can be found back in Git and its number is not used again.
 
 Changes to only documentation, tests or the website release nothing.
 
-**Version:** the last number goes up by itself: 1.0.0, 1.0.1, and after 1.0.9 comes 1.0.10. To make the next release 1.1.0, change `SERIES` in `scripts/version.mjs`.
+**Version:** the last number goes up by itself: 1.0.0, 1.0.1, and after 1.0.9 comes 1.0.10. To make the next release 1.3.0, change `SERIES` in `scripts/version.mjs`.
 
 **Build number:** counts test builds and releases together. Android uses it to refuse older versions. It is the run number of the workflow plus 3, so never rename `android.yml`.
 
@@ -57,6 +57,24 @@ If Android refuses the APK, it was probably built before the version on your pho
 The release you make by merging installs over the test build. If you do not merge, the phone stays on the test build until the next release; going back sooner requires uninstalling, which deletes the runs.
 
 A pull request from a fork gets no APK, because GitHub does not give it the signing key.
+
+### Upload to Google Play
+
+By the owner, by hand. GitHub has no access to Google Play. [ADR 011](../../.docs/adr/adr-011-app-bundle-and-shared-key-for-google-play.md) has the reasons.
+
+**Once, while setting up the app in the [Play Console](https://play.google.com/console):**
+
+1. Make the app with the package name `nl.draf.app`. Choose Play App Signing **with your own key**, before the first upload. Do not let Google make a key: runners could then not switch between the two versions without losing their runs. Check in the Play Console until when this choice can be changed.
+2. The Play Console gives an encryption key and a command with Google's tool `pepk` to export the key from `.draf-signing\draf-release.p12` (alias `draf`). Run it on your own PC and upload the result. An agent must not do this. Delete the exported file afterwards.
+3. Compare the SHA-256 fingerprint of the app signing key in the Play Console with `docker/android-build/signing-certificate.sha256`. They must be the same. If they are not, release nothing.
+4. Fill in what Google asks. Useful for that:
+   - Privacy policy: `https://draf.run/privacy.html`.
+   - Draf has no account, no ads and no tracking.
+   - Location: precise, only while recording a run that the runner started, with a notification. Draf does not ask for location in the background. It uses a foreground service of the type location.
+   - Data leaves the phone only if the runner shares a run, turns on the cloud backup or turns on the map. Shared runs and backups are encrypted on the phone.
+5. Set up a closed test and add the addresses of the beta testers. The Play Console says how many testers you need and for how long.
+
+**For each version:** download `draf-<version>.aab` from the [GitHub release](https://github.com/dev-marc/draf/releases) and upload it to the test. Upload only files from a release, not from a pull request. Google refuses a build number that was already used.
 
 ### If a release fails
 
@@ -114,7 +132,7 @@ GitHub stops weekly workflows after 60 days without activity in the repository. 
 .\scripts\build-android.ps1
 ```
 
-The result is `dist\android\draf.apk`: a signed release build for arm64 phones, with the JavaScript embedded. The app calls itself `local`, and the build is not published. Copy it to the phone and open it there. It installs over the current app and keeps the recorded runs, but only with a build number that is not lower than that of the installed app. Take the number from the bottom of the app's settings, for example 12:
+The result is `dist\android\draf.apk`: a signed release build for arm64 phones, with the JavaScript embedded. Next to it is `draf.aab`, which is not meant for uploading. The app calls itself `local`, and the build is not published. Copy it to the phone and open it there. It installs over the current app and keeps the recorded runs, but only with a build number that is not lower than that of the installed app. Take the number from the bottom of the app's settings, for example 12:
 
 ```powershell
 .\scripts\build-android.ps1 -BuildNumber 12
@@ -143,19 +161,19 @@ Only if there is no backup at all:
 1. On the phone, export the runs, copy the file to the PC and check that it opens. The next steps delete the runs in the app; restore the export afterwards.
 2. Uninstall the app.
 3. On the PC, delete `.draf-signing` if it still exists, `docker/android-build/signing-certificate.sha256` and `dist\android`.
-4. Follow "First build" again, then replace both secrets at GitHub; see [Set up the signing secrets](#set-up-the-signing-secrets). Commit the new fingerprint and put it on the website in `src/site/index.html`.
+4. Follow "First build" again, then replace both secrets at GitHub; see [Set up the signing secrets](#set-up-the-signing-secrets). Commit the new fingerprint and put it on the website in `src/site/install.html` and `src/site/nl/install.html`. If Draf is in Google Play, that version keeps the old key.
 
 ## How it works
 
 1. The app folder `src/app/` is mounted read-only and copied into the container. `npm ci`, `expo prebuild` and Gradle run on that copy, so nothing is written to the source folder.
-2. A second container, without network access, signs and checks the APK. The key is only available there, not to npm packages or Gradle plugins. The finished APK must have the recorded fingerprint and the expected version. On a PC, the key is also compared before the build.
+2. A second container, without network access, signs and checks the APK and the AAB. The key is only available there, not to npm packages or Gradle plugins. Both files must have the recorded fingerprint, the expected version and the same permissions and manifest. On a PC, the key is also compared before the build.
 3. The build also lists the packages in the app: the npm packages from `package-lock.json` that are not only for development, and the Android libraries from Gradle (`libraries.gradle`). `sbom.mjs` turns them into an SBOM.
 4. GitHub Actions uses the same two containers. It passes the key only to the second one, after the first has stopped.
 
 ## Maintenance
 
 - The toolchain versions are pinned in `Dockerfile` for Expo SDK 58 (React Native 0.88). Check them when upgrading Expo.
-- The build fails if the APK differs from [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md). `sign.sh` checks the permissions; `check-manifest.mjs` checks that backup and phone-to-phone transfer are off for all data, which components other apps can reach, that no cleartext setting is present, and the type of the location service. Change these lists only together with the design.
+- The build fails if the APK or the AAB differs from [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md). `sign.sh` checks the permissions; `check-manifest.mjs` checks that backup and phone-to-phone transfer are off for all data, which components other apps can reach, that no cleartext setting is present, and the type of the location service. Change these lists only together with the design.
 - Google's Android CLI, used only to install the SDK in the image, runs with `--no-metrics`.
 - To test the script without touching the real key, pass `-SigningDir`, `-FingerprintFile` and `-OutputDir` with temporary paths. The first two only work together.
 - The Android SDK in the image is read-only. If Gradle reports a missing SDK component, add it to the `sdkmanager` list in `Dockerfile`.

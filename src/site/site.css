@@ -57,17 +57,11 @@ figure{margin:0}figcaption{margin-top:16px;color:var(--muted);font-size:15px;lin
 .note{border:1px solid var(--line-strong);background:var(--surface);padding:24px}
 .note p:last-child{margin:0}.note.warn{border:2px solid var(--danger)}
 .sum{margin-top:24px}.sum p{margin-bottom:8px}
-.get{display:grid;grid-template-columns:1.4fr 1fr;gap:56px;margin-bottom:40px}
 ol{margin:32px 0 0;padding:0 0 0 28px}ol li{padding-left:8px;margin-bottom:16px}ol li::marker{color:var(--lime);font-weight:800}
-.specs{margin:0}.specs div{padding:16px 0;border-top:1px solid var(--line)}.specs div:first-child{border:0;padding-top:0}
-.specs dt{color:var(--muted);font-size:15px;line-height:22px}.specs dd{margin:0}
 details{margin-top:24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 summary{cursor:pointer;padding:18px 0;font-weight:800}
 code{font:500 15px/24px ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--lime)}
 footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);font-size:15px;line-height:24px}
-.how{margin:24px 0 0;font-weight:800}
-.how+p{margin-top:8px}
-.lang{color:var(--muted)}
 .read{display:inline-block;margin-top:24px;font-weight:800;color:inherit;outline-color:currentColor}
 .lead.wide{max-width:52ch}
 .plans{margin:32px 0 0}
@@ -86,6 +80,13 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 .steps ol{margin:24px 0 32px}
 .steps .note{margin-top:24px}
 .steps .gap{margin-top:24px}
+/* language switch, homepage and privacy page */
+.langs{display:flex;gap:4px;border:1px solid var(--line-strong);padding:3px}
+.langs a{display:flex;align-items:center;gap:8px;padding:8px 10px}.langs svg{width:22px;height:15px;display:block}
+.langs [aria-current]{background:var(--lime);color:var(--bg)}
+.kick{color:var(--lime);font-weight:800;font-size:18px;line-height:24px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:20px}
+.hero .btns{margin:0}
+.privacy{max-width:760px}.privacy h2{font-size:32px;margin:48px 0 16px}.privacy h3{margin-top:24px}
 /* app screens, drawn at 360 units wide */
 .phone{--u:.8px;width:calc(360*var(--u) + 16px);height:calc(720*var(--u) + 16px);border:8px solid var(--raised);outline:1px solid var(--line-strong);border-radius:28px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;font:400 calc(16*var(--u))/calc(24*var(--u)) var(--sans);color:var(--ink)}
 .hero .phone{--u:.86px}
@@ -104,12 +105,13 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 .phone .item>i{width:calc(10*var(--u));height:calc(10*var(--u));border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .phone .r2{display:flex;align-items:center;gap:calc(8*var(--u))}.phone .r2+.r2{gap:calc(20*var(--u));margin-top:calc(4*var(--u))}.phone .r2 .d{align-self:auto}.phone .r2 .m{font-size:calc(13*var(--u));line-height:calc(18*var(--u))}
 .phone .go{height:calc(41*var(--u));min-height:0;margin:0 auto 0 calc(20*var(--u));padding:0 calc(14*var(--u));gap:calc(6*var(--u));font-size:calc(16*var(--u))}.phone .go .gear{width:calc(20*var(--u));height:calc(20*var(--u))}.phone .sw{width:calc(36*var(--u));height:calc(20*var(--u));border-radius:99px;background:linear-gradient(var(--bg),var(--bg)) no-repeat calc(100% - 4*var(--u)) 50%/calc(12*var(--u)) calc(12*var(--u)) var(--lime)}
+.phone .n{display:block;font-weight:800;line-height:calc(22*var(--u))}
 .phone .s22{font-size:calc(22*var(--u))}
 .phone .r>*{align-self:center}
 .phone .card{background:var(--surface);border:1px solid var(--line);padding:calc(16*var(--u));display:flex;flex-direction:column;gap:calc(16*var(--u))}
 .phone .f{display:flex;gap:calc(32*var(--u))}
 .phone .sec{display:flex;flex-direction:column;gap:calc(12*var(--u))}
 @media(max-width:1020px){.does{grid-template-columns:1fr}}
-@media(max-width:760px){.top{flex-direction:column;align-items:flex-start;gap:12px}nav{gap:0 20px;flex-wrap:wrap}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.get,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
+@media(max-width:760px){.kick{font-size:16px;text-wrap:balance}.top{flex-direction:column;align-items:flex-start;gap:12px}nav{gap:0 20px;flex-wrap:wrap}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
 @media(max-width:360px){.wrap{padding-left:16px;padding-right:16px}.phone,.hero .phone{--u:.74px}.btn{padding:12px 20px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
