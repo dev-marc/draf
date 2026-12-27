@@ -4,6 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { describePage } from './i18n';
 
-describePage('run');
+describePage();
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

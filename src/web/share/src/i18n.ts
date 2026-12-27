@@ -9,9 +9,9 @@ export const resources = { en: { translation: en }, nl: { translation: nl } };
 export const pageLanguage = (browser: string): string => (/^nl(-|$)/i.test(browser) ? 'nl-NL' : 'en-GB');
 
 /** For screen readers and the tab. The HTML has the English title, for browsers and for chat apps. */
-export function describePage(page: 'run' | 'privacy'): void {
+export function describePage(): void {
   document.documentElement.lang = i18n.language;
-  document.title = i18n.t(`page.${page}`);
+  document.title = i18n.t('page.run');
 }
 
 void i18n.use(initReactI18next).init({

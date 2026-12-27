@@ -4,26 +4,35 @@ import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { toBase64Url } from '../../../app/src/core/sharing/link';
 import type { SharedRun } from '../../../app/src/core/sharing/payload';
 import indexHtml from '../index.html?raw';
-import privacyHtml from '../privacy.html?raw';
 import config from '../public/staticwebapp.config.json';
 import { App } from './App';
 import i18n, { describePage, pageLanguage, resources } from './i18n';
-import { PrivacyPage } from './PrivacyPage';
 
 vi.mock('../../src/components/mapView', () => ({ createMap: vi.fn(() => () => {}) }));
 
 const ID = 'abcdefghijklmnopqrst-_';
 const run: SharedRun = {
-  version: 1, distanceM: 2345.6, elapsedS: 3725, movingS: 700, paceSPerKm: 330.4, movingPaceSPerKm: 298.6,
-  elevationGainM: 12.4, elevationLossM: null,
+  version: 2, name: 'Hills with Kim', date: '2026-12-20', time: '09:05', distanceM: 2345.6,
+  moving: { s: 700, paceSPerKm: 298.6 }, total: { s: 3725, paceSPerKm: 330.4 }, elevation: { gainM: 12.4, lossM: null },
   splits: [
     { index: 1, distanceM: 1000, durationS: 300, elevationGainM: 5 },
     { index: 2, distanceM: 1000, durationS: 310, elevationGainM: null },
     { index: 3, distanceM: 345.6, durationS: 90, elevationGainM: 0 },
   ],
-  chart: [{ km: 0, pace: 300, ele: 10 }, { km: 2.3, pace: 310, ele: 12 }],
+  paces: [{ km: 0, pace: 300 }, { km: 2.3, pace: 310 }], heights: [{ km: 0, ele: 10 }, { km: 2.3, ele: 12 }],
   route: [[[-45, -30], [-45.001, -30]]],
 };
+/** As versions of the app before 1.2 shared it. */
+const oldRun = {
+  version: 1, distanceM: 2345.6, elapsedS: 3725, movingS: 700, paceSPerKm: 330.4, movingPaceSPerKm: 298.6,
+  elevationGainM: 12.4, elevationLossM: null, splits: run.splits,
+  chart: [{ km: 0, pace: 300, ele: 10 }, { km: 2.3, pace: 310, ele: 12 }], route: run.route,
+};
+const FIGURES = [
+  'Distance2.35 km', 'Moving time11:40', 'Moving pace4:59 /km', 'Total time1:02:05', 'Average pace5:30 /km', 'Elevation gain12 m', 'Elevation loss–',
+];
+const figures = () => [...document.querySelectorAll('.figure')].map((figure) => figure.textContent!.trim());
+const headings = () => [...document.querySelectorAll('.share__main h3')].map((heading) => heading.textContent);
 
 const base64 = (...parts: ArrayBuffer[]) =>
   btoa(parts.flatMap((part) => [...new Uint8Array(part)]).map((byte) => String.fromCharCode(byte)).join(''));
@@ -61,11 +70,9 @@ afterEach(cleanup);
 it('shows the figures of the run, with the panel closed and the map on', async () => {
   await open();
   expect(screen.getByRole('status').textContent).toBe('Loading run…');
-  expect(await screen.findByRole('heading', { name: 'Activity' })).toBeTruthy();
-  const figures = [...document.querySelectorAll('.figure')].map((figure) => figure.textContent!.trim());
-  expect(figures).toEqual([
-    'Distance2.35 km', 'Time1:02:05', 'Moving time11:40', 'Pace5:30 /km', 'Moving pace4:59 /km', 'Elevation gain12 m', 'Elevation loss–',
-  ]);
+  expect(await screen.findByRole('heading', { name: 'Hills with Kim' })).toBeTruthy();
+  expect(screen.getByText('Sunday 20 December 2026, 09:05')).toBeTruthy();
+  expect(figures()).toEqual(FIGURES);
   const rows = [...document.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent));
   expect(rows).toEqual([['1', '5:00', '5:00', '5 m'], ['2', '5:10', '5:10', '–'], ['0.35', '1:30', '4:20', '0 m']]);
   expect(panel().open).toBe(false);
@@ -77,14 +84,53 @@ it('shows the figures of the run, with the panel closed and the map on', async (
 
 it('never sends the key', async () => {
   const hash = await open();
-  await screen.findByText('Activity');
+  await screen.findByText('Hills with Kim');
   expect(server.mock.calls.map(([url]) => url)).toEqual([`/api/runs/${ID}`]);
   expect(JSON.stringify(server.mock.calls)).not.toContain(hash.split('.')[1]);
 });
 
-it('says so when a run was shared without a map', async () => {
-  await open({ ...run, route: [] });
-  expect(await screen.findByText('This run was shared without a map.')).toBeTruthy();
+it('still shows links from before version 1.2', async () => {
+  await open(oldRun);
+  expect(await screen.findByRole('heading', { name: 'Activity' })).toBeTruthy();
+  expect(figures()).toEqual(FIGURES);
+  expect(headings()).toEqual(['Splits', 'Route', 'Pace', 'Elevation (m)']);
+  expect(document.querySelector('.moment')).toBeNull();
+});
+
+it('has nothing about a part that the runner did not share, and no map for a shape', async () => {
+  const { createMap } = await import('../../src/components/mapView');
+  vi.mocked(createMap).mockClear();
+  await open({ version: 2, distanceM: 5000, shape: [[[0, 1000], [500, 0], [1000, 700]]] });
+  expect(await screen.findByRole('heading', { name: 'Activity' })).toBeTruthy();
+  expect([figures(), headings()]).toEqual([['Distance5.00 km'], ['Route']]);
+  expect(screen.getByRole('img', { name: 'Shape of the route, north up' })).toBeTruthy();
+  expect(screen.queryByText(/OpenStreetMap/)).toBeNull();
+  expect(createMap).not.toHaveBeenCalled();
+});
+
+it('leaves the climb out of the splits when the runner did not share the elevation', async () => {
+  await open({ ...run, elevation: undefined, heights: undefined, splits: [{ index: 1, distanceM: 1000, durationS: 300 }] });
+  await screen.findByText('Hills with Kim');
+  expect([...document.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['Km', 'Time', 'Pace']);
+  expect(headings()).toEqual(['Splits', 'Route', 'Pace']);
+});
+
+it.each([
+  [{ time: undefined }, 'Sunday 20 December 2026'], [{ date: undefined }, '09:05'],
+])('shows the date and the time apart: %j', async (without, expected) => {
+  await open({ ...run, ...without });
+  await screen.findByText('Hills with Kim');
+  expect(document.querySelector('.moment')!.textContent).toBe(expected);
+});
+
+it('shows a name as text only', async () => {
+  await open({ ...run, name: '<img src=x>' });
+  expect(await screen.findByRole('heading', { name: '<img src=x>' })).toBeTruthy();
+});
+
+it('says so when the route was too short to share', async () => {
+  await open({ ...run, route: undefined });
+  expect(await screen.findByText('This run was shared without its route.')).toBeTruthy();
 });
 
 it.each([
@@ -114,25 +160,23 @@ it.each([
   expect((await screen.findByRole('alert')).textContent).toBe('The run could not be loaded. Check your internet connection.');
   answers(content);
   fireEvent.click(screen.getByText('Try again'));
-  expect(await screen.findByText('Activity')).toBeTruthy();
+  expect(await screen.findByText('Hills with Kim')).toBeTruthy();
 });
 
 it('opens another link in the same tab', async () => {
   await open();
-  await screen.findByText('Activity');
+  await screen.findByText('Hills with Kim');
   answers('{}', 404);
   location.hash = (await encrypt('{}')).hash;
   fireEvent(window, new Event('hashchange'));
   expect(await screen.findByText('This run is no longer available.')).toBeTruthy();
 });
 
-it('links to the privacy page, which says how to contact the owner', () => {
+it('links to the privacy page of the website, where the old address goes too', () => {
   render(<App />);
-  expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('/privacy.html');
-  cleanup();
-  render(<PrivacyPage />);
-  expect(screen.getByRole('link', { name: 'marcmathijssen+draf@gmail.com' }).getAttribute('href')).toBe('mailto:marcmathijssen%2Bdraf@gmail.com');
-  expect(screen.getByRole('link', { name: 'on GitHub' }).getAttribute('href')).toBe('https://github.com/dev-marc/draf/security');
+  expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('https://draf.run/privacy.html');
+  // Installed versions of the app open the old address.
+  expect(config.routes).toEqual([{ route: '/privacy.html', redirect: 'https://draf.run/privacy.html', statusCode: 301 }]);
 });
 
 it('has every text in both languages, with the same links and values', () => {
@@ -158,25 +202,20 @@ it.each([
 it('is completely Dutch in a Dutch browser, with Dutch numbers and title', async () => {
   await i18n.changeLanguage(pageLanguage('nl-BE'));
   try {
-    describePage('run');
+    describePage();
     expect([document.documentElement.lang, document.title]).toEqual(['nl-NL', 'Een run gedeeld met Draf']);
-    await open();
+    await open({ ...run, name: undefined });
     expect(await screen.findByRole('heading', { name: 'Activiteit' })).toBeTruthy();
+    expect(screen.getByText('zondag 20 december 2026, 09:05')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('https://draf.run/nl/privacy.html');
     expect(document.querySelector('.figure')!.textContent).toContain('2,35 km');
-    cleanup();
-    describePage('privacy');
-    render(<PrivacyPage />);
-    expect(document.title).toBe('Privacy – Draf');
-    expect(screen.getByRole('heading', { name: resources.nl.translation.privacy.title })).toBeTruthy();
   } finally {
     await i18n.changeLanguage('en-GB');
   }
 });
 
-it('has the same English titles in the HTML files as in the texts', () => {
-  const { run: runTitle, privacy } = resources.en.translation.page;
-  expect(indexHtml).toContain(`<title>${runTitle}</title>`);
-  expect(privacyHtml).toContain(`<title>${privacy}</title>`);
+it('has the same English title in the HTML file as in the texts', () => {
+  expect(indexHtml).toContain(`<title>${resources.en.translation.page.run}</title>`);
 });
 
 it('may contact only its own server and OpenStreetMap', () => {

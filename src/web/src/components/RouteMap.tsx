@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { projectRoute, type Route, type RoutePoint } from '../../../app/src/core/analysis/route';
 
-/** Plain line drawing, used when the map itself cannot start (no WebGL, or the library did not load). */
-function RouteSketch({ route, label }: { route: Route; label: string }) {
+/** Plain line drawing: for a route without a map, or when the map cannot start (no WebGL, or the library did not load). */
+export function RouteSketch({ route, label }: { route: Route; label: string }) {
   return (
     <svg className="route" viewBox="0 0 1000 1000" role="img" aria-label={label}>
       {route.lines.map((line, i) => (
@@ -12,6 +12,16 @@ function RouteSketch({ route, label }: { route: Route; label: string }) {
       <rect className="route__start" x={route.start[0] - 14} y={route.start[1] - 14} width="28" height="28" />
       <circle className="route__finish" cx={route.finish[0]} cy={route.finish[1]} r="24" />
     </svg>
+  );
+}
+
+export function RouteLegend() {
+  const { t } = useTranslation();
+  return (
+    <p className="legend small">
+      <span className="legend__start" aria-hidden="true" /> {t('route.start')}
+      <span className="legend__finish" aria-hidden="true" /> {t('route.finish')}
+    </p>
   );
 }
 
@@ -72,10 +82,7 @@ export function RouteMap({ points }: { points: RoutePoint[] }) {
             <div ref={container} className="map" />
           )}
           {tilesFailed && !mapFailed && <p className="small" role="status">{t('route.tilesFailed')}</p>}
-          <p className="legend small">
-            <span className="legend__start" aria-hidden="true" /> {t('route.start')}
-            <span className="legend__finish" aria-hidden="true" /> {t('route.finish')}
-          </p>
+          <RouteLegend />
           {!mapFailed && <p className="muted small">{t('route.privacy')}</p>}
         </>
       ) : (
