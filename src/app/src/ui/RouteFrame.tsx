@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import type { RoutePoint } from '../core/analysis/route';
 import { Button } from './Button';
 import { Body } from './Text';
-import { colors, mapColors, space } from './tokens';
+import { mapColors, space } from './tokens';
 
-// Loaded only after the runner agreed, so that nothing is requested before.
+// Loaded only after the runner turned the map on, so that nothing is requested before.
 const RouteMap = lazy(async () => require('./RouteMap') as typeof import('./RouteMap'));
 
 /** Without a connection the map may never answer. */
@@ -28,6 +28,10 @@ export function useMapProgress(wantsMap: boolean): MapProgress {
     const timer = setTimeout(() => setStatus('failed'), MAP_TIMEOUT_MS);
     return () => clearTimeout(timer);
   }, [isLoading]);
+  useEffect(() => {
+    // The map is gone, so the next one has to load again.
+    if (!wantsMap) setStatus('loading');
+  }, [wantsMap]);
   return {
     status: wantsMap ? status : null,
     /** Once the map is there, a tile that fails while moving it does not take it away. */
@@ -84,7 +88,7 @@ export function MapFailed({ onRetry }: { onRetry: () => void }) {
 
 const styles = StyleSheet.create({
   frame: { aspectRatio: 300 / 236, overflow: 'hidden', backgroundColor: mapColors.bg },
-  cover: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface },
+  cover: { ...StyleSheet.absoluteFill, backgroundColor: mapColors.plain },
   failed: { gap: space[3] },
   failedText: { fontSize: 13, lineHeight: 18 },
 });

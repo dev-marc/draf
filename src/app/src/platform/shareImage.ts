@@ -1,7 +1,7 @@
 import { uuid } from 'expo';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import type { MapView } from '../core/shareImage';
+import type { Box, MapView } from '../core/shareImage';
 import { cleanUpShares, shareFolder } from './share';
 
 /** Without a connection the map may never answer. */
@@ -16,7 +16,7 @@ export function deleteFile(uri: string): void {
 }
 
 /** The map behind the route, as a temporary file. */
-export async function loadBackground(view: MapView, units: number): Promise<string> {
+export async function loadBackground(view: MapView, units: Box): Promise<string> {
   // Loaded here, because the package may only be loaded after the runner agreed to the map.
   const { mapPicture } = require('./mapTiles') as typeof import('./mapTiles');
   let isLate = false;

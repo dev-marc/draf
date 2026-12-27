@@ -74,6 +74,8 @@ export async function launch(phone: Phone, { reducedMotion = false, fetch }: { r
       await fireEvent.press(button(name));
       await wait(0);
     },
+    /** The button or gesture of Android. */
+    back: () => app.report(() => RN.DeviceEventEmitter.emit('hardwareBackPress')),
     /** From the start screen until the run is recorded, if everything is allowed. */
     go: async () => {
       await app.tap('Go');

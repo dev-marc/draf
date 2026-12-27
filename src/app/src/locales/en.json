@@ -2,9 +2,6 @@
   "app": {
     "name": "Draf"
   },
-  "page": {
-    "back": "Back"
-  },
   "record": {
     "start": "Go",
     "pause": "Pause",
@@ -45,7 +42,8 @@
     },
     "languageFailed": "Your choice could not be saved. It applies until Draf closes.",
     "lastExport": "Last export: {{date}}",
-    "noExport": "No export yet"
+    "noExport": "No export yet",
+    "saveFailed": "Your choice could not be saved. Check your storage space and try again."
   },
   "onboarding": {
     "step": "Step {{step}} of {{total}}",
@@ -85,6 +83,13 @@
       "how": "Lose your phone or uninstall Draf, and your runs are gone. Export your runs now and then, and keep that file somewhere else. With it you get your runs back on another phone.",
       "where": "You find Export in the settings.",
       "done": "Got it"
+    },
+    "map": {
+      "title": "A map with your runs?",
+      "why": "Without a map you see the shape of your route. With a map you also see where you ran.",
+      "without": "Without map",
+      "with": "With map",
+      "later": "You can change this later in the settings, or for a single activity."
     }
   },
   "version": {
@@ -94,11 +99,11 @@
   "list": {
     "title": "Activities",
     "empty": "No activities yet.",
-    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}",
-    "shared": "shared"
+    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}, {{pace}} per kilometre",
+    "shared": "shared",
+    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}"
   },
   "activity": {
-    "title": "Activity",
     "time": "Time",
     "movingTime": "Moving time",
     "pace": "Pace",
@@ -115,14 +120,12 @@
   },
   "share": {
     "open": "Share run",
-    "mapTitle": "Show map?",
-    "mapText": "You need the map to share a run, so you can check what others will see.",
     "trim": "Hide start and finish",
     "trimText": "Use this if you want to keep your start and finish hidden. It cuts a part off both ends of the route, plus a random extra.",
     "untrimmed": "Everyone who sees the image or has the link sees exactly where you started and finished.",
     "each": "Metres at each end",
     "metres": "{{value}} metres",
-    "tooShort": "This route is too short to hide the start and finish. It is shared without a map.",
+    "tooShort": "This route is too short to hide the start and finish. It is shared without the route.",
     "previewAlt": "The part of your route that people see, north up",
     "who": "Anyone with the link can see this run. You can stop sharing anytime. After 7 days the link stops working and the run is then removed from our server.",
     "privacy": "Privacy",
@@ -147,7 +150,23 @@
     "imageText": "A picture for social media, made on your phone.",
     "createImage": "Create image",
     "asLink": "As a link",
-    "linkOnline": "This run is online until {{date}}. Changing the setting above does not change that link."
+    "linkOnline": "This run is online until {{date}}. Changing what you share does not change that link.",
+    "what": "What you share",
+    "whatText": "You choose what you share. This applies to the image and the link.",
+    "hidden": "Start and finish hidden: {{value}} m",
+    "visible": "Start and finish visible",
+    "shape": "Others see only the shape of your route, without a map or a place.",
+    "last": "At least one figure stays on.",
+    "parts": {
+      "date": "Date",
+      "name": "Name",
+      "map": "Map",
+      "distance": "Distance",
+      "moving": "Moving time and pace",
+      "time": "Time of day",
+      "elevation": "Elevation",
+      "total": "Total time and average pace"
+    }
   },
   "deleteActivity": {
     "open": "Delete activity",
@@ -170,13 +189,13 @@
     "start": "Start",
     "finish": "Finish",
     "none": "No route to draw.",
-    "always": "Always show map",
     "privacy": "The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.",
     "show": "Show map",
     "loading": "Loading map…",
     "failed": "The map could not be loaded. Check your internet connection. Your route is still shown.",
     "retry": "Try again",
-    "attribution": "© OpenStreetMap contributors"
+    "attribution": "© OpenStreetMap contributors",
+    "hint": "You can still show or hide the map for a single activity."
   },
   "charts": {
     "paceHint": "Higher is faster. Outliers are not shown.",
@@ -196,9 +215,6 @@
     "recording": "Recording",
     "paused": "Paused",
     "totals": "{{distance}} · {{time}}"
-  },
-  "gpx": {
-    "name": "Activity {{date}}"
   },
   "backup": {
     "title": "Export",
@@ -288,10 +304,14 @@
     "pace": "Average pace",
     "slogan": "The privacy-first run tracking app",
     "site": "draf.run",
-    "mapFailed": "The image could not be made, because the map did not load. Check your internet connection.",
+    "mapFailed": "The image could not be made, because the map did not load. Check your internet connection, or turn off the map in “What you share”.",
     "failed": "The image could not be made. Check your storage space and try again.",
     "retry": "Try again",
-    "shareFailed": "Sharing does not work. Try again."
+    "shareFailed": "Sharing does not work. Try again.",
+    "gain": "Elevation gain",
+    "movingTime": "Moving time",
+    "movingPace": "Moving pace",
+    "totalTime": "Total time"
   },
   "statistics": {
     "title": "Statistics",
@@ -365,5 +385,13 @@
     "stuck": "{{count}} activities have been waiting for your encrypted cloud backup for more than a week.",
     "stuckHint": "Check your internet connection.",
     "view": "View backup"
+  },
+  "name": {
+    "change": "Change name",
+    "title": "Name",
+    "hint": "Leave it empty to get the name from Draf back: {{name}}.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "failed": "Saving the name does not work. Check your storage space and try again."
   }
 }

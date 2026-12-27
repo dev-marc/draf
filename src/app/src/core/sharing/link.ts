@@ -1,5 +1,6 @@
 export const SHARE_SITE = 'https://share.draf.run';
-export const SHARE_PRIVACY = `${SHARE_SITE}/privacy.html`;
+/** The page about privacy, in the language of the app or the browser. */
+export const privacyPage = (language: string): string => `https://draf.run/${language.startsWith('nl') ? 'nl/' : ''}privacy.html`;
 
 /** The part after # never leaves the browser, so the server does not get the key. */
 export const shareLink = (id: string, key: string): string => `${SHARE_SITE}/#${id}.${key}`;

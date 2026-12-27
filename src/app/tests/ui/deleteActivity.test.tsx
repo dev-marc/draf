@@ -92,7 +92,7 @@ it('says what is lost, depending on the backup', async () => {
     await app.ask();
     expect([app.sees(text.backedUp), app.sees(text.notBackedUp)]).toEqual([backedUp, !backedUp]);
     await app.tap(text.cancel);
-    await app.tap(en.page.back);
+    await app.back();
   }
 });
 
@@ -109,7 +109,7 @@ it.each([
   await app.openActivity();
   await app.ask();
   await close(app);
-  expect([app.sees(text.title), app.sees(en.activity.title)]).toEqual([false, true]);
+  expect([app.sees(text.title), app.screen.queryByRole('button', { name: en.name.change }) !== null]).toEqual([false, true]);
   expect(app.stored()).toHaveLength(2);
   expect(app.toast).not.toHaveBeenCalled();
 });
@@ -121,7 +121,7 @@ it('stays on the page with a message when the storage fails, and can try again',
   phone.db.execSync("CREATE TRIGGER full BEFORE DELETE ON runs BEGIN SELECT RAISE(ABORT, 'disk full'); END");
   await app.ask();
   await app.confirm();
-  expect([app.sees(text.failed), app.sees(text.title), app.sees(en.activity.title)]).toEqual([true, false, true]);
+  expect([app.sees(text.failed), app.sees(text.title), app.screen.queryByRole('button', { name: en.name.change }) !== null]).toEqual([true, false, true]);
   expect(app.stored()).toHaveLength(2);
   expect(app.toast).not.toHaveBeenCalled();
 

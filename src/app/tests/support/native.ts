@@ -344,9 +344,12 @@ const createMapLibre = () => {
     },
     TransformRequestManager: { addHeader: (header: { name: string; value: string }) => mapState.headers.push(header) },
     Map: (props: MapProps) => {
+      const own = React.useRef(props);
+      own.current = props;
       React.useEffect(() => {
         mapState.opened++;
-        return () => { mapState.map = null; };
+        // Another map may already be on the next page.
+        return () => { if (mapState.map === own.current) mapState.map = null; };
       }, []);
       mapState.map = props;
       mapState.marks = [];

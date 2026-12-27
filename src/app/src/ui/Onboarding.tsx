@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { onAppActive } from '../platform/appState';
 import { askFor, isRight, PHONE_SETTINGS, type PhoneSetting } from '../platform/permissions';
 import { Button } from './Button';
-import { Muted } from './Page';
+import { ExampleRoute } from './ExampleRoute';
+import { saveMapSetting } from './mapSetting';
+import { Muted, TITLE_SIZE } from './Page';
 import { Body, Display, Label } from './Text';
 import { colors, skew, space } from './tokens';
 
@@ -58,7 +60,7 @@ function Step({ setting, onNext }: { setting: PhoneSetting; onNext: () => void }
 
   return (
     <>
-      <Display size={36} accessibilityRole="header" style={styles.title}>
+      <Display size={TITLE_SIZE} accessibilityRole="header" style={styles.title}>
         {t(`onboarding.${setting}.title`)}
       </Display>
       <Body>{t(`onboarding.${setting}.why`)}</Body>
@@ -95,12 +97,52 @@ function Step({ setting, onNext }: { setting: PhoneSetting; onNext: () => void }
   );
 }
 
+/** The same made-up run without and with a map. Only Continue saves the choice, so skipping leaves the map off. */
+function MapStep({ onNext }: { onNext: () => void }) {
+  const { t } = useTranslation();
+  const [withMap, setWithMap] = useState(false);
+  function next(): void {
+    // If the storage is full, the map stays off, and the settings still have the switch.
+    if (withMap) saveMapSetting(true);
+    onNext();
+  }
+  return (
+    <>
+      <Display size={TITLE_SIZE} accessibilityRole="header" style={styles.title}>{t('onboarding.map.title')}</Display>
+      <Body>{t('onboarding.map.why')}</Body>
+      <View style={styles.examples} accessibilityRole="radiogroup" accessibilityLabel={t('onboarding.map.title')}>
+        {[false, true].map((option) => {
+          const isChosen = option === withMap;
+          const title = t(option ? 'onboarding.map.with' : 'onboarding.map.without');
+          return (
+            <Pressable
+              key={title} accessibilityRole="radio" accessibilityLabel={title} accessibilityState={{ checked: isChosen }}
+              onPress={() => setWithMap(option)} style={[styles.example, isChosen && styles.exampleOn]}
+            >
+              <View style={styles.picture}><ExampleRoute withMap={option} /></View>
+              <View style={styles.caption}>
+                <View style={[styles.dot, isChosen && styles.dotOn]} />
+                <Body style={styles.captionText}>{title}</Body>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Muted small>{t('route.privacy')}</Muted>
+      <Muted small>{t('onboarding.map.later')}</Muted>
+      <View style={styles.actions}>
+        <Button title={t('onboarding.continue')} kind="primary" large onPress={next} />
+      </View>
+    </>
+  );
+}
+
 /** Only an explanation: there is nothing to set up. */
 function ExportStep({ onNext }: { onNext: () => void }) {
   const { t } = useTranslation();
   return (
     <>
-      <Display size={36} accessibilityRole="header" style={styles.title}>
+      <Display size={TITLE_SIZE} accessibilityRole="header" style={styles.title}>
         {t('onboarding.export.title')}
       </Display>
       <Body>{t('onboarding.export.why')}</Body>
@@ -116,7 +158,7 @@ function ExportStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-const STEPS = [...PHONE_SETTINGS, 'export'] as const;
+const STEPS = [...PHONE_SETTINGS, 'map', 'export'] as const;
 
 /** Sets up the phone on a new install. The runner can leave at any time. */
 export function Onboarding({ onClose, bottomInset }: { onClose: () => void; bottomInset: number }) {
@@ -139,7 +181,9 @@ export function Onboarding({ onClose, bottomInset }: { onClose: () => void; bott
           <View key={name} style={[styles.bar, i <= index && styles.barOn]} />
         ))}
       </View>
-      {step === 'export' ? <ExportStep onNext={next} /> : <Step key={step} setting={step} onNext={next} />}
+      {step === 'export' ? <ExportStep onNext={next} />
+        : step === 'map' ? <MapStep onNext={next} />
+          : <Step key={step} setting={step} onNext={next} />}
     </ScrollView>
   );
 }
@@ -152,6 +196,14 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: 4, backgroundColor: colors.line, transform: [{ skewX: skew.bar }] },
   barOn: { backgroundColor: colors.lime },
   title: { marginTop: space[6] },
+  examples: { flexDirection: 'row', gap: space[3] },
+  example: { flex: 1, borderWidth: 2, borderColor: colors.lineStrong, backgroundColor: colors.surface },
+  exampleOn: { borderColor: colors.lime },
+  picture: { aspectRatio: 0.84, overflow: 'hidden' },
+  caption: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[3] },
+  captionText: { flexShrink: 1, fontWeight: '800', fontSize: 13, lineHeight: 18 },
+  dot: { width: 20, height: 20, borderWidth: 2, borderColor: colors.lineStrong, borderRadius: 10 },
+  dotOn: { borderWidth: 6, borderColor: colors.lime },
   card: { gap: space[3], padding: space[4], backgroundColor: colors.surface },
   right: { borderWidth: 1, borderColor: colors.lime },
   wrong: { borderWidth: 2, borderColor: colors.danger },

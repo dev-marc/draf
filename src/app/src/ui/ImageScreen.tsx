@@ -2,8 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Image, PixelRatio, ScrollView, StyleSheet, View } from 'react-native';
 import type Svg from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
+import type { Analysis } from '../core/analysis/analyze';
 import type { RoutePoint } from '../core/analysis/route';
-import { backgroundSize, IMAGE, placeRoute } from '../core/shareImage';
+import { backgroundSize, BORDER, IMAGE, layoutImage, placeRoute } from '../core/shareImage';
+import type { ShareChoices } from '../core/sharing/choices';
+import { hasLine } from '../core/sharing/trim';
 import type { RunSummary } from '../core/types';
 import { onAppVisible } from '../platform/appState';
 import { deleteFile, loadBackground, saveImage, shareImage } from '../platform/shareImage';
@@ -24,14 +27,19 @@ type State =
   | { name: 'failed'; isMap: boolean };
 
 /** `visible` is the part of the route that is shared. It has no line when the route is too short to hide its ends. */
-type Props = { run: RunSummary; visible: RoutePoint[]; onBack: () => void; bottomInset: number };
+type Props = {
+  run: RunSummary; analysis: Analysis; choices: ShareChoices; visible: RoutePoint[]; onBack: () => void; bottomInset: number;
+};
 
 /** Makes the image on the phone, and opens Android's share menu once when it is ready. */
-export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
+export function ImageScreen({ run, analysis, choices, visible, onBack, bottomInset }: Props) {
   const { t } = useTranslation();
   const density = PixelRatio.get();
-  const route = useMemo(() => placeRoute(visible, density), [visible, density]);
-  const size = backgroundSize(density);
+  const { layout, route, size } = useMemo(() => {
+    const layout = layoutImage(choices, hasLine(visible));
+    const box = { width: IMAGE.width, height: (layout.map?.height ?? 0) - BORDER };
+    return { layout, route: layout.map && placeRoute(visible, density, box), size: backgroundSize(density, box) };
+  }, [choices, visible, density]);
   const [state, setState] = useState<State>({ name: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [shareFailed, setShareFailed] = useState(false);
@@ -68,7 +76,8 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
 
   useEffect(() => {
     let isOver = false;
-    if (!route) {
+    // Without a map, nothing contacts OpenStreetMap.
+    if (!route || !choices.map) {
       setState({ name: 'drawing', background: null });
       return;
     }
@@ -84,7 +93,7 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
     return () => {
       isOver = true;
     };
-  }, [route, size.units, attempt]);
+  }, [route, size, choices.map, attempt]);
 
   /** The map is only needed for as long as the drawing is there. */
   const background = state.name === 'drawing' ? state.background : null;
@@ -149,7 +158,7 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <Page title={t('image.title')} back={onBack}>
+      <Page title={t('image.title')}>
         {state.name === 'failed' ? (
           <>
             <Notice error texts={[t(state.isMap ? 'image.mapFailed' : 'image.failed')]} />
@@ -166,7 +175,10 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
                   style={[StyleSheet.absoluteFill, styles.invisible]} importantForAccessibility="no-hide-descendants"
                   onLayout={state.background === null ? draw : undefined}
                 >
-                  <ShareImage ref={drawing} run={run} route={route} background={state.background} pixels={size.pixels} onBackground={draw} />
+                  <ShareImage
+                    ref={drawing} run={run} analysis={analysis} choices={choices} layout={layout} route={route}
+                    background={state.background === null ? null : { uri: state.background, pixels: size.pixels, onLoad: draw }}
+                  />
                 </View>
               )}
             </View>

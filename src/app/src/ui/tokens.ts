@@ -18,7 +18,7 @@ export const colors = {
 } as const;
 
 /** The map has light tiles in every theme. */
-export const mapColors = { bg: '#EBEBE6', line: '#0B0B0C', casing: '#C8FF00' } as const;
+export const mapColors = { bg: '#EBEBE6', line: '#0B0B0C', casing: '#C8FF00', /** Behind a route without a map. */ plain: '#EEFFB8' } as const;
 
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 } as const;
 

@@ -1,3 +1,4 @@
+import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
 import type { Fix, NewRun, RunData, RunSummary } from './types';
 
@@ -31,6 +32,9 @@ export interface ActivityStore {
   isBackedUp(id: string): boolean;
   /** Deletes a finished run with its segments and points, completely or not at all. Its links are retired. */
   deleteRun(id: string): void;
+  /** Null for the name from Draf. Every cloud backup that has the run gets it again. Throws when the run does not exist. */
+  renameRun(id: string, name: string | null, at: number): void;
+  /** The setting for the map. An activity can still differ from it. */
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;
 }
@@ -82,7 +86,11 @@ export interface CloudStore {
   /** Remembers since when runs are waiting. Does not change the time of runs that it already knows. */
   noteWaiting(id: string, at: number): void;
   /** What must be done first: deleting, and then the newest run. */
-  nextCloudFile(id: string): { runId: string; isRemoval: boolean } | null;
+  nextCloudFile(id: string): { runId: string; task: 'upload' | 'remove' | 'replace' } | null;
+  /** The run in the backup differs from the one on the phone. */
+  replaceCloudFile(id: string, runId: string, at: number): void;
+  /** The old file is gone, so that the run can be uploaded again. */
+  noteReplaced(id: string, runId: string): void;
   cloudRemovals(id: string): string[];
   /** Does nothing when the run was deleted in the meantime. */
   saveCloudFile(id: string, runId: string, state: 'uploaded' | 'tooLarge', at: number | null): void;
@@ -159,6 +167,9 @@ export interface SettingsStore {
   /** Whether an export gets a password. True until the runner turns it off. */
   protectsExport(): boolean;
   setProtectsExport(on: boolean): void;
+  /** Whether the last shared run had this part. Null until the runner changes it. */
+  sharesPart(part: KeptPart): boolean | null;
+  setSharesPart(part: KeptPart, on: boolean): void;
 }
 
 /** What the notification shows about the run. */

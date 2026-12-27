@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { analyzeRun } from '../../src/core/runAnalysis';
 import { createSharer } from '../../src/core/sharing/sharer';
+import { FIRST_CHOICES } from '../../src/core/sharing/choices';
 import type { ShareCrypto, ShareServer } from '../../src/core/ports';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import { fixAt, newRun, T0 } from '../support/fixtures';
@@ -63,7 +64,7 @@ function addRun(id: string) {
 }
 const share = (id = 'run-1', trimM: number | null = 400) => {
   const data = store.loadRun(id)!;
-  return sharer.share(data.run, analyzeRun(data)!, trimM);
+  return sharer.share(data.run, analyzeRun(data)!, trimM, { ...FIRST_CHOICES, map: true });
 };
 const active = (id = 'run-1') => store.activeShare(id, clock);
 const rows = () => db.getAllSync<{ id: string; status: string; secret: string }>('SELECT id, status, secret FROM shares', []);

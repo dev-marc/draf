@@ -50,7 +50,6 @@ describe('interface text', () => {
     expect(Object.fromEntries(flatten(en))).toMatchObject({
       'record.start': 'Go', 'record.pause': 'Pause', 'record.resume': 'Resume', 'record.stop': 'Stop',
       'record.time': 'Time', 'record.distance': 'Distance', 'list.title': 'Activities', 'backup.title': 'Export', 'settings.title': 'Settings',
-      'activity.title': 'Activity', 'page.back': 'Back',
       'activity.movingTime': 'Moving time', 'activity.pace': 'Pace', 'activity.movingPace': 'Moving pace',
       'activity.gain': 'Elevation gain', 'activity.loss': 'Elevation loss',
       'activity.noPointsText': 'This activity has no GPS points, so there are no statistics and no route.',
@@ -61,12 +60,14 @@ describe('interface text', () => {
       'deleteActivity.backedUp': 'This activity is deleted from your phone. You can only get it back by restoring an export that contains it.',
       'deleteActivity.confirm': 'Delete activity', 'deleteActivity.cancel': 'Cancel',
       'deleteActivity.done': 'Activity deleted', 'deleteActivity.failed': 'Deleting does not work. Try again.',
-      'route.always': 'Always show map', 'route.show': 'Show map', 'route.retry': 'Try again',
+      'route.show': 'Show map', 'route.retry': 'Try again',
+      'share.hidden': 'Start and finish hidden: {{value}} m', 'share.visible': 'Start and finish visible', 'share.what': 'What you share',
+      'image.slogan': 'The privacy-first run tracking app',
       'route.privacy': 'The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.',
       'route.failed': 'The map could not be loaded. Check your internet connection. Your route is still shown.',
       'route.attribution': '© OpenStreetMap contributors',
       'charts.paceHint': 'Higher is faster. Outliers are not shown.', 'charts.elevation': 'Elevation (m)',
-      'splits.title': 'Splits', 'splits.climb': 'Climb', 'gpx.name': 'Activity {{date}}',
+      'splits.title': 'Splits', 'splits.climb': 'Climb',
     });
   });
 

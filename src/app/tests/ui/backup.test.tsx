@@ -159,7 +159,7 @@ describe('making an export', () => {
     await app.tap('Done');
     app.screen.getByText('23 December 2026');
     app.screen.getByText('All activities are in an export.');
-    await app.tap('Back');
+    await app.back();
     app.screen.getByText('Last export: 23 December 2026');
   });
 
@@ -193,8 +193,8 @@ describe('making an export', () => {
   it('puts the same GPX file in the zip as the GPX button', async () => {
     const { phone, app, zip } = await backupOf(1);
     await app.tap('Done');
-    await app.tap('Back');
-    await app.tap('Back');
+    await app.back();
+    await app.back();
     await app.tap(ACTIVITY);
     await app.tap('Download GPX');
     expect(unpack(zip).entries['run-001.gpx']).toBe(newest(app, phone).content);
@@ -213,10 +213,10 @@ describe('making an export', () => {
     await app.fireEvent(app.screen.getByLabelText(LABEL), 'submitEditing');
     await app.wait(0);
     app.screen.getByText('Check');
-    await app.tap('Back');
+    await app.back();
     expect(app.screen.getByText(SHOWN).props.children).toBe(shown);
 
-    await app.tap('Back');
+    await app.back();
     expect(phone.secrets.size).toBe(0);
     await app.tap('Export runs');
     expect(app.screen.getByText(SHOWN).props.children).not.toBe(shown);
@@ -528,7 +528,7 @@ describe('when Android makes the screen again', () => {
     await app.openExport();
     await app.tap('Restore export');
     app.screen.getByLabelText('Already there 1');
-    await app.tap('Back');
+    await app.back();
     await app.tap('Export runs');
     await shareAndSave(app);
   });
@@ -556,7 +556,8 @@ describe('when Android makes the screen again', () => {
     await app.openExport();
     await app.tap('Export runs');
     app.screen.getByText('Making export…');
-    expect(isDisabled(app, 'Back')).toBe(true);
+    await app.back();
+    app.screen.getByText('Making export…'); // it cannot be left now
     phone.zipBusy = null;
     finish();
     await app.wait(0);
@@ -612,7 +613,7 @@ describe('the start screen', () => {
     await app.tap('Dismiss');
     expect(sees(app, REMINDER)).toBe(false);
     await app.tap('Settings');
-    await app.tap('Back');
+    await app.back();
     expect(sees(app, REMINDER)).toBe(false);
     await app.appState('background');
     await app.appState('active');
@@ -627,7 +628,7 @@ describe('the start screen', () => {
     const app = await launch(phone);
     await app.tap('Export runs'); // in the reminder
     app.screen.getByText('Last export');
-    await app.tap('Back');
+    await app.back();
     expect(app.mode()).toBe('idle');
     await app.tap('Export runs');
     await app.tap('Export runs');

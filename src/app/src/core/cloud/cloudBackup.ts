@@ -124,7 +124,13 @@ export function createCloudBackup({ store, server, crypto, passwords, now, isRec
       const file = store.nextCloudFile(backup.id);
       if (!file) return true;
       const name = await fileNameOf(crypto.sha256, keys, file.runId);
-      if (file.isRemoval) {
+      if (file.task === 'replace') {
+        // The server never changes a file.
+        await server.remove(backup, name);
+        store.noteReplaced(backup.id, file.runId);
+        continue;
+      }
+      if (file.task === 'remove') {
         await server.remove(backup, name);
         store.forgetCloudFile(backup.id, file.runId);
       } else {
@@ -359,6 +365,8 @@ export function createCloudBackup({ store, server, crypto, passwords, now, isRec
         for (const run of store.listFinished()) {
           if (before.has(run.id) || files.has(await fileNameOf(crypto.sha256, keys, run.id))) {
             store.saveCloudFile(keys.id, run.id, 'uploaded', now());
+            // The backup can have the run without the name that it has on this phone.
+            if (before.has(run.id) && run.name !== null) store.replaceCloudFile(keys.id, run.id, now());
           }
         }
         store.saveCloudContact(keys.id, now());

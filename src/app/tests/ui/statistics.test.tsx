@@ -113,7 +113,7 @@ it('returns to the same month from an activity, and forgets it after leaving', a
   await app.tap(text.previous);
   await app.fireEvent.press(app.rows()[0]!);
   await app.wait(0);
-  expect(app.sees(en.activity.title)).toBe(true);
+  expect(app.screen.queryByRole('button', { name: en.name.change }) !== null).toBe(true);
   await app.pressBack();
   expect(app.sees('October 2026')).toBe(true);
   await app.pressBack();
@@ -139,7 +139,7 @@ it('works without any activity', async () => {
   const app = await start(phoneWith([]));
   await app.tap(text.title);
   expect([app.sees('December 2026'), app.sees(text.none), app.disabled()]).toEqual([true, true, [true, true]]);
-  await app.tap(en.page.back);
+  await app.back();
   expect(app.mode()).toBe('idle');
 });
 

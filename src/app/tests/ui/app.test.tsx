@@ -114,8 +114,8 @@ it('buttons are large enough: 72 dp for the main ones, 48 dp for the others', as
   await app.hold();
   expect(height(app.button(ACTIVITY))).toBeGreaterThanOrEqual(48);
   await app.openActivity();
-  for (const name of ['Back', 'Show map', DOWNLOAD]) expect(height(app.button(name))).toBeGreaterThanOrEqual(48);
-  expect(height(app.screen.getByRole('switch', { name: 'Always show map' }))).toBeGreaterThanOrEqual(48);
+  for (const name of [DOWNLOAD]) expect(height(app.button(name))).toBeGreaterThanOrEqual(48);
+  expect(height(app.screen.getByRole('switch', { name: 'Show map' }))).toBeGreaterThanOrEqual(48);
 });
 
 it('Stop takes exactly the place of Pause, with the hint above it', async () => {
@@ -256,7 +256,7 @@ describe('sharing', () => {
     expect(uri).toBe(`${app.native.CACHE}/share/draf-2026-12-23-183501.gpx`);
     expect(options).toMatchObject({ mimeType: 'application/gpx+xml', dialogTitle: expect.any(String) });
     const { content } = phone.files.get(uri)!;
-    expect(content).toContain('<name>Activity 23/12/2026 18:35</name>');
+    expect(content).toMatch(/<name>(Sunset|Evening|Twilight|Unwind) Run<\/name>/);
     expect(content.match(/<trkpt /g)).toHaveLength(10);
     expect(content).toContain('<ele>12.0</ele>');
   });
@@ -374,7 +374,7 @@ describe('permissions and errors', () => {
     expect(app.mode()).toBe('ready');
     app.screen.getByText(en.record.startFailed);
     expect(phone.notification).toBeNull();
-    await app.tap('Back');
+    await app.back();
     expect(app.screen.queryByText(en.record.startFailed)).toBeNull();
     app.screen.getByText('No activities yet.');
   });

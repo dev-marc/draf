@@ -23,6 +23,8 @@ export type RunSummary = {
   distanceM: number;
   /** Number of exportable points. */
   pointCount: number;
+  /** Only a name that the runner chose. Null for the one from Draf; see nameOf. */
+  name: string | null;
 };
 
 export type NewRun = Pick<RunSummary, 'id' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;

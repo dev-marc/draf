@@ -1,5 +1,5 @@
-import type * as ReactNative from 'react-native';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
+import { defaultName } from '../../src/core/runName';
 import en from '../../src/locales/en.json';
 import { fixAt, newRun } from '../support/fixtures';
 import { closeApp, launch, T0 } from '../support/launch';
@@ -47,11 +47,11 @@ const label = (app: App, name: string | RegExp) => app.screen.queryByLabelText(n
 const sees = (app: App, text: string) => app.screen.queryByText(text) !== null;
 const has = (app: App, name: string) => app.screen.queryByRole('button', { name }) !== null;
 const toggle = async (app: App) => {
-  await app.fireEvent.press(app.screen.getByRole('switch', { name: 'Always show map' }));
+  await app.fireEvent.press(app.screen.getByRole('switch', { name: en.route.show }));
   await app.wait(0);
 };
 const isOn = (app: App) =>
-  app.screen.getByRole('switch', { name: 'Always show map' }).props.accessibilityState.checked as boolean;
+  app.screen.getByRole('switch', { name: en.route.show }).props.accessibilityState.checked as boolean;
 const rendered = (app: App) => app.report(() => app.native.mapState.map!.onDidFinishRenderingMapFully());
 const TILE_ERROR = { level: 'error', tag: 'Mbgl', message: 'Failed to load tile 14/8425/5405=>14 for source osm: HTTP status code 403' };
 
@@ -108,7 +108,7 @@ describe('the page of an activity', () => {
     };
     // The elevation has a filled area and a line for each part.
     expect([en.route.alt, en.charts.paceAlt, en.charts.elevationAlt].map((name) => lines(name).length)).toEqual([2, 2, 4]);
-    await app.tap('Show map');
+    await toggle(app);
     const { route } = app.native.mapState;
     expect(route.map(({ geometry }) => geometry.coordinates.map((line) => line.length))).toEqual([[251, 251]]);
   });
@@ -121,15 +121,11 @@ describe('the page of an activity', () => {
     expect(label(app, en.charts.elevationAlt)).toBe(false);
   });
 
-  it('goes back to the list with the button and with the back key', async () => {
+  it('goes back to the list with the back key', async () => {
     const app = await launch(phoneWith(2));
     await app.openActivity();
     expect(has(app, 'Go')).toBe(false);
-    await app.tap('Back');
-    expect(app.mode()).toBe('idle');
-    await app.openActivity(1);
-    const { DeviceEventEmitter }: typeof ReactNative = require('react-native');
-    await app.report(() => DeviceEventEmitter.emit('hardwareBackPress'));
+    await app.back();
     expect(app.mode()).toBe('idle');
   });
 
@@ -157,67 +153,45 @@ describe('the map', () => {
     expect(sees(app, en.route.privacy)).toBe(true);
   });
 
-  it('is only for this visit after Show map', async () => {
+  it('is only for this visit when it is turned on here', async () => {
     const app = await launch(phoneWith());
     await app.openActivity();
-    await app.tap('Show map');
-    expect(app.native.mapState.opened).toBe(1);
-    expect(app.button('Loading map…').props.accessibilityState.disabled).toBe(true);
+    await toggle(app);
+    expect([isOn(app), app.native.mapState.opened, sees(app, en.route.loading)]).toEqual([true, 1, true]);
     expect(label(app, en.route.alt)).toBe(true); // the line stays until the map is complete
     expect(app.screen.queryByLabelText(en.route.mapAlt)).toBeNull(); // and is the only image to read
     await rendered(app);
     expect(label(app, en.route.alt)).toBe(false);
     expect(label(app, en.route.mapAlt)).toBe(true);
-    expect(has(app, 'Show map')).toBe(false);
     expect(sees(app, en.route.attribution)).toBe(true);
 
-    await app.tap('Back');
+    await app.back();
     await app.openActivity();
-    expect(has(app, 'Show map')).toBe(true);
-    expect(app.native.mapState.opened).toBe(1);
+    expect([isOn(app), app.native.mapState.opened]).toEqual([false, 1]);
   });
 
   it('only asks OpenStreetMap, and says which app it is', async () => {
     const app = await launch(phoneWith());
     await app.openActivity();
-    await app.tap('Show map');
+    await toggle(app);
     const { map, headers } = app.native.mapState;
     expect(JSON.stringify(map!.mapStyle).match(/https?:[^"]+/g)).toEqual(['https://tile.openstreetmap.org/{z}/{x}/{y}.png']);
     expect(headers).toEqual([{ id: 'user-agent', name: 'User-Agent', value: expect.stringMatching(/^Draf\/local /) }]);
   });
 
-  it('shows at once in every activity after Always show map, also after a restart, until it is turned off', async () => {
+  it('shows at once when the setting is on, and turning it off here is only for this visit', async () => {
     const phone = phoneWith(2);
-    let app = await launch(phone);
+    createSqlRunStore(phone.db).setAlwaysShowsMap(true);
+    const app = await launch(phone);
     await app.openActivity();
-    await toggle(app);
     expect([isOn(app), app.native.mapState.opened]).toEqual([true, 1]);
-
-    app = await launch(phone);
+    await rendered(app);
+    await toggle(app);
+    expect([isOn(app), app.native.mapState.map, label(app, en.route.alt)]).toEqual([false, null, true]);
+    await app.back();
     await app.openActivity(1);
-    expect([isOn(app), app.native.mapState.opened]).toEqual([true, 1]);
-    await rendered(app);
-    await toggle(app);
-    expect([isOn(app), app.native.mapState.map]).toEqual([false, null]);
-    expect(has(app, 'Show map')).toBe(true);
-
-    app = await launch(phone);
-    await app.openActivity();
-    expect([isOn(app), app.native.mapState.loaded]).toEqual([false, false]);
-  });
-
-  it('stays when Always show map is turned on and off while it is there', async () => {
-    const app = await launch(phoneWith());
-    await app.openActivity();
-    await app.tap('Show map');
-    await rendered(app);
-    for (const on of [true, false]) {
-      await toggle(app);
-      await app.wait(20_000);
-      expect([isOn(app), label(app, en.route.mapAlt), label(app, en.route.alt), sees(app, en.route.failed)])
-        .toEqual([on, true, false, false]);
-    }
-    expect(app.native.mapState.opened).toBe(1);
+    expect([isOn(app), app.native.mapState.opened]).toEqual([true, 2]);
+    expect(createSqlRunStore(phone.db).alwaysShowsMap()).toBe(true);
   });
 
   it('loads again when it is turned on after it was turned off', async () => {
@@ -239,7 +213,7 @@ describe('the map', () => {
   ])('keeps the line after %s, and can try again', async (_, fail) => {
     const app = await launch(phoneWith());
     await app.openActivity();
-    await app.tap('Show map');
+    await toggle(app);
     await fail(app);
     expect(sees(app, en.route.failed)).toBe(true);
     expect(sees(app, en.route.privacy)).toBe(false);
@@ -255,7 +229,7 @@ describe('the map', () => {
   it('stays when a tile fails later, and does not repeat the message in the log', async () => {
     const app = await launch(phoneWith());
     await app.openActivity();
-    await app.tap('Show map');
+    await toggle(app);
     await rendered(app);
     let handled = false;
     await app.report(() => { handled = app.native.mapState.log!(TILE_ERROR); });
@@ -264,4 +238,80 @@ describe('the map', () => {
     expect(label(app, en.route.mapAlt)).toBe(true);
     expect(sees(app, en.route.failed)).toBe(false);
   });
+});
+
+describe('the name', () => {
+  const words = en.name;
+  const title = (app: App, name: string) => app.screen.queryByRole('header', { name }) !== null;
+  const given = (phone: Phone) => defaultName(createSqlRunStore(phone.db).listFinished()[0]!);
+  const input = (app: App) => app.screen.getByDisplayValue(/./);
+  async function change(app: App, name: string) {
+    await app.tap(words.change);
+    await app.fireEvent.changeText(input(app), name);
+    await app.tap(words.save);
+  }
+  const stored = (phone: Phone) => createSqlRunStore(phone.db).listFinished()[0]!.name;
+
+  it('is the title of the page, can be changed, and is then in the list and the GPX file', async () => {
+    const phone = phoneWith(2);
+    const app = await launch(phone);
+    await app.openActivity();
+    expect([title(app, given(phone)), stored(phone)]).toEqual([true, null]);
+    await change(app, '  Hills  with Kim ');
+    expect([title(app, 'Hills with Kim'), stored(phone), sees(app, words.title)]).toEqual([true, 'Hills with Kim', false]);
+    await app.tap('Download GPX');
+    const [uri] = app.native.expoSharing.shareAsync.mock.calls.at(-1)!;
+    expect(phone.files.get(uri)!.content).toContain('<name>Hills with Kim</name>');
+    await app.back();
+    expect(app.screen.getAllByRole('button', { name: /^Hills with Kim, / })).toHaveLength(1);
+  });
+
+  it('is the one from Draf again after emptying it, and that one is never stored', async () => {
+    const phone = phoneWith();
+    const app = await launch(phone);
+    await app.openActivity();
+    for (const typed of ['', '   ', given(phone)]) {
+      await change(app, 'Hills');
+      expect(stored(phone)).toBe('Hills');
+      await change(app, typed);
+      expect([title(app, given(phone)), stored(phone)]).toEqual([true, null]);
+    }
+  });
+
+  it('stays after Cancel and the back key', async () => {
+    const phone = phoneWith();
+    const app = await launch(phone);
+    await app.openActivity();
+    for (const leave of [() => app.tap(words.cancel), () => app.fireEvent(app.screen.getByText(words.title), 'requestClose')]) {
+      await app.tap(words.change);
+      expect(input(app).props.maxLength).toBe(60);
+      await app.fireEvent.changeText(input(app), 'Hills');
+      await leave();
+      await app.wait(0);
+      expect([sees(app, words.title), title(app, given(phone)), stored(phone)]).toEqual([false, true, null]);
+    }
+  });
+
+  it('says so when it cannot be stored, and can try again', async () => {
+    const phone = phoneWith();
+    const app = await launch(phone);
+    await app.openActivity();
+    phone.db.execSync("CREATE TRIGGER full BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    await change(app, 'Hills');
+    expect([sees(app, words.failed), title(app, 'Hills')]).toEqual([true, false]);
+    phone.db.execSync('DROP TRIGGER full');
+    await app.tap(words.save);
+    expect([title(app, 'Hills'), stored(phone)]).toEqual([true, 'Hills']);
+  });
+});
+
+it('shows the average pace in the list, and a dash without a distance', async () => {
+  const phone = phoneWith();
+  const store = createSqlRunStore(phone.db);
+  store.createRun(newRun({ id: 'empty', startedAt: T0 - 9 * 3_600_000 }));
+  store.finish('empty', T0 - 8 * 3_600_000, { elapsedMs: 60_000, distanceM: 0, pointCount: 0 });
+  const app = await launch(phone);
+  await app.wait(1);
+  expect([sees(app, '5:33'), app.screen.getAllByText('–').length]).toEqual([true, 1]);
+  app.button(/, 1\.50 km, 8:20, 5:33 /);
 });

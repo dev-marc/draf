@@ -73,7 +73,7 @@ it('Start works without a position', async () => {
 
 it('goes back with the button and with the back key, and turns GPS off', async () => {
   const { phone, app, pressBack } = await ready();
-  for (const back of [() => app.tap('Back'), pressBack]) {
+  for (const back of [() => app.back(), pressBack]) {
     await app.run(3);
     await back();
     expect([app.mode(), app.native.unpausedWatchers(), stored(phone, 'runs')]).toEqual(['idle', [], []]);
@@ -98,7 +98,7 @@ it('turns GPS off while Draf is not visible, and on again afterwards', async () 
 it('keeps GPS off after leaving in the background', async () => {
   const { app } = await ready();
   await app.appState('background');
-  await app.tap('Back');
+  await app.back();
   await app.appState('active');
   await app.wait(0);
   expect([app.mode(), app.native.unpausedWatchers()]).toEqual(['idle', []]);

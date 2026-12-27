@@ -1,19 +1,24 @@
 import type { Ref } from 'react';
 import Svg, { Circle, G, Image, Polyline, Rect, Text } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { paceSPerKm } from '../core/analysis/analyze';
-import { IMAGE, MAP_SIZE, type ImageRoute } from '../core/shareImage';
+import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
+import { nameOf } from '../core/runName';
+import {
+  BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
+} from '../core/shareImage';
+import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
-import { formatDuration, formatKm, formatPace } from './format';
+import { DASH, formatDate, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatTime } from './format';
 import { colors, fonts, mapColors } from './tokens';
 
-const LEFT = 72;
-const BORDER = 12;
+const LEFT = 60;
+const RIGHT = IMAGE.width - LEFT;
+const COLUMN = (RIGHT - LEFT) / 2;
+const TOP_TEXT = 36;
 const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
 
-/** About the width of a text, as a part of the font size. SVG cannot measure it. */
+/** About the width of a character, as a part of the font size. SVG cannot measure it. */
 const DISPLAY_WIDTH = 0.44;
-const LABEL_WIDTH = 0.72;
 
 type DisplayProps = { x: number; y: number; size: number; color?: string; children: string };
 
@@ -26,36 +31,108 @@ function Display({ x, y, size, color = colors.ink, children }: DisplayProps) {
   );
 }
 
-function Name({ x, y, children }: { x: number; y: number; children: string }) {
+/** What is off is not in the texts either. */
+function Strip({ run, choices, height }: { run: RunSummary; choices: ShareChoices; height: number }) {
+  const { i18n } = useTranslation();
+  const { startedAt, utcOffsetMin } = run;
+  const when = [
+    choices.date && formatDate(startedAt, utcOffsetMin, i18n.language),
+    choices.time && formatTime(startedAt, utcOffsetMin, i18n.language),
+  ].filter(Boolean).join(', ');
+  const y = height / 2 + 13;
+  const space = RIGHT - LEFT - (when ? textWidth(when) * TOP_TEXT + 40 : 0);
   return (
-    <Text x={x} y={y} fontFamily={fonts.sans} fontWeight="800" fontSize={34} letterSpacing={1.4} fill={colors.inkMuted}>
-      {children.toUpperCase()}
-    </Text>
+    <>
+      {choices.name && (
+        <Text x={LEFT} y={y} fontFamily={fonts.sans} fontWeight="800" fontSize={TOP_TEXT} fill={colors.ink}>
+          {fitText(nameOf(run), TOP_TEXT, space)}
+        </Text>
+      )}
+      {when !== '' && (
+        <Text x={RIGHT} y={y} textAnchor="end" fontFamily={fonts.sans} fontSize={TOP_TEXT} fill={colors.inkMuted}>{when}</Text>
+      )}
+    </>
   );
 }
 
-function RouteOnMap({ route, background, pixels, onLoad }: { route: ImageRoute; background: string; pixels: number; onLoad: () => void }) {
+type Background = { uri: string; pixels: Box; onLoad: () => void };
+
+/** The route on the map, or its shape when there is no background. */
+function RouteOnMap({ route, height, background }: { route: ImageRoute; height: number; background: Background | null }) {
   const { t } = useTranslation();
+  const { start, finish } = route;
   const credit = t('image.credit');
   const width = credit.length * 13 + 28;
-  const { start, finish } = route;
   return (
     <>
-      <Image
-        href={{ uri: background }} x={(MAP_SIZE - pixels) / 2} y={(MAP_SIZE - pixels) / 2} width={pixels} height={pixels}
-        preserveAspectRatio="none" onLoad={onLoad}
-      />
-      {route.lines.map((points, i) => <Polyline key={`casing-${i}`} points={points} stroke={mapColors.casing} strokeWidth={22} {...ROUND} />)}
-      {route.lines.map((points, i) => <Polyline key={`line-${i}`} points={points} stroke={mapColors.line} strokeWidth={10} {...ROUND} />)}
-      <Rect x={start.x - 21} y={start.y - 21} width={42} height={42} fill={colors.lime} stroke={colors.bg} strokeWidth={5} />
-      <Circle cx={finish.x} cy={finish.y} r={21} fill={colors.ink} stroke={colors.bg} strokeWidth={5} />
-      <Rect x={MAP_SIZE - width} y={MAP_SIZE - BORDER - 44} width={width} height={44} fill="#FFFFFF" fillOpacity={0.88} />
-      <Text x={MAP_SIZE - 14} y={MAP_SIZE - BORDER - 13} textAnchor="end" fontFamily={fonts.sans} fontSize={26} fill={mapColors.line}>
-        {credit}
-      </Text>
-      {/* Also covers the part of the map that is too large. */}
-      <Rect x={0} y={MAP_SIZE - BORDER} width={IMAGE.width} height={IMAGE.height - MAP_SIZE + BORDER} fill={colors.bg} />
-      <Rect x={0} y={MAP_SIZE - BORDER} width={IMAGE.width} height={BORDER} fill={colors.lime} />
+      <Rect x={0} y={0} width={IMAGE.width} height={height} fill={background ? mapColors.bg : mapColors.plain} />
+      {background && (
+        <Image
+          href={{ uri: background.uri }} x={(IMAGE.width - background.pixels.width) / 2} y={(height - background.pixels.height) / 2}
+          width={background.pixels.width} height={background.pixels.height} preserveAspectRatio="none" onLoad={background.onLoad}
+        />
+      )}
+      {background && route.lines.map((points, i) => (
+        <Polyline key={`casing-${i}`} points={points} stroke={mapColors.casing} strokeWidth={22} {...ROUND} />
+      ))}
+      {route.lines.map((points, i) => (
+        <Polyline key={`line-${i}`} points={points} stroke={mapColors.line} strokeWidth={background ? 10 : 14} {...ROUND} />
+      ))}
+      <Rect x={start.x - 21} y={start.y - 21} width={42} height={42} fill={colors.lime} stroke={colors.bg} strokeWidth={6} />
+      <Circle cx={finish.x} cy={finish.y} r={21} fill={colors.ink} stroke={colors.bg} strokeWidth={6} />
+      {background && (
+        <>
+          <Rect x={IMAGE.width - width} y={height - 44} width={width} height={44} fill="#FFFFFF" fillOpacity={0.88} />
+          <Text x={IMAGE.width - 14} y={height - 13} textAnchor="end" fontFamily={fonts.sans} fontSize={26} fill={mapColors.line}>
+            {credit}
+          </Text>
+        </>
+      )}
+    </>
+  );
+}
+
+function useFigure(run: RunSummary, analysis: Analysis): (figure: ImageFigure) => { label: string; value: string; unit?: string } {
+  const { t, i18n } = useTranslation();
+  const pace = (label: string, value: number | null) => ({
+    label, value: formatPace(value), unit: value === null ? undefined : t('activity.perKm'),
+  });
+  return (figure) => {
+    switch (figure) {
+      case 'distance':
+        return { label: t('record.distance'), value: t('record.km', { value: formatKm(run.distanceM, i18n.language) }) };
+      case 'gain': {
+        const gain = analysis.elevationGainM;
+        return {
+          label: t('image.gain'), value: gain === null ? DASH : formatMetres(gain, i18n.language),
+          unit: gain === null ? undefined : t('activity.metres'),
+        };
+      }
+      case 'movingTime':
+        return { label: t('image.movingTime'), value: formatSeconds(analysis.movingS) };
+      case 'movingPace':
+        return pace(t('image.movingPace'), analysis.movingPaceSPerKm);
+      case 'totalTime':
+        return { label: t('image.totalTime'), value: formatDuration(run.elapsedMs) };
+      case 'averagePace':
+        return pace(t('image.pace'), paceSPerKm(run.elapsedMs / 1000, run.distanceM));
+    }
+  };
+}
+
+function Footer() {
+  const { t } = useTranslation();
+  const top = IMAGE.height - FOOTER;
+  const base = top + 56;
+  return (
+    <>
+      <Rect x={LEFT} y={top} width={RIGHT - LEFT} height={2} fill="#3A3A40" />
+      <Display x={LEFT} y={base} size={36} color={colors.limeText}>{t('app.name')}</Display>
+      <G transform={`translate(${LEFT} ${base + 12}) skewX(-30)`}>
+        <Rect x={0} y={-4} width={66} height={4} fill={colors.limeText} />
+      </G>
+      <Text x={LEFT + 92} y={base - 4} fontFamily={fonts.sans} fontSize={22} fill={colors.inkMuted}>{t('image.slogan')}</Text>
+      <Text x={RIGHT} y={base - 4} textAnchor="end" fontFamily={fonts.sans} fontSize={22} fill={colors.inkMuted}>{t('image.site')}</Text>
     </>
   );
 }
@@ -63,46 +140,56 @@ function RouteOnMap({ route, background, pixels, onLoad }: { route: ImageRoute; 
 type Props = {
   ref?: Ref<Svg>;
   run: RunSummary;
-  /** Null when the route is too short to hide its ends: then there is no map. */
+  analysis: Analysis;
+  choices: ShareChoices;
+  layout: ImageLayout;
+  /** Null when the route is too short to hide its ends. */
   route: ImageRoute | null;
-  background: string | null;
-  /** The size of the background in the image. */
-  pixels: number;
-  onBackground: () => void;
+  /** Null without a map. */
+  background: Background | null;
 };
 
-/** The image that a runner shares, at the size of the space around it. Never add a date, a time of day, a name or a word about hidden parts. */
-export function ShareImage({ ref, run, route, background, pixels, onBackground }: Props) {
-  const { t, i18n } = useTranslation();
-  const time = formatDuration(run.elapsedMs);
-  const pace = paceSPerKm(run.elapsedMs / 1000, run.distanceM);
-  const paceText = formatPace(pace);
-  // Without the map, the figures are in the middle.
-  const [distanceY, rowY] = route ? [1165, 1445] : [453, 797];
-  const right = LEFT + Math.max(time.length * 92 * DISPLAY_WIDTH, t('activity.time').length * 34 * LABEL_WIDTH) + 110;
+/** The image that a runner shares, at the size of the space around it. Only with what the runner chose. */
+export function ShareImage({ ref, run, analysis, choices, layout, route, background }: Props) {
+  const figureOf = useFigure(run, analysis);
+  const { strip, map, rows } = layout;
+  const below = map ? map.y + map.height : 0;
   return (
     <Svg ref={ref} width="100%" height="100%" viewBox={`0 0 ${IMAGE.width} ${IMAGE.height}`}>
       <Rect x={0} y={0} width={IMAGE.width} height={IMAGE.height} fill={colors.bg} />
-      {route && background && <RouteOnMap route={route} background={background} pixels={pixels} onLoad={onBackground} />}
-
-      <Name x={LEFT} y={distanceY}>{t('record.distance')}</Name>
-      <Display x={LEFT} y={distanceY + 191} size={190} color={colors.limeText}>
-        {t('record.km', { value: formatKm(run.distanceM, i18n.language) })}
-      </Display>
-      <Name x={LEFT} y={rowY}>{t('activity.time')}</Name>
-      <Display x={LEFT} y={rowY + 98} size={92}>{time}</Display>
-      <Name x={right} y={rowY}>{t('image.pace')}</Name>
-      <Display x={right} y={rowY + 98} size={92}>{paceText}</Display>
-      {pace !== null && (
-        <Display x={right + paceText.length * 92 * DISPLAY_WIDTH + 16} y={rowY + 98} size={44}>{t('activity.perKm')}</Display>
+      {route && map && (
+        <>
+          <G transform={`translate(0 ${map.y})`}>
+            <RouteOnMap route={route} height={map.height - BORDER} background={background} />
+          </G>
+          {/* Also cover the parts of the map that are too large. */}
+          <Rect x={0} y={0} width={IMAGE.width} height={map.y} fill={colors.bg} />
+          <Rect x={0} y={below - BORDER} width={IMAGE.width} height={IMAGE.height - below + BORDER} fill={colors.bg} />
+          <Rect x={0} y={below - BORDER} width={IMAGE.width} height={BORDER} fill={colors.lime} />
+        </>
       )}
-
-      <Display x={LEFT} y={1805} size={100} color={colors.limeText}>{t('app.name')}</Display>
-      <G transform={`translate(${LEFT} 1836) skewX(-30)`}>
-        <Rect x={0} y={-9} width={176} height={9} fill={colors.limeText} />
-      </G>
-      <Text x={300} y={1762} fontFamily={fonts.sans} fontWeight="800" fontSize={34} fill={colors.ink}>{t('image.slogan')}</Text>
-      <Text x={300} y={1808} fontFamily={fonts.sans} fontSize={34} fill={colors.inkMuted}>{t('image.site')}</Text>
+      {strip && <Strip run={run} choices={choices} height={strip.height} />}
+      {rows.map((row, i) => row.figures.map((figure, j) => {
+        const { label, value, unit } = figureOf(figure);
+        const x = LEFT + j * COLUMN;
+        const size = j === 0 ? row.size : FIGURE_SIZE;
+        const base = row.y + 32 + row.size;
+        return (
+          <G key={figure}>
+            {/* The figures of a row stand on one line, with their labels right above them. */}
+            <Text
+              x={x} y={base - size - 8} fontFamily={fonts.sans} fontWeight="800" fontSize={28} letterSpacing={1.1} fill={colors.inkMuted}
+            >
+              {label.toUpperCase()}
+            </Text>
+            <Display x={x} y={base} size={size} color={i === 0 && j === 0 ? colors.limeText : colors.ink}>{value}</Display>
+            {unit !== undefined && (
+              <Display x={x + value.length * size * DISPLAY_WIDTH + 14} y={base} size={38}>{unit}</Display>
+            )}
+          </G>
+        );
+      }))}
+      <Footer />
     </Svg>
   );
 }

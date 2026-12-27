@@ -1,24 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
 import { projectRoute, type Route, type RoutePoint } from '../core/analysis/route';
-import { DEFAULT_TRIM_M, hasLine, TRIM_CHOICES, trimRoute, type TrimExtra, type TrimmedRoute } from '../core/sharing/trim';
+import { DEFAULT_TRIM_M, hasLine, trimRoute, type TrimExtra, type TrimmedRoute } from '../core/sharing/trim';
+import type { SharePart } from '../core/sharing/choices';
 import type { ActiveShare } from '../core/ports';
 import type { RunSummary } from '../core/types';
 import { sharer } from '../platform/sharing';
 import { Button } from './Button';
-import { formatMetres } from './format';
 import { ImageScreen } from './ImageScreen';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { PrivacyLink } from './PrivacyLink';
 import { MapFailed, RouteFrame, useMapProgress } from './RouteFrame';
 import { ROUTE_SIZE, RouteLegend, RouteLine } from './RouteLine';
+import { keepChoice, loadChoices } from './shareChoices';
 import { formatExpiry, LinkButtons } from './ShareLink';
-import { Switch } from './Switch';
+import { SharePanel } from './SharePanel';
 import { Body, Label } from './Text';
-import { colors, space } from './tokens';
+import { space } from './tokens';
 
 function loadExtra(runId: string): TrimExtra {
   try {
@@ -30,13 +31,12 @@ function loadExtra(runId: string): TrimExtra {
 }
 
 type DrawingProps = {
-  points: RoutePoint[]; visible: RoutePoint[]; hidden: RoutePoint[][]; route: Route; hiddenLines: string[]; isWhole: boolean;
+  points: RoutePoint[]; visible: RoutePoint[]; hidden: RoutePoint[][]; route: Route; hiddenLines: string[]; isWhole: boolean; showsMap: boolean;
 };
 
-/** The runner allowed the map before this screen opened. */
-function Drawing({ points, visible, hidden, route, hiddenLines, isWhole }: DrawingProps) {
+function Drawing({ points, visible, hidden, route, hiddenLines, isWhole, showsMap }: DrawingProps) {
   const { t } = useTranslation();
-  const map = useMapProgress(true);
+  const map = useMapProgress(showsMap);
   return (
     <>
       <RouteFrame
@@ -47,12 +47,15 @@ function Drawing({ points, visible, hidden, route, hiddenLines, isWhole }: Drawi
       </RouteFrame>
       <RouteLegend />
       {map.status === 'failed' && <MapFailed onRetry={map.retry} />}
-      {map.status === 'loading' && <Button title={t('route.loading')} disabled />}
+      {map.status === 'loading' && <Muted small>{t('route.loading')}</Muted>}
+      {!showsMap && <Muted small>{t('share.shape')}</Muted>}
     </>
   );
 }
 
-function Preview({ points, trimM, parts }: { points: Analysis['points']; trimM: number | null; parts: TrimmedRoute }) {
+type PreviewProps = { points: Analysis['points']; trimM: number | null; parts: TrimmedRoute; showsMap: boolean };
+
+function Preview({ points, trimM, parts, showsMap }: PreviewProps) {
   const { t } = useTranslation();
   const { visible, hidden, route, hiddenLines } = useMemo(() => {
     const { start, visible, finish } = parts;
@@ -70,39 +73,12 @@ function Preview({ points, trimM, parts }: { points: Analysis['points']; trimM: 
       {route ? (
         <Drawing
           points={points} visible={visible} hidden={hidden} route={route} hiddenLines={hiddenLines} isWhole={trimM === null}
+          showsMap={showsMap}
         />
       ) : (
         <Body>{t(trimM === null ? 'route.none' : 'share.tooShort')}</Body>
       )}
     </Card>
-  );
-}
-
-function Distances({ chosen, onChoose, disabled }: { chosen: number; onChoose: (metres: number) => void; disabled: boolean }) {
-  const { t, i18n } = useTranslation();
-  return (
-    <>
-      <Muted small>{t('share.each')}</Muted>
-      <View style={styles.choices} accessibilityRole="radiogroup" accessibilityLabel={t('share.each')}>
-        {TRIM_CHOICES.map((metres) => {
-          const isChosen = metres === chosen;
-          const value = formatMetres(metres, i18n.language);
-          return (
-            <Pressable
-              key={metres}
-              accessibilityRole="radio"
-              accessibilityLabel={t('share.metres', { value })}
-              accessibilityState={{ checked: isChosen, disabled }}
-              disabled={disabled}
-              onPress={() => onChoose(metres)}
-              style={[styles.choice, isChosen && styles.chosen]}
-            >
-              <Label style={isChosen && styles.chosenText} numberOfLines={1} maxFontSizeMultiplier={1.3}>{value}</Label>
-            </Pressable>
-          );
-        })}
-      </View>
-    </>
   );
 }
 
@@ -118,6 +94,7 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
   const [trims, setTrims] = useState(true);
   const [metres, setMetres] = useState<number>(DEFAULT_TRIM_M);
   const [extra] = useState(() => loadExtra(run.id));
+  const [choices, setChoices] = useState(loadChoices);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showsImage, setShowsImage] = useState(false);
@@ -138,11 +115,16 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
     return () => subscription.remove();
   }, [onClose]);
 
+  function choose(part: SharePart, on: boolean): void {
+    setChoices((now) => ({ ...now, [part]: on }));
+    keepChoice(part, on);
+  }
+
   async function create() {
     setBusy(true);
     setFailed(false);
     try {
-      await sharer.share(run, analysis, trimM);
+      await sharer.share(run, analysis, trimM, choices);
       onShared();
     } catch {
       // Shown here, if this screen is still open. Otherwise the activity page shows it.
@@ -153,22 +135,21 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
   }
 
   // The choices above the buttons stay as they were.
-  if (showsImage) return <ImageScreen run={run} visible={parts.visible} onBack={closeImage} bottomInset={bottomInset} />;
+  if (showsImage) {
+    return (
+      <ImageScreen
+        run={run} analysis={analysis} choices={choices} visible={parts.visible} onBack={closeImage} bottomInset={bottomInset}
+      />
+    );
+  }
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <Page title={t('share.open')} back={onClose}>
-        <Preview points={analysis.points} trimM={trimM} parts={parts} />
-        <Card>
-          <Switch strong title={t('share.trim')} on={trims} onChange={setTrims} disabled={busy} />
-          {trims ? (
-            <>
-              <Muted small>{t('share.trimText')}</Muted>
-              <Distances chosen={metres} onChoose={setMetres} disabled={busy} />
-            </>
-          ) : (
-            <Body style={styles.warning} accessibilityLiveRegion="polite">{t('share.untrimmed')}</Body>
-          )}
-        </Card>
+      <Page title={t('share.open')}>
+        <Preview points={analysis.points} trimM={trimM} parts={parts} showsMap={choices.map} />
+        <SharePanel
+          choices={choices} onChange={choose} trims={trims} onTrims={setTrims} metres={metres} onMetres={setMetres}
+          hasRoute={hasLine(parts.visible)} disabled={busy}
+        />
         <View style={styles.section}>
           <Label accessibilityRole="header">{t('share.asImage')}</Label>
           <Muted>{t('share.imageText')}</Muted>
@@ -200,16 +181,4 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[6] },
   section: { gap: space[3] },
-  choices: { flexDirection: 'row', gap: space[1] },
-  choice: {
-    flex: 1,
-    minHeight: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.lineStrong,
-  },
-  chosen: { backgroundColor: colors.lime, borderColor: colors.lime },
-  chosenText: { color: colors.onLime },
-  warning: { fontSize: 13, lineHeight: 18, color: colors.danger },
 });
