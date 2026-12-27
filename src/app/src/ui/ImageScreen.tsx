@@ -53,7 +53,6 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
 
   useEffect(() => {
     let isOver = false;
-    let file: string | null = null;
     if (!route) {
       setState({ name: 'drawing', background: null });
       return;
@@ -61,7 +60,6 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
     loadBackground(route, size.units).then(
       (uri) => {
         if (isOver) return deleteFile(uri);
-        file = uri;
         setState({ name: 'drawing', background: uri });
       },
       () => {
@@ -70,9 +68,14 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
     );
     return () => {
       isOver = true;
-      if (file) deleteFile(file);
     };
   }, [route, size.units, attempt]);
+
+  /** The map is only needed for as long as the drawing is there. */
+  const background = state.name === 'drawing' ? state.background : null;
+  useEffect(() => {
+    if (background !== null) return () => deleteFile(background);
+  }, [background]);
 
   const isDrawing = state.name === 'drawing';
   useEffect(() => {
