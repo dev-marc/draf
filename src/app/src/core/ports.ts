@@ -56,6 +56,77 @@ export interface ShareStore {
   saveTrimExtra(runId: string, extra: TrimExtra): void;
 }
 
+export type CloudBackup = {
+  id: string;
+  accessKey: string;
+  /** Turned off or replaced on another phone. */
+  isClosed: boolean;
+  contactAt: number | null;
+  lastAt: number | null;
+};
+
+/** `current` is the one in use, `next` gets a new password, and `retired` must still be deleted from the server. */
+export type CloudRole = 'current' | 'next' | 'retired';
+
+/** What is in the encrypted cloud backup. Synchronous; every method throws on failure. */
+export interface CloudStore {
+  /** At most one, except for `retired`. */
+  cloudBackups(role: CloudRole): CloudBackup[];
+  /** An earlier `next` is retired. */
+  addCloudBackup(backup: { id: string; accessKey: string; role: 'current' | 'next' }): CloudBackup;
+  /** Makes `next` the current one, and retires the one before it. */
+  promoteCloudBackup(id: string): void;
+  closeCloudBackup(id: string): void;
+  forgetCloudBackup(id: string): void;
+  saveCloudContact(id: string, at: number): void;
+  /** Remembers since when runs are waiting. Does not change the time of runs that it already knows. */
+  noteWaiting(id: string, at: number): void;
+  /** What must be done first: deleting, and then the newest run. */
+  nextCloudFile(id: string): { runId: string; isRemoval: boolean } | null;
+  cloudRemovals(id: string): string[];
+  /** Does nothing when the run was deleted in the meantime. */
+  saveCloudFile(id: string, runId: string, state: 'uploaded' | 'tooLarge', at: number | null): void;
+  forgetCloudFile(id: string, runId: string): void;
+  clearCloudFiles(id: string): void;
+  cloudCounts(id: string): { waiting: number; waitingSince: number | null; tooLarge: number };
+}
+
+type CloudAccess = { id: string; accessKey: string };
+
+/** Every method rejects with a CloudError when the server did not confirm it. */
+export interface CloudServer {
+  /** Also fine when it exists. */
+  create(backup: CloudAccess): Promise<void>;
+  /** The names of its files. Counts as contact. */
+  open(backup: CloudAccess): Promise<string[]>;
+  close(backup: CloudAccess): Promise<void>;
+  /** Also fine when the file exists. */
+  add(backup: CloudAccess, name: string, content: string): Promise<void>;
+  /** Null when the file does not exist. */
+  read(backup: CloudAccess, name: string): Promise<string | null>;
+  remove(backup: CloudAccess, name: string): Promise<void>;
+  /** Stops the request that is under way. */
+  cancel(): void;
+}
+
+export interface CloudCrypto {
+  sha256(bytes: Uint8Array): Promise<Uint8Array>;
+  /** With a new nonce each time, and only readable again with the same context. The content is in base64. */
+  encrypt(text: string, key: Uint8Array, context: string): Promise<string>;
+  /** Throws when the content was changed, or belongs to another key or context. */
+  decrypt(content: string, key: Uint8Array, context: string): Promise<string>;
+}
+
+/** Android's protected storage, by the id of the backup. */
+export interface CloudPasswords {
+  /** Null when it cannot be read. */
+  load(id: string): Promise<string | null>;
+  /** Throws when it cannot be read back. */
+  save(id: string, password: string): Promise<void>;
+  /** Never fails. */
+  remove(id: string): Promise<void>;
+}
+
 /** Every method rejects when the server did not confirm it. */
 export interface ShareServer {
   upload(id: string, deleteCode: string, content: string): Promise<void>;
@@ -108,8 +179,6 @@ export interface LocationSource {
 
 export type BackupState = {
   lastBackupAt: number | null;
-  /** The reminder stays away until this time. */
-  remindAfter: number | null;
   /** Number of finished runs that are not in a confirmed backup. */
   missing: number;
 };
@@ -118,11 +187,10 @@ export type BackupState = {
 export interface BackupStore {
   backupState(): BackupState;
   confirmBackup(runIds: readonly string[], at: number): void;
-  setRemindAfter(at: number): void;
   hasRun(id: string): boolean;
   /** Adds a finished run that stays hidden until commitRestored. */
-  addRestored(data: RunData): void;
-  /** Shows all added runs at once. They count as backed up. */
+  addRestored(data: RunData, isInExport?: boolean): void;
+  /** Shows all added runs at once. */
   commitRestored(): void;
   /** Deletes the runs that are still hidden. */
   discardRestored(): void;
