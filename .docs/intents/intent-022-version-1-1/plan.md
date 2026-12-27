@@ -60,3 +60,14 @@
 - `src/web`: `npm run typecheck`, `npm test`, `npm run build:share`
 - Root: `node --test scripts/*.test.mjs`, `docker compose --profile share up --build` with `scripts/check-share.mjs`, and
   `scripts/build-android.ps1`
+
+## Test result (2026-12-27)
+
+All checks pass: 379 logic and storage tests, 251 interface tests, 53 API tests, 123 tests of the web pages and 39 of the
+website, versions and scripts. The check of sharing and backup against the API in Docker passes, and the signed APK builds.
+
+Both agents first rejected the change. A deleted activity came back when the password was entered again, the image ended
+in an error when the runner left Draf at the wrong moment, and four behaviours had no test. The owner confirmed the
+direction of swiping. After one fix for all of this, both approved.
+
+Not tested: the app on a phone, and the Azure template. The pull request has the steps.

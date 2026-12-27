@@ -22,6 +22,10 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   later, because an earlier run had left its counters in the storage emulator.
 - **Check what a temporary environment inherits.** Azure Static Web Apps copies the settings of a site,
   with its keys, to the environments of pull requests. Trials therefore have their own site.
+- **Never run the API tests twice at the same time against one Azurite.** The clean-up in one run also deletes the
+  backups of the other, because every test picks its own random date.
+- **Test an action while an earlier one is still waiting.** A deletion that waited for the server was undone by a
+  restore. Both worked on their own.
 - **Let a test double record what it is given.** One for map layers drew nothing, so tests passed when hidden
   parts of a route were drawn as shared.
 - **Take texts from the translation files in checks that something is not shown.** After a change of wording, a
@@ -42,6 +46,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **List Expo config plugins written in TypeScript as `./plugins/x.ts`.** Importing
   them in `app.config.ts` fails.
 
+- **Do not count time while the app is not visible as a failure.** Android then draws nothing, so a time limit on
+  drawing ran out and showed an error.
 - **Never hold a lock while a picker or share menu is open.** If Android destroys the
   screen meanwhile, Expo's promise never settles and the lock stays forever.
 
