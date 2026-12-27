@@ -58,8 +58,8 @@ type Row = { km: number; value: number | null };
 
 /**
  * The rows of the chart are at equal times, so their number and places would tell how long the run took. These are at round,
- * equal distances, from the start to `endKm` unless the values begin later or
- * end sooner. A gap is a pause, and stays when `gaps` is on.
+ * equal distances, from the start to `endKm` unless the values begin later or end sooner. A gap is a pause, and stays when
+ * `gaps` is on.
  */
 function evenRows(rows: ChartRow[], value: 'pace' | 'ele', gaps: boolean, endKm: number): Row[] {
   const lines = toLines(gaps ? rows : rows.filter((row) => row[value] !== null), value);

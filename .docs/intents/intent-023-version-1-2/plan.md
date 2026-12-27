@@ -48,3 +48,9 @@
 - The migration loses something. A test updates a database of 1.1.
 - The new page must show links from 1.1. A test opens one with the old format.
 - Google can refuse the AAB for a reason that the checks here do not know. Only an upload by the owner shows that.
+
+## Test result
+
+All checks pass: app 449 Vitest and 268 Jest tests, web 129, scripts 43. The reviewer and the tester approved, each after one fix
+round: the link gave away the total time, and the map switch of a visit was lost after the share screen. The build of the AAB runs in
+the pull request. Checks on a phone and the upload to the Play Console are for the owner.
