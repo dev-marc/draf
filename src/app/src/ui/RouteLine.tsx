@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Route } from '../core/analysis/route';
 import { Muted } from './Page';
 import { FinishMark, StartMark } from './RouteMarks';
-import { colors, space } from './tokens';
+import { colors, mapColors, space } from './tokens';
 
 /** Units of the drawing. It is about 236 dp high, so 1 dp is about 4 units. */
 export const ROUTE_SIZE = 1000;
@@ -18,12 +18,12 @@ export function RouteLine({ route, label, hidden = [] }: { route: Route; label: 
     <Svg style={styles.fill} viewBox={`0 0 ${ROUTE_SIZE} ${ROUTE_SIZE}`} accessible accessibilityRole="image" accessibilityLabel={label}>
       {hidden.map((line, i) => (
         <Polyline
-          key={`hidden-${i}`} points={line} fill="none" stroke={colors.lineStrong} strokeWidth={2.5 * DP}
+          key={`hidden-${i}`} points={line} fill="none" stroke={mapColors.line} strokeWidth={2.5 * DP}
           strokeDasharray={[2 * DP, 5 * DP]} strokeLinecap="round"
         />
       ))}
       {route.lines.map((line, i) => (
-        <Polyline key={i} points={line} fill="none" stroke={colors.ink} strokeWidth={3 * DP} strokeLinejoin="round" strokeLinecap="round" />
+        <Polyline key={i} points={line} fill="none" stroke={mapColors.line} strokeWidth={3.5 * DP} strokeLinejoin="round" strokeLinecap="round" />
       ))}
       <Rect x={x - 6 * DP} y={y - 6 * DP} width={12 * DP} height={12 * DP} fill={colors.lime} {...mark} />
       <Circle cx={route.finish[0]} cy={route.finish[1]} r={6 * DP} fill={colors.ink} {...mark} />

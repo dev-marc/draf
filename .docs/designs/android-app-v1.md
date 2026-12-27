@@ -13,7 +13,7 @@
 | Versions | **Expo SDK 58** (`expo ~58.1.5`), **React Native 0.88.2**, **React 19.3.0**, TypeScript ~6.0.3, Node 22.13+ | The set SDK 58 bundles. Do not take npm `latest` (React Native 0.89.1). Compile SDK 37, target SDK 36 |
 | Native project | `src/app/android/` comes from `npx expo prebuild --platform android --clean` and is **gitignored** (`src/app/.gitignore`) | Never edit it; use `src/app/app.config.ts` and `src/app/plugins/` |
 | Application id | `nl.draf.app`, label `Draf` | Changing it later makes Android treat it as a different app |
-| APK [owner: container build] | Signed release APK, stable key outside git. GitHub Actions builds releases and test APKs ([ADR 005](../adr/adr-005-build-and-sign-in-github-actions.md)) | Prebuild signs release with the **debug** key by default, so the build must override it and check the certificate with `apksigner` |
+| APK [owner: container build] | Signed release APK, stable key outside git. GitHub Actions builds releases and test APKs ([ADR 005](../adr/adr-005-build-and-sign-in-github-actions.md)). Since 1.2.0 there is also an app bundle for Google Play, with the same key and the same checks ([ADR 011](../adr/adr-011-app-bundle-and-shared-key-for-google-play.md)) | Prebuild signs release with the **debug** key by default, so the build must override it and check the certificate with `apksigner` |
 
 Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; otherwise unused), `expo-sqlite`, `expo-file-system`, `expo-sharing`, `expo-font`, `expo-status-bar`, `react-native-safe-area-context`, `i18next`, `react-i18next`, `@expo-google-fonts/anton` and `/archivo`. Install Expo packages with `npx expo install`. No navigation library, no `expo-dev-client`.
 
@@ -47,7 +47,7 @@ Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; 
 
 ### Onboarding
 
-On a new install the app opens with four steps: precise location, notifications, battery usage ([intent-012](../intents/intent-012-onboarding/intent.md)) and, since version 1.0.0, an explanation that the runs are only on this phone.
+On a new install the app opens with five steps: precise location, notifications, battery usage ([intent-012](../intents/intent-012-onboarding/intent.md)), since version 1.2.0 the choice between runs with and without a map, and an explanation that the runs are only on this phone. The two examples of the map step are drawings in the app, so nothing is asked from OpenStreetMap.
 
 - Every step can be skipped with **Skip**, which closes the onboarding for good. A step that is still wrong offers **Open settings** and **Continue anyway**; one that is right shows **Continue**. The app checks again whenever it returns to the foreground.
 - `expo-battery` reads whether Android limits the battery usage. It adds no permission.
@@ -110,7 +110,7 @@ Any other combination is ignored without error (double taps, late fixes). STOP i
 - `ele` uses height above sea level (`msl_alt`) only; otherwise leave it out. The other value (`alt`) is about 45 m off in the Netherlands, and mixing both creates false climbs. Both are stored.
 - Export leaves out fixes with accuracy worse than 30 m, because GPX has no accuracy field, so whoever reads the file cannot leave them out. Raw fixes stay in the database.
 - Escape `& < > " '`; remove characters XML 1.0 forbids and lone surrogates. No heart rate or device data.
-- Name `Activity 23/12/2026 14:05`; file `draf-2026-12-23-140501.gpx` (local start time). No place names.
+- Name: the name of the run (section 6); file `draf-2026-12-23-140501.gpx` (local start time). No place names.
 - **Share:** write to `cache/share/`, then `Sharing.shareAsync(uri, { mimeType: 'application/gpx+xml', dialogTitle })`. Its source confirms `ACTION_SEND` with a FileProvider content URI and read permission.
 - **Clean-up:** at launch and before each share, delete files older than 1 hour. Not right after sharing: the receiving app may still be reading.
 - The analysis of the exported file gives the same distance, moving time, elevation and splits as the app (section 5a). Its total time includes pauses, because GPX has no place for them.
@@ -120,7 +120,7 @@ Any other combination is ignored without error (double taps, late fixes). STOP i
 Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md), [intent-021](../intents/intent-021-version-1/intent.md) and
 [ADR 009](../adr/adr-009-optional-backup-password.md). The code and the table names still say backup; the code of the cloud backup says cloud.
 
-- **Zip:** flat names, with AES-256 unless the runner turned the password off (`export_password` in `settings`). `draf-back-up.json` holds `{ format, runs }`; `run-001.json` holds the stored data of the oldest run, and `run-001.gpx` its export if it has points. A change that older versions cannot read needs a higher `format`.
+- **Zip:** flat names, with AES-256 unless the runner turned the password off (`export_password` in `settings`). `draf-back-up.json` holds `{ format, runs }`; `run-001.json` holds the stored data of the oldest run, and `run-001.gpx` its export if it has points. A change that older versions cannot read needs a higher `format`. The name that a runner chose is an extra field, which older versions skip.
 - **Files:** runs are zipped one at a time in `cache/backup/`, which is emptied afterwards and at launch. The finished zip waits there too, and moves to `cache/share/` when the runner shares it. If sharing fails, it moves back. Closing without sharing, or leaving the page, removes it. Only a confirmed share counts.
 - **Password:** 25 characters from an alphabet of 32, so 125 bits, from two `UUID.randomUUID` values without their fixed digits. Stored with `expo-secure-store`.
 - **Restore:** added runs are listed in the table `restoring` and stay hidden until the restore is complete. After a failure, or at the next launch, they are deleted.
@@ -132,7 +132,7 @@ Decisions are in [intent-022](../intents/intent-022-version-1-1/intent.md) and [
 
 - **Code:** the rules are in `src/core/cloud/`, and `src/platform/cloud.ts` has the encryption and the requests.
 - **Keys:** the backup password has 125 random bits. HMAC-SHA256 with a fixed label derives from it the id of the backup, the access key, the encryption key and the key for file names. Only the id, the access key and the names reach the server.
-- **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes.
+- **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes: after a run gets another name (`renamed`), its file is deleted and uploaded again.
 - **When:** right after stopping, when the app opens and with **Try now**. Never during a recording. Opening the app makes contact at most once a day.
 - **Schema version 5** adds `cloud_backups` and `cloud_files`. The roles of a backup are current, next (a new password, until everything is uploaded) and retired (must still be closed on the server). A deleted run stays in `cloud_files` as `removing` until the server has deleted it.
 - **New password:** the old backup stays in use until all runs are in the new one.
@@ -147,17 +147,18 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 
 ### An image of a run (since 1.1.0)
 
-- **Layout:** `src/ui/ShareImage.tsx`, an SVG of 1080 × 1920. `react-native-svg` turns it into a PNG on the phone.
+- **Layout:** `src/ui/ShareImage.tsx`, an SVG of 1080 × 1350 (1080 × 1920 before 1.2.0). It has only what the runner chose. `react-native-svg` turns it into a PNG on the phone.
+- **Without the map:** the shape of the route on light green. Nothing is asked from OpenStreetMap.
 - **Map:** `src/core/shareImage.ts` chooses the middle and the zoom from the visible part only, so the map does not give away the hidden parts. MapLibre makes a picture of the map alone, and the app draws the route on it.
 - **Failure:** MapLibre does not report that a picture failed. The app watches the log for tiles that fail, and stops after 30 seconds. There is no image with an incomplete map.
 - **File:** in `cache/share/`, under a name that says nothing, for an hour.
 
 ### Sharing a run with a link
 
-Decisions are in [intent-018](../intents/intent-018-share-run/intent.md) and [ADR 008](../adr/adr-008-shared-runs-on-azure.md).
+Decisions are in [intent-018](../intents/intent-018-share-run/intent.md), [intent-023](../intents/intent-023-version-1-2/intent.md), [ADR 008](../adr/adr-008-shared-runs-on-azure.md) and [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md).
 
 - **Code:** the rules are in `src/core/sharing/` and also used by the page that shows the run. `src/platform/sharing.ts` has the encryption and the requests.
-- **What is shared:** `payload.ts` lists every field. Points have no time and no distance, because those would show how much was cut.
+- **What is shared:** the runner chooses, for the link and the image together (`choices.ts`). `payload.ts` lists every field, and leaves out what is off. Without the map there are no coordinates, only the shape of the route (`shape.ts`). The app remembers the choices, except the map, which follows the setting, and hiding start and finish, which is on every time. The route and the charts have points at equal distances, because those at equal times would tell a time that is off. Points have no time and no distance, because those would show how much was cut.
 - **Trimming:** cuts by distance along the route, at an interpolated place. The random extra is chosen once per run (`trim_extras`), so that sharing again does not reveal more.
 - **Schema version 4** adds `shares` and `trim_extras`. A share is stored as `uploading` before the upload, then becomes `active`. A failed or cut-off upload and the link of a deleted run become `retired`: without the key, and removed from the server as soon as that works. An upload can arrive late, so a retired share that the server does not know is kept for 10 minutes.
 - **Expiry:** the app counts 7 days on the clock of the phone, from just before the upload. With the time of the server, a wrong clock would hide a link that is still online.
@@ -174,12 +175,16 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 - **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in an export.
 - **Activity page:** opens from the list, only in the idle mode. Time leaves out pauses, as in the list; pace is that time divided by the distance.
 - **Route and charts:** drawn with `react-native-svg`. Pauses and gaps are never bridged.
-- **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only after **Show map** (this visit) or **Always show map**. **Share run** asks for the same permission first, and then shows the map with the parts that are not shared dashed. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
+- **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only when a map is shown. **Show map** in the settings is off at first; the switch on an activity starts with that setting and counts only for this visit. Without a map, the route is a dark line on light green. The preview when sharing shows the parts that are not shared dashed. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
 - **Log:** when a tile fails, MapLibre writes its number to Android's log on the phone, and so roughly the place. The app needs that message to notice the failure and cannot keep it out of that log. Other apps cannot read it; a bug report from the phone can contain it.
 
 ## 6. Screens and copy
 
-Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. The interface is in Dutch on a Dutch phone and in English on every other phone, until the runner chooses a language in the settings (`language` in `settings`; `src/platform/language.ts`). The Dutch texts below are in `nl.json`; `en.json` has the same keys. The list shows date, time, distance and duration; the download button moved to the page of the activity. The settings, behind the gear on the start screen, have the language, the cloud backup, the export page and the version and build number, with the number of the pull request in a test build.
+Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. The interface is in Dutch on a Dutch phone and in English on every other phone, until the runner chooses a language in the settings (`language` in `settings`; `src/platform/language.ts`). The Dutch texts below are in `nl.json`; `en.json` has the same keys. The list shows the name, date, time, distance, duration and average pace; the download button moved to the page of the activity. The settings, behind the gear on the start screen, have the language, the cloud backup, the export page and the version and build number, with the number of the pull request in a test build.
+
+**Names:** every run has a name, such as "Sunset Run", chosen from a fixed list for the part of the day in which it started (`src/core/runName.ts`). It follows from the start time and the id of the run, so it is always the same and is not stored. Only a name that the runner chose is stored (`runs.name`, schema version 6). The names are English in both languages.
+
+**Pages** start with their title. There is no Back button: Android's own back does that.
 
 **Monthly statistics**, behind the chart on the start screen, add up the runs that started in a month, by the clock where the run was (`src/core/months.ts`). The time is the one in the list. The pace is the total time divided by the total distance, without runs that have no distance.
 
@@ -187,8 +192,8 @@ One screen, dark theme only. Copy the values of `src/web/src/tokens.css` into `s
 
 | Mode | Content |
 |---|---|
-| Idle | Bar with the wordmark, **Go**, the chart and the gear, list of activities, newest first: date, time, distance, "GPX downloaden" |
-| Ready (after Go) | Time and distance at zero, GPS status, **Start** and back. GPS only searches while this is visible. Nothing is stored and there is no notification |
+| Idle | Bar with the wordmark, **Go**, the chart and the gear, list of activities, newest first |
+| Ready (after Go) | Time and distance at zero, GPS status and **Start**. Android's back returns. GPS only searches while this is visible. Nothing is stored and there is no notification |
 | Recording | Time and distance (large), GPS status, **Pauze** |
 | Paused | As above with "Gepauzeerd", **Verder**, and **Stop** where Pauze was |
 
@@ -212,7 +217,7 @@ Keys in `src/app/src/locales/nl.json`:
 
 The keys `backup.*`, `password.*`, `save.*` and `restore.*` belong to the Export page; their text is approved with the [mockups](../intents/intent-021-version-1/designs/app.html). The screen opens from the idle mode only.
 
-Also used: `app.name` (Draf), `record.km` ({{value}} km) and `gpx.name` (Activiteit {{date}}). If the user refuses to turn on location services, `record.startFailed` is shown.
+Also used: `app.name` (Draf), and `record.km` ({{value}} km). If the user refuses to turn on location services, `record.startFailed` is shown.
 
 **Which error:** a Start or Verder that rejects with `storage_unavailable` shows only `record.saveFailed`; any other rejection shows `record.startFailed`. Both appear only when there are two separate problems: earlier fixes are still unsaved and GPS refuses as well.
 

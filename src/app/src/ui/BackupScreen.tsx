@@ -214,7 +214,7 @@ export function BackupScreen({ onBack, onClose, bottomInset }: Props) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}
       >
-        <Page title={title} back={back} disabled={waiting}>
+        <Page title={title}>
           {body}
         </Page>
       </ScrollView>

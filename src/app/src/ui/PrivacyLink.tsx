@@ -1,17 +1,17 @@
 import { Linking, Pressable, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { SHARE_PRIVACY } from '../core/sharing/link';
+import { privacyPage } from '../core/sharing/link';
 import { Body } from './Text';
 
-/** To the page about shared runs and the cloud backup. */
+/** To the page about privacy on the website. */
 export function PrivacyLink() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <Pressable
       accessibilityRole="link"
       hitSlop={{ top: 4, bottom: 20, left: 16, right: 32 }}
       style={styles.link}
-      onPress={() => void Linking.openURL(SHARE_PRIVACY).catch(() => {})}
+      onPress={() => void Linking.openURL(privacyPage(i18n.language)).catch(() => {})}
     >
       <Body style={styles.text}>{t('share.privacy')}</Body>
     </Pressable>

@@ -1,5 +1,8 @@
 {
   "platform": { "apiRuntime": "dotnet-isolated:10.0" },
+  "routes": [
+    { "route": "/privacy.html", "redirect": "https://draf.run/privacy.html", "statusCode": 301 }
+  ],
   "globalHeaders": {
     "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' https://tile.openstreetmap.org; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     "Permissions-Policy": "camera=(), geolocation=(), microphone=()",

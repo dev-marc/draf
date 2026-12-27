@@ -19,7 +19,7 @@ function Panel({ title, hint, children }: { title: string; hint?: string; childr
 const margin = { top: 8, right: 16, bottom: 0, left: 0 };
 const tick = { fill: 'var(--ink-muted)', fontSize: 12 };
 
-function useAxis(rows: ChartRow[]) {
+function useAxis(rows: Pick<ChartRow, 'km'>[]) {
   const { t, i18n } = useTranslation();
   const max = rows.reduce((m, r) => Math.max(m, r.km), 0);
   const km = (value: number, decimals: number) => formatNumber(value, i18n.language, decimals);
@@ -48,7 +48,7 @@ function useAxis(rows: ChartRow[]) {
   };
 }
 
-export function PaceChart({ rows }: { rows: ChartRow[] }) {
+export function PaceChart({ rows }: { rows: Pick<ChartRow, 'km' | 'pace'>[] }) {
   const { t, x, tooltip } = useAxis(rows);
   const domain = paceDomain(rows);
   return (
@@ -79,7 +79,7 @@ export function PaceChart({ rows }: { rows: ChartRow[] }) {
   );
 }
 
-export function ElevationChart({ rows }: { rows: ChartRow[] }) {
+export function ElevationChart({ rows }: { rows: Pick<ChartRow, 'km' | 'ele'>[] }) {
   const { t, x, tooltip, locale } = useAxis(rows);
   const domain = elevationDomain(rows);
   return (

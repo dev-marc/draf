@@ -1,3 +1,4 @@
+import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
 import { closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
@@ -23,11 +24,14 @@ const fresh = (over: Partial<Phone> = {}): Phone => ({
   answers: { location: 'full', notificationsAllowed: true }, ...over,
 });
 
-const at = (app: App, step: number) => app.screen.getByText(`Step ${step} of 4`);
+const at = (app: App, step: number) => app.screen.getByText(`Step ${step} of 5`);
 const isOver = (app: App) => app.mode() === 'idle' && app.screen.queryByText(/^Step /) === null;
-/** The last step only explains. */
+/** The map stays off, and the last step only explains. */
 async function finishExport(app: App) {
   at(app, 4);
+  app.screen.getByRole('header', { name: en.onboarding.map.title });
+  await app.tap('Continue');
+  at(app, 5);
   app.screen.getByRole('header', { name: en.onboarding.export.title });
   app.screen.getByText(en.onboarding.export.how);
   await app.tap('Got it');
@@ -77,7 +81,7 @@ it('sets everything up, ends at the activities and never comes back', async () =
   expect(isOver(await launch(phone))).toBe(true);
 });
 
-it.each([1, 2, 3, 4])('closes for good with Skip on step %i', async (step) => {
+it.each([1, 2, 3, 4, 5])('closes for good with Skip on step %i', async (step) => {
   const phone = fresh({ answers: {} });
   const app = await launch(phone);
   for (const change of ['Allow location', 'Allow notifications', 'Open settings'].slice(0, step - 1)) {
@@ -85,6 +89,7 @@ it.each([1, 2, 3, 4])('closes for good with Skip on step %i', async (step) => {
     if (change === 'Open settings') await comeBack(app);
     await app.tap('Continue anyway');
   }
+  if (step === 5) await app.tap('Continue');
   at(app, step);
   await app.tap('Skip');
   expect(isOver(app)).toBe(true);
@@ -239,4 +244,40 @@ it('shows an interrupted recording first', async () => {
   expect(again.mode()).toBe('paused');
   await again.hold();
   at(again, 1);
+});
+
+describe('the step about the map', () => {
+  const { map } = en.onboarding;
+  async function atMap(phone: Phone) {
+    const app = await launch(phone);
+    for (let i = 0; i < 3; i++) await app.tap('Continue');
+    at(app, 4);
+    const option = (name: string) => app.screen.getByRole('radio', { name });
+    return Object.assign(app, {
+      choose: (name: string) => app.fireEvent.press(option(name)),
+      chosen: () => [map.without, map.with].map((name) => option(name).props.accessibilityState.checked),
+      setting: () => createSqlRunStore(phone.db).alwaysShowsMap(),
+    });
+  }
+  const ready = () => fresh({ location: 'full', notificationsAllowed: true, batteryLimited: false });
+
+  it('starts without a map, explains it, and contacts nothing', async () => {
+    const app = await atMap(ready());
+    expect(app.chosen()).toEqual([true, false]);
+    app.screen.getByText(en.route.privacy);
+    await app.choose(map.with);
+    expect([app.chosen(), app.setting()]).toEqual([[false, true], false]);
+    await app.tap('Continue');
+    expect([app.setting(), app.native.mapState.loaded]).toEqual([true, false]);
+  });
+
+  it('leaves the map off after Continue without a choice, and after Skip', async () => {
+    const app = await atMap(ready());
+    await app.tap('Continue');
+    expect(app.setting()).toBe(false);
+    const other = await atMap(ready());
+    await other.choose(map.with);
+    await other.tap('Skip');
+    expect([isOver(other), other.setting()]).toEqual([true, false]);
+  });
 });

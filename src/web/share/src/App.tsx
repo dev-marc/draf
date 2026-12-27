@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { privacyPage } from '../../../app/src/core/sharing/link';
 import type { SharedRun } from '../../../app/src/core/sharing/payload';
 import { Frame, HOME } from './Frame';
 import { openRun } from './openRun';
@@ -27,7 +28,7 @@ function About({ open, shared }: { open: boolean; shared: boolean }) {
 }
 
 export function App() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [hash, setHash] = useState(location.hash);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -72,7 +73,7 @@ export function App() {
       </main>
       {unavailable && about}
       <footer className="small muted">
-        <a href="/privacy.html">{t('footer.privacy')}</a> · <a href={HOME}>{t('footer.home')}</a>
+        <a href={privacyPage(i18n.language)}>{t('footer.privacy')}</a> · <a href={HOME}>{t('footer.home')}</a>
       </footer>
     </Frame>
   );

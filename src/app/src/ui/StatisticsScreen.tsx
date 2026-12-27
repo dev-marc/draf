@@ -117,7 +117,7 @@ export function StatisticsScreen({ runs, shared, month, onMonth, onOpen, onBack,
         renderItem={({ item }) => <ActivityRow run={item} isShared={shared.has(item.id)} onOpen={onOpen} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Page title={t('statistics.title')} back={onBack}>
+            <Page title={t('statistics.title')}>
               <View style={styles.months}>
                 <Arrow name="left" label={t('statistics.previous')} disabled={shown <= first} onPress={() => show(shown - 1)} />
                 <Display size={28} style={styles.month} accessibilityLiveRegion="polite">{formatMonth(momentIn(shown), i18n.language)}</Display>

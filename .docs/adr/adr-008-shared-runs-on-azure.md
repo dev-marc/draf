@@ -1,6 +1,7 @@
 # ADR 008: Shared runs on the free plan of Azure Static Web Apps
 
-- **Status:** Accepted
+- **Status:** Accepted, what a shared run contains changed by
+  [ADR 012](adr-012-runner-chooses-what-is-shared.md)
 - **Decision date:** 2026-12-25
 - **Record date:** 2026-12-25
 

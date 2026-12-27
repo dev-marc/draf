@@ -75,10 +75,7 @@ export function ReadyView({ view, busy, notices, onStart, onBack }: ReadyProps) 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.top}>
-          <Wordmark />
-          <Button title={t('page.back')} disabled={busy} onPress={onBack} />
-        </View>
+        <Wordmark />
         <Figures status={{ text: t(`gps.${gps}`), isGood: gps === 'ok' }} timeMs={0} distanceM={0} />
         {notices}
       </ScrollView>
@@ -136,7 +133,6 @@ export function RecordingView(props: Props) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: space[4], gap: space[6] },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[4] },
   controls: { padding: space[4], gap: space[4] },
   muted: { color: colors.inkMuted },
   status: {

@@ -2,9 +2,6 @@
   "app": {
     "name": "Draf"
   },
-  "page": {
-    "back": "Terug"
-  },
   "record": {
     "start": "Go",
     "pause": "Pauze",
@@ -45,7 +42,8 @@
     },
     "languageFailed": "Je keuze kon niet worden opgeslagen. Die geldt tot Draf sluit.",
     "lastExport": "Laatste export: {{date}}",
-    "noExport": "Nog geen export"
+    "noExport": "Nog geen export",
+    "saveFailed": "Je keuze kon niet worden opgeslagen. Controleer je opslagruimte en probeer het opnieuw."
   },
   "onboarding": {
     "step": "Stap {{step}} van {{total}}",
@@ -85,6 +83,13 @@
       "how": "Raak je je telefoon kwijt of verwijder je Draf, dan zijn je runs weg. Exporteer je runs af en toe en bewaar dat bestand ergens anders. Daarmee zet je je runs terug op een andere telefoon.",
       "where": "Je vindt Export in de instellingen.",
       "done": "Begrepen"
+    },
+    "map": {
+      "title": "Kaart bij je runs?",
+      "why": "Zonder kaart zie je de vorm van je route. Met kaart zie je ook waar je liep.",
+      "without": "Zonder kaart",
+      "with": "Met kaart",
+      "later": "Je kunt dit later wijzigen in de instellingen, of per activiteit."
     }
   },
   "version": {
@@ -94,11 +99,11 @@
   "list": {
     "title": "Activiteiten",
     "empty": "Nog geen activiteiten.",
-    "openLabel": "{{day}} {{time}}, {{distance}}, {{duration}}",
-    "shared": "gedeeld"
+    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}, {{pace}} per kilometer",
+    "shared": "gedeeld",
+    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}"
   },
   "activity": {
-    "title": "Activiteit",
     "time": "Tijd",
     "movingTime": "Beweegtijd",
     "pace": "Tempo",
@@ -115,14 +120,12 @@
   },
   "share": {
     "open": "Activiteit delen",
-    "mapTitle": "Kaart tonen?",
-    "mapText": "Je hebt de kaart nodig om een activiteit te delen, zodat je kunt controleren wat anderen zien.",
     "trim": "Start en finish verbergen",
     "trimText": "Gebruik dit als je je start en finish verborgen wilt houden. Er gaat aan beide kanten een stuk van de route af, plus een willekeurig extra stuk.",
     "untrimmed": "Iedereen die de afbeelding ziet of de link heeft, ziet precies waar je startte en eindigde.",
     "each": "Meters aan elke kant",
     "metres": "{{value}} meter",
-    "tooShort": "Deze route is te kort om start en finish te verbergen. Ze wordt zonder kaart gedeeld.",
+    "tooShort": "Deze route is te kort om start en finish te verbergen. De activiteit wordt zonder route gedeeld.",
     "previewAlt": "Het deel van je route dat mensen zien, noorden boven",
     "who": "Iedereen met de link kan deze activiteit zien. Je kunt altijd stoppen met delen. Na 7 dagen werkt de link niet meer en wordt de activiteit daarna van onze server verwijderd.",
     "privacy": "Privacy",
@@ -147,7 +150,23 @@
     "imageText": "Een plaatje voor social media, gemaakt op je telefoon.",
     "createImage": "Afbeelding maken",
     "asLink": "Als link",
-    "linkOnline": "Deze run staat online tot {{date}}. Als je de instelling hierboven verandert, verandert die link niet mee."
+    "linkOnline": "Deze run staat online tot {{date}}. Als je verandert wat je deelt, verandert die link niet mee.",
+    "what": "Wat je deelt",
+    "whatText": "Je kiest zelf wat je deelt. Dit geldt voor de afbeelding en de link.",
+    "hidden": "Start en finish verborgen: {{value}} m",
+    "visible": "Start en finish zichtbaar",
+    "shape": "Anderen zien alleen de vorm van je route, zonder kaart of plaats.",
+    "last": "Minstens één cijfer blijft aan.",
+    "parts": {
+      "date": "Datum",
+      "name": "Naam",
+      "map": "Kaart",
+      "distance": "Afstand",
+      "moving": "Beweegtijd en beweegtempo",
+      "time": "Tijdstip",
+      "elevation": "Hoogtemeters",
+      "total": "Totale tijd en gemiddeld tempo"
+    }
   },
   "deleteActivity": {
     "open": "Activiteit verwijderen",
@@ -170,13 +189,13 @@
     "start": "Start",
     "finish": "Finish",
     "none": "Geen route om te tekenen.",
-    "always": "Kaart altijd tonen",
     "privacy": "De kaart komt van OpenStreetMap. OpenStreetMap ziet dan je IP-adres en welk gebied je bekijkt.",
     "show": "Kaart tonen",
     "loading": "Kaart laden…",
     "failed": "De kaart kon niet worden geladen. Controleer je internetverbinding. Je route staat er wel.",
     "retry": "Opnieuw proberen",
-    "attribution": "© OpenStreetMap-bijdragers"
+    "attribution": "© OpenStreetMap-bijdragers",
+    "hint": "Je kunt de kaart per activiteit nog tonen of verbergen."
   },
   "charts": {
     "paceHint": "Hoger is sneller. Uitschieters vallen buiten beeld.",
@@ -196,9 +215,6 @@
     "recording": "Opname loopt",
     "paused": "Gepauzeerd",
     "totals": "{{distance}} · {{time}}"
-  },
-  "gpx": {
-    "name": "Activiteit {{date}}"
   },
   "backup": {
     "title": "Export",
@@ -286,12 +302,16 @@
     "again": "Opnieuw delen",
     "dialog": "Afbeelding delen",
     "pace": "Gemiddeld tempo",
-    "slogan": "De hardloopapp die je privacy vooropstelt",
+    "slogan": "De privacy-first hardloop-app",
     "site": "draf.run",
-    "mapFailed": "De afbeelding kon niet worden gemaakt, omdat de kaart niet laadde. Controleer je internetverbinding.",
+    "mapFailed": "De afbeelding kon niet worden gemaakt, omdat de kaart niet laadde. Controleer je internetverbinding, of zet de kaart uit bij “Wat je deelt”.",
     "failed": "De afbeelding kon niet worden gemaakt. Controleer je opslagruimte en probeer het opnieuw.",
     "retry": "Probeer opnieuw",
-    "shareFailed": "Delen lukt niet. Probeer het opnieuw."
+    "shareFailed": "Delen lukt niet. Probeer het opnieuw.",
+    "gain": "Hoogtewinst",
+    "movingTime": "Beweegtijd",
+    "movingPace": "Beweegtempo",
+    "totalTime": "Totale tijd"
   },
   "statistics": {
     "title": "Statistieken",
@@ -365,5 +385,13 @@
     "stuck": "{{count}} activiteiten wachten al meer dan een week op je versleutelde cloudback-up.",
     "stuckHint": "Controleer je internetverbinding.",
     "view": "Back-up bekijken"
+  },
+  "name": {
+    "change": "Naam wijzigen",
+    "title": "Naam",
+    "hint": "Laat het veld leeg om de naam van Draf terug te krijgen: {{name}}.",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "failed": "De naam opslaan lukt niet. Controleer je opslagruimte en probeer het opnieuw."
   }
 }

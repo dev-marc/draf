@@ -277,6 +277,83 @@ describe('deleting', () => {
   });
 });
 
+describe('a changed name', () => {
+  const nameOnline = async (id = 'run-1') => {
+    const b = phone();
+    await restore(b);
+    return b.store.loadRun(id)?.run.name;
+  };
+  const rename = (name: string | null, id = 'run-1') => a.store.renameRun(id, name, clock);
+
+  it('replaces only that run online, and it counts as waiting until then', async () => {
+    await a.setUp();
+    const before = online.methods().length;
+    rename('Hills');
+    expect(a.cloud.status().waiting).toBe(1);
+    await a.sync();
+    expect(online.methods().slice(before)).toEqual(['remove', 'add']);
+    expect([a.cloud.status().waiting, await nameOnline(), await nameOnline('run-2')]).toEqual([0, 'Hills', null]);
+    rename(null);
+    await a.sync();
+    expect(await nameOnline()).toBeNull();
+  });
+
+  it.each(['remove', 'add'] as const)('is there in the end when the name changes again during "%s"', async (moment) => {
+    await a.setUp();
+    rename('First');
+    online.before = (method) => {
+      if (method !== moment) return;
+      online.before = null;
+      rename('Second');
+    };
+    await a.sync();
+    await a.sync();
+    expect([a.cloud.status().waiting, await nameOnline()]).toEqual([0, 'Second']);
+  });
+
+  it('is there in the end when it changes during the first upload', async () => {
+    online.before = (method) => {
+      if (method !== 'add') return;
+      online.before = null;
+      a.store.listFinished().forEach(({ id }) => rename('Early', id));
+    };
+    await a.setUp();
+    await a.sync();
+    expect([a.cloud.status().waiting, await nameOnline(), await nameOnline('run-3')]).toEqual([0, 'Early', 'Early']);
+  });
+
+  it.each(['offline', 'answerLost'] as const)('is there in the end after a failure (%s), also in a new process', async (mode) => {
+    await a.setUp();
+    rename('Hills');
+    online.mode = mode;
+    await a.sync();
+    expect(a.cloud.status().waiting).toBe(1);
+    a.restart();
+    await a.sync();
+    online.mode = 'ok';
+    await a.sync();
+    expect([a.cloud.status().waiting, await nameOnline()]).toEqual([0, 'Hills']);
+  });
+
+  it('does not bring back a run that was deleted', async () => {
+    await a.setUp();
+    rename('Hills');
+    a.store.deleteRun('run-1');
+    await a.sync();
+    expect(await onlineFiles()).toEqual(await filesOf(['run-2', 'run-3']));
+  });
+
+  it('is not replaced by restoring, and goes online afterwards', async () => {
+    await a.setUp();
+    const b = phone();
+    b.add('run-1');
+    b.store.renameRun('run-1', 'Mine', clock);
+    await restore(b);
+    await b.sync();
+    expect([b.store.loadRun('run-1')!.run.name, await nameOnline()]).toEqual(['Mine', 'Mine']);
+  });
+});
+
 describe('restoring', () => {
   it('gives an empty phone all data back exactly, and goes on with the same backup', async () => {
     a.store.saveDistance('run-1', 1234.5);

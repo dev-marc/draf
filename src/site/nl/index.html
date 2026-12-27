@@ -3,8 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Draf: de hardloopapp die je privacy vooropstelt</title>
-<meta name="description" content="Draf neemt je run op en bewaart die op je telefoon. Geen account, geen advertenties, geen tracking.">
+<title>Draf: de privacy-first hardloop-app</title>
+<meta name="description" content="Draf neemt je run op en bewaart die op je telefoon. Geen account, geen advertenties, geen tracking. Gratis voor Android.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Draf">
+<meta property="og:locale" content="nl_NL">
+<meta property="og:url" content="https://draf.run/nl/">
+<meta property="og:title" content="Draf: de privacy-first hardloop-app">
+<meta property="og:description" content="Draf neemt je run op en bewaart die op je telefoon. Geen account, geen advertenties, geen tracking. Gratis voor Android.">
+<meta property="og:image" content="https://draf.run/preview-nl.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Jouw run blijft van jou. Draf, de privacy-first hardloop-app.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/png" href="../icon.png">
 <link rel="canonical" href="https://draf.run/nl/">
@@ -18,21 +30,28 @@
 <header class="wrap top">
   <a class="mark" href="./" aria-label="Draf"><span>Draf</span></a>
   <nav>
-    <a href="#why">Waarom</a>
-    <a href="#privacy">Privacy</a>
-    <a href="#test">Testen</a>
-    <a href="#download">Download</a>
-    <a class="lang" href="../" lang="en" hreflang="en">English</a>
+    <a href="./#why">Waarom</a>
+    <a href="./#features">Wat Draf doet</a>
+    <a href="./#roadmap">Plannen</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="install.html">Installeren</a>
+    <div class="langs" role="group" aria-label="Taal">
+      <a href="../" lang="en" hreflang="en" aria-label="English"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#C8102E" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#C8102E" stroke-width="8" d="M30 0v40M0 20h60"/></svg>EN</a>
+      <a href="./" aria-current="page" lang="nl" hreflang="nl" aria-label="Nederlands"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v40H0z"/><path fill="#AE1C28" d="M0 0h60v13.300H0z"/><path fill="#21468B" d="M0 26.700h60V40H0z"/></svg>NL</a>
+    </div>
   </nav>
 </header>
 <main id="main">
   <div class="wrap hero">
     <div>
+      <p class="kick">De privacy-first hardloop-app</p>
       <h1>Jouw run blijft <em>van jou</em></h1>
       <p class="lead">Draf neemt je run op en bewaart die op je telefoon. Zonder account.</p>
-      <a class="btn" href="{{URL}}">Download voor Android</a>
-      <p class="how"><a href="install.html">Zo installeer je Draf</a></p>
-      <p class="under muted small">Versie {{VERSION}}. Gratis. Voor Android 7.0 of nieuwer. Niet voor iPhone.</p>
+      <div class="btns">
+        <a class="btn" href="install.html">Installeer Draf</a>
+        <a class="btn line" href="mailto:marcmathijssen%2Bdraf@gmail.com?subject=B%C3%A8tatester">Word bètatester</a>
+      </div>
+      <p class="under muted small">Gratis, en dat wil ik zo houden. Voor Android 7.0 of nieuwer. Niet voor iPhone.</p>
     </div>
     <figure>
       <div role="img" aria-label="Voorbeeld van het opnamescherm: 32 minuten en 10 seconden, 5,84 kilometer.">
@@ -68,7 +87,7 @@
       <div class="why-copy">
         <h2>Waarom Draf</h2>
         <div>
-          <p>Een run laat zien waar je woont, wanneer je van huis gaat en welke route je loopt. De meeste hardloopapps willen een account en bewaren dat op hun servers.</p>
+          <p>Een run laat zien waar je woont, wanneer je van huis gaat en welke route je loopt. De meeste hardloop-apps willen een account en bewaren dat op hun servers.</p>
           <p>Ik wilde een app die gewoon mijn run opneemt en op mijn telefoon laat staan. Daarom maakte ik Draf: geen account, geen advertenties, geen tracking.</p>
           <p>Jouw runs zijn van jou.</p>
         </div>
@@ -87,7 +106,7 @@
           </div>
           <div class="feature">
             <h3>Deel je run, niet je adres</h3>
-            <p class="muted">Maak een afbeelding voor social media, op je telefoon. Of stuur een link die 7 dagen werkt: je run wordt op je telefoon versleuteld voordat hij online komt, en je kunt altijd stoppen met delen. Draf verbergt bij allebei de start en finish, tenzij je dat uitzet.</p>
+            <p class="muted">Maak een afbeelding voor social media, op je telefoon. Of stuur een link die 7 dagen werkt: je run wordt op je telefoon versleuteld voordat hij online komt, en je kunt altijd stoppen met delen. Je kiest zelf wat anderen zien. Draf verbergt bij allebei de start en finish, tenzij je dat uitzet.</p>
           </div>
           <div class="feature">
             <h3>Versleutelde cloudback-up</h3>
@@ -100,6 +119,10 @@
           <div class="feature">
             <h3>Neem je run mee</h3>
             <p class="muted">Bewaar een run als GPX-bestand voor een andere app of je computer.</p>
+          </div>
+          <div class="feature">
+            <h3>Gratis</h3>
+            <p class="muted">Draf is gratis, en dat wil ik zo houden. Geen abonnement en geen betaalde functies.</p>
           </div>
         </div>
         <figure>
@@ -118,22 +141,25 @@
                 <div class="sec">
                   <div class="item">
                     <div>
-                      <span class="r2"><span class="l">zo 15 nov 2026</span><span class="m">09:30</span></span>
-                      <span class="r2"><span class="d g s22">10,02 km</span><span class="d s22">58:41</span></span>
+                      <span class="n">Kickstart Run</span>
+                      <span class="r2"><span class="l m">zo 15 nov 2026</span><span class="m">09:30</span></span>
+                      <span class="r2"><span class="d g s22">10,02 km</span><span class="d s22">58:41</span><span class="d s22">5:51</span><span class="m u">/km</span></span>
                     </div>
                     <i></i>
                   </div>
                   <div class="item">
                     <div>
-                      <span class="r2"><span class="l">wo 11 nov 2026</span><span class="m">20:00</span></span>
-                      <span class="r2"><span class="d g s22">5,84 km</span><span class="d s22">35:12</span></span>
+                      <span class="n">Sunset Run</span>
+                      <span class="r2"><span class="l m">wo 11 nov 2026</span><span class="m">20:00</span></span>
+                      <span class="r2"><span class="d g s22">5,84 km</span><span class="d s22">35:12</span><span class="d s22">6:02</span><span class="m u">/km</span></span>
                     </div>
                     <i></i>
                   </div>
                   <div class="item">
                     <div>
-                      <span class="r2"><span class="l">zo 8 nov 2026</span><span class="m">10:05</span></span>
-                      <span class="r2"><span class="d g s22">8,31 km</span><span class="d s22">49:20</span></span>
+                      <span class="n">Coffee Run</span>
+                      <span class="r2"><span class="l m">zo 8 nov 2026</span><span class="m">10:05</span></span>
+                      <span class="r2"><span class="d g s22">8,31 km</span><span class="d s22">49:20</span><span class="d s22">5:56</span><span class="m u">/km</span></span>
                     </div>
                     <i></i>
                   </div>
@@ -144,7 +170,6 @@
               <div class="c">
                 <div class="r">
                   <span class="d s28">Export</span>
-                  <span class="b">Terug</span>
                 </div>
                 <div class="card">
                   <div>
@@ -170,36 +195,19 @@
       </div>
     </div>
   </section>
-  <section id="privacy">
-    <div class="wrap">
-      <h2>Privacy</h2>
-      <dl class="facts four">
-        <div>
-          <dt>Geen account</dt>
-          <dd>Draf vraagt niet om je naam of e-mailadres.</dd>
-        </div>
-        <div>
-          <dt>Geen advertenties of tracking</dt>
-          <dd>Draf houdt niet bij hoe je de app gebruikt.</dd>
-        </div>
-        <div>
-          <dt>Jij bepaalt wat je deelt</dt>
-          <dd>Je runs staan op je telefoon. Jij bepaalt of je een run deelt, een export maakt of de cloudback-up aanzet. Een export is versleuteld, tenzij je dat uitzet. Een GPX-bestand is dat nooit: iedereen die het heeft, kan je route zien.</dd>
-          <dd>Een run die je met een link deelt, wordt op je telefoon versleuteld en staat 7 dagen online. De sleutel zit alleen in de link. Draf verbergt de start en finish, tenzij je dat uitzet.</dd>
-          <dd>Ook de cloudback-up wordt op je telefoon versleuteld, en alleen jouw wachtwoord opent hem. Open je Draf ongeveer een jaar niet, dan wordt hij verwijderd. <a href="https://share.draf.run/privacy.html">Meer over gedeelde runs en de cloudback-up</a></dd>
-        </div>
-        <div>
-          <dt>Alleen een kaart als je dat wilt</dt>
-          <dd>Draf laadt de kaart van OpenStreetMap pas als je dat toestaat. OpenStreetMap ziet dan je IP-adres en welk gebied je bekijkt.</dd>
-        </div>
-      </dl>
-    </div>
-  </section>
   <section id="roadmap">
     <div class="wrap">
       <h2>Wat er misschien komt</h2>
       <p>Dit zijn plannen, zonder data of beloftes. Niets hiervan zit al in Draf.</p>
       <dl class="facts four plans">
+        <div>
+          <dt>Runs van je horloge</dt>
+          <dd>Ondersteuning voor Garmin en Wear OS: neem je run op met je horloge, zonder je telefoon.</dd>
+        </div>
+        <div>
+          <dt>Importeren uit Strava</dt>
+          <dd>Neem je oude runs mee, met het exportbestand dat je bij Strava kunt downloaden.</dd>
+        </div>
         <div>
           <dt>Externe hartslagmeters</dt>
           <dd>Koppel er een en zie je hartslag bij je run.</dd>
@@ -213,63 +221,19 @@
   </section>
   <section id="test">
     <div class="wrap">
-      <h2>Test Draf met mij</h2>
-      <p class="lead wide">Draf is nieuw en ik test het vooral met mijn eigen runs. Loop jij hard met een Android-telefoon? <a href="install.html">Installeer Draf</a>, neem een paar runs op en vertel me wat werkt en wat niet.</p>
+      <h2>Word bètatester</h2>
+      <p class="lead wide">Draf is onderweg naar Google Play. Google vraagt eerst om een test met een groep hardlopers. Loop je met een Android-telefoon? Stuur me een mailtje, dan voeg ik je toe.</p>
       <div class="btns">
-        <a class="btn" href="{{URL}}">Download voor Android</a>
-        <a class="btn line" href="https://github.com/dev-marc/draf/issues/new?template=tester-report.yml">Meld wat je vond</a>
+        <a class="btn" href="mailto:marcmathijssen%2Bdraf@gmail.com?subject=B%C3%A8tatester">Stuur een mailtje</a>
+        <a class="btn line" href="https://github.com/dev-marc/draf/issues">Meld wat je vond</a>
       </div>
-      <p class="muted">Je meldt het op GitHub, met een gratis account. Het formulier is in het Engels, maar je mag Nederlands schrijven.</p>
-      <div class="note">
-        <h3>Meldingen zijn openbaar</h3>
-        <p>Plaats geen echte routes, GPX-bestanden, exports of links naar gedeelde runs. Heb je een beveiligingsprobleem gevonden? <a href="https://github.com/dev-marc/draf/security/advisories/new">Meld het privé</a>.</p>
-      </div>
-    </div>
-  </section>
-  <section id="download">
-    <div class="wrap">
-      <h2>Download</h2>
-      <div class="get">
-        <div>
-          <a class="btn" href="{{URL}}">Download voor Android</a>
-          <p class="how"><a href="install.html">Zo installeer je Draf</a></p>
-          <p class="muted">Draf staat niet in Google Play, dus Android stelt een paar extra vragen. Deze pagina helpt je daarbij.</p>
-        </div>
-        <dl class="specs">
-          <div>
-            <dt>Versie</dt>
-            <dd>{{VERSION}}, uitgebracht op {{DATE_NL}}. <a href="https://github.com/dev-marc/draf/releases">Eerdere versies</a></dd>
-          </div>
-          <div>
-            <dt>Werkt op</dt>
-            <dd>Android 7.0 of nieuwer met een 64-bits ARM-processor. Die hebben de meeste telefoons.</dd>
-          </div>
-          <div>
-            <dt>Updates</dt>
-            <dd>Draf meldt nieuwe versies niet. Kijk hier af en toe en installeer de nieuwe versie over de oude. Je runs blijven staan.</dd>
-          </div>
-        </dl>
-      </div>
-      <div class="note warn">
-        <h3>Verwijder Draf niet zonder back-up of export</h3>
-        <p>Verwijder je de app, dan zijn de runs op je telefoon weg. Zet eerst de versleutelde cloudback-up aan en bewaar het wachtwoord, of exporteer je runs en bewaar het bestand buiten je telefoon.</p>
-      </div>
-      <div class="note sum" id="checksum">
-        <h3>Controlegetal van {{FILE}} (SHA-256)</h3>
-        <p><code>{{CHECKSUM}}</code></p>
-        <p class="muted small">Op een Windows-computer moet <code>Get-FileHash {{FILE}}</code> in PowerShell dezelfde code tonen. Hoofdletters maken niet uit.</p>
-      </div>
-      <details>
-        <summary>Controleer of het bestand echt van mij komt</summary>
-        <p>Draf staat niet in Google Play, dus Android kan een waarschuwing tonen.</p>
-        <p>Voor gevorderden: de app is ondertekend met een sleutel met deze SHA-256-vingerafdruk. Controleer die met <code>apksigner verify --print-certs {{FILE}}</code>.</p>
-        <p><code>9c9616bb588d42a73f4dee050aa06ec6986a035439b1c802f54fef8c27a165e2</code></p>
-      </details>
+      <p class="muted">Gebruik het e-mailadres van je Google-account, want dat heeft Google Play nodig. Ik gebruik het alleen voor de test.</p>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
+    <p><a href="privacy.html">Privacy</a></p>
     <p>Draf is een persoonlijk project. Gebruik het zoals het is; ik beloof geen ondersteuning. De <a href="https://github.com/dev-marc/draf">broncode staat openbaar op GitHub</a>.</p>
     <p>Deze website gebruikt geen cookies of statistieken. GitHub host de website en bewaart IP-adressen van bezoekers voor de beveiliging. Lees de <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacyverklaring van GitHub</a> (Engels).</p>
   </div>

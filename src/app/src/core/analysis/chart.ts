@@ -40,7 +40,7 @@ export function niceTicks(min: number, max: number, steps: number[], count = 5):
 }
 
 /** Pace axis limits from the 2nd and 98th percentile, so a standstill does not flatten the chart. */
-export function paceDomain(rows: ChartRow[]): [number, number] | null {
+export function paceDomain(rows: (Pick<ChartRow, 'pace'> & Partial<ChartRow>)[]): [number, number] | null {
   const sorted = rows.flatMap((r) => (r.pace === null ? [] : [r.pace])).sort((a, b) => a - b);
   if (!sorted.length) return null;
   const at = (q: number) => sorted[Math.round(q * (sorted.length - 1))]!;
@@ -48,7 +48,7 @@ export function paceDomain(rows: ChartRow[]): [number, number] | null {
 }
 
 /** Elevation axis with at least a 20 m range, so a flat run does not look hilly. */
-export function elevationDomain(rows: ChartRow[]): [number, number] | null {
+export function elevationDomain(rows: (Pick<ChartRow, 'ele'> & Partial<ChartRow>)[]): [number, number] | null {
   let min = Infinity;
   let max = -Infinity;
   for (const { ele } of rows) {

@@ -47,6 +47,8 @@ const MIGRATIONS = [
    CREATE TABLE cloud_files(
      backup_id TEXT NOT NULL, run_id TEXT NOT NULL, state TEXT NOT NULL, since INTEGER,
      PRIMARY KEY(backup_id, run_id));`,
+  // Null: the name from Draf. A cloud file can now also be in the state 'renamed': delete it, and then upload it again.
+  'ALTER TABLE runs ADD COLUMN name TEXT',
 ];
 
 /** Settings only hold numbers. Never change one. */
@@ -57,12 +59,16 @@ const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring
 /** Without the key: the share only still has to be removed from the server. */
 const RETIRE = "UPDATE shares SET status = 'retired', secret = ''";
 
+/** Keeps the time since when it was already waiting. */
+const REPLACE = `UPDATE cloud_files
+  SET since = CASE WHEN state IN ('waiting', 'renamed') THEN since ELSE ? END, state = 'renamed'`;
+
 /** Eight values per fix; SQLite accepts at least 999 per statement. */
 const FIXES_PER_INSERT = 100;
 
 const RUN_COLUMNS = `id, status, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
-  distance_m AS distanceM, point_count AS pointCount`;
+  distance_m AS distanceM, point_count AS pointCount, name`;
 
 /** Closes a segment that is still open in the same way as RECOVER in the recorder. */
 const CLOSE_AT_LAST_FIX = `UPDATE segments SET ended_at = COALESCE(
@@ -266,6 +272,15 @@ export function createSqlRunStore(
     saveTrimExtra: (runId, { start, finish }) =>
       db.runSync('INSERT INTO trim_extras(run_id, start, finish) VALUES (?, ?, ?)', [runId, start, finish]),
 
+    renameRun(id, name, at) {
+      db.withTransactionSync(() => {
+        if (selectRuns(`${VISIBLE} AND id = ?`, [id]).length === 0) throw new Error('run_not_found');
+        db.runSync('UPDATE runs SET name = ? WHERE id = ?', [name, id]);
+        // Also when it is waiting: its upload, with the old name, can be under way.
+        db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
+      });
+    },
+
     alwaysShowsMap: () => setting('always_show_map') === 1,
     setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),
 
@@ -276,6 +291,11 @@ export function createSqlRunStore(
     setLanguage: (language) => saveSetting('language', LANGUAGES[language]),
     protectsExport: () => setting('export_password') !== 0,
     setProtectsExport: (on) => saveSetting('export_password', on ? 1 : 0),
+    sharesPart(part) {
+      const value = setting(`share_${part}`);
+      return value === null ? null : value === 1;
+    },
+    setSharesPart: (part, on) => saveSetting(`share_${part}`, on ? 1 : 0),
 
     needsOnboarding: () => setting('onboarding') === 1,
     finishOnboarding: () => saveSetting('onboarding', 0),
@@ -299,10 +319,10 @@ export function createSqlRunStore(
         db.runSync('INSERT INTO restoring(run_id) VALUES (?)', [run.id]);
         db.runSync(
           `INSERT INTO runs(id, status, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
-             distance_m, point_count, backed_up)
-           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?)`,
+             distance_m, point_count, name, backed_up)
+           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [run.id, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
-            run.distanceM, run.pointCount, isInExport ? 1 : 0],
+            run.distanceM, run.pointCount, run.name, isInExport ? 1 : 0],
         );
         for (const { seq, startedAt, endedAt, fixes } of segments) {
           db.runSync('INSERT INTO segments(run_id, seq, started_at, ended_at) VALUES (?, ?, ?, ?)', [
@@ -360,12 +380,19 @@ export function createSqlRunStore(
     nextCloudFile(id) {
       const file = db.getAllSync<{ runId: string; state: string }>(
         `SELECT run_id AS runId, state FROM cloud_files LEFT JOIN runs ON runs.id = run_id
-         WHERE backup_id = ? AND state IN ('waiting', 'removing')
-         ORDER BY state = 'waiting', started_at DESC LIMIT 1`,
+         WHERE backup_id = ? AND state IN ('waiting', 'removing', 'renamed')
+         ORDER BY state <> 'removing', started_at DESC LIMIT 1`,
         [id],
       )[0];
-      return file ? { runId: file.runId, isRemoval: file.state === 'removing' } : null;
+      if (!file) return null;
+      return { runId: file.runId, task: file.state === 'removing' ? 'remove' : file.state === 'renamed' ? 'replace' : 'upload' };
     },
+
+    replaceCloudFile: (id, runId, at) =>
+      db.runSync(`${REPLACE} WHERE backup_id = ? AND run_id = ? AND state <> 'removing'`, [at, id, runId]),
+
+    noteReplaced: (id, runId) =>
+      db.runSync("UPDATE cloud_files SET state = 'waiting' WHERE backup_id = ? AND run_id = ? AND state = 'renamed'", [id, runId]),
 
     cloudRemovals: (id) =>
       db.getAllSync<{ runId: string }>("SELECT run_id AS runId FROM cloud_files WHERE backup_id = ? AND state = 'removing'", [id])
@@ -384,9 +411,10 @@ export function createSqlRunStore(
     clearCloudFiles: (id) => db.runSync('DELETE FROM cloud_files WHERE backup_id = ?', [id]),
 
     cloudCounts(id) {
-      const count = (state: string) => db.getAllSync<{ n: number; since: number | null }>(
-        'SELECT COUNT(*) AS n, MIN(since) AS since FROM cloud_files WHERE backup_id = ? AND state = ?', [id, state])[0]!;
-      const waiting = count('waiting');
+      const count = (...states: string[]) => db.getAllSync<{ n: number; since: number | null }>(
+        `SELECT COUNT(*) AS n, MIN(since) AS since FROM cloud_files WHERE backup_id = ? AND state IN (${states.map(() => '?').join(', ')})`,
+        [id, ...states])[0]!;
+      const waiting = count('waiting', 'renamed');
       const unknown = db.getAllSync<{ n: number }>(
         `SELECT COUNT(*) AS n FROM runs WHERE ${VISIBLE} AND id NOT IN (SELECT run_id FROM cloud_files WHERE backup_id = ?)`, [id])[0]!;
       return { waiting: waiting.n + unknown.n, waitingSince: waiting.since, tooLarge: count('too_large').n };

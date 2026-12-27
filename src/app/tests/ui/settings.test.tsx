@@ -1,4 +1,3 @@
-import type * as ReactNative from 'react-native';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
 import nl from '../../src/locales/nl.json';
@@ -36,12 +35,6 @@ const choose = async (app: App, name: string) => {
 };
 const chosen = (app: App) => app.screen.getAllByRole('radio')
   .filter((radio) => radio.props.accessibilityState.checked).map((radio) => radio.props.accessibilityLabel as string);
-const pressBack = async (app: App) => {
-  const { DeviceEventEmitter }: typeof ReactNative = require('react-native');
-  DeviceEventEmitter.emit('hardwareBackPress');
-  await app.wait(0);
-};
-
 beforeEach(() => {
   jest.useFakeTimers({ now: T0 });
 });
@@ -74,14 +67,14 @@ it('changes everything at once, and keeps the choice after a restart, whatever t
   await app.tap(nl.settings.title);
   await choose(app, 'English');
   expect([chosen(app), sees(app, en.settings.language), sees(app, en.settings.noExport)]).toEqual([['English'], true, true]);
-  await app.tap(en.page.back);
+  await app.back();
   expect([sees(app, en.list.title), sees(app, /5\.84/)]).toEqual([true, true]);
   app = await launch(phone);
   expect(sees(app, en.list.title)).toBe(true);
 
   await app.tap(en.settings.title);
   await choose(app, 'Nederlands');
-  await app.tap(nl.page.back);
+  await app.back();
   await app.go();
   expect(phone.sessions.at(-1)).toMatchObject({ notificationTitle: '0,00 km · 0:00', notificationBody: nl.notification.recording });
   phone.language = 'en_US';
@@ -104,16 +97,14 @@ it('says when the choice cannot be stored, and uses it until Draf closes', async
   expect(sees(app, en.list.title)).toBe(true);
 });
 
-it('goes back one page at a time, with the button and with the back key', async () => {
+it('goes back one page at a time with the back key', async () => {
   const app = await launch(phoneIn('en_US'));
-  for (const back of [() => app.tap(en.page.back), () => pressBack(app)]) {
-    await app.openExport();
-    app.screen.getByText(en.backup.whyTitle);
-    await back();
-    app.screen.getByText(en.settings.language);
-    await back();
-    expect(app.mode()).toBe('idle');
-  }
+  await app.openExport();
+  app.screen.getByText(en.backup.whyTitle);
+  await app.back();
+  app.screen.getByText(en.settings.language);
+  await app.back();
+  expect(app.mode()).toBe('idle');
 });
 
 it('shows live totals in the notification of a run', async () => {
@@ -127,4 +118,30 @@ it('shows live totals in the notification of a run', async () => {
   expect(phone.sessions.at(-1)).toMatchObject({ notificationTitle: '0.03 km · 0:12', notificationBody: 'Paused' });
   await app.hold();
   expect(phone.notification).toBeNull();
+});
+
+describe('the setting for the map', () => {
+  const map = (app: App) => app.screen.getByRole('switch', { name: en.route.show });
+  const isOn = (app: App) => map(app).props.accessibilityState.checked as boolean;
+
+  it('is off at first, says what the map does, and is used for each activity, also after a restart', async () => {
+    const phone = phoneIn('en_US');
+    let app = await launch(phone);
+    await app.tap(en.settings.title);
+    expect([isOn(app), sees(app, en.route.privacy), sees(app, en.route.hint)]).toEqual([false, true, true]);
+    await app.fireEvent.press(map(app));
+    expect([isOn(app), app.native.mapState.loaded]).toEqual([true, false]);
+    app = await launch(phone);
+    await app.openActivity();
+    expect([isOn(app), app.native.mapState.opened]).toEqual([true, 1]);
+  });
+
+  it('stays as it was, with a message, when it cannot be stored', async () => {
+    const phone = phoneIn('en_US');
+    const app = await launch(phone);
+    phone.db.execSync("CREATE TRIGGER full BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    await app.tap(en.settings.title);
+    await app.fireEvent.press(map(app));
+    expect([isOn(app), sees(app, en.settings.saveFailed)]).toEqual([false, true]);
+  });
 });

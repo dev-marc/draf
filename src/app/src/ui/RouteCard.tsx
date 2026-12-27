@@ -2,29 +2,18 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TrackPoint } from '../core/analysis/analyze';
 import { projectRoute } from '../core/analysis/route';
-import { Button } from './Button';
 import { Card, Muted } from './Page';
 import { MapFailed, RouteFrame, useMapProgress } from './RouteFrame';
 import { ROUTE_SIZE, RouteLegend, RouteLine } from './RouteLine';
 import { Switch } from './Switch';
 import { Label } from './Text';
-import type { MapChoice } from './useMapChoice';
 
-export function RouteCard({ points, choice }: { points: TrackPoint[]; choice: MapChoice }) {
+type Props = { points: TrackPoint[]; showsMap: boolean; onChangeMap: (shows: boolean) => void };
+
+export function RouteCard({ points, showsMap, onChangeMap }: Props) {
   const { t } = useTranslation();
   const route = useMemo(() => projectRoute(points, ROUTE_SIZE), [points]);
-  const map = useMapProgress(choice.allowed && route !== null);
-
-  function choose(on: boolean): void {
-    choice.setAlways(on);
-    // A map that is already there stays.
-    if (map.status === null || map.status === 'failed') map.retry();
-  }
-
-  function show(): void {
-    choice.allow();
-    map.retry();
-  }
+  const map = useMapProgress(showsMap && route !== null);
 
   if (!route) {
     return (
@@ -41,10 +30,9 @@ export function RouteCard({ points, choice }: { points: TrackPoint[]; choice: Ma
         <RouteLine route={route} label={t('route.alt')} />
       </RouteFrame>
       <RouteLegend />
-      <Switch title={t('route.always')} on={choice.always} onChange={choose} />
+      <Switch title={t('route.show')} on={showsMap} onChange={onChangeMap} />
+      {map.status === 'loading' && <Muted small>{t('route.loading')}</Muted>}
       {map.status === 'failed' ? <MapFailed onRetry={map.retry} /> : <Muted small>{t('route.privacy')}</Muted>}
-      {map.status === null && <Button title={t('route.show')} onPress={show} />}
-      {map.status === 'loading' && <Button title={t('route.loading')} disabled />}
     </Card>
   );
 }

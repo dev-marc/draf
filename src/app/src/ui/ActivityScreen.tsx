@@ -6,16 +6,17 @@ import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { gpxFileName, writeGpx } from '../core/gpx';
 import type { ActiveShare } from '../core/ports';
-import { hasLine } from '../core/sharing/trim';
+import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { shareGpx } from '../platform/share';
 import { sharer } from '../platform/sharing';
+import { RenameButton } from './ActivityName';
 import { Button } from './Button';
 import { ElevationChart, PaceChart } from './Chart';
 import { DeleteActivity } from './DeleteActivity';
-import { Dialog } from './Dialog';
-import { DASH, formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatShort, formatTime } from './format';
+import { DASH, formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatTime } from './format';
+import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { RouteCard } from './RouteCard';
@@ -26,7 +27,6 @@ import { SplitsCard } from './SplitsCard';
 import { Stat } from './Stat';
 import { Body, Label } from './Text';
 import { space } from './tokens';
-import { useMapChoice, type MapChoice } from './useMapChoice';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
   const { t, i18n } = useTranslation();
@@ -66,11 +66,13 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   );
 }
 
-function Details({ analysis, mapChoice }: { analysis: Analysis; mapChoice: MapChoice }) {
+type DetailsProps = { analysis: Analysis; showsMap: boolean; onChangeMap: (shows: boolean) => void };
+
+function Details({ analysis, showsMap, onChangeMap }: DetailsProps) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
   return (
     <>
-      <RouteCard points={analysis.points} choice={mapChoice} />
+      <RouteCard points={analysis.points} showsMap={showsMap} onChangeMap={onChangeMap} />
       <PaceChart rows={rows} />
       <ElevationChart rows={rows} />
       <SplitsCard splits={analysis.splits} />
@@ -79,7 +81,7 @@ function Details({ analysis, mapChoice }: { analysis: Analysis; mapChoice: MapCh
 }
 
 function Download({ run }: { run: RunSummary }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [sharing, setSharing] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -89,10 +91,9 @@ function Download({ run }: { run: RunSummary }) {
     try {
       const data = store.loadRun(run.id);
       if (!data) throw new Error('run_not_found');
-      const date = formatShort(run.startedAt, run.utcOffsetMin, i18n.language);
       await shareGpx(
         gpxFileName(run.startedAt, run.utcOffsetMin),
-        writeGpx(data, t('gpx.name', { date })),
+        writeGpx(data, nameOf(run)),
         t('activity.download'),
       );
     } catch {
@@ -137,10 +138,10 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   const scroll = useRef<ScrollViewInstance>(null);
   const share = useActiveShare(run.id);
   const [sharing, setSharing] = useState(false);
-  const mapChoice = useMapChoice();
-  /** Sharing needs the map, and that needs permission. */
-  const [asking, setAsking] = useState(false);
-  const cancelShare = () => setAsking(false);
+  /** Starts at the setting, does not change it, and stays when the share screen was open. */
+  const [showsMap, setShowsMap] = useState(mapSetting);
+  /** The runner can change it here. */
+  const [name, setName] = useState(run.name);
   /** A link was made during this visit, and its window is still open. */
   const [isReady, setIsReady] = useState(false);
   const closeReady = () => setIsReady(false);
@@ -164,11 +165,10 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
     return () => subscription.remove();
   }, [onClose]);
 
-  const shown = activity?.run ?? run;
+  const shown = { ...(activity?.run ?? run), name };
   const analysis = activity?.analysis;
 
   function openShare(): void {
-    setAsking(false);
     sharer.forgetFailure(run.id);
     setSharing(true);
   }
@@ -182,7 +182,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   }
   return (
     <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <Page title={t('activity.title')} back={onClose}>
+      <Page title={nameOf(shown)} action={<RenameButton run={shown} onRenamed={setName} />}>
         <View>
           <Label>{formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}</Label>
           <Muted>{formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}</Muted>
@@ -194,7 +194,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
           {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
         </Card>
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {analysis && <Details analysis={analysis} mapChoice={mapChoice} />}
+        {analysis && <Details analysis={analysis} showsMap={showsMap} onChangeMap={setShowsMap} />}
         {share && (
           <>
             <ShareCard key={share.id} runId={run.id} share={share} />
@@ -209,25 +209,11 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
               // The card of the link has the main button.
               kind={share ? undefined : 'primary'}
               disabled={sharer.isSharing(run.id)}
-              // Without a line there is no map to ask for.
-              onPress={() => (mapChoice.allowed || !hasLine(analysis.points) ? openShare() : setAsking(true))}
+              onPress={openShare}
             />
-            <Dialog visible={asking} title={t('share.mapTitle')} onCancel={cancelShare}>
-              <Body>{t('share.mapText')}</Body>
-              <Muted small>{t('route.privacy')}</Muted>
-              <Button
-                title={t('route.show')}
-                kind="primary"
-                onPress={() => {
-                  mapChoice.allow();
-                  openShare();
-                }}
-              />
-              <Button title={t('share.cancel')} onPress={cancelShare} />
-            </Dialog>
           </>
         )}
-        <Download run={run} />
+        <Download run={shown} />
         <DeleteActivity id={run.id} onDeleted={onClose} onFailureShown={() => scroll.current?.scrollToEnd()} />
       </Page>
     </ScrollView>

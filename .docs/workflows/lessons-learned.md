@@ -48,6 +48,10 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 
 - **Do not count time while the app is not visible as a failure.** Android then draws nothing, so a time limit on
   drawing ran out and showed an error.
+- **Data at equal times tells how long a run took.** Points of a route and rows of a chart gave away a time that the runner
+  had turned off. Resample what is shared at equal distances.
+- **State that must survive another screen belongs above it.** The map switch of an activity was lost when the share
+  screen took its place.
 - **Never hold a lock while a picker or share menu is open.** If Android destroys the
   screen meanwhile, Expo's promise never settles and the lock stays forever.
 

@@ -3,8 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Draf: a privacy-first run tracking app</title>
-<meta name="description" content="Draf records your run and keeps it on your phone. No account, no ads, no tracking.">
+<title>Draf: the privacy-first run tracking app</title>
+<meta name="description" content="Draf records your run and keeps it on your phone. No account, no ads, no tracking. Free for Android.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Draf">
+<meta property="og:locale" content="en_GB">
+<meta property="og:url" content="https://draf.run/">
+<meta property="og:title" content="Draf: the privacy-first run tracking app">
+<meta property="og:description" content="Draf records your run and keeps it on your phone. No account, no ads, no tracking. Free for Android.">
+<meta property="og:image" content="https://draf.run/preview-en.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Your run stays yours. Draf, the privacy-first run tracking app.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="canonical" href="https://draf.run/">
@@ -18,21 +30,28 @@
 <header class="wrap top">
   <a class="mark" href="./" aria-label="Draf"><span>Draf</span></a>
   <nav>
-    <a href="#why">Why</a>
-    <a href="#privacy">Privacy</a>
-    <a href="#test">Test</a>
-    <a href="#download">Download</a>
-    <a class="lang" href="nl/" lang="nl" hreflang="nl">Nederlands</a>
+    <a href="./#why">Why</a>
+    <a href="./#features">What it does</a>
+    <a href="./#roadmap">Plans</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="install.html">Install</a>
+    <div class="langs" role="group" aria-label="Language">
+      <a href="./" aria-current="page" lang="en" hreflang="en" aria-label="English"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#012169" d="M0 0h60v40H0z"/><path stroke="#fff" stroke-width="8" d="M0 0l60 40M60 0L0 40"/><path stroke="#C8102E" stroke-width="3" d="M0 0l60 40M60 0L0 40"/><path stroke="#fff" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#C8102E" stroke-width="8" d="M30 0v40M0 20h60"/></svg>EN</a>
+      <a href="nl/" lang="nl" hreflang="nl" aria-label="Nederlands"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v40H0z"/><path fill="#AE1C28" d="M0 0h60v13.300H0z"/><path fill="#21468B" d="M0 26.700h60V40H0z"/></svg>NL</a>
+    </div>
   </nav>
 </header>
 <main id="main">
   <div class="wrap hero">
     <div>
+      <p class="kick">The privacy-first run tracking app</p>
       <h1>Your run stays <em>yours</em></h1>
       <p class="lead">Draf records your run and keeps it on your phone. No account needed.</p>
-      <a class="btn" href="{{URL}}">Download for Android</a>
-      <p class="how"><a href="install.html">How to install Draf</a></p>
-      <p class="under muted small">Version {{VERSION}}. Free. For Android 7.0 or newer. Not for iPhone.</p>
+      <div class="btns">
+        <a class="btn" href="install.html">Install Draf</a>
+        <a class="btn line" href="mailto:marcmathijssen%2Bdraf@gmail.com?subject=Beta%20tester">Become a beta tester</a>
+      </div>
+      <p class="under muted small">Free, and I plan to keep it that way. For Android 7.0 or newer. Not for iPhone.</p>
     </div>
     <figure>
       <div role="img" aria-label="Example of the recording screen: 32 minutes and 10 seconds, 5.84 kilometres.">
@@ -87,7 +106,7 @@
           </div>
           <div class="feature">
             <h3>Share a run, not your address</h3>
-            <p class="muted">Make an image for social media, on your phone. Or send a link that works for 7 days: your run is encrypted on your phone before it goes online, and you can stop sharing at any time. Draf hides the start and finish on both, unless you turn that off.</p>
+            <p class="muted">Make an image for social media, on your phone. Or send a link that works for 7 days: your run is encrypted on your phone before it goes online, and you can stop sharing at any time. You choose what others see. Draf hides the start and finish on both, unless you turn that off.</p>
           </div>
           <div class="feature">
             <h3>Encrypted cloud backup</h3>
@@ -100,6 +119,10 @@
           <div class="feature">
             <h3>Take your run with you</h3>
             <p class="muted">Save a run as a GPX file for another app or your computer.</p>
+          </div>
+          <div class="feature">
+            <h3>Free</h3>
+            <p class="muted">Draf is free, and I plan to keep it that way. No subscription and no paid features.</p>
           </div>
         </div>
         <figure>
@@ -118,22 +141,25 @@
                 <div class="sec">
                   <div class="item">
                     <div>
-                      <span class="r2"><span class="l">Sun 15 Nov 2026</span><span class="m">09:30</span></span>
-                      <span class="r2"><span class="d g s22">10.02 km</span><span class="d s22">58:41</span></span>
+                      <span class="n">Kickstart Run</span>
+                      <span class="r2"><span class="l m">Sun 15 Nov 2026</span><span class="m">09:30</span></span>
+                      <span class="r2"><span class="d g s22">10.02 km</span><span class="d s22">58:41</span><span class="d s22">5:51</span><span class="m u">/km</span></span>
                     </div>
                     <i></i>
                   </div>
                   <div class="item">
                     <div>
-                      <span class="r2"><span class="l">Wed 11 Nov 2026</span><span class="m">20:00</span></span>
-                      <span class="r2"><span class="d g s22">5.84 km</span><span class="d s22">35:12</span></span>
+                      <span class="n">Sunset Run</span>
+                      <span class="r2"><span class="l m">Wed 11 Nov 2026</span><span class="m">20:00</span></span>
+                      <span class="r2"><span class="d g s22">5.84 km</span><span class="d s22">35:12</span><span class="d s22">6:02</span><span class="m u">/km</span></span>
                     </div>
                     <i></i>
                   </div>
                   <div class="item">
                     <div>
-                      <span class="r2"><span class="l">Sun 8 Nov 2026</span><span class="m">10:05</span></span>
-                      <span class="r2"><span class="d g s22">8.31 km</span><span class="d s22">49:20</span></span>
+                      <span class="n">Coffee Run</span>
+                      <span class="r2"><span class="l m">Sun 8 Nov 2026</span><span class="m">10:05</span></span>
+                      <span class="r2"><span class="d g s22">8.31 km</span><span class="d s22">49:20</span><span class="d s22">5:56</span><span class="m u">/km</span></span>
                     </div>
                     <i></i>
                   </div>
@@ -144,7 +170,6 @@
               <div class="c">
                 <div class="r">
                   <span class="d s28">Export</span>
-                  <span class="b">Back</span>
                 </div>
                 <div class="card">
                   <div>
@@ -170,36 +195,19 @@
       </div>
     </div>
   </section>
-  <section id="privacy">
-    <div class="wrap">
-      <h2>Privacy</h2>
-      <dl class="facts four">
-        <div>
-          <dt>No account</dt>
-          <dd>Draf does not ask for your name or email address.</dd>
-        </div>
-        <div>
-          <dt>No ads or tracking</dt>
-          <dd>Draf does not record how you use the app.</dd>
-        </div>
-        <div>
-          <dt>You choose what you share</dt>
-          <dd>Your runs are on your phone. You decide whether to share a run, make an export or turn on the cloud backup. An export is encrypted unless you turn that off. A GPX file never is: anyone who has it can see your route.</dd>
-          <dd>A run that you share with a link is encrypted on your phone and stored online for 7 days. The key is only in the link. Draf hides the start and finish unless you turn that off.</dd>
-          <dd>The cloud backup is encrypted on your phone too, and only your password opens it. If you do not open Draf for about a year, it is deleted. <a href="https://share.draf.run/privacy.html">More about shared runs and the cloud backup</a></dd>
-        </div>
-        <div>
-          <dt>A map only if you want it</dt>
-          <dd>Draf loads the map from OpenStreetMap only after you allow it. OpenStreetMap can then see your IP address and which area you view.</dd>
-        </div>
-      </dl>
-    </div>
-  </section>
   <section id="roadmap">
     <div class="wrap">
       <h2>What may come next</h2>
       <p>These are plans, without dates or promises. None of this is in Draf yet.</p>
       <dl class="facts four plans">
+        <div>
+          <dt>Runs from your watch</dt>
+          <dd>Support for Garmin and Wear OS: record your run with your watch, without your phone.</dd>
+        </div>
+        <div>
+          <dt>Import from Strava</dt>
+          <dd>Bring your old runs, with the export file that you can download from Strava.</dd>
+        </div>
         <div>
           <dt>External heart rate monitors</dt>
           <dd>Connect one to see your heart rate with your run.</dd>
@@ -213,63 +221,19 @@
   </section>
   <section id="test">
     <div class="wrap">
-      <h2>Test Draf with me</h2>
-      <p class="lead wide">Draf is new, and I test it mostly on my own runs. Do you run with an Android phone? <a href="install.html">Install Draf</a>, record a few runs and tell me what works and what doesn't.</p>
+      <h2>Become a beta tester</h2>
+      <p class="lead wide">Draf is on its way to Google Play. Google first asks for a test with a group of runners. Do you run with an Android phone? Send me an email, and I will add you.</p>
       <div class="btns">
-        <a class="btn" href="{{URL}}">Download for Android</a>
-        <a class="btn line" href="https://github.com/dev-marc/draf/issues/new?template=tester-report.yml">Report what you found</a>
+        <a class="btn" href="mailto:marcmathijssen%2Bdraf@gmail.com?subject=Beta%20tester">Send an email</a>
+        <a class="btn line" href="https://github.com/dev-marc/draf/issues">Report what you found</a>
       </div>
-      <p class="muted">You report on GitHub, with a free account. English and Dutch are both welcome.</p>
-      <div class="note">
-        <h3>Reports are public</h3>
-        <p>Do not post real routes, GPX files, exports or links to shared runs. Did you find a security problem? <a href="https://github.com/dev-marc/draf/security/advisories/new">Report it privately</a>.</p>
-      </div>
-    </div>
-  </section>
-  <section id="download">
-    <div class="wrap">
-      <h2>Download</h2>
-      <div class="get">
-        <div>
-          <a class="btn" href="{{URL}}">Download for Android</a>
-          <p class="how"><a href="install.html">How to install Draf</a></p>
-          <p class="muted">Draf is not in Google Play, so Android asks a few extra questions. This page takes you through them.</p>
-        </div>
-        <dl class="specs">
-          <div>
-            <dt>Version</dt>
-            <dd>{{VERSION}}, released on {{DATE}}. <a href="https://github.com/dev-marc/draf/releases">Earlier versions</a></dd>
-          </div>
-          <div>
-            <dt>Works on</dt>
-            <dd>Android 7.0 or newer with a 64-bit ARM processor, which most phones have.</dd>
-          </div>
-          <div>
-            <dt>Updates</dt>
-            <dd>Draf does not tell you about new versions. Check here now and then, and install the new version over the old one. Your runs stay.</dd>
-          </div>
-        </dl>
-      </div>
-      <div class="note warn">
-        <h3>Do not uninstall Draf without a backup or export</h3>
-        <p>If you uninstall the app, the runs on your phone are gone. First turn on the encrypted cloud backup and save its password, or export your runs and keep the file outside your phone.</p>
-      </div>
-      <div class="note sum" id="checksum">
-        <h3>Checksum of {{FILE}} (SHA-256)</h3>
-        <p><code>{{CHECKSUM}}</code></p>
-        <p class="muted small">On a Windows computer, <code>Get-FileHash {{FILE}}</code> in PowerShell must show the same code. Capital letters do not matter.</p>
-      </div>
-      <details>
-        <summary>Check that the file really comes from me</summary>
-        <p>Draf is not in Google Play, so Android may show a warning.</p>
-        <p>For advanced users: the app is signed with a key that has this SHA-256 fingerprint. Check it with <code>apksigner verify --print-certs {{FILE}}</code>.</p>
-        <p><code>9c9616bb588d42a73f4dee050aa06ec6986a035439b1c802f54fef8c27a165e2</code></p>
-      </details>
+      <p class="muted">Use the email address of your Google account, because Google Play needs it. I use it only for the test.</p>
     </div>
   </section>
 </main>
 <footer>
   <div class="wrap">
+    <p><a href="privacy.html">Privacy</a></p>
     <p>Draf is a personal project. Use it as it is; I do not promise support. The <a href="https://github.com/dev-marc/draf">source code is public on GitHub</a>.</p>
     <p>This site uses no cookies or analytics. GitHub hosts it and stores the IP addresses of visitors for security. Read <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</p>
   </div>

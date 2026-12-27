@@ -2,7 +2,7 @@
 import {
   LogManager, StaticMapImageManager, TransformRequestManager, type StyleSpecification,
 } from '@maplibre/maplibre-react-native';
-import type { MapView } from '../core/shareImage';
+import type { Box, MapView } from '../core/shareImage';
 import { VERSION } from '../version';
 import { mapColors } from '../ui/tokens';
 
@@ -34,7 +34,7 @@ export function onTileFailed(listener: () => void): void {
 }
 
 /** A picture of the map without anything on it, as a file in the cache. Never settles when the library fails without saying so. */
-export async function mapPicture({ center, zoom }: MapView, units: number): Promise<string> {
+export async function mapPicture({ center, zoom }: MapView, { width, height }: Box): Promise<string> {
   let fail = () => {};
   const failed = new Promise<never>((_, reject) => { fail = () => reject(new Error('tile_failed')); });
   // The log only arrives while a map is on the screen, or between these two.
@@ -43,7 +43,7 @@ export async function mapPicture({ center, zoom }: MapView, units: number): Prom
   try {
     return await Promise.race([
       failed,
-      StaticMapImageManager.createImage({ mapStyle: MAP_STYLE, center, zoom, width: units, height: units, output: 'file', logo: false }),
+      StaticMapImageManager.createImage({ mapStyle: MAP_STYLE, center, zoom, width, height, output: 'file', logo: false }),
     ]);
   } finally {
     LogManager.stop();

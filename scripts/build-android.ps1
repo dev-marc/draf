@@ -187,5 +187,6 @@ try {
 
 Write-Host ''
 Write-Host "APK ready: $(Join-Path $OutputDir 'draf.apk')" -ForegroundColor Green
+Write-Host "App bundle for Google Play: $(Join-Path $OutputDir 'draf.aab')"
 Write-Host "BACK UP THIS FOLDER: $SigningDir" -ForegroundColor Yellow
 Write-Host 'Without that key, a new version cannot be installed over the old one, and uninstalling deletes the runs on the phone. Keep the backup private.'

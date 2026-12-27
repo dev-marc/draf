@@ -76,6 +76,13 @@ describe('the data of a run', () => {
     expect(parseRun(serializeRun(data()))).toEqual(data());
   });
 
+  it('has a name only when the runner chose one, so that older versions read the same file as before', () => {
+    const named = data();
+    named.run.name = 'Hills';
+    expect(JSON.parse(serializeRun(data())).run).not.toHaveProperty('name');
+    expect(parseRun(serializeRun(named))).toEqual(named);
+  });
+
   const change = (edit: (file: any) => void) => {
     const file = JSON.parse(serializeRun(data()));
     edit(file);
@@ -98,6 +105,10 @@ describe('the data of a run', () => {
     ['format 0', (f) => { f.format = 0; }],
   ])('is refused with %s', (_, edit) => {
     expect(() => parseRun(change(edit))).toThrow('damaged');
+  });
+
+  it.each([[5, null], ['  ', null], [null, null], [' a\nb ', 'a b'], ['x'.repeat(99), 'x'.repeat(60)]])('is restored with a strange name %j', (name, expected) => {
+    expect(parseRun(change((f) => { f.run.name = name; })).run.name).toBe(expected);
   });
 
   it.each(['', '{', 'null', '[]', '"x"'])('is refused when the file holds %j', (text) => {

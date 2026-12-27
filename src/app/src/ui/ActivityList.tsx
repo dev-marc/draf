@@ -1,8 +1,11 @@
 import type { ReactElement } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { paceSPerKm } from '../core/analysis/analyze';
+import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
-import { formatDay, formatDuration, formatKm, formatShortDay, formatTime } from './format';
+import { formatDay, formatDuration, formatKm, formatPace, formatShortDay, formatTime } from './format';
+import { Muted, TITLE_SIZE } from './Page';
 import { ShareIcon } from './ShareIcon';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
@@ -14,7 +17,11 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
   const distance = t('record.km', { value: formatKm(run.distanceM, i18n.language) });
   const duration = formatDuration(run.elapsedMs);
   const day = formatDay(startedAt, utcOffsetMin, i18n.language);
-  const label = t('list.openLabel', { day, time, distance, duration });
+  const name = nameOf(run);
+  const pace = paceSPerKm(run.elapsedMs / 1000, run.distanceM);
+  const label = pace === null
+    ? t('list.openLabelNoPace', { name, day, time, distance, duration })
+    : t('list.openLabel', { name, day, time, distance, duration, pace: formatPace(pace) });
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,13 +30,18 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}
     >
       <View style={styles.text}>
+        <Body style={styles.name} numberOfLines={2}>{name}</Body>
         <View style={styles.line}>
-          <Label>{formatShortDay(startedAt, utcOffsetMin, i18n.language)}</Label>
+          <Label style={styles.muted}>{formatShortDay(startedAt, utcOffsetMin, i18n.language)}</Label>
           <Body style={styles.time}>{time}</Body>
         </View>
         <View style={styles.figures}>
           <Display size={22} color={colors.limeText}>{distance}</Display>
           <Display size={22}>{duration}</Display>
+          <View style={styles.pace}>
+            <Display size={22}>{formatPace(pace)}</Display>
+            {pace !== null && <Muted small>{t('activity.perKm')}</Muted>}
+          </View>
         </View>
       </View>
       {isShared && <ShareIcon />}
@@ -61,7 +73,7 @@ export function ActivityList({ runs, shared, header, bottomInset, onOpen, hidden
       ListHeaderComponent={
         <View style={styles.header}>
           {header}
-          <Display size={32} accessibilityRole="header">
+          <Display size={TITLE_SIZE} accessibilityRole="header">
             {t('list.title')}
           </Display>
         </View>
@@ -91,9 +103,11 @@ const styles = StyleSheet.create({
   },
   pressed: { borderColor: colors.ink },
   text: { flex: 1, gap: 6 },
+  name: { fontWeight: '800', lineHeight: 22 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2] },
   time: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
-  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: space[1] },
+  pace: { flexDirection: 'row', alignItems: 'flex-end', gap: space[1] },
   arrow: {
     width: 10,
     height: 10,

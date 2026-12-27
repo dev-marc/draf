@@ -1,6 +1,7 @@
 import type { Analysis } from '../analysis/analyze';
 import type { ShareCrypto, ShareServer, ShareStore } from '../ports';
 import type { RunSummary } from '../types';
+import type { ShareChoices } from './choices';
 import { toSharedRun } from './payload';
 import { trimRoute, type TrimExtra } from './trim';
 
@@ -39,10 +40,10 @@ export function createSharer({ store, server, crypto, now }: Ports) {
     return extra;
   }
 
-  async function upload(run: RunSummary, analysis: Analysis, trimM: number | null): Promise<void> {
+  async function upload(run: RunSummary, analysis: Analysis, trimM: number | null, choices: ShareChoices): Promise<void> {
     if (store.activeShare(run.id, now())) return;
     const { visible } = trimRoute(analysis.points, trimM, extraFor(run.id));
-    const { key, content } = await crypto.encrypt(JSON.stringify(toSharedRun(run, analysis, visible)));
+    const { key, content } = await crypto.encrypt(JSON.stringify(toSharedRun(run, analysis, visible, choices)));
     if (content.length > MAX_CONTENT) throw new Error('too_large');
     const share = { id: crypto.id(), runId: run.id, key, deleteCode: crypto.deleteCode(), createdAt: now() };
     // Before the upload: if the answer gets lost, the app still knows what to remove.
@@ -96,11 +97,11 @@ export function createSharer({ store, server, crypto, now }: Ports) {
     },
 
     /** Rejects when the run is not online. The runner can then simply try again. */
-    share(run: RunSummary, analysis: Analysis, trimM: number | null): Promise<void> {
+    share(run: RunSummary, analysis: Analysis, trimM: number | null, choices: ShareChoices): Promise<void> {
       const busy = uploads.get(run.id);
       if (busy) return busy;
       failures.delete(run.id);
-      const task = upload(run, analysis, trimM)
+      const task = upload(run, analysis, trimM, choices)
         .catch((error: unknown) => {
           failures.add(run.id);
           throw error;

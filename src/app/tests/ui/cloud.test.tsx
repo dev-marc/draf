@@ -88,7 +88,7 @@ it('is off at first, contacts nobody, and explains itself', async () => {
   expect([app.sees(text.introTitle), app.sees(text.intro), app.has(text.setUp), app.has(text.restore)]).toEqual([true, true, true, true]);
   await app.reopen();
   expect(cloud.requests).toEqual([]);
-  await app.tap(en.page.back);
+  await app.back();
   expect(app.sees(en.settings.language)).toBe(true);
 });
 
@@ -111,7 +111,7 @@ it('goes online only after the runner showed to have the password, with all runs
   expect(cloud.files(cloud.only).size).toBe(2);
   const sent = JSON.stringify(cloud.requests);
   for (const secret of [password, password.replaceAll('-', ''), 'run-1', 'segments']) expect(sent).not.toContain(secret);
-  await app.tap(en.page.back);
+  await app.back();
   expect(app.row('Last backup: 23 December 2026')).toBe(true);
 });
 

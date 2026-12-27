@@ -7,7 +7,7 @@ Draf records GPS runs on an Android phone and keeps them there. This page is abo
 app does, how it handles your data and how to install it are on the website, in
 [English](https://draf.run/) and [Dutch](https://draf.run/nl/).
 
-**[Download for Android](https://draf.run/#download)** ·
+**[Install Draf](https://draf.run/install.html)** ·
 [All releases](https://github.com/dev-marc/draf/releases)
 
 ## Parts
@@ -50,10 +50,10 @@ Found a problem? See the [security policy](SECURITY.md).
 ## Development
 
 **Android app:** see the [app guide](src/app/README.md) for development, and the
-[build guide](docker/android-build/README.md) for building, signing and releasing the APK.
+[build guide](docker/android-build/README.md) for building, signing and releasing the app, also for Google Play.
 
 **Releases:** merging a change to the app publishes a new version by itself. Every pull
-request that changes the app has an APK to test. Versions count on by themselves: `1.1.0`, `1.1.1` and so
+request that changes the app has an APK to test. Versions count on by themselves: `1.2.0`, `1.2.1` and so
 on. For a larger step, change `SERIES` in [`scripts/version.mjs`](scripts/version.mjs).
 
 **Website:** open `src/site/index.html` or `src/site/nl/index.html` in a browser. Texts such as `{{VERSION}}` are

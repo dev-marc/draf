@@ -6,8 +6,10 @@ import { chooseLanguage } from '../platform/language';
 import { store } from '../platform/recorder';
 import { BUILD, PULL_REQUEST, VERSION } from '../version';
 import { formatDate } from './format';
+import { mapSetting, saveMapSetting } from './mapSetting';
 import { Notice } from './Notice';
-import { Muted, Page } from './Page';
+import { Card, Muted, Page } from './Page';
+import { Switch } from './Switch';
 import { Body, Label } from './Text';
 import { colors, space } from './tokens';
 import { useCloud } from './useCloud';
@@ -81,6 +83,29 @@ function CloudRow({ onOpen }: { onOpen: () => void }) {
   return <Row title={t('cloud.title')} status={status()} onOpen={onOpen} />;
 }
 
+function MapSwitch() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(mapSetting);
+  const [failed, setFailed] = useState(false);
+
+  function change(next: boolean): void {
+    const isSaved = saveMapSetting(next);
+    setFailed(!isSaved);
+    if (isSaved) setOn(next);
+  }
+
+  return (
+    <>
+      <Card>
+        <Switch strong title={t('route.show')} on={on} onChange={change} />
+        <Muted small>{t('route.privacy')}</Muted>
+        <Muted small>{t('route.hint')}</Muted>
+      </Card>
+      {failed && <Notice error texts={[t('settings.saveFailed')]} />}
+    </>
+  );
+}
+
 type Props = { onBack: () => void; onCloud: () => void; onExport: () => void; bottomInset: number };
 
 export function SettingsScreen({ onBack, onCloud, onExport, bottomInset }: Props) {
@@ -97,9 +122,10 @@ export function SettingsScreen({ onBack, onCloud, onExport, bottomInset }: Props
 
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <Page title={t('settings.title')} back={onBack}>
+      <Page title={t('settings.title')}>
         {failed && <Notice error texts={[t('settings.languageFailed')]} />}
         <Languages onChoose={(language) => setFailed(!chooseLanguage(language))} />
+        <MapSwitch />
         <View style={styles.rows}>
           <CloudRow onOpen={onCloud} />
           <ExportRow onOpen={onExport} />

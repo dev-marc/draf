@@ -1,21 +1,18 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
-import { Button } from './Button';
 import { Body, Display } from './Text';
 import { colors, space } from './tokens';
 
-export function Page({ title, back, disabled = false, children }: {
-  title: string; back: () => void; disabled?: boolean; children: ReactNode;
-}) {
-  const { t } = useTranslation();
+/** One size for the titles of all pages. */
+export const TITLE_SIZE = 32;
+
+/** Going back works with the button or gesture of Android: each screen listens to it. `action` stands right after the title. */
+export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <>
       <View style={styles.top}>
-        <Display size={28} accessibilityRole="header" style={styles.title}>
-          {title}
-        </Display>
-        <Button title={t('page.back')} disabled={disabled} onPress={back} />
+        <Display size={TITLE_SIZE} accessibilityRole="header" style={styles.title}>{title}</Display>
+        {action}
       </View>
       {children}
     </>
@@ -29,7 +26,7 @@ export const Muted = ({ small = false, children }: { small?: boolean; children: 
 );
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[4] },
+  top: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space[3] },
   title: { flexShrink: 1, alignSelf: 'center' },
   card: {
     gap: space[3],

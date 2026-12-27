@@ -1,46 +1,100 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../src/core/analysis/route';
-import { backgroundSize, MAP_SIZE, placeRoute } from '../../src/core/shareImage';
+import { backgroundSize, BORDER, fitText, FOOTER, IMAGE, layoutImage, placeRoute, textWidth } from '../../src/core/shareImage';
+import { FIRST_CHOICES, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
+
+const BOX = { width: 1080, height: 700 };
 
 const point = (lat: number, lon: number, segment = 0): RoutePoint => ({ lat, lon, segment });
 const places = (line: string) => line.split(' ').map((place) => place.split(',').map(Number) as [number, number]);
 
 describe.each([1, 2.625, 3])('with %f pixels in a unit', (density) => {
   it('puts the route in the middle, as large as fits, with north up', () => {
-    const { lines, start, finish, zoom } = placeRoute([point(-45, 10), point(-44.95, 10.02), point(-44.9, 10)], density)!;
+    const { lines, start, finish, zoom } = placeRoute([point(-45, 10), point(-44.95, 10.02), point(-44.9, 10)], density, BOX)!;
     const [a, , c] = places(lines[0]!);
-    expect([a![1], c![1]]).toEqual([MAP_SIZE - 150, 150]);
+    expect([a![1], c![1]]).toEqual([BOX.height - 90, 90]);
     expect([start, finish]).toEqual([{ x: a![0], y: a![1] }, { x: c![0], y: c![1] }]);
     const xs = places(lines[0]!).map(([x]) => x);
-    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(MAP_SIZE / 2, 0);
+    expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeCloseTo(BOX.width / 2, 0);
     expect(zoom).toBeLessThan(17);
   });
 
   it('draws points where the map library does', () => {
     // At this zoom the world is 512 * 2^zoom units wide. Along a parallel, that is linear.
-    const { center, zoom, lines } = placeRoute([point(52, 4), point(52.01, 4.05)], density)!;
+    const { center, zoom, lines } = placeRoute([point(52, 4), point(52.01, 4.05)], density, BOX)!;
     const [x] = places(lines[0]!)[0]!;
-    expect(x).toBeCloseTo(MAP_SIZE / 2 + ((4 - center[0]) / 360) * 512 * 2 ** zoom * density, 0);
+    expect(x).toBeCloseTo(BOX.width / 2 + ((4 - center[0]) / 360) * 512 * 2 ** zoom * density, 0);
     expect(center[1]).toBeGreaterThan(52);
     expect(center[1]).toBeLessThan(52.01);
   });
 
   it('has a background that covers the map', () => {
-    const { units, pixels } = backgroundSize(density);
-    expect([Number.isInteger(units), pixels >= MAP_SIZE, pixels - MAP_SIZE < density]).toEqual([true, true, true]);
+    const { units, pixels } = backgroundSize(density, BOX);
+    for (const side of ['width', 'height'] as const) {
+      expect([Number.isInteger(units[side]), pixels[side] >= BOX[side], pixels[side] - BOX[side] < density]).toEqual([true, true, true]);
+    }
   });
 });
 
 it('does not zoom in endlessly on a short route', () => {
-  const { zoom, lines } = placeRoute([point(52, 4), point(52.00001, 4)], 3)!;
+  const { zoom, lines } = placeRoute([point(52, 4), point(52.00001, 4)], 3, BOX)!;
   expect(zoom).toBe(17);
-  expect(places(lines[0]!).flat().every((n) => Math.abs(n - MAP_SIZE / 2) < 20)).toBe(true);
+  expect(places(lines[0]!).every(([x, y]) => Math.abs(x - BOX.width / 2) < 20 && Math.abs(y - BOX.height / 2) < 20)).toBe(true);
 });
 
 it('never draws a line across a pause', () =>
-  expect(placeRoute([point(52, 4), point(52.01, 4), point(52.02, 4, 1), point(52.03, 4, 1)], 3)!.lines).toHaveLength(2));
+  expect(placeRoute([point(52, 4), point(52.01, 4), point(52.02, 4, 1), point(52.03, 4, 1)], 3, BOX)!.lines).toHaveLength(2));
 
 it('has no map without a line', () => {
-  expect(placeRoute([], 3)).toBeNull();
-  expect(placeRoute([point(52, 4), point(52, 4)], 3)).toBeNull();
+  expect(placeRoute([], 3, BOX)).toBeNull();
+  expect(placeRoute([point(52, 4), point(52, 4)], 3, BOX)).toBeNull();
+});
+
+describe('the layout', () => {
+  /** Every combination that has a figure. */
+  const all = Array.from({ length: 2 ** SHARE_PARTS.length }, (_, n) =>
+    Object.fromEntries(SHARE_PARTS.map((part, i) => [part, Boolean(n & (2 ** i))])) as ShareChoices)
+    .filter(({ distance, moving, elevation, total }) => distance || moving || elevation || total);
+
+  it('keeps everything apart and above the footer, whatever the runner chose', () => {
+    expect(all).toHaveLength(240);
+    for (const choices of all) {
+      for (const hasRoute of [true, false]) {
+        const { strip, map, rows } = layoutImage(choices, hasRoute);
+        const message = JSON.stringify({ choices, hasRoute });
+        expect([strip !== null, map !== null], message).toEqual([choices.name || choices.date || choices.time, hasRoute]);
+        let y = strip?.height ?? 0;
+        if (map) {
+          expect(map.y, message).toBe(y);
+          expect(map.height - BORDER, message).toBeGreaterThan(500);
+          y += map.height;
+        }
+        for (const row of rows) {
+          expect(row.y, message).toBeGreaterThan(y);
+          // The bottom of the figures: see ShareImage.
+          y = row.y + 32 + row.size;
+        }
+        expect(y, message).toBeLessThan(IMAGE.height - FOOTER);
+      }
+    }
+  });
+
+  it('has exactly the figures that are on', () => {
+    const of = { distance: ['distance'], elevation: ['gain'], moving: ['movingTime', 'movingPace'], total: ['totalTime', 'averagePace'] };
+    for (const choices of all) {
+      const expected = Object.entries(of).flatMap(([part, figures]) => (choices[part as keyof typeof of] ? figures : []));
+      expect(layoutImage(choices, true).rows.flatMap(({ figures }) => figures).sort()).toEqual(expected.sort());
+    }
+    expect(layoutImage({ ...FIRST_CHOICES, map: true }, true).rows.map(({ figures }) => figures)).toEqual([['distance'], ['movingTime', 'movingPace']]);
+  });
+});
+
+it('cuts off a name that does not fit, also between emoji', () => {
+  expect(fitText('Sunset Run', 36, 500)).toBe('Sunset Run');
+  for (const name of ['W'.repeat(60), 'A long name with many words in it '.repeat(2), '🏃'.repeat(60)]) {
+    const short = fitText(name, 36, 500);
+    expect(short).toMatch(/^.+…$/u);
+    expect(short.isWellFormed()).toBe(true);
+    expect(textWidth(short) * 36).toBeLessThanOrEqual(500);
+  }
 });

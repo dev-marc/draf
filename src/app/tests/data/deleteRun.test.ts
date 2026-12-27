@@ -36,7 +36,7 @@ const left = (id: string) => [
 ];
 const backup = async () => {
   const zip = new FakeZip();
-  return { zip, ids: await writeBackup(store, zip, (run) => run.id, () => {}) };
+  return { zip, ids: await writeBackup(store, zip, () => {}) };
 };
 
 it.each([['with', 20], ['without', 0]])('leaves nothing of a run %s points, and does not touch the others', (_, points) => {

@@ -3,8 +3,7 @@
     "name": "Draf"
   },
   "page": {
-    "run": "A run shared with Draf",
-    "privacy": "Privacy – Draf"
+    "run": "A run shared with Draf"
   },
   "about": {
     "title": "Draf: the privacy-first run tracking app",
@@ -27,9 +26,9 @@
   },
   "figures": {
     "distance": "Distance",
-    "time": "Time",
+    "time": "Total time",
     "movingTime": "Moving time",
-    "pace": "Pace",
+    "pace": "Average pace",
     "movingPace": "Moving pace",
     "gain": "Elevation gain",
     "loss": "Elevation loss"
@@ -42,9 +41,10 @@
   "route": {
     "title": "Route",
     "alt": "Map with the route, north up",
+    "shapeAlt": "Shape of the route, north up",
     "start": "Start",
     "finish": "Finish",
-    "none": "This run was shared without a map.",
+    "none": "This run was shared without its route.",
     "attribution": "OpenStreetMap contributors",
     "privacy": "The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.",
     "tilesFailed": "The map background could not be loaded (completely). The route is still shown.",
@@ -67,47 +67,12 @@
     "title": "Splits",
     "km": "Km",
     "climb": "Climb",
-    "none": "No splits."
+    "none": "No splits.",
+    "time": "Time",
+    "pace": "Pace"
   },
   "footer": {
     "privacy": "Privacy",
     "home": "draf.run"
-  },
-  "privacy": {
-    "title": "Privacy of shared runs and the cloud backup",
-    "intro": "What happens with a run that a runner shares with a link, and with the encrypted cloud backup of the app.",
-    "stored": {
-      "title": "What is stored of a shared run",
-      "text": "The run, encrypted on the runner's phone. The key is only in the link, so I cannot read the run. With it are the time it expires and a scrambled form of the code that can remove it. There is no name, date or start time in it."
-    },
-    "duration": {
-      "title": "How long a shared run stays",
-      "text": "A link works for 7 days, or until the runner removes it. An expired file is deleted within a few days."
-    },
-    "backup": {
-      "title": "What is stored of a cloud backup",
-      "text": "Each run as its own file, encrypted on the runner's phone. Only the runner's password opens them. It never leaves the phone, so I cannot read the runs, and I cannot get them back for someone who lost the password. What I can see: the number and size of the files, when each was uploaded and when the app last made contact. With it is a scrambled form of the code that gives access."
-    },
-    "backupDuration": {
-      "title": "How long a cloud backup stays",
-      "text": "Until the runner turns it off, or until the app has made no contact for about a year. Opening Draf counts as contact. After turning it off, a small marker without runs stays for about a year, so that another phone cannot put the backup back."
-    },
-    "addresses": {
-      "title": "IP addresses",
-      "text": "The server handles the IP address of the phone during a request. To prevent misuse, a scrambled form of it is kept when a run is shared or a cloud backup is made. It is normally gone within two days."
-    },
-    "others": {
-      "title": "Who else is involved",
-      "text": "Microsoft hosts this page, the shared runs and the cloud backups, in Western Europe, and handles IP addresses to do so. The map comes from OpenStreetMap, which sees your IP address and which area you view."
-    },
-    "unused": {
-      "title": "Not used",
-      "text": "No cookies, no analytics and no ads."
-    },
-    "contact": {
-      "title": "Questions or a complaint",
-      "mail": "Does a shared run show something about you? Mail <a>{{mail}}</a>. Send only the part of the link between # and the dot; the rest is the key. You can also complain to the data protection authority in your country.",
-      "github": "Report security problems and bugs <a>on GitHub</a>. Never put a shared link in a public issue."
-    }
   }
 }
