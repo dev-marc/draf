@@ -132,7 +132,7 @@ Decisions are in [intent-022](../intents/intent-022-version-1-1/intent.md) and [
 
 - **Code:** the rules are in `src/core/cloud/`, and `src/platform/cloud.ts` has the encryption and the requests.
 - **Keys:** the backup password has 125 random bits. HMAC-SHA256 with a fixed label derives from it the id of the backup, the access key, the encryption key and the key for file names. Only the id, the access key and the names reach the server.
-- **Files:** each run is one file, encrypted with AES-256-GCM. The id of the backup and the name of the file are part of what is checked, so the server cannot swap files. A file never changes.
+- **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes.
 - **When:** right after stopping, when the app opens and with **Try now**. Never during a recording. Opening the app makes contact at most once a day.
 - **Schema version 5** adds `cloud_backups` and `cloud_files`. The roles of a backup are current, next (a new password, until everything is uploaded) and retired (must still be closed on the server). A deleted run stays in `cloud_files` as `removing` until the server has deleted it.
 - **New password:** the old backup stays in use until all runs are in the new one.

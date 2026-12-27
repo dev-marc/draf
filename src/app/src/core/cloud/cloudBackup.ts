@@ -338,6 +338,8 @@ export function createCloudBackup({ store, server, crypto, passwords, now, isRec
           const name = await fileNameOf(crypto.sha256, keys, run.id);
           if (files.delete(name)) present.push(run.id);
         }
+        // Deleted on this phone, but the server does not know that yet.
+        for (const runId of store.cloudRemovals(keys.id)) files.delete(await fileNameOf(crypto.sha256, keys, runId));
         const before = new Set(present);
         const result = await restoreBackup(
           // They are not in an export.
@@ -368,11 +370,6 @@ export function createCloudBackup({ store, server, crypto, passwords, now, isRec
     },
 
     status,
-    /** Whether the runner does not need an export to be safe. */
-    isWorking: (): boolean => {
-      const { state, isStuck } = status();
-      return state === 'on' && !isStuck;
-    },
     /** For useSyncExternalStore. */
     subscribe(listener: () => void): () => void {
       listeners.add(listener);

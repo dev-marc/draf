@@ -98,7 +98,8 @@ working. As with shared runs, IP addresses are only used as a scrambled counter 
 
 - A chart icon on the start screen, left of the gear, opens the page. Screen readers announce it as "Statistics".
 - It opens on the current month and shows the distance, the time, the average pace and the activities of that month.
-- Arrows and swiping change the month: left is earlier, right is later. The range is from the month of the first run up to
+- Arrows and swiping change the month: the left arrow is earlier, the right arrow is later. Swiping turns the page as
+  usual: a swipe to the right shows the earlier month (confirmed by the owner on 2026-12-27). The range is from the month of the first run up to
   the current month. At the ends, the arrow is disabled.
 - **Time** is the time in the activity list, not the moving time. **Average pace** is the total time divided by the total
   distance, of the runs that have a distance. Without distance, it shows a dash.

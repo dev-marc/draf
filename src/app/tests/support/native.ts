@@ -12,6 +12,8 @@ export type Phone = {
   files: Map<string, { content: string; lastModified: number }>;
   /** Notification text of the foreground service, or null when it is off. */
   notification: string | null;
+  /** Writing a file takes until this is done. */
+  writing?: Promise<void>;
   /** The language of the phone, as Android writes it. */
   language: string;
   location: 'full' | 'reduced' | 'notGranted';
@@ -198,7 +200,7 @@ class File {
   get modificationTime() { return this.lastModified; }
   create() { this.writeSync(''); }
   writeSync(content: string) { phone.files.set(this.uri, { content, lastModified: Date.now() }); }
-  async write(content: string) { this.writeSync(content); }
+  async write(content: string) { this.writeSync(content); await phone.writing; }
   async text() { return phone.files.get(this.uri)!.content; }
   open() { return new Handle(this.uri); }
   async copy(to: File) { if (phone.copyFails) throw new Error('copy'); to.writeSync(await this.text()); }

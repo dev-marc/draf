@@ -2,6 +2,8 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Azure.Core;
+using Azure.Core.Pipeline;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Draf.Api;
@@ -194,6 +196,39 @@ public sealed class BackupApiTests : IAsyncLifetime
         Assert.Equal(3, (await Stored(used)).Count);
         Is(HttpStatusCode.NotFound, "not_found", await Api().OpenAsync(unused, Key));
         Assert.Equal(2, FilesOf(await Api().OpenAsync(used, Key)).Length);
+    }
+
+    [Fact]
+    public async Task Keeps_a_backup_that_makes_contact_during_the_clean_up()
+    {
+        var name = NewName();
+        var id = await NewBackup(name);
+        time.Now = time.Now.AddYears(1);
+        // The clean-up has already listed it as unused, and is about to mark it.
+        var contact = new BeforeMarking(id, async () => Assert.Equal(BackupStatus.Ok, (await Store().OpenAsync(id, Key)).Status));
+        var settings = new BlobClientOptions();
+        settings.AddPolicy(contact, HttpPipelinePosition.PerCall);
+        Assert.True(await new BackupStore(new(SharedRunApiTests.Azurite, settings), Options, time).CleanUpAsync());
+        Assert.True(contact.IsDone);
+        Assert.Equal([name], FilesOf(await Api().OpenAsync(id, Key)));
+    }
+
+    private sealed class BeforeMarking(string id, Func<Task> work) : HttpPipelinePolicy
+    {
+        public bool IsDone { get; private set; }
+
+        public override async ValueTask ProcessAsync(HttpMessage message, ReadOnlyMemory<HttpPipelinePolicy> pipeline)
+        {
+            var uri = message.Request.Uri.ToUri();
+            if (!IsDone && uri.AbsolutePath.EndsWith($"/info/{id}", StringComparison.Ordinal) && uri.Query.Contains("comp=metadata", StringComparison.Ordinal))
+            {
+                IsDone = true;
+                await work();
+            }
+            await ProcessNextAsync(message, pipeline);
+        }
+
+        public override void Process(HttpMessage message, ReadOnlyMemory<HttpPipelinePolicy> pipeline) => ProcessNext(message, pipeline);
     }
 
     [Fact]

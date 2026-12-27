@@ -146,10 +146,8 @@ describe('uploading', () => {
     a.add('run-5');
     await a.sync();
     expect(a.cloud.status()).toMatchObject({ waiting: 2, isStuck: false });
-    expect(a.cloud.isWorking()).toBe(true);
     clock++;
     expect(a.cloud.status()).toMatchObject({ waiting: 2, isStuck: true });
-    expect(a.cloud.isWorking()).toBe(false);
     online.mode = 'ok';
     await a.sync();
     expect(a.cloud.status()).toMatchObject({ waiting: 0, isStuck: false });
@@ -392,6 +390,19 @@ describe('a new password', () => {
     expect(await onlineFiles()).toEqual([]);
   });
 
+  it('keeps the old backup when a run starts halfway', async () => {
+    await a.setUp();
+    let adds = 0;
+    online.before = (method) => { if (method === 'add' && ++adds === 2) a.recording.on = true; };
+    await a.cloud.renew(OTHER);
+    await a.cloud.sync();
+    expect([(await onlineFiles()).length, (await onlineFiles(OTHER)).length]).toEqual([3, 2]);
+    online.before = null;
+    a.recording.on = false;
+    await a.sync();
+    expect([(await onlineFiles()).length, (await onlineFiles(OTHER)).length]).toEqual([0, 3]);
+  });
+
   it('still deletes the old backup when that failed at first', async () => {
     await a.setUp();
     online.before = (method) => { if (method === 'close') online.mode = 'offline'; };
@@ -432,7 +443,6 @@ describe('two phones', () => {
     b.add('run-b');
     await b.sync();
     expect(b.cloud.status().state).toBe('closed');
-    expect(b.cloud.isWorking()).toBe(false);
     expect(await onlineFiles()).toEqual([]);
     const count = online.requests.length;
     clock += 30 * DAY;
@@ -481,11 +491,25 @@ describe('a password that Android lost', () => {
 
   it('asks for it again, and does not take another one', async () => {
     expect(a.cloud.status()).toMatchObject({ state: 'locked', waiting: 1 });
+    const b = phone();
+    b.add('run-b');
+    await b.setUp(OTHER);
     await expect(restore(a, OTHER)).rejects.toMatchObject({ code: 'missing' });
+    expect(a.ids()).not.toContain('run-b');
     expect(await restore(a)).toEqual({ added: 0, present: 3, failed: 0 });
     await a.cloud.sync();
     expect(a.cloud.status()).toMatchObject({ state: 'on', waiting: 0 });
     expect(await onlineFiles()).toHaveLength(4);
+  });
+
+  it('does not bring back a run that was deleted in the meantime', async () => {
+    a.store.deleteRun('run-1');
+    await a.cloud.sync();
+    expect(await onlineFiles()).toHaveLength(3);
+    expect(await restore(a)).toEqual({ added: 0, present: 2, failed: 0 });
+    await a.cloud.sync();
+    expect(a.store.listFinished().map(({ id }) => id).sort()).toEqual(['run-2', 'run-3', 'run-4']);
+    expect(await onlineFiles()).toHaveLength(3);
   });
 
   it('can be replaced by a new one', async () => {

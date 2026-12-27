@@ -50,9 +50,7 @@ function phoneWith(runs: number): Phone {
 const runIds = (phone: Phone) => phone.db.getAllSync<{ id: string }>('SELECT id FROM runs ORDER BY id', []).map(({ id }) => id);
 
 async function start(phone: Phone) {
-  const app = await launch(phone);
-  // Loading the app installs Expo's fetch, so this has to come after it.
-  globalThis.fetch = fetchFrom(cloud) as never;
+  const app = await launch(phone, { fetch: fetchFrom(cloud) });
   const RN: typeof ReactNative = require('react-native');
   const { screen } = app;
   const last = async (name: string) => {
@@ -131,6 +129,47 @@ it('uploads a run right after stopping, and not while running', async () => {
   await app.hold();
   await app.wait(100);
   expect(cloud.files(cloud.only).size).toBe(2);
+});
+
+it('stops an upload when a run starts', async () => {
+  const app = await start(phoneWith(1));
+  await app.setUp();
+  await app.pressBack();
+  await app.pressBack();
+  const signals: AbortSignal[] = [];
+  globalThis.fetch = ((_: string, { signal }: { signal: AbortSignal }) => new Promise((_resolve, reject) => {
+    signals.push(signal);
+    signal.addEventListener('abort', () => reject(new Error('aborted')));
+  })) as never;
+  jest.setSystemTime(Date.now() + 2 * DAY);
+  await app.reopen();
+  expect(signals.map(({ aborted }) => aborted)).toEqual([false]);
+  await app.go();
+  expect(signals.map(({ aborted }) => aborted)).toEqual([true]);
+});
+
+it('uploads what is waiting when Draf is started again', async () => {
+  const phone = phoneWith(2);
+  const app = await start(phone);
+  cloud.before = (method) => { if (method === 'add') cloud.mode = 'offline'; };
+  await app.setUp();
+  expect(cloud.files(cloud.only).size).toBe(0);
+  cloud.before = null;
+  cloud.mode = 'ok';
+  await (await start(phone)).wait(100);
+  expect(cloud.files(cloud.only).size).toBe(2);
+});
+
+it('is not confused when the answer to an upload got lost', async () => {
+  const app = await start(phoneWith(2));
+  cloud.before = (method) => { if (method === 'add') cloud.mode = 'answerLost'; };
+  await app.setUp();
+  expect([cloud.files(cloud.only).size, app.sees(text.again.replace('{{count}}', '2'))]).toEqual([1, true]);
+  cloud.before = null;
+  cloud.mode = 'ok';
+  await app.tap(text.tryNow);
+  await app.wait(100);
+  expect([cloud.files(cloud.only).size, app.sees(text.complete)]).toEqual([2, true]);
 });
 
 it('says how many runs are waiting, and tries again', async () => {

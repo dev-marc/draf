@@ -279,6 +279,7 @@
     "noSpace": "Er is te weinig opslagruimte op je telefoon. Er is niets veranderd."
   },
   "image": {
+    "credit": "© OpenStreetMap contributors",
     "title": "Je afbeelding",
     "making": "Afbeelding maken…",
     "alt": "De afbeelding die je deelt",

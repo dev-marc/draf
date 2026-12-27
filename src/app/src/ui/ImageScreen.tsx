@@ -38,10 +38,25 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
   const drawing = useRef<Svg>(null);
   /** Not in front of another app. */
   const mayOpenMenu = useRef(true);
+  const [isVisible, setIsVisible] = useState(true);
+  /** Android can hold up the map and the drawing while Draf is not visible, so a failure then says nothing. */
+  const wasLeft = useRef(false);
+  const isMaking = state.name === 'loading' || state.name === 'drawing';
 
-  useEffect(() => onAppVisible((isVisible) => {
-    if (!isVisible) mayOpenMenu.current = false;
-  }), []);
+  useEffect(() => onAppVisible((nowVisible) => {
+    if (!nowVisible) {
+      mayOpenMenu.current = false;
+      if (isMaking) wasLeft.current = true;
+    }
+    setIsVisible(nowVisible);
+  }), [isMaking]);
+
+  useEffect(() => {
+    if (state.name !== 'failed' || !isVisible || !wasLeft.current) return;
+    // Once. If it fails again, the runner hears it.
+    wasLeft.current = false;
+    start();
+  }, [state.name, isVisible]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -79,10 +94,11 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
 
   const isDrawing = state.name === 'drawing';
   useEffect(() => {
-    if (!isDrawing) return;
+    // Android draws nothing while Draf is not visible.
+    if (!isDrawing || !isVisible) return;
     const timer = setTimeout(() => setState({ name: 'failed', isMap: false }), DRAW_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [isDrawing]);
+  }, [isDrawing, isVisible]);
 
   async function share(uri: string): Promise<void> {
     setShareFailed(false);
@@ -121,6 +137,11 @@ export function ImageScreen({ run, visible, onBack, bottomInset }: Props) {
 
   function retry(): void {
     mayOpenMenu.current = true;
+    wasLeft.current = false;
+    start();
+  }
+
+  function start(): void {
     isKept.current = false;
     setState({ name: 'loading' });
     setAttempt((n) => n + 1);

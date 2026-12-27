@@ -612,7 +612,13 @@ describe('the image', () => {
       done('UE5H');
     });
     const { shareAsync } = app.native.expoSharing;
+    const drawingLoads = async () => {
+      const image = nodes().find(({ type }) => type === 'RNSVGImage');
+      if (image) await app.report(() => (image.props.onLoad as (event: object) => void)({ nativeEvent: {} }));
+      await app.wait(100);
+    };
     return Object.assign(app, {
+      phone,
       toDataURL, shareAsync,
       /** Texts of the image, and the lines of the route. */
       drawn: () => ({
@@ -625,10 +631,9 @@ describe('the image', () => {
       mapArrives: async (uri = 'file:///data/user/0/nl.draf.app/cache/BitmapUtils1.png') => {
         phone.files.set(uri, { content: 'map', lastModified: Date.now() });
         await app.report(() => app.native.mapState.pictures.at(-1)!.finish(uri));
-        const image = nodes().find(({ type }) => type === 'RNSVGImage');
-        if (image) await app.report(() => (image.props.onLoad as (event: object) => void)({ nativeEvent: {} }));
-        await app.wait(100);
+        await drawingLoads();
       },
+      drawingLoads,
       layout: async () => {
         const view = nodes().find(({ props }) => typeof props.onLayout === 'function' && props.importantForAccessibility === 'no-hide-descendants')!;
         await app.report(() => (view.props.onLayout as (event: object) => void)({ nativeEvent: {} }));
@@ -693,6 +698,53 @@ describe('the image', () => {
     expect([app.shareAsync.mock.calls.length, app.label(words.alt)]).toEqual([0, true]);
     await app.tap(words.again);
     expect(app.shareAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open the menu after going back while the image is being kept', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    let written = () => {};
+    app.phone.writing = new Promise((resolve) => { written = resolve; });
+    await app.mapArrives();
+    expect([app.toDataURL.mock.calls.length, app.has(words.making)]).toEqual([1, true]);
+    await app.report(() => app.RN.DeviceEventEmitter.emit('hardwareBackPress'));
+    written();
+    await app.wait(100);
+    expect([app.sees(text.asImage), app.shareAsync.mock.calls.length]).toEqual([true, 0]);
+  });
+
+  it('is there after coming back to Draf, however long that took', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    await app.appState('background');
+    const uri = 'file:///data/user/0/nl.draf.app/cache/BitmapUtils1.png';
+    app.phone.files.set(uri, { content: 'map', lastModified: Date.now() });
+    await app.report(() => app.pictures()[0]!.finish(uri));
+    // Android draws nothing now.
+    await app.wait(60_000);
+    await app.appState('active');
+    expect([app.sees(words.failed), app.has(words.making)]).toEqual([false, true]);
+    await app.drawingLoads();
+    expect([app.label(words.alt), app.shareAsync.mock.calls.length]).toEqual([true, 0]);
+  });
+
+  it('starts again once when the map failed while Draf was not visible', async () => {
+    const app = await making();
+    await app.open();
+    await app.tap(text.createImage);
+    await app.appState('background');
+    await app.wait(30_000);
+    expect(app.pictures()).toHaveLength(1);
+    await app.appState('active');
+    expect([app.pictures().length, app.sees(words.mapFailed)]).toEqual([2, false]);
+    await app.wait(30_000);
+    expect([app.pictures().length, app.sees(words.mapFailed)]).toEqual([2, true]);
+    // A failure that the runner has seen stays.
+    await app.appState('background');
+    await app.appState('active');
+    expect([app.pictures().length, app.sees(words.mapFailed)]).toEqual([2, true]);
   });
 
   it.each([
