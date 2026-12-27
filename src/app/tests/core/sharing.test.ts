@@ -182,6 +182,15 @@ describe('the shared data', () => {
     expect(new Set(places).size).toBe(places.length);
   });
 
+  it('shows no heights where the phone had none', () => {
+    const points = straight(6000).map((p, i) => ({ ...p, ele: i < 700 || i > 1500 ? null : 10 }));
+    const partly = analyze([points]);
+    const { heights, paces } = toSharedRun({ ...run, distanceM: 6000 }, partly, partly.points, only('distance', 'moving', 'elevation'));
+    expect(heights![0]!.km).toBeGreaterThan(2);
+    expect(heights!.at(-1)!.km).toBeLessThan(4.6);
+    expect([paces![0]!.km, paces!.at(-1)!.km]).toEqual([0, 6]);
+  });
+
   it('keeps the segments apart, so that the page does not draw a line across a pause', () => {
     const [before, after] = shared.route!;
     expect(north({ lat: before!.at(-1)![0] })).toBeCloseTo(3000, 0);

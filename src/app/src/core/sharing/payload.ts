@@ -58,16 +58,18 @@ type Row = { km: number; value: number | null };
 
 /**
  * The rows of the chart are at equal times, so their number and places would tell how long the run took. These are at round,
- * equal distances, from the start to `endKm`. A gap is a pause, and stays when `gaps` is on.
+ * equal distances, from the start to `endKm` unless the values begin later or
+ * end sooner. A gap is a pause, and stays when `gaps` is on.
  */
 function evenRows(rows: ChartRow[], value: 'pace' | 'ele', gaps: boolean, endKm: number): Row[] {
   const lines = toLines(gaps ? rows : rows.filter((row) => row[value] !== null), value);
   const step = Math.max(MIN_STEP_KM, Math.ceil((endKm / MAX_ROWS) * 100) / 100);
   return lines.flatMap((line, n) => {
     const result: Row[] = n > 0 ? [{ km: line[0]!.km, value: null }] : [];
-    const last = n === lines.length - 1 ? Math.floor(endKm / step) : Math.floor(line.at(-1)!.km / step);
+    const [from, to] = [line[0]!.km, line.at(-1)!.km];
+    const last = Math.floor((endKm - to <= step ? endKm : to) / step);
     let i = 0;
-    for (let k = n === 0 ? 0 : Math.ceil(line[0]!.km / step); k <= last; k++) {
+    for (let k = n === 0 && from <= step ? 0 : Math.ceil(from / step); k <= last; k++) {
       const km = k * step;
       while (i + 2 < line.length && line[i + 1]!.km < km) i++;
       const [a, b] = [line[i]!, line[i + 1]!];
