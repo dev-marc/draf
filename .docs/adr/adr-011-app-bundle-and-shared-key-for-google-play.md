@@ -1,7 +1,7 @@
 # ADR 011: An app bundle and the same signing key for Google Play
 
-- **Status:** Proposed
-- **Decision date:** –
+- **Status:** Accepted
+- **Decision date:** 2026-12-27
 - **Record date:** 2026-12-27
 
 ## Context

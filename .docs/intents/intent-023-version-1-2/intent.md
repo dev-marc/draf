@@ -1,19 +1,17 @@
 # Intent: Version 1.2, with names, a map setting, choices when sharing and Google Play
 
 - **ID:** intent-023
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-27
-- **Approved by:** –
-- **Approval date:** –
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-27
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md),
   [ADR 004](../../adr/adr-004-github-pages-project-site.md),
   [ADR 005](../../adr/adr-005-build-and-sign-in-github-actions.md),
   [ADR 008](../../adr/adr-008-shared-runs-on-azure.md),
   [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md),
-  [ADR 011](../../adr/adr-011-app-bundle-and-shared-key-for-google-play.md) (proposed),
-  [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md) (proposed)
-
-ADR 011 and ADR 012 must be accepted before anything is built on them.
+  [ADR 011](../../adr/adr-011-app-bundle-and-shared-key-for-google-play.md),
+  [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md)
 
 ## Problem
 
@@ -132,7 +130,7 @@ The rows on the start screen and in Statistics show the average pace after the t
 
 In English and Dutch:
 
-- **Main message:** "The privacy-first run tracking app", in Dutch "De privacy-first hardloop app", is at the top of the homepage, in the title of the site and in the preview on social
+- **Main message:** "The privacy-first run tracking app", in Dutch "De privacy-first hardloopapp", is at the top of the homepage, in the title of the site and in the preview on social
   media. That Draf is free, "and I plan to keep it that way", is mentioned in small print at the top and as the last feature.
 - **Homepage:** has the buttons **Install Draf** and **Become a beta tester**. The sections Privacy and Download disappear.
 - **Reporting:** "Report what you found" leads to the issues on GitHub. The explanation about reporting and the note "Reports are public" disappear; the
@@ -153,7 +151,7 @@ In English and Dutch:
 
 ### Dutch slogan
 
-"De privacy-first hardloop app" replaces "De hardloopapp die je privacy vooropstelt" everywhere: in the app, the share image, the page of
+"De privacy-first hardloopapp" replaces "De hardloopapp die je privacy vooropstelt" everywhere: in the app, the share image, the page of
 shared runs and the website.
 
 ### Style guide

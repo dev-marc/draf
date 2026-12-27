@@ -1,7 +1,7 @@
 # ADR 012: The runner chooses what a shared run contains
 
-- **Status:** Proposed
-- **Decision date:** –
+- **Status:** Accepted
+- **Decision date:** 2026-12-27
 - **Record date:** 2026-12-27
 
 ## Context
@@ -48,7 +48,7 @@ share too.
 
 ## Supersession
 
-After acceptance, this ADR replaces the rule in ADR 003 and ADR 008 that a shared run leaves out the name, date and time. The
+This ADR replaces the rule in ADR 003 and ADR 008 that a shared run leaves out the name, date and time. The
 rest of both ADRs stays.
 
 ## Sources
