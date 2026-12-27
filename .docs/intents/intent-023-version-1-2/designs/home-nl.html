@@ -126,11 +126,10 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 .langs{display:flex;gap:4px;border:1px solid var(--line-strong);padding:3px}
 .langs a{display:flex;align-items:center;gap:8px;padding:8px 10px}.langs svg{width:22px;height:15px;display:block}
 .langs [aria-current]{background:var(--lime);color:var(--bg)}
-.free{margin:32px 0 0;padding:16px 20px;border-left:6px solid var(--lime);background:var(--lime-soft);font-weight:800;font-size:21px;line-height:30px;max-width:480px}
-.hero .btns{margin:0}.freebig h2{color:var(--lime);margin-bottom:24px}.freebig .facts{grid-template-columns:repeat(3,1fr);margin:32px 0 0}
+.kick{color:var(--lime);font-weight:800;font-size:18px;line-height:24px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:20px}
+.hero .btns{margin:0}
 .privacy{max-width:760px}.privacy h2{font-size:32px;margin:48px 0 16px}.privacy h3{margin-top:24px}
 .mock{background:#333;color:#fff;font:400 14px/20px var(--sans);padding:8px 24px;margin:0;max-width:none}
-@media(max-width:760px){.freebig .facts{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -151,14 +150,14 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 <main id="main">
   <div class="wrap hero">
     <div>
+      <p class="kick">De hardloopapp die je privacy vooropstelt</p>
       <h1>Jouw run blijft <em>van jou</em></h1>
       <p class="lead">Draf neemt je run op en bewaart die op je telefoon. Zonder account.</p>
       <div class="btns">
         <a class="btn" href="install.html">Installeer Draf</a>
         <a class="btn line" href="mailto:marcmathijssen%2Bdraf@gmail.com?subject=B%C3%A8tatester">Word bètatester</a>
       </div>
-      <p class="free">Gratis, en dat wil ik zo houden.</p>
-      <p class="under muted small">Voor Android 7.0 of nieuwer. Niet voor iPhone.</p>
+      <p class="under muted small">Gratis, en dat wil ik zo houden. Voor Android 7.0 of nieuwer. Niet voor iPhone.</p>
     </div>
     <figure>
       <div role="img" aria-label="Voorbeeld van het opnamescherm: 32 minuten en 10 seconden, 5,84 kilometer.">
@@ -227,6 +226,10 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
             <h3>Neem je run mee</h3>
             <p class="muted">Bewaar een run als GPX-bestand voor een andere app of je computer.</p>
           </div>
+          <div class="feature">
+            <h3>Gratis</h3>
+            <p class="muted">Draf is gratis, en dat wil ik zo houden. Geen abonnement en geen betaalde functies.</p>
+          </div>
         </div>
         <figure>
           <div class="phones" role="img" aria-label="Voorbeelden van de lijst met activiteiten en het exportscherm.">
@@ -270,7 +273,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
               <div class="c">
                 <div class="r">
                   <span class="d s28">Export</span>
-                  <span class="b">Terug</span>
+                  
                 </div>
                 <div class="card">
                   <div>
@@ -296,17 +299,7 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
       </div>
     </div>
   </section>
-  <section class="freebig" id="free">
-    <div class="wrap">
-      <h2>Gratis</h2>
-      <p class="lead wide">Draf is gratis, en dat wil ik zo houden.</p>
-      <dl class="facts">
-        <div><dt>Geen abonnement</dt><dd>Je hoeft nooit betaalgegevens in te vullen.</dd></div>
-        <div><dt>Geen betaalde functies</dt><dd>Iedereen krijgt alles wat Draf kan.</dd></div>
-        <div><dt>Geen advertenties</dt><dd>Niet in de app en niet op deze website.</dd></div>
-      </dl>
-    </div>
-  </section>
+  
   <section id="roadmap">
     <div class="wrap">
       <h2>Wat er misschien komt</h2>
@@ -337,13 +330,9 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
       <p class="lead wide">Draf is onderweg naar Google Play. Google vraagt eerst om een test met een groep hardlopers. Loop je met een Android-telefoon? Stuur me een mailtje, dan voeg ik je toe.</p>
       <div class="btns">
         <a class="btn" href="mailto:marcmathijssen%2Bdraf@gmail.com?subject=B%C3%A8tatester">Stuur een mailtje</a>
-        <a class="btn line" href="https://github.com/dev-marc/draf/issues/new?template=tester-report.yml">Meld wat je vond</a>
+        <a class="btn line" href="https://github.com/dev-marc/draf/issues">Meld wat je vond</a>
       </div>
-      <p class="muted">Gebruik het e-mailadres van je Google-account, want dat heeft Google Play nodig. Ik gebruik het alleen voor de test. Melden doe je op GitHub, met een gratis account. Nederlands en Engels zijn allebei welkom.</p>
-      <div class="note">
-        <h3>Meldingen zijn openbaar</h3>
-        <p>Plaats geen echte routes, GPX-bestanden, exports of links naar gedeelde runs. Vond je een beveiligingsprobleem? <a href="https://github.com/dev-marc/draf/security/advisories/new">Meld het besloten</a>.</p>
-      </div>
+      <p class="muted">Gebruik het e-mailadres van je Google-account, want dat heeft Google Play nodig. Ik gebruik het alleen voor de test.</p>
     </div>
   </section>
   
