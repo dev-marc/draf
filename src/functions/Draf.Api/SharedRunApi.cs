@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Draf.Api;
 
 /// <summary>What to answer. Errors are codes: the app and the page have the texts.</summary>
-public sealed record Answer(HttpStatusCode Status, string? Error = null, BinaryData? Content = null, DateTimeOffset? ExpiresAt = null);
+public sealed record Answer(HttpStatusCode Status, string? Error = null, BinaryData? Content = null, object? Json = null);
 
 /// <summary>The rules of the API, apart from Azure Functions so that they can be tested.</summary>
 public sealed partial class SharedRunApi(SharedRunStore? store, int trustedProxies = 0)
@@ -26,14 +26,14 @@ public sealed partial class SharedRunApi(SharedRunStore? store, int trustedProxi
     {
         if (store is null) return Unavailable;
         if (!Id().IsMatch(id) || !DeleteCode().IsMatch(deleteCode ?? "")) return Invalid();
-        var content = await ReadAsync(body);
+        var content = await Body.ReadAsync(body, MaxBytes);
         if (content is null) return new(HttpStatusCode.RequestEntityTooLarge, "too_large");
         if (content.ToMemory().IsEmpty) return Invalid();
 
         var result = await store.UploadAsync(id, deleteCode!, content, SenderOf(forwardedFor, trustedProxies));
         return result.Status switch
         {
-            UploadStatus.Created => new(HttpStatusCode.Created, ExpiresAt: result.ExpiresAt),
+            UploadStatus.Created => new(HttpStatusCode.Created, Json: new { expiresAt = result.ExpiresAt.ToUnixTimeMilliseconds() }),
             UploadStatus.Exists => new(HttpStatusCode.Conflict, "exists"),
             UploadStatus.TooMany => new(HttpStatusCode.TooManyRequests, "too_many"),
             _ => new(HttpStatusCode.ServiceUnavailable, "off"),
@@ -73,18 +73,4 @@ public sealed partial class SharedRunApi(SharedRunStore? store, int trustedProxi
     }
 
     private static Answer Invalid() => new(HttpStatusCode.BadRequest, "invalid");
-
-    /// <summary>Null when it is too large. Stops reading then.</summary>
-    private static async Task<BinaryData?> ReadAsync(Stream body)
-    {
-        using var content = new MemoryStream();
-        var buffer = new byte[81920];
-        int count;
-        while ((count = await body.ReadAsync(buffer)) > 0)
-        {
-            if (content.Length + count > MaxBytes) return null;
-            content.Write(buffer, 0, count);
-        }
-        return new BinaryData(content.ToArray());
-    }
 }

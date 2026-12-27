@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Draf.Api;
@@ -11,7 +12,7 @@ namespace Draf.Api.Tests;
 /// <summary>Against Azurite, the storage emulator: see src/functions/README.md.</summary>
 public sealed class SharedRunApiTests : IAsyncLifetime
 {
-    private const string Azurite =
+    internal const string Azurite =
         "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;"
         + "AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;"
         + "BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;";
@@ -50,7 +51,7 @@ public sealed class SharedRunApiTests : IAsyncLifetime
         var id = NewId();
         var created = await Upload(Api(), id);
         Assert.Equal(HttpStatusCode.Created, created.Status);
-        Assert.Equal(time.GetUtcNow().AddDays(7), created.ExpiresAt);
+        Assert.Equal($$"""{"expiresAt":{{time.GetUtcNow().AddDays(7).ToUnixTimeMilliseconds()}}}""", JsonSerializer.Serialize(created.Json));
         var answer = await Api().GetAsync(id);
         Assert.Equal((HttpStatusCode.OK, "secret"), (answer.Status, answer.Content!.ToString()));
     }
@@ -218,10 +219,4 @@ public sealed class SharedRunApiTests : IAsyncLifetime
     }
 
     private static async Task<(HttpStatusCode, string?)> Failure(Task<Answer> answer) => ((await answer).Status, (await answer).Error);
-
-    private sealed class FakeTime(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-        public override DateTimeOffset GetUtcNow() => Now;
-    }
 }

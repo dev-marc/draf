@@ -1,7 +1,7 @@
-// Checks that sharing works on a real server: uploads a random test file, reads it and removes it again.
+// Checks that sharing and the cloud backup work on a real server: uploads random test files, reads them and removes them again.
 //   node scripts/check-share.mjs https://share.draf.run
 //   node scripts/check-share.mjs https://share.draf.run reachable   only checks that the page, its preview image and the API answer
-// The test file is not a run. Each full check counts as two uploads for the limits.
+// The test files are not runs. Each full check counts as two uploads and one new backup for the limits.
 import { randomBytes } from 'node:crypto';
 
 const [address, mode] = process.argv.slice(2);
@@ -11,8 +11,9 @@ if (!address || (mode && mode !== 'reachable')) {
 }
 const site = new URL(address).origin;
 const text = (bytes) => randomBytes(bytes).toString('base64url');
-const call = (method, id, options = {}) =>
-  fetch(`${site}/api/runs/${id}`, { method, signal: AbortSignal.timeout(60_000), ...options });
+const call = (method, id, options = {}) => request(method, `runs/${id}`, options);
+const request = (method, path, options = {}) =>
+  fetch(`${site}/api/${path}`, { method, signal: AbortSignal.timeout(60_000), ...options });
 
 async function step(name, expected, response) {
   const { status } = response;
@@ -49,6 +50,20 @@ try {
       await step('It is gone', 404, await call('GET', id));
     }
     console.log('Sharing works.');
+
+    const [backup, name, content] = [text(16), text(16), text(2000)];
+    const own = { headers: { 'X-Draf-Access-Key': text(32) } };
+    const other = { headers: { 'X-Draf-Access-Key': text(32) } };
+    await step('Make a backup', 204, await request('PUT', `backups/${backup}`, own));
+    await step('Add a file to it', 204, await request('PUT', `backups/${backup}/files/${name}`, { ...own, body: content }));
+    const { files } = JSON.parse(await step('Open the backup', 200, await request('GET', `backups/${backup}`, own)));
+    if (files.length !== 1 || files[0] !== name) throw new Error('The backup has other files.');
+    if (await step('Read the file', 200, await request('GET', `backups/${backup}/files/${name}`, own)) !== content) throw new Error('The server gave back something else.');
+    await step('Refuse a wrong key', 403, await request('GET', `backups/${backup}`, other));
+    await step('Refuse to turn it off with a wrong key', 403, await request('DELETE', `backups/${backup}`, other));
+    await step('Turn the backup off', 204, await request('DELETE', `backups/${backup}`, own));
+    await step('It stays off', 410, await request('GET', `backups/${backup}`, own));
+    console.log('Cloud backup works.');
   }
 } catch (error) {
   console.error(`FAILED  ${error.message}`);

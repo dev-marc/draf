@@ -1,12 +1,10 @@
 using System.Globalization;
 using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using Azure.Storage.Blobs.Specialized;
 
 namespace Draf.Api;
 
@@ -28,14 +26,12 @@ public sealed class SharedRunStore(BlobServiceClient client, SharingOptions opti
     private const string CodeKey = "code";
 
     private readonly BlobContainerClient runs = client.GetBlobContainerClient("runs");
-    private readonly BlobContainerClient counters = client.GetBlobContainerClient("counters");
-    /// <summary>Only the API can link an address to its counter.</summary>
-    private readonly byte[] addressKey = SHA256.HashData(Encoding.UTF8.GetBytes($"address:{options.Storage}"));
+    private readonly Counters counters = new(client, options.Storage);
 
     public async Task CreateContainersAsync()
     {
         await runs.CreateIfNotExistsAsync();
-        await counters.CreateIfNotExistsAsync();
+        await counters.CreateContainerAsync();
     }
 
     public async Task<UploadResult> UploadAsync(string id, string deleteCode, BinaryData content, IPAddress? address)
@@ -43,8 +39,9 @@ public sealed class SharedRunStore(BlobServiceClient client, SharingOptions opti
         if (!options.Enabled) return new(UploadStatus.Off);
         var now = time.GetUtcNow();
         // The address first, so that one sender who is over the limit does not use up the day of everyone else.
-        if (!await CountAsync(AddressCounter(address, now), options.MaxPerHourPerAddress)
-            || !await CountAsync($"day/{Text(now, "yyyyMMdd")}", options.MaxPerDay))
+        var hour = Text(now, "yyyyMMddHH");
+        if (!await counters.CountAsync($"address/{hour}/{counters.HashAddress(address, hour)}", options.MaxPerHourPerAddress)
+            || !await counters.CountAsync($"day/{Text(now, "yyyyMMdd")}", options.MaxPerDay))
         {
             return new(UploadStatus.TooMany);
         }
@@ -107,45 +104,6 @@ public sealed class SharedRunStore(BlobServiceClient client, SharingOptions opti
         !metadata.TryGetValue(ExpiresKey, out var text)
         || !long.TryParse(text, CultureInfo.InvariantCulture, out var expires)
         || time.GetUtcNow().ToUnixTimeMilliseconds() >= expires;
-
-    /// <summary>Adds one byte to a small file. Storage itself refuses it above the limit, also for requests at the same time.</summary>
-    private async Task<bool> CountAsync(string name, int limit)
-    {
-        if (limit <= 0) return false;
-        var blob = counters.GetAppendBlobClient(name);
-        await blob.CreateIfNotExistsAsync();
-        try
-        {
-            using var one = new MemoryStream([1]);
-            await blob.AppendBlockAsync(one, new AppendBlobAppendBlockOptions
-            {
-                Conditions = new AppendBlobRequestConditions { IfMaxSizeLessThanOrEqual = limit },
-            });
-            return true;
-        }
-        catch (RequestFailedException error) when (error.Status == 412)
-        {
-            return false;
-        }
-    }
-
-    /// <summary>The name differs every hour, so that the counters do not show how often someone shares.</summary>
-    private string AddressCounter(IPAddress? address, DateTimeOffset now)
-    {
-        var hour = Text(now, "yyyyMMddHH");
-        var hash = HMACSHA256.HashData(addressKey, Encoding.UTF8.GetBytes($"{hour}|{Network(address)}"));
-        return $"address/{hour}/{Convert.ToHexStringLower(hash)}";
-    }
-
-    /// <summary>With IPv6, one connection usually has all addresses that start with the same 64 bits.</summary>
-    private static string Network(IPAddress? address)
-    {
-        if (address is null) return "unknown";
-        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
-        return address.AddressFamily == AddressFamily.InterNetworkV6
-            ? Convert.ToHexString(address.GetAddressBytes().AsSpan(0, 8))
-            : address.ToString();
-    }
 
     private static string Hash(string code) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
 
