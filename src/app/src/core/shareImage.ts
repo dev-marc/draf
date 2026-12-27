@@ -61,6 +61,7 @@ export function textWidth(text: string): number {
     if (/[ .,:;'!|ijlI]/.test(char)) width += 0.34;
     else if (/[a-z0-9]/.test(char)) width += /[mw]/.test(char) ? 0.95 : 0.62;
     else if (/[A-Z]/.test(char)) width += /[MW]/.test(char) ? 1 : 0.76;
+    else if (/[@%Æ]/.test(char)) width += 1.1;
     // Accents, other alphabets and emoji.
     else width += char.codePointAt(0)! < 0x250 ? 0.76 : 1.3;
   }

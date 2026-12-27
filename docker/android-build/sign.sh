@@ -71,6 +71,7 @@ others=$(grep -vE '^(base/|BUNDLE-METADATA/|META-INF/|BundleConfig\.pb$)' /tmp/n
 [ -z "$others" ] || fail "The AAB has more than the app itself: $others"
 mkdir /tmp/bundle
 unzip -q /staging/app-release.aab -d /tmp/bundle
+mkdir -p /tmp/bundle/META-INF
 find /tmp/bundle/META-INF -maxdepth 1 -type f \
   \( -name 'MANIFEST.MF' -o -name '*.SF' -o -name '*.RSA' -o -name '*.DSA' -o -name '*.EC' \) -delete
 (cd /tmp/bundle && find . -type f -printf '"%P"\n' | LC_ALL=C sort > /tmp/files.txt \

@@ -16,6 +16,7 @@ import { Button } from './Button';
 import { ElevationChart, PaceChart } from './Chart';
 import { DeleteActivity } from './DeleteActivity';
 import { DASH, formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatTime } from './format';
+import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { RouteCard } from './RouteCard';
@@ -65,11 +66,13 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   );
 }
 
-function Details({ analysis }: { analysis: Analysis }) {
+type DetailsProps = { analysis: Analysis; showsMap: boolean; onChangeMap: (shows: boolean) => void };
+
+function Details({ analysis, showsMap, onChangeMap }: DetailsProps) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
   return (
     <>
-      <RouteCard points={analysis.points} />
+      <RouteCard points={analysis.points} showsMap={showsMap} onChangeMap={onChangeMap} />
       <PaceChart rows={rows} />
       <ElevationChart rows={rows} />
       <SplitsCard splits={analysis.splits} />
@@ -135,6 +138,8 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   const scroll = useRef<ScrollViewInstance>(null);
   const share = useActiveShare(run.id);
   const [sharing, setSharing] = useState(false);
+  /** Starts at the setting, does not change it, and stays when the share screen was open. */
+  const [showsMap, setShowsMap] = useState(mapSetting);
   /** The runner can change it here. */
   const [name, setName] = useState(run.name);
   /** A link was made during this visit, and its window is still open. */
@@ -189,7 +194,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
           {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
         </Card>
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {analysis && <Details analysis={analysis} />}
+        {analysis && <Details analysis={analysis} showsMap={showsMap} onChangeMap={setShowsMap} />}
         {share && (
           <>
             <ShareCard key={share.id} runId={run.id} share={share} />

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { analyze, type Analysis } from '../../src/core/analysis/analyze';
+import { paceDomain, toChartRows } from '../../src/core/analysis/chart';
 import { haversineM } from '../../src/core/analysis/geo';
 import { parseShareHash, shareLink, toBase64Url } from '../../src/core/sharing/link';
 import { FIRST_CHOICES, isLastFigure, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
@@ -94,6 +95,7 @@ const only = (...parts: (keyof ShareChoices)[]) =>
   Object.fromEntries(SHARE_PARTS.map((part) => [part, parts.includes(part)])) as ShareChoices;
 
 describe('the shared data', () => {
+  const none = { start: 0, finish: 0 };
   const analysis = analyze([straight(3000), straight(6000, 1, 3300)]);
   const run = { ...summary(analysis), id: 'secret-id', name: 'Hills with Kim' };
   const { visible } = trimRoute(analysis.points, 400, { start: 0.5, finish: 0.5 });
@@ -189,6 +191,32 @@ describe('the shared data', () => {
     expect(heights![0]!.km).toBeGreaterThan(2);
     expect(heights!.at(-1)!.km).toBeLessThan(4.6);
     expect([paces![0]!.km, paces!.at(-1)!.km]).toEqual([0, 6]);
+  });
+
+  it('has a shape of only the visible part, which says nothing about the hidden ends', () => {
+    // North, with 300 metres to the east before and after it. Those are hidden.
+    const east = (m: number) => m / (M_PER_DEG * Math.cos((45 * Math.PI) / 180));
+    const corner = analyze([Array.from({ length: 1201 }, (_, i) => {
+      const m = i * 3;
+      const p = at(i, Math.min(3000, Math.max(0, m - 300)));
+      return { ...p, lon: p.lon + east(Math.min(m, 300) + Math.max(0, m - 3300)) };
+    })]);
+    const { shape } = toSharedRun(run, corner, trimRoute(corner.points, 400, none).visible, only('distance'));
+    const xs = new Set(shape!.flat().map(([x]) => x));
+    expect(shape!.flat().length).toBeGreaterThan(50);
+    expect(xs.size).toBe(1);
+  });
+
+  it('limits a standstill in the paces to the chart, and shows pauses in the heights only with a time', () => {
+    const crawl = analyze([[...straight(3000), ...Array.from({ length: 300 }, (_, i) => at(1001 + i, 3000 + i * 0.05)),
+      ...straight(6000, 1, 3018).map((p) => ({ ...p, t: p.t + 300_000 }))]]);
+    const slowest = (list: { pace: number | null }[]) => Math.max(...list.map(({ pace }) => pace ?? 0));
+    const rows = toChartRows(crawl.points);
+    const [, max] = paceDomain(rows)!;
+    expect(slowest(rows)).toBeGreaterThan(max);
+    expect(slowest(toSharedRun(run, crawl, crawl.points, only('distance', 'moving')).paces!)).toBeLessThanOrEqual(max);
+    const gaps = (choices: ShareChoices) => toSharedRun(run, analysis, visible, choices).heights!.filter(({ ele }) => ele === null).length;
+    expect([gaps(only('distance', 'elevation')), gaps(only('distance', 'elevation', 'moving'))]).toEqual([0, 1]);
   });
 
   it('keeps the segments apart, so that the page does not draw a line across a pause', () => {

@@ -452,6 +452,18 @@ it('goes back to the activity with the back key', async () => {
   expect([app.has(en.name.change), app.has(text.open)]).toEqual([true, true]);
 });
 
+it.each([true, false])('keeps the map switch of this visit after the share screen, with the setting on: %s', async (setting) => {
+  const app = await start(phoneWith(3000, setting));
+  await app.openActivity();
+  const isOn = () => app.screen.getByRole('switch', { name: en.route.show }).props.accessibilityState.checked as boolean;
+  expect(isOn()).toBe(setting);
+  await app.fireEvent.press(app.screen.getByRole('switch', { name: en.route.show }));
+  await app.tap(text.open);
+  expect(app.sees(text.asImage)).toBe(true);
+  await app.report(() => app.RN.DeviceEventEmitter.emit('hardwareBackPress'));
+  expect(isOn()).toBe(!setting);
+});
+
 describe('the map', () => {
   const TILE_ERROR = { level: 'error', tag: 'Mbgl', message: 'Failed to load tile 1/2/3' };
   it('dashes what is not shared, follows the choice, and stays there meanwhile', async () => {
@@ -706,6 +718,29 @@ describe('the image', () => {
     expect(texts).toEqual(['23 December 2026, 17:35', 'TOTAL TIME', '20:00', 'AVERAGE PACE', '6:40', '/KM', 'ELEVATION GAIN', '0', 'M', 'DRAF', words.slogan, 'draf.run']);
     expect(paths.length).toBeGreaterThan(0);
     expect(app.shareAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([[[], ['23 December 2026']], [['date'], []], [['date', 'time'], ['17:35']], [['time'], ['23 December 2026, 17:35']]] as const)(
+    'has the date and the time of day only when they are on: after changing %j', async (changes, expected) => {
+      const app = await making(phoneWith(3000, false));
+      await app.open();
+      for (const part of changes) await app.change(text.parts[part]);
+      await app.tap(text.createImage);
+      await app.layout();
+      expect(app.drawn().texts.filter((word) => /2026|:35$/.test(String(word)))).toEqual(expected);
+    },
+  );
+
+  it('cuts off a long name, so that it does not run over the date', async () => {
+    const phone = phoneWith(3000, false);
+    const name = 'W'.repeat(60);
+    createSqlRunStore(phone.db).renameRun('run-1', name, T0);
+    const app = await making(phone);
+    await app.open();
+    await app.tap(text.createImage);
+    await app.layout();
+    const [shown] = app.drawn().texts as string[];
+    expect(shown).toMatch(/^W{5,20}…$/);
   });
 
   it('follows the choice on the share screen, which stays after going back', async () => {
