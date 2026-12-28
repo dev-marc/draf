@@ -1,6 +1,6 @@
 # Publishes src/site/ with the latest release to GitHub Pages. android.yml also calls this after a release.
 # See .docs/adr/adr-004-github-pages-project-site.md.
-name: Project website
+name: Publish Project Website
 
 on:
   push:
@@ -23,6 +23,7 @@ concurrency:
 
 jobs:
   check:
+    name: Check whether the website can be published
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -55,6 +56,7 @@ jobs:
           path: ${{ runner.temp }}/site
 
   publish:
+    name: Publish the website
     needs: check
     if: needs.check.outputs.ready == 'true'
     runs-on: ubuntu-latest

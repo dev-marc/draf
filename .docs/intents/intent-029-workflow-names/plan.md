@@ -1,0 +1,37 @@
+# Plan: Descriptive names for the workflows
+
+Intent: [intent.md](intent.md)
+
+## Affected parts
+
+| Part | Change |
+|---|---|
+| `.github/workflows/*.yml` | The names of the workflows and jobs |
+| `.github/workflows/google-play-production.yml` | New: production, moved out of `google-play.yml` |
+| `scripts/version.mjs`, `scripts/security.mjs` | Messages that name a workflow |
+| `scripts/google-play.test.mjs`, `scripts/site.test.mjs` | The names, what looks them up, and the rules for production |
+| `README.md`, `docker/android-build/README.md`, `infra/README.md` | Badges and guides |
+| `src/store/*/release-notes.txt` | New notes, because changing `android.yml` makes a release |
+
+## Steps
+
+1. Names, production in its own workflow, and everything that refers to a name.
+2. Tests and guides.
+3. Checks and review.
+
+## Risks
+
+- **Something looks up an old name and finds nothing, without an error.** GitHub starts the package scan by the name of the app workflow, and
+  the scan finds the job for the packages by its name. A test compares both.
+- **Production gets easier to start by accident:** the new workflow only starts by hand and requires a version. `main`, the environment with
+  approval and the check before it stay.
+- **The build number starts again:** the file name `android.yml` stays.
+
+## Choices during the build
+
+- The release notes say that nothing changes in the app. The next change of the app, with which this is merged, replaces them.
+- The internal names of jobs in the files stay, such as `google-play-test`. Only what GitHub shows changes.
+
+## Check
+
+`reviewer` and `tester`: the change is small, but it moves the job that can release to production with the Google key.

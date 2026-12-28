@@ -3,7 +3,7 @@
 # See .docs/adr/adr-006-security-checks-gate-releases.md.
 #
 # The README shows a badge of this workflow, and android.yml looks it up by its file name.
-name: Security
+name: Security Scan Code
 
 on:
   push:
@@ -17,6 +17,7 @@ permissions: {}
 
 jobs:
   analyze:
+    name: Analyze the code (${{ matrix.language }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -39,6 +40,7 @@ jobs:
           category: /language:${{ matrix.language }}
 
   rules:
+    name: Stop on serious findings
     needs: analyze
     runs-on: ubuntu-latest
     timeout-minutes: 10

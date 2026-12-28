@@ -2,13 +2,13 @@
 # serious finding. It also fails while the check in android.yml stops the next release. See .docs/adr/adr-006-security-checks-gate-releases.md.
 #
 # The README shows a badge of this workflow, so it must be red whenever a package stops a release.
-name: Packages
+name: Security Scan Packages
 
 on:
   schedule:
     - cron: '17 6 * * 1'
   workflow_run:
-    workflows: [Android app]
+    workflows: [Publish Android App] # The name in android.yml.
     types: [completed]
     branches: [main]
   push:
@@ -29,6 +29,7 @@ permissions: {}
 
 jobs:
   test:
+    name: Test the package check
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -41,6 +42,7 @@ jobs:
       - run: node --test scripts/security.test.mjs scripts/site.test.mjs
 
   released:
+    name: Check the latest release
     # The workflow of a pull request from a fork can also be called "main", but only the real one makes releases.
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
@@ -85,6 +87,6 @@ jobs:
           run=$(gh api "$api/workflows/android.yml/runs?branch=main&status=completed&per_page=50" \
             --jq '[.workflow_runs[] | select(.event != "pull_request")] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$run" ]; then echo "The app has not been built yet."; exit 0; fi
-          result=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "packages") | .conclusion')
-          echo "Check in the newest run of Android app: ${result:-none}"
+          result=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "Check packages for vulnerabilities") | .conclusion')
+          echo "Check in the newest run of Publish Android App: ${result:-none}"
           if [ "$result" = failure ]; then echo "::error::A package stops the release of the newest version. See run $run."; exit 1; fi

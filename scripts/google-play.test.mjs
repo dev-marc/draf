@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -380,15 +380,23 @@ const jobs = (name) => Object.fromEntries(read(name).split(/^jobs:\n/m)[1].split
 test('only workflows on main can get the key, and the owner approves what is public', () => {
   const environment = (job) => /^    environment: ([\w-]+)/m.exec(job)?.[1];
   const play = jobs('google-play.yml');
+  const production = jobs('google-play-production.yml');
   const android = jobs('android.yml');
-  for (const [name, job] of [...Object.entries(play), ...Object.entries(android)]) {
+  for (const [name, job] of [play, production, android].flatMap(Object.entries)) {
     assert.equal(job.includes('secrets.GOOGLE_PLAY_KEY'), ['store-changes', 'store', 'production', 'google-play-test'].includes(name), name);
   }
   assert.equal(environment(play['store-changes']), 'google-play-test');
   assert.equal(environment(play.store), 'google-play');
-  assert.equal(environment(play.production), 'google-play');
+  assert.equal(environment(production.production), 'google-play');
   assert.equal(environment(android['google-play-test']), 'google-play-test');
-  for (const job of [play['store-changes'], play.production]) assert.match(job, /^    if: github\.ref == 'refs\/heads\/main' && /m);
+  for (const job of [play['store-changes'], production.production]) assert.match(job, /^    if: github\.ref == 'refs\/heads\/main'( && |$)/m);
+  // Production has its own workflow, which only starts by hand, with a version, and is not cancelled by a newer run.
+  assert.deepEqual(Object.keys(play), ['check', 'comment', 'store-changes', 'store']);
+  const start = read('google-play-production.yml').split(/^jobs:/m)[0];
+  assert.deepEqual([...start.split(/^on:\n/m)[1].split(/^permissions:/m)[0].matchAll(/^  (\w+):/gm)].map(([, event]) => event), ['workflow_dispatch']);
+  assert.match(start, /^      version:\n(        .*\n)*        required: true$/m);
+  assert.match(start, /^  cancel-in-progress: false$/m);
+  assert.match(production.production, /needs: check\n[^]*run: node scripts\/google-play\.mjs production "\$VERSION"$/m);
   assert.match(play.store, /needs: store-changes/);
   assert.match(android['google-play-test'], /needs: \[build, release\]/);
   assert.match(play['store-changes'], /run: node scripts\/google-play\.mjs store-changes$/m);
@@ -410,6 +418,29 @@ test('the workflows run the checks at the right moment', () => {
   const events = read('google-play.yml').split(/^permissions:/m)[0];
   assert.match(events, /pull_request:\n    paths:\n      - src\/store\/\*\*\n/);
   assert.match(events, /push:\n    branches: \[main\]\n    paths:\n      - src\/store\/\*\*\n/);
+});
+
+/** The name of a workflow or job, as GitHub shows it. */
+const shown = (text, indent = '') => new RegExp(`^${indent}name: (.+)$`, 'm').exec(text)?.[1];
+
+test('workflows and jobs have the names from intent-029, and what looks them up by name finds them', () => {
+  const folder = new URL('../.github/workflows/', import.meta.url);
+  assert.deepEqual(Object.fromEntries(readdirSync(folder).map((file) => [file, shown(read(file))])), {
+    'android.yml': 'Publish Android App',
+    'google-play-production.yml': 'Publish Google Play Production',
+    'google-play.yml': 'Publish Google Play Store Listing',
+    'packages.yml': 'Security Scan Packages',
+    'security.yml': 'Security Scan Code',
+    'share.yml': 'Publish Web & API',
+    'site.yml': 'Publish Project Website',
+  });
+  for (const file of readdirSync(folder)) {
+    for (const [id, job] of Object.entries(jobs(file))) assert.match(shown(job, '    ') ?? '', /^[A-Z][a-z]+ \w+/, `${file}: ${id}`);
+  }
+  // Without these two, the scan after a release never starts, or never sees that a package stopped one.
+  const scan = read('packages.yml');
+  assert.equal(/^    workflows: \[(.+?)\]/m.exec(scan)[1], shown(read('android.yml')));
+  assert.equal(/select\(\.name == "(.+?)"\)/.exec(scan)[1], shown(jobs('android.yml').packages, '    '));
 });
 
 test('a pull request keeps one comment, and none is added when GitHub fails', { skip: process.platform === 'win32' }, () => {

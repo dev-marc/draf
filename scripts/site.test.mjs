@@ -182,9 +182,9 @@ test('the badges and the security policy lead to GitHub, not to the website', ()
   const repository = 'https://github.com/dev-marc/draf';
   const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts);
   assert.deepEqual(badges, [
-    ['Android app', `${repository}/actions/workflows/android.yml/badge.svg?branch=main`, `${repository}/actions/workflows/android.yml`],
-    ['Security', `${repository}/actions/workflows/security.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security.yml`],
-    ['Packages', `${repository}/actions/workflows/packages.yml/badge.svg?branch=main`, `${repository}/releases/latest`],
+    ['Publish Android App', `${repository}/actions/workflows/android.yml/badge.svg?branch=main`, `${repository}/actions/workflows/android.yml`],
+    ['Security Scan Code', `${repository}/actions/workflows/security.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security.yml`],
+    ['Security Scan Packages', `${repository}/actions/workflows/packages.yml/badge.svg?branch=main`, `${repository}/releases/latest`],
   ]);
   assert.ok(readme.includes(`(${repository}/actions/workflows/packages.yml)`));
   // The badge has the name of the workflow, and a release waits for the workflow of the second badge.
@@ -194,7 +194,7 @@ test('the badges and the security policy lead to GitHub, not to the website', ()
   }
   const android = read('.github/workflows/android.yml', root);
   assert.ok(android.includes('/actions/workflows/security.yml/runs'));
-  assert.match(android, /\n  release:\n    needs: \[build, packages, security\]\n/);
+  assert.match(android, /\n  release:\n    name: .+\n    needs: \[build, packages, security\]\n/);
   for (const text of [readme, read('SECURITY.md', root)]) assert.doesNotMatch(text, /draf\.run\/#security/);
 });
 

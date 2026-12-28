@@ -1,9 +1,9 @@
-# The store page of Google Play, and the button for production. The closed test is a job in android.yml.
+# The store page of Google Play. The closed test is a job in android.yml, and production is google-play-production.yml.
 # See docker/android-build/README.md, and .docs/adr/adr-015-github-uploads-to-google-play.md.
 #
 # The key is a secret of two GitHub environments that accept only main: google-play-test, and google-play, which also
 # asks the owner for approval. Never make it a secret of the repository: pull requests could then read it.
-name: Google Play
+name: Publish Google Play Store Listing
 
 on:
   pull_request:
@@ -14,25 +14,23 @@ on:
       - scripts/google-play.mjs
       - scripts/google-play.test.mjs
       - .github/workflows/google-play.yml
+      - .github/workflows/google-play-production.yml
   push:
     branches: [main]
     paths:
       - src/store/**
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Version in the closed test that goes to production, such as 1.3.7. Leave empty to compare the store page again.
-        type: string
+  workflow_dispatch: # Compares the store page again.
 
 permissions: {}
 
-# A newer store page replaces one that still waits for approval. Production is never cancelled.
+# A newer store page replaces one that still waits for approval.
 concurrency:
-  group: google-play-${{ github.event.pull_request.number || (inputs.version && 'production') || 'store' }}
-  cancel-in-progress: ${{ !inputs.version }}
+  group: google-play-${{ github.event.pull_request.number || 'store' }}
+  cancel-in-progress: true
 
 jobs:
   check:
+    name: Check images and texts
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -48,6 +46,7 @@ jobs:
       - run: node scripts/store.mjs check
 
   comment:
+    name: List changes in the pull request
     # A pull request from a fork may not write comments.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
@@ -78,8 +77,9 @@ jobs:
           fi
 
   store-changes:
+    name: Compare with Google Play
     needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !inputs.version
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -98,6 +98,7 @@ jobs:
         run: node scripts/google-play.mjs store-changes
 
   store:
+    name: Send the store listing to Google
     needs: store-changes
     if: needs.store-changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
@@ -113,20 +114,3 @@ jobs:
       - env:
           GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
         run: node scripts/google-play.mjs store
-
-  production:
-    needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.version
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    environment: google-play # Waits for the owner.
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - env:
-          GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
-          VERSION: ${{ inputs.version }}
-        run: node scripts/google-play.mjs production "$VERSION"

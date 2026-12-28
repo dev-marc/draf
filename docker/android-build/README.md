@@ -49,7 +49,7 @@ Keep your own backup of `.draf-signing`: GitHub never shows a secret again. Anyo
 ### Test a pull request
 
 1. **Export your runs in Draf first**, and keep the file outside the phone. The test build replaces your normal app and works with your real runs.
-2. On the pull request, open **Checks**, then **Android app**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-1.0.1-pr12.apk`. It is a zip file, kept for 14 days.
+2. On the pull request, open **Checks**, then **Publish Android App**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-1.0.1-pr12.apk`. It is a zip file, kept for 14 days.
 3. Open the zip on your phone and install the APK. The bottom of the settings shows the pull request number.
 
 If Android refuses the APK, it was probably built before the version on your phone. Push a new commit to the pull request; running the old build again keeps its old number.
@@ -64,9 +64,9 @@ After a release, GitHub puts the app bundle in the closed test by itself. The st
 
 | What | When | What the owner does |
 |---|---|---|
-| Closed test | After each release, as the last job of **Android app** | Nothing |
-| Store page | After a merge that changes images or texts in `src/store/` | Open the run of **Google Play** under **Actions**, choose **Review deployments** and approve |
-| Production | When the owner wants | Under **Actions**, open **Google Play**, choose **Run workflow** on `main`, type the version, such as `1.3.7`, and approve. Google must have given production access first |
+| Closed test | After each release, as the job **Send to closed testers** of **Publish Android App** | Nothing |
+| Store page | After a merge that changes images or texts in `src/store/` | Open the run of **Publish Google Play Store Listing** under **Actions**, choose **Review deployments** and approve |
+| Production | When the owner wants | Under **Actions**, open **Publish Google Play Production**, choose **Run workflow** on `main`, type the version, such as `1.3.7`, and approve. Google must have given production access first |
 
 **The store page** is in [`src/store/`](../../src/store/): one folder for each language, with the texts, the feature graphic and the screenshots, and one icon for both. Screenshots are shown in the order of their names. There are only screenshots for phones, because Draf is presented as a phone app. For tablets, add the folder `tablet-7-inch` or `tablet-10-inch`. Do not change these in the Play Console: the next approved upload overwrites that. Google's limits are in [`scripts/store.mjs`](../../scripts/store.mjs), and only PNG files are accepted. Check them with:
 
@@ -131,7 +131,7 @@ The GitHub release and the website are not affected, and nothing changed in Goog
 - **"Already has build …":** a newer version is there. If it says `completed`, nothing has to be done. If it says `draft`, finish or delete that draft in the Play Console, and run the job again. With another status, look at that release in the Play Console first.
 - **"With the status halted" or "inProgress":** that release was stopped or given to a part of the users in the Play Console. Finish it there.
 - **The release was made, but the job for the closed test was skipped** because the last step of the release failed: upload the app bundle of the release by hand.
-- **The store page must be compared again**, for example after you rejected a change: run **Google Play** by hand and leave the version empty.
+- **The store page must be compared again**, for example after you rejected a change: run **Publish Google Play Store Listing** by hand.
 - **Another error:** often something is not filled in yet in the Play Console, or the account misses a right.
 
 ### If a release fails
@@ -139,10 +139,10 @@ The GitHub release and the website are not affected, and nothing changed in Goog
 The website and the earlier releases stay as they were, unless the release itself was already made. Open the failed run under **Actions**:
 
 - **Something temporary**, such as a download: choose **Re-run failed jobs**. Not **Re-run all jobs**: that refuses a commit that was already released.
-- **"Re-run failed jobs" keeps failing on the release itself**, for example because another merge changed a workflow file in the meantime: open the workflow **Android app** and choose **Run workflow** on `main`. That releases the newest code.
+- **"Re-run failed jobs" keeps failing on the release itself**, for example because another merge changed a workflow file in the meantime: open the workflow **Publish Android App** and choose **Run workflow** on `main`. That releases the newest code.
 - **A security check stopped it:** see [Security checks](#security-checks).
 - **An error in the code:** fix it in a new pull request. Merging that makes the release.
-- **The release is there but the website is not updated:** run the workflow **Project website** by hand.
+- **The release is there but the website is not updated:** run the workflow **Publish Project Website** by hand.
 - **A released version is faulty:** merge a fix. Android does not install an older version over a newer one.
 
 ## Security checks
@@ -156,7 +156,7 @@ A high or critical finding stops a release. [ADR 006](../../.docs/adr/adr-006-se
 
 CodeQL can also place a comment on a pull request that adds a new problem. Everyone can read that, but the code is not in the app yet.
 
-The badge **Packages** is red if a package in the latest release, or in a newer version that could not be released, stops releases.
+The badge **Security Scan Packages** is red if a package in the latest release, or in a newer version that could not be released, stops releases.
 
 **Fix it first:** update the package or the code in a normal pull request. If a package has no fix, or the finding does not matter for Draf, make an exception.
 
@@ -179,8 +179,8 @@ For an Android library, `package` is `group:name`.
 
 **Then release:**
 
-- After an exception for a package, open the workflow **Android app** and choose **Run workflow** on `main`. Running the failed job again would still use the old list.
-- After an exception for own code, first run the failed job of **Security** again. When it passes, run the failed jobs of **Android app** again.
+- After an exception for a package, open the workflow **Publish Android App** and choose **Run workflow** on `main`. Running the failed job again would still use the old list.
+- After an exception for own code, first run the failed job of **Security Scan Code** again. When it passes, run the failed jobs of **Publish Android App** again.
 
 GitHub stops weekly workflows after 60 days without activity in the repository. The last runs then have an old date. Turn them on again under **Actions**.
 

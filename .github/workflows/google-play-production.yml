@@ -1,0 +1,53 @@
+# Moves the version in the closed test to production in Google Play. Only the owner starts this, and approves it.
+# See docker/android-build/README.md, and .docs/adr/adr-015-github-uploads-to-google-play.md. google-play.yml tells where the key is.
+name: Publish Google Play Production
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version in the closed test that goes to production, such as 1.3.7.
+        type: string
+        required: true
+
+permissions: {}
+
+# One at a time. A newer run never stops one that is busy.
+concurrency:
+  group: google-play-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check images and texts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --test scripts/store.test.mjs scripts/google-play.test.mjs
+      - run: node scripts/store.mjs check
+
+  production:
+    name: Move the tested version to production
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment: google-play # Waits for the owner.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
+          VERSION: ${{ inputs.version }}
+        run: node scripts/google-play.mjs production "$VERSION"
