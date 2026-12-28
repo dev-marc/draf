@@ -35,4 +35,21 @@ Belongs to [intent-027](intent.md).
 
 ## Result
 
-To be filled in after the checks.
+All passed, none skipped:
+
+| Check | Passed |
+|---|---|
+| App: unit tests, interface tests | 532, 325 |
+| Web pages | 138 |
+| Scripts and website | 46 |
+| Type checks, web build of shared links | yes |
+
+- During the build the owner asked for the package name `run.draf.app`, and for no explanation about older versions on the install page.
+- `reviewer` and `tester` approved the first version. The tester broke the code on purpose 20 times; the tests noticed 18. One of the
+  other two has no effect. The other was the way back from a restore, for which there was no test.
+- That test showed a mistake: "To activities" after a restore went back to the activity or to the screen before Start when the settings
+  were opened from there. It now goes to the list. `reviewer` approved this too.
+- Before Start, "Map settings" is next to "Show once" instead of below it, so that it fits a small phone with a message.
+- The app screens were viewed in a browser at 360 × 640, not on Android.
+
+Not checked: the app on a phone, with the real map, GPS, keyboard, large text and screen reader, and an Android build.
