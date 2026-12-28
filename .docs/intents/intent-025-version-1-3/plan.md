@@ -49,3 +49,5 @@ and no test noticed a type and its figures being saved apart, or sharing with th
 
 Not checked: the app on a phone. After a restore from a cloud backup in which an activity has another type, that backup keeps its own
 type if the phone has Road running and no longer knows what it uploaded. Names already had the same limit.
+
+Pull request: [#26](https://github.com/dev-marc/draf/pull/26)
