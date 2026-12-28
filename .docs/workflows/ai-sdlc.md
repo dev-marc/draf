@@ -59,7 +59,8 @@ intent: affected parts, steps, risks and how to verify the result. It needs no
 approval. Keep it correct when the implementation changes.
 
 Build it, add tests for new behavior, run the relevant checks and update affected
-documentation. Stop and ask the owner only if:
+documentation. If the change makes a release of the Android app, write what is new for
+runners in `src/store/<language>/release-notes.txt`, in English and Dutch. Stop and ask the owner only if:
 
 - the goal or an approved mockup has to change;
 - there is an architecture decision, a new dependency or a cost that the approved

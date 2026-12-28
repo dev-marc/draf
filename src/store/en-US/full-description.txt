@@ -1,0 +1,28 @@
+Your activity stays yours. Draf records your route, time and pace with GPS and keeps them on your phone. No account, no ads and no tracking.
+
+RECORD
+• Seven types: road running, trailrunning, bootcamp, walking, cycling, mountainbiking and outdoor swimming
+• Distance, time, and pace or speed, also with the screen off
+• Pause when you want. To stop, hold the button for 2 seconds, so you never stop by accident
+
+LOOK BACK
+• Your route, splits, pace and elevation for each activity
+• Totals for each month and each type of activity
+• Give an activity its own name and description
+
+SHARE WHAT YOU CHOOSE
+• Make an image on your phone, or send a link that works for 7 days
+• Choose what others see, such as the map, times or date. The type of activity is always shown
+• Your start and finish are hidden, unless you turn that off
+• A shared link is encrypted on your phone. The key is only in the link
+
+KEEP YOUR ACTIVITIES
+• Turn on the encrypted cloud backup. Only your password opens it, so keep it safe
+• Export all your activities to one file, or save one as GPX for another app
+
+THE MAP IS YOUR CHOICE
+The map is off until you turn it on. It comes from OpenStreetMap, which can then see your IP address and the area you view. Without the map you still see the shape of your route.
+
+Draf is a personal project and free to use. The source code is public on GitHub.
+
+Privacy: https://draf.run/privacy.html
