@@ -15,7 +15,7 @@ const config: ExpoConfig = {
   backgroundColor: BACKGROUND,
   icon: './assets/icon.png',
   android: {
-    package: 'nl.draf.app',
+    package: 'run.draf.app',
     versionCode: BUILD,
     allowBackup: false,
     adaptiveIcon: {

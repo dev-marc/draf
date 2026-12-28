@@ -74,6 +74,11 @@ export async function launch(phone: Phone, { reducedMotion = false, fetch }: { r
       await fireEvent.press(button(name));
       await wait(0);
     },
+    /** Something in the menu of an activity. */
+    fromMenu: async (name: string) => {
+      await app.tap(/^(More|Meer)$/);
+      await app.tap(name);
+    },
     /** The button or gesture of Android. */
     back: () => app.report(() => RN.DeviceEventEmitter.emit('hardwareBackPress')),
     /** From the start screen until the run is recorded, if everything is allowed. */
@@ -121,12 +126,18 @@ export async function launch(phone: Phone, { reducedMotion = false, fetch }: { r
     mode: () => screen.queryByRole('button', { name: 'Go' }) ? 'idle'
       : screen.queryByRole('button', { name: 'Start' }) ? 'ready'
       : screen.queryByRole('button', { name: 'Pause' }) ? 'recording'
-        : screen.queryByRole('button', { name: 'Stop' }) ? 'paused' : 'unknown',
+        : screen.queryByRole('button', { name: 'Stop' }) ? 'paused'
+          : screen.queryByRole('button', { name: /^(Edit activity|Activiteit bewerken)$/ }) ? 'activity' : 'unknown',
     hold: async () => {
       await app.finger.down();
       await wait(2000);
       await app.finger.up();
       await wait(0);
+    },
+    /** Stops, and goes from the page of the activity to the list. */
+    finish: async () => {
+      await app.hold();
+      await app.back();
     },
   };
   return app;

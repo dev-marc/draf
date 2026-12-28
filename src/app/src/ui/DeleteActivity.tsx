@@ -1,50 +1,43 @@
-import { useState } from 'react';
-import { StyleSheet, ToastAndroid, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ToastAndroid } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { cloud } from '../platform/cloud';
 import { store } from '../platform/recorder';
 import { sharer } from '../platform/sharing';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
-import { Notice } from './Notice';
 import { Body } from './Text';
-import { space } from './tokens';
 
-type Props = {
-  id: string;
-  onDeleted: () => void;
-  /** The message is below the button, so it can be off the screen. */
-  onFailureShown: () => void;
-};
+type Props = { id: string; onClose: () => void; onFailed: () => void; onDeleted: () => void };
 
-export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
-  const { t } = useTranslation();
-  const [asking, setAsking] = useState(false);
-  const [backedUp, setBackedUp] = useState(false);
-  const [isInCloud, setIsInCloud] = useState(false);
-  const [isShared, setIsShared] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const cancel = () => setAsking(false);
-
-  function ask() {
-    setFailed(false);
-    try {
-      setBackedUp(store.isBackedUp(id));
-      const { state } = cloud.status();
-      setIsInCloud(state === 'on' || state === 'locked');
-      setIsShared(sharer.isSharing(id) || store.activeShare(id, Date.now()) !== null);
-      setAsking(true);
-    } catch {
-      setFailed(true);
-    }
+/** What the runner loses. Null when that cannot be read. */
+function look(id: string) {
+  try {
+    const { state } = cloud.status();
+    return {
+      backedUp: store.isBackedUp(id),
+      isInCloud: state === 'on' || state === 'locked',
+      isShared: sharer.isSharing(id) || store.activeShare(id, Date.now()) !== null,
+    };
+  } catch {
+    return null;
   }
+}
+
+/** Asks before it deletes. */
+export function DeleteActivity({ id, onClose, onFailed, onDeleted }: Props) {
+  const { t } = useTranslation();
+  const [found] = useState(() => look(id));
+
+  useEffect(() => {
+    if (!found) onFailed();
+  }, [found]);
 
   function remove() {
-    setAsking(false);
     try {
       store.deleteRun(id);
     } catch {
-      return setFailed(true);
+      return onFailed();
     }
     sharer.refresh();
     cloud.refresh();
@@ -52,26 +45,18 @@ export function DeleteActivity({ id, onDeleted, onFailureShown }: Props) {
     onDeleted();
   }
 
+  if (!found) return null;
+  const { backedUp, isInCloud, isShared } = found;
   return (
-    <View style={styles.section}>
-      <Button title={t('deleteActivity.open')} onPress={ask} />
-      {failed && (
-        <View onLayout={onFailureShown}>
-          <Notice error texts={[t('deleteActivity.failed')]} />
-        </View>
-      )}
-      <Dialog visible={asking} title={t('deleteActivity.title')} onCancel={cancel}>
-        <Body>
-          {isInCloud
-            ? `${t('deleteActivity.cloud')} ${t(backedUp ? 'deleteActivity.cloudExport' : 'deleteActivity.cloudGone')}`
-            : t(backedUp ? 'deleteActivity.backedUp' : 'deleteActivity.notBackedUp')}
-          {isShared && ` ${t('deleteActivity.shared')}`}
-        </Body>
-        <Button title={t('deleteActivity.confirm')} kind="primary" onPress={remove} />
-        <Button title={t('deleteActivity.cancel')} onPress={cancel} />
-      </Dialog>
-    </View>
+    <Dialog visible title={t('deleteActivity.title')} onCancel={onClose}>
+      <Body>
+        {isInCloud
+          ? `${t('deleteActivity.cloud')} ${t(backedUp ? 'deleteActivity.cloudExport' : 'deleteActivity.cloudGone')}`
+          : t(backedUp ? 'deleteActivity.backedUp' : 'deleteActivity.notBackedUp')}
+        {isShared && ` ${t('deleteActivity.shared')}`}
+      </Body>
+      <Button title={t('deleteActivity.confirm')} kind="primary" onPress={remove} />
+      <Button title={t('deleteActivity.cancel')} onPress={onClose} />
+    </Dialog>
   );
 }
-
-const styles = StyleSheet.create({ section: { gap: space[6] } });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { changeActivityType } from '../../src/core/activity';
+import type { RunEdit } from '../../src/core/types';
+import { editActivity, openActivity } from '../../src/core/activity';
 import { serializeRun } from '../../src/core/backup';
 import { createCloudBackup } from '../../src/core/cloud/cloudBackup';
 import { deriveKeys, fileNameOf } from '../../src/core/cloud/keys';
@@ -278,13 +279,19 @@ describe('deleting', () => {
   });
 });
 
+const edit = ({ store }: Pick<typeof a, 'store'>, change: Partial<RunEdit>, id = 'run-1') => {
+  const activity = openActivity(store, id)!;
+  const { type, name, description } = activity.run;
+  editActivity(store, activity, { type, name, description, ...change }, clock);
+};
+
 describe('a changed name', () => {
   const nameOnline = async (id = 'run-1') => {
     const b = phone();
     await restore(b);
     return b.store.loadRun(id)?.run.name;
   };
-  const rename = (name: string | null, id = 'run-1') => a.store.renameRun(id, name, clock);
+  const rename = (name: string | null, id = 'run-1') => edit(a, { name }, id);
 
   it('replaces only that run online, and it counts as waiting until then', async () => {
     await a.setUp();
@@ -339,7 +346,7 @@ describe('a changed name', () => {
   it('also goes for a changed type', async () => {
     await a.setUp();
     const before = online.methods().length;
-    changeActivityType(a.store, 'run-1', 'cycling', clock);
+    edit(a, { type: 'cycling' });
     expect(a.cloud.status().waiting).toBe(1);
     await a.sync();
     expect(online.methods().slice(before)).toEqual(['remove', 'add']);
@@ -348,12 +355,29 @@ describe('a changed name', () => {
     expect(['run-1', 'run-2'].map((id) => b.store.loadRun(id)!.run.type)).toEqual(['cycling', 'road']);
     // A run that is already on the phone keeps its own type, and that one goes online.
     c.add('run-1');
-    changeActivityType(c.store, 'run-1', 'walking', clock);
+    edit(c, { type: 'walking' });
     await restore(c);
     await c.sync();
     const d = phone();
     await restore(d);
     expect([c, d].map(({ store }) => store.loadRun('run-1')!.run.type)).toEqual(['walking', 'walking']);
+  });
+
+  it('also goes for a description, and restoring does not replace one', async () => {
+    await a.setUp();
+    const before = online.methods().length;
+    edit(a, { description: 'Windy.\nWith Kim.' });
+    await a.sync();
+    expect(online.methods().slice(before)).toEqual(['remove', 'add']);
+    const [b, c, d] = [phone(), phone(), phone()];
+    await restore(b);
+    expect(['run-1', 'run-2'].map((id) => b.store.loadRun(id)!.run.description)).toEqual(['Windy.\nWith Kim.', null]);
+    c.add('run-1');
+    edit(c, { description: 'Mine' });
+    await restore(c);
+    await c.sync();
+    await restore(d);
+    expect([c, d].map(({ store }) => store.loadRun('run-1')!.run.description)).toEqual(['Mine', 'Mine']);
   });
 
   it('does not bring back a run that was deleted', async () => {
@@ -368,7 +392,7 @@ describe('a changed name', () => {
     await a.setUp();
     const b = phone();
     b.add('run-1');
-    b.store.renameRun('run-1', 'Mine', clock);
+    edit(b, { name: 'Mine' });
     await restore(b);
     await b.sync();
     expect([b.store.loadRun('run-1')!.run.name, await nameOnline()]).toEqual(['Mine', 'Mine']);

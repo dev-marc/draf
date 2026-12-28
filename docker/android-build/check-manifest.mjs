@@ -8,7 +8,7 @@ const COMPONENTS = ['activity', 'activity-alias', 'service', 'receiver', 'provid
 const LOCATION_SERVICE = 'expo.modules.location.next.locationForegroundService.LocationForegroundService';
 // ProfileInstallReceiver comes from androidx and only accepts callers with the system permission DUMP.
 const MAY_BE_EXPORTED = [
-  'activity nl.draf.app.MainActivity',
+  'activity run.draf.app.MainActivity',
   'receiver androidx.profileinstaller.ProfileInstallReceiver',
 ];
 const DOMAINS = [

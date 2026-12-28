@@ -95,8 +95,9 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
   const [metres, setMetres] = useState<number>(DEFAULT_TRIM_M);
   const [extra] = useState(() => loadExtra(run.id));
   const hasElevation = analysis.elevationGainM !== null;
-  // Only a choice that the runner changes here is kept, so the one for elevation stays for other runs.
-  const [choices, setChoices] = useState(() => choicesFor(loadChoices(), hasElevation));
+  const hasDescription = run.description !== null;
+  // Only a choice that the runner changes here is kept, so those for elevation and the description stay for other runs.
+  const [choices, setChoices] = useState(() => choicesFor(loadChoices(), { hasElevation, hasDescription }));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showsImage, setShowsImage] = useState(false);
@@ -151,7 +152,7 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
         <SharePanel
           type={run.type}
           choices={choices} onChange={choose} trims={trims} onTrims={setTrims} metres={metres} onMetres={setMetres}
-          hasRoute={hasLine(parts.visible)} hasElevation={hasElevation} disabled={busy}
+          hasRoute={hasLine(parts.visible)} hasElevation={hasElevation} hasDescription={hasDescription} disabled={busy}
         />
         <View style={styles.section}>
           <Label accessibilityRole="header">{t('share.asImage')}</Label>

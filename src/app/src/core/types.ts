@@ -30,7 +30,12 @@ export type RunSummary = {
   pointCount: number;
   /** Only a name that the runner chose. Null for the one from Draf; see nameOf. */
   name: string | null;
+  /** Written by the runner. Null without one. */
+  description: string | null;
 };
+
+/** What the runner can change. A null name is the one from Draf. */
+export type RunEdit = Pick<RunSummary, 'type' | 'name' | 'description'>;
 
 export type NewRun = Pick<RunSummary, 'id' | 'type' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
 

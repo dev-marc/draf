@@ -166,9 +166,9 @@ it('uploads an activity again right after its type was changed', async () => {
   while (!app.screen.queryAllByRole('button', { name: ACTIVITY }).length) await app.back();
   const before = cloud.methods().length;
   await app.openActivity();
-  await app.tap(en.type.change);
+  await app.tap(en.edit.title);
   await app.fireEvent.press(app.screen.getByRole('radio', { name: en.type.cycling }));
-  await app.tap(en.type.save);
+  await app.tap(en.edit.save);
   await app.wait(100);
   expect(cloud.methods().slice(before)).toEqual(['remove', 'add']);
 });
@@ -302,7 +302,7 @@ it('asks for the password again when the phone cannot read it any more', async (
   await app.go();
   await app.run(2);
   await app.tap('Pause');
-  await app.hold();
+  await app.finish();
   await app.wait(100);
   await app.tap(en.settings.title);
   expect(app.row(text.lockedRow)).toBe(true);
@@ -369,9 +369,9 @@ it('deletes an activity from the backup too, and later when there is no connecti
   await app.pressBack();
   cloud.mode = 'offline';
   await app.openActivity();
-  await app.tap(en.deleteActivity.open);
+  await app.fromMenu(en.deleteActivity.open);
   expect(app.sees(`${en.deleteActivity.cloud} ${en.deleteActivity.cloudGone}`)).toBe(true);
-  await app.last(en.deleteActivity.confirm);
+  await app.tap(en.deleteActivity.confirm);
   await app.wait(100);
   expect(cloud.files(cloud.only).size).toBe(2);
   cloud.mode = 'ok';

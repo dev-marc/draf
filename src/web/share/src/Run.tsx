@@ -144,6 +144,7 @@ export function Run({ run }: { run: SharedRun }) {
           <h2 className="title title--page">{run.name ?? t('run.title')}</h2>
         </div>
         {about && <p className="moment">{about}</p>}
+        {run.description !== undefined && <p className="description">{run.description}</p>}
       </div>
       <div className="columns">
         <div className="column">

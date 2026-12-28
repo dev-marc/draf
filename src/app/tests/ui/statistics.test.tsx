@@ -127,7 +127,7 @@ it('returns to the same month from an activity, and forgets it after leaving', a
   await app.tap(text.previous);
   await app.fireEvent.press(app.rows()[0]!);
   await app.wait(0);
-  expect(app.screen.queryByRole('button', { name: en.name.change }) !== null).toBe(true);
+  expect(app.screen.queryByRole('button', { name: en.edit.title }) !== null).toBe(true);
   await app.pressBack();
   expect(app.sees('October 2026')).toBe(true);
   await app.pressBack();
@@ -143,8 +143,8 @@ it('counts again after an activity was deleted, also when it was the only one in
   await app.tap(text.previous);
   await app.fireEvent.press(app.rows()[0]!);
   await app.wait(0);
-  await app.tap(en.deleteActivity.open);
-  await app.fireEvent.press(app.screen.getAllByRole('button', { name: en.deleteActivity.confirm }).at(-1)!);
+  await app.fromMenu(en.deleteActivity.open);
+  await app.tap(en.deleteActivity.confirm);
   await app.wait(0);
   expect([app.sees('December 2026'), app.rows().length, app.disabled()]).toEqual([true, 2, [true, true]]);
 });

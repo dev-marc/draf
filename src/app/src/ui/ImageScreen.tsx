@@ -4,7 +4,7 @@ import type Svg from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
 import type { RoutePoint } from '../core/analysis/route';
-import { backgroundSize, BORDER, IMAGE, layoutImage, placeRoute } from '../core/shareImage';
+import { backgroundSize, BORDER, DESCRIPTION_SIZE, IMAGE, IMAGE_SPACE, layoutImage, MAX_LINES, placeRoute, wrapText } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import { hasLine } from '../core/sharing/trim';
 import type { RunSummary } from '../core/types';
@@ -31,31 +31,28 @@ type Props = {
   run: RunSummary; analysis: Analysis; choices: ShareChoices; visible: RoutePoint[]; onBack: () => void; bottomInset: number;
 };
 
-/** Makes the image on the phone, and opens Android's share menu once when it is ready. */
+/** Makes the image on the phone. The runner looks at it first, and then opens Android's share menu. */
 export function ImageScreen({ run, analysis, choices, visible, onBack, bottomInset }: Props) {
   const { t } = useTranslation();
   const density = PixelRatio.get();
-  const { layout, route, size } = useMemo(() => {
-    const layout = layoutImage(choices, hasLine(visible));
+  const { layout, lines, route, size } = useMemo(() => {
+    const text = choices.description ? run.description ?? '' : '';
+    const lines = wrapText(text, DESCRIPTION_SIZE, IMAGE_SPACE, MAX_LINES);
+    const layout = layoutImage(choices, hasLine(visible), lines.length);
     const box = { width: IMAGE.width, height: (layout.map?.height ?? 0) - BORDER };
-    return { layout, route: layout.map && placeRoute(visible, density, box), size: backgroundSize(density, box) };
-  }, [choices, visible, density]);
+    return { layout, lines, route: layout.map && placeRoute(visible, density, box), size: backgroundSize(density, box) };
+  }, [choices, visible, density, run.description]);
   const [state, setState] = useState<State>({ name: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [shareFailed, setShareFailed] = useState(false);
   const drawing = useRef<Svg>(null);
-  /** Not in front of another app. */
-  const mayOpenMenu = useRef(true);
   const [isVisible, setIsVisible] = useState(true);
   /** Android can hold up the map and the drawing while Draf is not visible, so a failure then says nothing. */
   const wasLeft = useRef(false);
   const isMaking = state.name === 'loading' || state.name === 'drawing';
 
   useEffect(() => onAppVisible((nowVisible) => {
-    if (!nowVisible) {
-      mayOpenMenu.current = false;
-      if (isMaking) wasLeft.current = true;
-    }
+    if (!nowVisible && isMaking) wasLeft.current = true;
     setIsVisible(nowVisible);
   }), [isMaking]);
 
@@ -138,14 +135,12 @@ export function ImageScreen({ run, analysis, choices, visible, onBack, bottomIns
       const uri = await saveImage(base64);
       if (!isOpen.current) return;
       setState({ name: 'ready', uri });
-      if (mayOpenMenu.current) void share(uri);
     } catch {
       setState({ name: 'failed', isMap: false });
     }
   }
 
   function retry(): void {
-    mayOpenMenu.current = true;
     wasLeft.current = false;
     start();
   }
@@ -163,6 +158,7 @@ export function ImageScreen({ run, analysis, choices, visible, onBack, bottomIns
           <>
             <Notice error texts={[t(state.isMap ? 'image.mapFailed' : 'image.failed')]} />
             <Button title={t('image.retry')} kind="primary" onPress={retry} />
+            <Button title={t('image.back')} onPress={onBack} />
           </>
         ) : (
           <>
@@ -176,7 +172,7 @@ export function ImageScreen({ run, analysis, choices, visible, onBack, bottomIns
                   onLayout={state.background === null ? draw : undefined}
                 >
                   <ShareImage
-                    ref={drawing} run={run} analysis={analysis} choices={choices} layout={layout} route={route}
+                    ref={drawing} run={run} analysis={analysis} choices={choices} layout={layout} lines={lines} route={route}
                     background={state.background === null ? null : { uri: state.background, pixels: size.pixels, onLoad: draw }}
                   />
                 </View>
@@ -184,7 +180,10 @@ export function ImageScreen({ run, analysis, choices, visible, onBack, bottomIns
             </View>
             {shareFailed && <Notice error texts={[t('image.shareFailed')]} />}
             {state.name === 'ready' ? (
-              <Button title={t('image.again')} icon="share" kind="primary" large onPress={() => void share(state.uri)} />
+              <>
+                <Button title={t('image.share')} icon="share" kind="primary" large onPress={() => void share(state.uri)} />
+                <Button title={t('image.back')} onPress={onBack} />
+              </>
             ) : (
               <Button title={t('image.making')} large disabled />
             )}
