@@ -12,6 +12,10 @@ export type Phone = {
   files: Map<string, { content: string; lastModified: number }>;
   /** Notification text of the foreground service, or null when it is off. */
   notification: string | null;
+  /** The app keeps the screen on. */
+  screenOn: boolean;
+  /** Like the Android module: it only sets the screen when the first tag comes or the last one goes. */
+  awakeTags: Set<string>;
   /** Writing a file takes until this is done. */
   writing?: Promise<void>;
   /** The language of the phone, as Android writes it. */
@@ -59,7 +63,7 @@ export type Phone = {
 
 /** A phone on which the app was never opened. */
 export const freshPhone = (): Phone => ({
-  db: openDb(':memory:'), files: new Map(), notification: null, language: 'en_US',
+  db: openDb(':memory:'), files: new Map(), notification: null, screenOn: false, awakeTags: new Set(), language: 'en_US',
   location: 'full', notificationsAllowed: true, batteryLimited: true, answers: {}, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFile: null, moveFails: false, notificationBusy: null,
@@ -167,6 +171,16 @@ export const expoLocationNext = {
 };
 
 export const expoBattery = { isBatteryOptimizationEnabledAsync: async () => phone.batteryLimited };
+
+export const expoKeepAwake = {
+  activateKeepAwakeAsync: async (tag: string) => {
+    if (phone.awakeTags.size === 0) phone.screenOn = true;
+    phone.awakeTags.add(tag);
+  },
+  deactivateKeepAwake: async (tag: string) => {
+    if (phone.awakeTags.delete(tag) && phone.awakeTags.size === 0) phone.screenOn = false;
+  },
+};
 
 export const expoSqlite = { openDatabaseSync: () => phone.db };
 
@@ -310,7 +324,11 @@ export const expoSharing = {
 
 type MapFeature = { properties: { isHidden: boolean }; geometry: { coordinates: [lon: number, lat: number][][] } };
 type MapLayer = { id: string; filter: unknown; paint: Record<string, unknown> };
-type MapProps = { mapStyle: object; onDidFinishRenderingMapFully: () => void; children?: unknown };
+type MapProps = {
+  mapStyle: object; onDidFinishRenderingMapFully: () => void; children?: unknown;
+  onRegionWillChange: (event: { nativeEvent: { userInteraction: boolean } }) => void;
+  onDidFinishRenderingFrame: () => void; onDidFinishRenderingFrameFully: () => void;
+};
 
 /** The map on the screen, and what was sent with its requests. A map only exists after the module was loaded. */
 export const mapState: {
@@ -322,13 +340,19 @@ export const mapState: {
   /** How the route is drawn, from bottom to top. */
   layers: MapLayer[];
   opened: number;
+  /** Everything on it by name: lines, and marks with what is drawn there. */
+  sources: Record<string, MapFeature[]>;
+  markers: Record<string, [lon: number, lat: number]>;
+  /** Where the camera started, and every place it was sent to. */
+  view: { center: [number, number]; zoom: number } | null;
+  jumps: [lon: number, lat: number][];
   headers: { name: string; value: string }[];
   log: ((event: { level: string; tag: string; message: string }) => boolean) | null;
   /** How many listen to the log. Without any, nothing arrives. */
   listening: number;
   /** Pictures of the map that were asked for, and how each of them ends. */
   pictures: { mapStyle: object; center: [number, number]; zoom: number; width: number; height: number; output: string; finish: (uri: string) => void }[];
-} = { loaded: false, map: null, route: [], marks: [], layers: [], opened: 0, headers: [], log: null, listening: 0, pictures: [] };
+} = { loaded: false, map: null, route: [], marks: [], layers: [], opened: 0, sources: {}, markers: {}, view: null, jumps: [], headers: [], log: null, listening: 0, pictures: [] };
 
 const createMapLibre = () => {
   mapState.loaded = true;
@@ -355,19 +379,26 @@ const createMapLibre = () => {
       mapState.marks = [];
       return React.createElement(View, { testID: 'map' }, props.children as never);
     },
-    Camera: () => null,
-    GeoJSONSource: ({ data, children }: { data: { features: MapFeature[] }; children: never }) => {
+    Camera: ({ ref, initialViewState }: { ref?: import('react').Ref<object>; initialViewState: never }) => {
+      React.useImperativeHandle(ref, () => ({ jumpTo: ({ center }: { center: [number, number] }) => mapState.jumps.push(center) }));
+      mapState.view ??= initialViewState;
+      return null;
+    },
+    GeoJSONSource: ({ id, data, children }: { id: string; data: { features: MapFeature[] }; children: never }) => {
       mapState.route = data.features;
+      mapState.sources[id] = data.features;
       mapState.layers = [];
       return children;
     },
     Layer: ({ id, filter, paint }: MapLayer) => {
       mapState.layers.push({ id, filter, paint });
-      return null;
+      return React.createElement(View, { testID: `layer-${id}` });
     },
-    Marker: ({ lngLat }: { lngLat: [number, number] }) => {
+    Marker: ({ id, lngLat, children }: { id?: string; lngLat: [number, number]; children: never }) => {
       mapState.marks.push(lngLat);
-      return null;
+      if (id === undefined) return null;
+      mapState.markers[id] = lngLat;
+      return React.createElement(View, { testID: `marker-${id}` }, children);
     },
   };
 };

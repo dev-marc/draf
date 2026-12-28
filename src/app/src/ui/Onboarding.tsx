@@ -129,6 +129,7 @@ function MapStep({ onNext }: { onNext: () => void }) {
         })}
       </View>
       <Muted small>{t('route.privacy')}</Muted>
+      <Muted small>{t('route.privacyLive')}</Muted>
       <Muted small>{t('onboarding.map.later')}</Muted>
       <View style={styles.actions}>
         <Button title={t('onboarding.continue')} kind="primary" large onPress={next} />

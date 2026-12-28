@@ -19,5 +19,5 @@ const pointOf = ({ t, lat, lon, mslAlt }: Fix) => {
 /** Analyses the points that the GPX export also uses. Null without any; throws if the run cannot be analysed. */
 export function analyzeRun(data: RunData): Analysis | null {
   const segments = data.segments.map(({ fixes }) => fixes.filter(isUsable).map(pointOf));
-  return segments.some((points) => points.length > 0) ? analyze(segments, rulesOf(data.run.type).maxSpeedMps) : null;
+  return segments.some((points) => points.length > 0) ? analyze(segments, rulesOf(data.run.type)) : null;
 }

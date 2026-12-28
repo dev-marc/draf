@@ -99,6 +99,7 @@ function MapSwitch() {
       <Card>
         <Switch strong title={t('route.show')} on={on} onChange={change} />
         <Muted small>{t('route.privacy')}</Muted>
+        <Muted small>{t('route.privacyLive')}</Muted>
         <Muted small>{t('route.hint')}</Muted>
       </Card>
       {failed && <Notice error texts={[t('settings.saveFailed')]} />}

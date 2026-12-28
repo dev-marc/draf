@@ -1,15 +1,12 @@
 // Only loaded after the runner agreed. See RouteFrame.
 import { Camera, GeoJSONSource, Layer, Map, Marker } from '@maplibre/maplibre-react-native';
 import { useEffect, useMemo, useRef } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import { routeBounds, routeLines, type RoutePoint } from '../core/analysis/route';
 import { MAP_STYLE, MAX_ZOOM, onTileFailed } from '../platform/mapTiles';
+import { MapAttribution } from './MapAttribution';
 import { FinishMark, StartMark } from './RouteMarks';
-import { Body } from './Text';
 import { mapColors } from './tokens';
-
-const COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 const PADDING = { top: 32, right: 32, bottom: 32, left: 32 };
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
@@ -26,7 +23,6 @@ type Props = {
 };
 
 export default function RouteMap({ points, visible, hidden = NOTHING, label, onShown, onFailed }: Props) {
-  const { t } = useTranslation();
   const failed = useRef(onFailed);
   failed.current = onFailed;
 
@@ -83,25 +79,7 @@ export default function RouteMap({ points, visible, hidden = NOTHING, label, onS
           </Marker>
         </Map>
       </View>
-      <Pressable
-        style={styles.attribution}
-        hitSlop={{ top: 30, left: 16 }}
-        accessibilityRole="link"
-        onPress={() => void Linking.openURL(COPYRIGHT_URL).catch(() => {})}
-      >
-        <Body style={styles.attributionText}>{t('route.attribution')}</Body>
-      </Pressable>
+      <MapAttribution />
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  attribution: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    paddingHorizontal: 6,
-    backgroundColor: '#FFFFFFE0',
-  },
-  attributionText: { fontSize: 12, lineHeight: 18, color: mapColors.line },
-});

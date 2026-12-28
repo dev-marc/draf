@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { ACTIVITY_ICONS } from '../../src/core/activityIcons';
-import { ACTIVITY_TYPES, readActivityType, rulesOf, speedOf } from '../../src/core/activityType';
-import { SPEED_STEPS, speedDomain, toChartRows, toSpeedRows, niceTicks } from '../../src/core/analysis/chart';
+import { ACTIVITY_TYPES, readActivityType, rulesOf, speedOf, type ActivityType } from '../../src/core/activityType';
+import { SPEED_STEPS, paceDomain, speedDomain, toChartRows, toPaceRows, toSpeedRows, niceTicks } from '../../src/core/analysis/chart';
 import { writeGpx } from '../../src/core/gpx';
 import { reduce, type RecorderState } from '../../src/core/recorder';
 import { analyzeRun } from '../../src/core/runAnalysis';
 import { fixAt, newRun, runData, T0 } from '../support/fixtures';
 
-const FOOT = ['road', 'trail', 'walking'] as const;
+const FOOT = ['road', 'trail', 'bootcamp', 'walking'] as const;
 const WHEELS = ['cycling', 'mountainbiking'] as const;
-const all = [...FOOT, ...WHEELS];
+const all = [...FOOT, ...WHEELS, 'swimming'] as const;
 
-it('has five types, each with its own icon', () => {
+it('has seven types, each with its own icon', () => {
   expect(ACTIVITY_TYPES).toEqual(all);
-  expect(new Set(ACTIVITY_TYPES.map((type) => ACTIVITY_ICONS[type])).size).toBe(5);
+  expect(new Set(ACTIVITY_TYPES.map((type) => ACTIVITY_ICONS[type])).size).toBe(7);
 });
 
 it('uses speed and a limit of 100 km/h only on wheels', () => {
@@ -24,11 +24,15 @@ it('uses speed and a limit of 100 km/h only on wheels', () => {
   }
 });
 
+it('gives a bootcamp the limits of road running', () => {
+  expect(rulesOf('bootcamp')).toEqual({ ...rulesOf('road'), word: 'Bootcamp' });
+});
+
 it('turns a pace into km/h', () => {
   expect([speedOf(120), speedOf(360), speedOf(null), speedOf(0)]).toEqual([30, 10, null, null]);
 });
 
-it.each([undefined, null, 'swimming', 3, '', 'constructor'])('reads the unknown type %j as road running', (value) =>
+it.each([undefined, null, 'rowing', 3, '', 'constructor'])('reads the unknown type %j as road running', (value) =>
   expect(readActivityType(value)).toBe('road'));
 
 describe('the maximum speed', () => {
@@ -57,6 +61,15 @@ describe('the maximum speed', () => {
     }
   });
 
+  it('counts a swim up to 10 km/h, live and in the analysis', () => {
+    for (const speed of [1.5, 3, 9.5]) {
+      expect(Math.abs(live('swimming', speed) - (120 * speed) / 3.6)).toBeLessThan(3);
+      expect(Math.abs(analysed('swimming', speed) / ((120 * speed) / 3.6) - 1)).toBeLessThan(0.01);
+    }
+    expect(live('swimming', 12)).toBe(0);
+    expect(analysed('swimming', 12)).toBeLessThan(50);
+  });
+
   it('is the same after the app was closed halfway', () => {
     const data = runData('recording', [{ startedAt: T0, endedAt: null, fixes: fixes(60) }], { type: 'cycling' });
     const state = reduce({ phase: 'idle' }, { type: 'RECOVER', data });
@@ -72,6 +85,38 @@ describe('the maximum speed', () => {
     const [low, high] = speedDomain(rows)!;
     expect([low >= 0, low < 30, high > 30, niceTicks(low, high, SPEED_STEPS).length > 1]).toEqual([true, true, true, true]);
     expect(speedDomain([])).toBeNull();
+  });
+});
+
+describe('a slow swim', () => {
+  // 4:00 per 100 m for 1250 m, with a rest of a minute after 500 m.
+  const SPEED = 100 / 240;
+  const fixes = [
+    ...Array.from({ length: 1201 }, (_, s) => fixAt(s * 1000, s * SPEED)),
+    ...Array.from({ length: 60 }, (_, s) => fixAt((1201 + s) * 1000, 500)),
+    ...Array.from({ length: 1800 }, (_, s) => fixAt((1261 + s) * 1000, 500 + (s + 1) * SPEED)),
+  ];
+  const as = (type: ActivityType) => analyzeRun(runData('finished', [{ startedAt: T0, endedAt: T0 + 3_061_000, fixes }], { type }))!;
+
+  it('counts completely as moving, without the rest, and has splits of 500 m', () => {
+    const { distanceM, movingS, movingPaceSPerKm, splits } = as('swimming');
+    expect(Math.abs(distanceM - 1250)).toBeLessThan(5);
+    expect(Math.abs(movingS - 3000)).toBeLessThan(15);
+    expect(Math.abs(movingPaceSPerKm! / 10 - 240)).toBeLessThan(1);
+    expect(splits.map(({ index, distanceM }) => [index, Math.round(distanceM / 10)])).toEqual([[1, 50], [2, 50], [3, 25]]);
+  });
+
+  it('is standing still for every other type', () => {
+    for (const type of ['road', 'bootcamp', 'cycling'] as const) expect(as(type).distanceM).toBeLessThan(10);
+  });
+
+  it('has a chart with the pace per 100 m', () => {
+    const rows = toPaceRows(toChartRows(as('swimming').points), 100);
+    const paces = rows.flatMap(({ pace }) => pace ?? []);
+    expect(paces.length).toBeGreaterThan(100);
+    expect(paces.toSorted((a, b) => a - b)[Math.floor(paces.length / 2)]).toBeCloseTo(240, 0);
+    const [low, high] = paceDomain(rows)!;
+    expect(low < 240 && high > 240 && high < 1000).toBe(true);
   });
 });
 

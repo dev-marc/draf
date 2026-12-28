@@ -4,6 +4,7 @@ import {
   backupFileName, createPassword, freeFileName, isLastGroup, normalizePassword, parseRun,
   serializeRun, shouldRemind,
 } from '../../src/core/backup';
+import { ACTIVITY_TYPES } from '../../src/core/activityType';
 import { fixAt, runData, T0 } from '../support/fixtures';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -92,10 +93,12 @@ describe('the data of a run', () => {
   });
 
   it('has the type, and is road running with an unknown type or without one', () => {
-    const ride = data();
-    ride.run.type = 'cycling';
-    expect(parseRun(serializeRun(ride))).toEqual(ride);
-    for (const type of [undefined, null, 'swimming', 3]) expect(parseRun(change((f) => { f.run.type = type; })).run.type).toBe('road');
+    for (const type of ACTIVITY_TYPES) {
+      const activity = data();
+      activity.run.type = type;
+      expect(parseRun(serializeRun(activity))).toEqual(activity);
+    }
+    for (const type of [undefined, null, 'rowing', 3]) expect(parseRun(change((f) => { f.run.type = type; })).run.type).toBe('road');
   });
 
   const change = (edit: (file: any) => void) => {

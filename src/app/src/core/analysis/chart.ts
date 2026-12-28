@@ -54,6 +54,10 @@ export function paceDomain(rows: (Pick<ChartRow, 'pace'> & Partial<ChartRow>)[])
   return range && [Math.max(0, Math.floor((range[0] - 15) / 30) * 30), Math.ceil((range[1] + 15) / 30) * 30];
 }
 
+/** The same rows with the pace of a shorter distance, such as 100 m. */
+export const toPaceRows = <Row extends Pick<ChartRow, 'pace'>>(rows: Row[], paceM: number): Row[] =>
+  paceM === 1000 ? rows : rows.map((row) => ({ ...row, pace: row.pace === null ? null : (row.pace * paceM) / 1000 }));
+
 export type SpeedRow = { km: number; speed: number | null };
 
 /** The same rows in km/h. */

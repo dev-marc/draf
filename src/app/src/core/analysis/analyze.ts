@@ -1,12 +1,10 @@
-import { FIRST_TYPE, rulesOf } from '../activityType';
+import { FIRST_TYPE, rulesOf, type Rules } from '../activityType';
 import { filterElevation } from './elevation';
 import { haversineM } from './geo';
 import { withoutOutliers, type TimedPoint } from './outliers';
 import { findStandstill } from './standstill';
 
-const MOVING_SPEED_MPS = 0.5;
 const PACE_HALF_WINDOW_S = 15;
-const SPLIT_M = 1000;
 
 // Far beyond any real run. They bound the work and output a crafted file can cause.
 const MAX_ELAPSED_S = 30 * 24 * 3600;
@@ -15,7 +13,7 @@ const MAX_DISTANCE_M = 2_000_000;
 /** `t` in milliseconds; null when the file has no time for the point. */
 export type RawPoint = Omit<TimedPoint, 't'> & { t: number | null };
 
-/** The last split may be shorter than 1 km. `durationS` is moving time. */
+/** The last split may be shorter than the others. `durationS` is moving time. */
 export type Split = {
   /** Counts from 1. */
   index: number;
@@ -85,7 +83,7 @@ function inOrder(segments: TimedPoint[][]): TimedPoint[][] {
     );
 }
 
-function createSplits(hasElevation: boolean) {
+function createSplits(hasElevation: boolean, splitM: number) {
   const splits: Split[] = [];
   let distanceM = 0;
   let durationS = 0;
@@ -103,10 +101,10 @@ function createSplits(hasElevation: boolean) {
 
   return {
     add(step: number, seconds: number, rise: number): void {
-      // Divide an interval that crosses a kilometre boundary proportionally.
-      while (distanceM + step >= SPLIT_M) {
-        const fraction = (SPLIT_M - distanceM) / step;
-        distanceM = SPLIT_M;
+      // Divide an interval that crosses the end of a split proportionally.
+      while (distanceM + step >= splitM) {
+        const fraction = (splitM - distanceM) / step;
+        distanceM = splitM;
         durationS += seconds * fraction;
         gainM += rise * fraction;
         close();
@@ -126,7 +124,7 @@ function createSplits(hasElevation: boolean) {
 }
 
 /** Pace per point over the half minute around it; null while standing still. */
-function paces(t: number[], distances: number[]): (number | null)[] {
+function paces(t: number[], distances: number[], minSpeedMps: number): (number | null)[] {
   let lo = 0;
   let hi = 0;
   return t.map((now, i) => {
@@ -135,12 +133,16 @@ function paces(t: number[], distances: number[]): (number | null)[] {
     while (hi + 1 < t.length && t[hi + 1]! - now <= PACE_HALF_WINDOW_S) hi++;
     const span = t[hi]! - t[lo]!;
     const covered = distances[hi]! - distances[lo]!;
-    return span > 0 && covered / span >= MOVING_SPEED_MPS ? round((span / covered) * 1000) : null;
+    return span > 0 && covered / span >= minSpeedMps ? round((span / covered) * 1000) : null;
   });
 }
 
-/** Calculates everything Draf shows about an activity. A higher speed than the limit is an error of GPS. Throws an AnalysisError. */
-export function analyze(input: RawPoint[][], maxSpeedMps: number = rulesOf(FIRST_TYPE).maxSpeedMps): Analysis {
+/** What the type of activity decides. A higher speed than the limit is an error of GPS. */
+export type AnalysisRules = Pick<Rules, 'maxSpeedMps' | 'minSpeedMps' | 'splitM'>;
+
+/** Calculates everything Draf shows about an activity. Throws an AnalysisError. */
+export function analyze(input: RawPoint[][], rules: AnalysisRules = rulesOf(FIRST_TYPE)): Analysis {
+  const { maxSpeedMps, minSpeedMps, splitM } = rules;
   const timed = input.map((segment) => segment.filter(hasTime)).filter((segment) => segment.length > 0);
   if (timed.length === 0) {
     throw new AnalysisError(input.some((segment) => segment.length > 0) ? 'no_timestamps' : 'no_points');
@@ -152,7 +154,7 @@ export function analyze(input: RawPoint[][], maxSpeedMps: number = rulesOf(FIRST
   if (elapsedS > MAX_ELAPSED_S) throw new AnalysisError('implausible');
 
   const hasElevation = segments.some((segment) => segment.filter((p) => p.ele !== null).length > 1);
-  const splits = createSplits(hasElevation);
+  const splits = createSplits(hasElevation, splitM);
   const points: TrackPoint[] = [];
   let distanceM = 0;
   let movingS = 0;
@@ -163,7 +165,7 @@ export function analyze(input: RawPoint[][], maxSpeedMps: number = rulesOf(FIRST
     const t = raw.map((p) => (p.t - startedAt) / 1000);
     const ele = filterElevation(t, raw.map((p) => p.ele));
     let previousEle = ele.find((e) => e !== null) ?? 0;
-    const still = findStandstill(raw, t);
+    const still = findStandstill(raw, t, minSpeedMps);
     if (!still) throw new AnalysisError('implausible');
 
     const distances = [distanceM];
@@ -177,7 +179,7 @@ export function analyze(input: RawPoint[][], maxSpeedMps: number = rulesOf(FIRST
       gainM += rise;
       lossM += Math.max(-change, 0);
 
-      if (!still[i] && step / seconds >= MOVING_SPEED_MPS) {
+      if (!still[i] && step / seconds >= minSpeedMps) {
         // Checked before splitting: this caps the number of splits.
         if (distanceM + step > MAX_DISTANCE_M) throw new AnalysisError('implausible');
         distanceM += step;
@@ -189,7 +191,7 @@ export function analyze(input: RawPoint[][], maxSpeedMps: number = rulesOf(FIRST
       distances.push(distanceM);
     }
 
-    const pace = paces(t, distances);
+    const pace = paces(t, distances, minSpeedMps);
     raw.forEach(({ lat, lon, ele }, i) => {
       points.push({ t: round(t[i]!), distanceM: round(distances[i]!), lat, lon, ele, paceSPerKm: pace[i]!, segment });
     });

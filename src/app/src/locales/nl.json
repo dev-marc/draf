@@ -16,7 +16,16 @@
     "batteryHint": "Zet het batterijgebruik van Draf op Onbeperkt om dit te voorkomen.",
     "saveFailed": "Opslaan lukt niet. Controleer je opslagruimte.",
     "startFailed": "Opnemen lukt niet. Probeer het opnieuw.",
-    "begin": "Start"
+    "begin": "Start",
+    "currentPace": "Huidig tempo",
+    "currentSpeed": "Huidige snelheid",
+    "averagePace": "Gemiddeld tempo",
+    "averageSpeed": "Gem. snelheid",
+    "map": "Kaart",
+    "follow": "Volg mij",
+    "mapFailed": "De kaart kon niet worden geladen. Je route wordt wel opgenomen.",
+    "mapOff": "De kaart staat uit",
+    "mapWaits": "De kaart verschijnt als GPS je heeft gevonden."
   },
   "stopDialog": {
     "title": "Activiteit stoppen?",
@@ -103,7 +112,8 @@
     "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegsnelheid {{pace}} kilometer per uur",
     "shared": "gedeeld",
     "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}",
-    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}"
+    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}",
+    "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per 100 meter"
   },
   "activity": {
     "movingTime": "Beweegtijd",
@@ -121,7 +131,8 @@
     "failed": "De cijfers konden niet worden berekend. Je activiteit is bewaard.",
     "download": "GPX downloaden",
     "noPoints": "Geen GPS-punten",
-    "shareFailed": "Delen lukt niet. Probeer het opnieuw."
+    "shareFailed": "Delen lukt niet. Probeer het opnieuw.",
+    "per100": "/100 m"
   },
   "type": {
     "label": "Type",
@@ -135,7 +146,9 @@
     "hint": "Draf rekent de cijfers opnieuw uit. De afstand kan iets veranderen.",
     "failed": "Het type kon niet worden opgeslagen. Controleer je opslagruimte en probeer het opnieuw.",
     "save": "Bewaren",
-    "cancel": "Annuleren"
+    "cancel": "Annuleren",
+    "bootcamp": "Bootcamp",
+    "swimming": "Buitenzwemmen"
   },
   "share": {
     "open": "Activiteit delen",
@@ -218,7 +231,8 @@
     "failed": "De kaart kon niet worden geladen. Controleer je internetverbinding. Je route staat er wel.",
     "retry": "Opnieuw proberen",
     "attribution": "© OpenStreetMap-bijdragers",
-    "hint": "Je kunt de kaart per activiteit nog tonen of verbergen."
+    "hint": "Je kunt de kaart per activiteit nog tonen of verbergen.",
+    "privacyLive": "Met de kaart aan zie je die ook tijdens een opname. OpenStreetMap ziet dan waar je op dat moment bent."
   },
   "charts": {
     "pace": "Tempo",
@@ -230,7 +244,8 @@
     "speedAlt": "Grafiek van je snelheid per afstand",
     "noSpeed": "Geen snelheidsgegevens.",
     "elevation": "Hoogte (m)",
-    "elevationAlt": "Grafiek van de hoogte per afstand"
+    "elevationAlt": "Grafiek van de hoogte per afstand",
+    "pace100": "Tempo (min/100 m)"
   },
   "splits": {
     "title": "Tussentijden",
@@ -239,7 +254,9 @@
     "pace": "Tempo",
     "speed": "Km/u",
     "climb": "Gestegen",
-    "none": "Geen tussentijden."
+    "none": "Geen tussentijden.",
+    "m": "m",
+    "pace100": "/100 m"
   },
   "notification": {
     "recording": "Opname loopt",

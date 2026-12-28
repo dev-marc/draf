@@ -1,7 +1,7 @@
 import Svg, { ClipPath, Defs, G, Line, Polygon, Polyline, Rect, Text } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
-  elevationDomain, niceTicks, paceDomain, SPEED_STEPS, speedDomain, toLines, toSpeedRows, type ChartRow,
+  elevationDomain, niceTicks, paceDomain, SPEED_STEPS, speedDomain, toLines, toPaceRows, toSpeedRows, type ChartRow,
 } from '../core/analysis/chart';
 import { formatMetres, formatPace } from './format';
 import { Card, Muted } from './Page';
@@ -97,12 +97,14 @@ function Chart<K extends string>({
   );
 }
 
-export function PaceChart({ rows }: { rows: ChartRow[] }) {
+/** `paceM` is the distance of the pace: 1000 or 100. */
+export function PaceChart({ rows: perKm, paceM }: { rows: ChartRow[]; paceM: number }) {
   const { t } = useTranslation();
+  const rows = toPaceRows(perKm, paceM);
   const domain = paceDomain(rows);
   return (
     <Card>
-      <Label accessibilityRole="header">{t('charts.pace')}</Label>
+      <Label accessibilityRole="header">{t(paceM === 100 ? 'charts.pace100' : 'charts.pace')}</Label>
       {domain ? (
         <>
           <Muted small>{t('charts.paceHint')}</Muted>

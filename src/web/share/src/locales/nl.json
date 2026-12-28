@@ -39,7 +39,8 @@
     "km": "km",
     "m": "m",
     "perKm": "/km",
-    "perHour": "km/u"
+    "perHour": "km/u",
+    "per100": "/100 m"
   },
   "route": {
     "title": "Route",
@@ -67,7 +68,8 @@
     "distance": "Afstand",
     "speed": "Snelheid (km/u)",
     "speedHint": "Uitschieters vallen buiten beeld.",
-    "noSpeed": "Geen snelheidsgegevens."
+    "noSpeed": "Geen snelheidsgegevens.",
+    "pace100": "Tempo (min/100 m)"
   },
   "splits": {
     "title": "Tussentijden",
@@ -76,7 +78,9 @@
     "none": "Geen tussentijden.",
     "time": "Tijd",
     "pace": "Tempo",
-    "speed": "Km/u"
+    "speed": "Km/u",
+    "m": "m",
+    "pace100": "/100 m"
   },
   "footer": {
     "privacy": "Privacy",
@@ -87,6 +91,8 @@
     "trail": "Trailrunning",
     "walking": "Wandelen",
     "cycling": "Fietsen",
-    "mountainbiking": "Mountainbiken"
+    "mountainbiking": "Mountainbiken",
+    "bootcamp": "Bootcamp",
+    "swimming": "Buitenzwemmen"
   }
 }

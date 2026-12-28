@@ -69,10 +69,11 @@ type DetailsProps = { type: ActivityType; analysis: Analysis; showsMap: boolean;
 
 function Details({ type, analysis, showsMap, onChangeMap }: DetailsProps) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
+  const { usesSpeed, paceM } = rulesOf(type);
   return (
     <>
       <RouteCard points={analysis.points} showsMap={showsMap} onChangeMap={onChangeMap} />
-      {rulesOf(type).usesSpeed ? <SpeedChart rows={rows} /> : <PaceChart rows={rows} />}
+      {usesSpeed ? <SpeedChart rows={rows} /> : <PaceChart rows={rows} paceM={paceM} />}
       {analysis.elevationGainM !== null && <ElevationChart rows={rows} />}
       <SplitsCard type={type} splits={analysis.splits} />
     </>

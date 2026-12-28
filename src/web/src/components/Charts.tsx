@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { elevationDomain, niceTicks, paceDomain, SPEED_STEPS, speedDomain, toSpeedRows, type ChartRow } from '../../../app/src/core/analysis/chart';
+import { elevationDomain, niceTicks, paceDomain, SPEED_STEPS, speedDomain, toPaceRows, toSpeedRows, type ChartRow } from '../../../app/src/core/analysis/chart';
 import { formatNumber, formatPace } from '../lib/format';
 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -48,11 +48,13 @@ function useAxis(rows: Pick<ChartRow, 'km'>[]) {
   };
 }
 
-export function PaceChart({ rows }: { rows: Pick<ChartRow, 'km' | 'pace'>[] }) {
+/** `paceM` is the distance of the pace: 1000 or 100. */
+export function PaceChart({ rows: perKm, paceM = 1000 }: { rows: Pick<ChartRow, 'km' | 'pace'>[]; paceM?: number }) {
+  const rows = toPaceRows(perKm, paceM);
   const { t, x, tooltip } = useAxis(rows);
   const domain = paceDomain(rows);
   return (
-    <Panel title={t('charts.pace')} hint={domain ? t('charts.paceHint') : undefined}>
+    <Panel title={t(paceM === 100 ? 'charts.pace100' : 'charts.pace')} hint={domain ? t('charts.paceHint') : undefined}>
       {domain ? (
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={rows} margin={margin}>
@@ -68,7 +70,7 @@ export function PaceChart({ rows }: { rows: Pick<ChartRow, 'km' | 'pace'>[] }) {
               width={44}
               tickFormatter={(v: number) => formatPace(v)}
             />
-            <Tooltip {...tooltip} formatter={(v) => [`${formatPace(Number(v))} ${t('units.perKm')}`, t('charts.pace')]} />
+            <Tooltip {...tooltip} formatter={(v) => [`${formatPace(Number(v))} ${t(paceM === 100 ? 'units.per100' : 'units.perKm')}`, t('charts.pace')]} />
             <Line dataKey="pace" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>

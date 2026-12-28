@@ -1,4 +1,5 @@
 import { countedStepM, fits, isUsable } from './distance';
+import { begin as beginLive, follow, interrupt, type Live } from './live';
 import type { Fix, NewRun, RunData, Segment } from './types';
 
 type ActiveState = {
@@ -17,6 +18,8 @@ type ActiveState = {
   droppedT?: number | undefined;
   /** Row of fixes that fit each other but not the anchor: may be a lasting jump. */
   jump?: { first: Fix; last: Fix; count: number } | undefined;
+  /** For the screen only. Never stored: after a restart it follows from the fixes. */
+  live: Live;
 };
 
 export type RecorderState = { phase: 'idle' } | ActiveState;
@@ -42,6 +45,7 @@ function begin(run: NewRun): ActiveState {
     lastFix: null,
     pointCount: 0,
     interruptedAt: null,
+    live: beginLive(),
   };
 }
 
@@ -70,9 +74,13 @@ function addFix(s: ActiveState, fix: Fix): ActiveState {
     from = jump.first;
   }
   const step = countedStepM(type, from, fix);
+  const distanceM = s.distanceM + step;
+  // A new line on the map after a pause and after a jump.
+  const live = follow(from === s.anchor ? s.live : interrupt(s.live), type, from, fix, step > 0, distanceM);
   return {
     ...next,
-    distanceM: s.distanceM + step,
+    live,
+    distanceM,
     anchor: step > 0 ? fix : from,
     jump: undefined,
   };
@@ -105,7 +113,7 @@ function recover({ run, segments }: RunData): RecorderState {
     segments: [],
   };
   for (const { fixes, ...segment } of segments) {
-    state = { ...state, anchor: null, jump: undefined };
+    state = { ...state, anchor: null, jump: undefined, live: interrupt(state.live) };
     for (const fix of fixes) state = addFix(state, fix);
     const endedAt = segment.endedAt ?? interruptedEnd(segment.startedAt, fixes);
     state = {
@@ -149,6 +157,7 @@ export function reduce(s: RecorderState, e: RecorderEvent): RecorderState {
       interruptedAt: null,
       droppedT: undefined,
       jump: undefined,
+      live: interrupt(s.live),
     };
   }
   return e.type === 'STOP' ? IDLE : s;
