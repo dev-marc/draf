@@ -54,3 +54,5 @@ closed the app during the analysis. The tester found a check for the column "Cli
 that were cut off or could not be saved, a run keeps its dash until the runner opens it.
 
 Not checked: the app on a phone, and the badge "Security", which first runs on `main`.
+
+Pull request: [#25](https://github.com/dev-marc/draf/pull/25)
