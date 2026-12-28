@@ -64,7 +64,7 @@ By the owner, by hand. GitHub has no access to Google Play. [ADR 011](../../.doc
 
 **Once, while setting up the app in the [Play Console](https://play.google.com/console):**
 
-1. Make the app with the package name `nl.draf.app`. Choose Play App Signing **with your own key**, before the first upload. Do not let Google make a key: runners could then not switch between the two versions without losing their runs. Check in the Play Console until when this choice can be changed.
+1. Make the app with the package name `run.draf.app`. Choose Play App Signing **with your own key**, before the first upload. Do not let Google make a key: runners could then not switch between the two versions without losing their runs. Check in the Play Console until when this choice can be changed.
 2. The Play Console gives an encryption key and a command with Google's tool `pepk` to export the key from `.draf-signing\draf-release.p12` (alias `draf`). Run it on your own PC and upload the result. An agent must not do this. Delete the exported file afterwards.
 3. Compare the SHA-256 fingerprint of the app signing key in the Play Console with `docker/android-build/signing-certificate.sha256`. They must be the same. If they are not, release nothing.
 4. Fill in what Google asks. Useful for that:

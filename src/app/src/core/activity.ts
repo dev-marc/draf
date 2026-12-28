@@ -1,8 +1,7 @@
 import type { Analysis } from './analysis/analyze';
-import type { ActivityType } from './activityType';
 import type { ActivityStore, RunStore } from './ports';
 import { analyzeRun } from './runAnalysis';
-import type { RunData, RunSummary } from './types';
+import type { RunData, RunEdit, RunSummary } from './types';
 
 type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'startAnalysis' | 'finishAnalysis' | 'saveAnalysis'>;
 
@@ -41,19 +40,24 @@ export function openActivity(store: Store, id: string): Activity | null {
 }
 
 /**
- * Changes the type, and calculates everything again with the limits of that type. The recorded points stay as they are. Throws
- * when the run cannot be read or saved; nothing is changed then.
+ * Changes the type, name and description. With another type, everything is calculated again with the limits of that type; the
+ * recorded points stay as they are. Throws when the run cannot be read or saved; nothing is changed then.
  */
-export function changeActivityType(
-  store: Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'changeType'>, id: string, type: ActivityType, now: number,
+export function editActivity(
+  store: Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'editRun'>, activity: Activity, edit: RunEdit, now: number,
 ): Activity {
+  const { id, type } = activity.run;
+  if (edit.type === type) {
+    store.editRun(id, edit, null, now);
+    return { ...activity, run: { ...activity.run, ...edit } };
+  }
   const data = store.loadRun(id);
   if (!data) throw new Error('run_not_found');
-  const run: RunSummary = { ...data.run, type };
+  const run: RunSummary = { ...data.run, ...edit };
   const { analysis, failed } = tryAnalysis({ ...data, run });
   const figures = analysis ? { distanceM: analysis.distanceM, movingS: analysis.movingS }
     : failed ? { distanceM: run.distanceM, movingS: null } : null;
-  store.changeType(id, type, figures, now);
+  store.editRun(id, edit, figures, now);
   return { run: { ...run, ...figures }, analysis, failed };
 }
 

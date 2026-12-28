@@ -229,7 +229,7 @@ class Directory {
   delete() { this.list().forEach((file) => file.delete()); }
   list() { return [...phone.files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri)); }
 }
-export const CACHE = 'file:///data/user/0/nl.draf.app/cache';
+export const CACHE = 'file:///data/user/0/run.draf.app/cache';
 export const expoFileSystem = {
   File, Directory, FileMode: { ReadOnly: 'r', WriteOnly: 'w' },
   Paths: { cache: new Directory(CACHE), get availableDiskSpace() { return phone.freeSpace; } },

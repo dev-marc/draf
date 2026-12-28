@@ -41,6 +41,7 @@ export function writeGpx(data: RunData, name: string): string {
     `  <metadata><time>${time(data.run.startedAt)}</time></metadata>`,
     '  <trk>',
     `    <name>${escapeXml(name)}</name>`,
+    ...(data.run.description === null ? [] : [`    <desc>${escapeXml(data.run.description)}</desc>`]),
     `    <type>${rulesOf(data.run.type).gpx}</type>`,
     ...segments,
     '  </trk>',

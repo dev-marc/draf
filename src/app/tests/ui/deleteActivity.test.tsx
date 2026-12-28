@@ -53,13 +53,8 @@ async function start(phone: Phone) {
   return {
     ...app, toast,
     sees: (words: string) => screen.queryByText(words) !== null,
-    /** The page has the first button with this name; the dialog is drawn after it. */
-    ask: () => app.tap(text.open),
-    confirm: async () => {
-      const buttons = screen.getAllByRole('button', { name: text.confirm });
-      await app.fireEvent.press(buttons[buttons.length - 1]!);
-      await app.wait(0);
-    },
+    ask: () => app.fromMenu(text.open),
+    confirm: () => app.tap(text.confirm),
     listed: () => screen.queryAllByRole('button', { name: ACTIVITY }).length,
     stored: () => phone.db.getAllSync<{ id: string }>('SELECT id FROM runs ORDER BY id', []).map((run) => run.id),
   };
@@ -109,7 +104,7 @@ it.each([
   await app.openActivity();
   await app.ask();
   await close(app);
-  expect([app.sees(text.title), app.screen.queryByRole('button', { name: en.name.change }) !== null]).toEqual([false, true]);
+  expect([app.sees(text.title), app.screen.queryByRole('button', { name: en.edit.title }) !== null]).toEqual([false, true]);
   expect(app.stored()).toHaveLength(2);
   expect(app.toast).not.toHaveBeenCalled();
 });
@@ -121,7 +116,7 @@ it('stays on the page with a message when the storage fails, and can try again',
   phone.db.execSync("CREATE TRIGGER full BEFORE DELETE ON runs BEGIN SELECT RAISE(ABORT, 'disk full'); END");
   await app.ask();
   await app.confirm();
-  expect([app.sees(text.failed), app.sees(text.title), app.screen.queryByRole('button', { name: en.name.change }) !== null]).toEqual([true, false, true]);
+  expect([app.sees(text.failed), app.sees(text.title), app.screen.queryByRole('button', { name: en.edit.title }) !== null]).toEqual([true, false, true]);
   expect(app.stored()).toHaveLength(2);
   expect(app.toast).not.toHaveBeenCalled();
 

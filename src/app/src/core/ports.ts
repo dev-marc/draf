@@ -1,7 +1,7 @@
 import type { ActivityType } from './activityType';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
-import type { Fix, NewRun, RunData, RunSummary } from './types';
+import type { Fix, NewRun, RunData, RunEdit, RunSummary } from './types';
 
 /** Synchronous; every method throws on failure. */
 export interface RunStore {
@@ -35,14 +35,12 @@ export interface ActivityStore {
   isBackedUp(id: string): boolean;
   /** Deletes a finished run with its segments and points, completely or not at all. Its links are retired. */
   deleteRun(id: string): void;
-  /** Null for the name from Draf. Every cloud backup that has the run gets it again. Throws when the run does not exist. */
-  renameRun(id: string, name: string | null, at: number): void;
   /**
-   * Saves the type together with the figures that belong to it. They are null without GPS points. Every cloud backup that has
-   * the run gets it again. Throws when the run does not exist.
+   * Saves everything that the runner can change, completely or not at all. `figures` belong to a new type, and are null when
+   * they stay the same. Every cloud backup that has the run gets it again. Throws when the run does not exist.
    */
-  changeType(id: string, type: ActivityType, figures: { distanceM: number; movingS: number | null } | null, at: number): void;
-  /** The setting for the map. An activity can still differ from it. */
+  editRun(id: string, edit: RunEdit, figures: { distanceM: number; movingS: number | null } | null, at: number): void;
+  /** The setting for the map. Without it, the runner can still show the map once. */
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;
 }

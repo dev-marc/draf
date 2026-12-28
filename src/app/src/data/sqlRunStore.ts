@@ -55,6 +55,7 @@ const MIGRATIONS = [
    UPDATE runs SET analyzed = 0`,
   // Before this, everything was running.
   "ALTER TABLE runs ADD COLUMN type TEXT NOT NULL DEFAULT 'road'",
+  'ALTER TABLE runs ADD COLUMN description TEXT',
 ];
 
 /** Settings only hold numbers. Never change one. */
@@ -78,7 +79,7 @@ const FIXES_PER_INSERT = 100;
 
 const RUN_COLUMNS = `id, status, type, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
-  distance_m AS distanceM, moving_s AS movingS, point_count AS pointCount, name`;
+  distance_m AS distanceM, moving_s AS movingS, point_count AS pointCount, name, description`;
 
 /** Closes a segment that is still open in the same way as RECOVER in the recorder. */
 const CLOSE_AT_LAST_FIX = `UPDATE segments SET ended_at = COALESCE(
@@ -285,22 +286,14 @@ export function createSqlRunStore(
     saveTrimExtra: (runId, { start, finish }) =>
       db.runSync('INSERT INTO trim_extras(run_id, start, finish) VALUES (?, ?, ?)', [runId, start, finish]),
 
-    renameRun(id, name, at) {
+    editRun(id, { type, name, description }, figures, at) {
       db.withTransactionSync(() => {
         if (selectRuns(`${VISIBLE} AND id = ?`, [id]).length === 0) throw new Error('run_not_found');
-        db.runSync('UPDATE runs SET name = ? WHERE id = ?', [name, id]);
-        // Also when it is waiting: its upload, with the old name, can be under way.
-        db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
-      });
-    },
-
-    changeType(id, type, figures, at) {
-      db.withTransactionSync(() => {
-        if (selectRuns(`${VISIBLE} AND id = ?`, [id]).length === 0) throw new Error('run_not_found');
-        db.runSync('UPDATE runs SET type = ? WHERE id = ?', [type, id]);
+        db.runSync('UPDATE runs SET type = ?, name = ?, description = ? WHERE id = ?', [type, name, description, id]);
         if (figures) {
           db.runSync('UPDATE runs SET distance_m = ?, moving_s = ?, analyzed = 1 WHERE id = ?', [figures.distanceM, figures.movingS, id]);
         }
+        // Also when it is waiting: its upload, with the old data, can be under way.
         db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
       });
     },
@@ -348,10 +341,10 @@ export function createSqlRunStore(
         db.runSync('INSERT INTO restoring(run_id) VALUES (?)', [run.id]);
         db.runSync(
           `INSERT INTO runs(id, status, type, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
-             distance_m, point_count, name, backed_up)
-           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             distance_m, point_count, name, description, backed_up)
+           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [run.id, run.type, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
-            run.distanceM, run.pointCount, run.name, isInExport ? 1 : 0],
+            run.distanceM, run.pointCount, run.name, run.description, isInExport ? 1 : 0],
         );
         for (const { seq, startedAt, endedAt, fixes } of segments) {
           db.runSync('INSERT INTO segments(run_id, seq, started_at, ended_at) VALUES (?, ?, ?, ?)', [

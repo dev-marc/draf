@@ -6,13 +6,13 @@ import { colors, space } from './tokens';
 /** One size for the titles of all pages. */
 export const TITLE_SIZE = 32;
 
-/** Going back works with the button or gesture of Android: each screen listens to it. `action` stands right after the title. */
-export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+/** Going back works with the button or gesture of Android: each screen listens to it. `icon` stands before the title. */
+export function Page({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <>
       <View style={styles.top}>
+        {icon}
         <Display size={TITLE_SIZE} accessibilityRole="header" style={styles.title}>{title}</Display>
-        {action}
       </View>
       {children}
     </>

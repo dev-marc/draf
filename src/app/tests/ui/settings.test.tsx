@@ -133,7 +133,7 @@ describe('the setting for the map', () => {
     expect([isOn(app), app.native.mapState.loaded]).toEqual([true, false]);
     app = await launch(phone);
     await app.openActivity();
-    expect([isOn(app), app.native.mapState.opened]).toEqual([true, 1]);
+    expect([app.screen.queryByRole('button', { name: en.route.once }), app.native.mapState.opened]).toEqual([null, 1]);
   });
 
   it('stays as it was, with a message, when it cannot be stored', async () => {

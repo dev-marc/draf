@@ -5,9 +5,19 @@ import { hasLine } from './sharing/trim';
 /** In pixels. */
 export const IMAGE = { width: 1080, height: 1350 } as const;
 
+/** At the left and right of texts and figures. */
+export const SIDE = 60;
+export const IMAGE_SPACE = IMAGE.width - 2 * SIDE;
+
 /** The strip with the icon, name and date, and the footer with the logo. */
 const STRIP = 104;
 export const FOOTER = 92;
+/** The description below the strip, in at most this many lines. */
+export const MAX_LINES = 4;
+export const DESCRIPTION_SIZE = 32;
+export const LINE_HEIGHT = 38;
+/** Between the last line and the map. */
+const BELOW_LINES = 20;
 /** The lime line below the map. */
 export const BORDER = 12;
 /** Of the figures: above and below them, and between the rows. */
@@ -24,13 +34,15 @@ export type ImageRow = { y: number; figures: ImageFigure[] };
 export type ImageLayout = {
   /** Always there, because it has the icon of the type. */
   strip: { height: number };
+  /** Where the first line of the description begins. */
+  description: { y: number };
   /** The map or the shape, with its border. Null without a route. */
   map: { y: number; height: number } | null;
   rows: ImageRow[];
 };
 
 /** What is off leaves no gap: the map takes the space that is left, or the figures go to the middle. */
-export function layoutImage(choices: ShareChoices, hasRoute: boolean): ImageLayout {
+export function layoutImage(choices: ShareChoices, hasRoute: boolean, lineCount: number): ImageLayout {
   const all: ImageFigure[] = [];
   if (choices.distance) all.push('distance');
   if (choices.moving) all.push('movingTime', 'movingPace');
@@ -41,11 +53,12 @@ export function layoutImage(choices: ShareChoices, hasRoute: boolean): ImageLayo
 
   const rowHeight = LABEL + FIGURE_SIZE;
   const height = figures.length * rowHeight + GAP * (figures.length - 1);
-  const top = STRIP;
+  const top = STRIP + (lineCount > 0 ? lineCount * LINE_HEIGHT + BELOW_LINES : 0);
   const bottom = IMAGE.height - FOOTER;
   const start = hasRoute ? bottom - SPACE - height : top + (bottom - top - height) / 2;
   return {
     strip: { height: STRIP },
+    description: { y: STRIP },
     map: hasRoute ? { y: top, height: start - SPACE - top } : null,
     rows: figures.map((row, i) => ({ y: start + i * (rowHeight + GAP), figures: row })),
   };
@@ -71,6 +84,28 @@ export function fitText(text: string, size: number, space: number): string {
   const chars = [...text];
   while (chars.length > 0 && textWidth(`${chars.join('')}…`) * size > space) chars.pop();
   return `${chars.join('').trimEnd()}…`;
+}
+
+/** Divides a text over lines, without its line breaks. The last line ends with dots when there is more. */
+export function wrapText(text: string, size: number, space: number, maxLines: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const fits = (line: string): boolean => textWidth(line) * size <= space;
+  const lines: string[] = [];
+  while (words.length > 0) {
+    if (lines.length === maxLines - 1) return [...lines, fitText(words.join(' '), size, space)];
+    let line = words.shift()!;
+    while (words.length > 0 && fits(`${line} ${words[0]}`)) line += ` ${words.shift()}`;
+    if (!fits(line)) {
+      // One word that is longer than a line, such as a link.
+      const chars = [...line];
+      let count = chars.length;
+      while (count > 1 && !fits(chars.slice(0, count).join(''))) count--;
+      line = chars.slice(0, count).join('');
+      words.unshift(chars.slice(count).join(''));
+    }
+    lines.push(line);
+  }
+  return lines;
 }
 
 /** Between the route and the edges of the map. */

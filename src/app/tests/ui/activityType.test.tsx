@@ -132,11 +132,15 @@ describe('on the page of an activity', () => {
     await app.openActivity();
     expect(words(app)).not.toMatch(/km\/h|speed/i);
     app.screen.getByText('Daylight Run', { exact: false });
-    await app.tap(en.type.change);
+    await app.tap(en.edit.title);
     expect(chosen(app)).toEqual(['Road running']);
+    expect(app.screen.queryByText(en.type.hint)).toBeNull();
     await choose(app, 'Cycling');
+    app.screen.getByText(en.type.hint);
+    // The name from Draf follows the type.
+    app.screen.getByDisplayValue('Daylight Ride');
     expect(typeOf(phone)).toBe('road');
-    await app.tap(en.type.save);
+    await app.tap(en.edit.save);
     expect([typeOf(phone), app.screen.queryAllByRole('radio')]).toEqual(['cycling', []]);
     for (const label of ['Moving speed 18.0 km/h', 'Average speed 18.0 km/h', 'Km 1, Time 3:20, Km/h 18.0, Climb 0 m', en.charts.speedAlt]) {
       app.screen.getByLabelText(label);
@@ -155,8 +159,8 @@ describe('on the page of an activity', () => {
     const phone = phoneWith('walking');
     const app = await launch(phone);
     await app.openActivity();
-    for (const leave of [() => app.tap(en.type.cancel), () => app.fireEvent(app.screen.getByText(en.type.title), 'requestClose')]) {
-      await app.tap(en.type.change);
+    for (const leave of [() => app.tap(en.edit.cancel), () => app.fireEvent(app.screen.getByText(en.edit.title), 'requestClose')]) {
+      await app.tap(en.edit.title);
       await choose(app, 'Cycling');
       await leave();
       expect([typeOf(phone), app.screen.queryAllByRole('radio')]).toEqual(['walking', []]);
@@ -168,15 +172,15 @@ describe('on the page of an activity', () => {
     const app = await launch(phone);
     await app.openActivity();
     phone.db.execSync("CREATE TRIGGER full BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT, 'disk full'); END");
-    await app.tap(en.type.change);
+    await app.tap(en.edit.title);
     await choose(app, 'Cycling');
-    await app.tap(en.type.save);
-    app.screen.getByText(en.type.failed);
+    await app.tap(en.edit.save);
+    app.screen.getByText(en.edit.failed);
     expect(typeOf(phone)).toBe('road');
     app.screen.getByLabelText('Moving pace 3:20 /km');
     phone.db.execSync('DROP TRIGGER full');
-    await app.tap(en.type.save);
-    expect([typeOf(phone), app.screen.queryByText(en.type.failed)]).toEqual(['cycling', null]);
+    await app.tap(en.edit.save);
+    expect([typeOf(phone), app.screen.queryByText(en.edit.failed)]).toEqual(['cycling', null]);
   });
 
   it('is in Dutch too, with km/u and a comma', async () => {
@@ -187,7 +191,7 @@ describe('on the page of an activity', () => {
     await app.wait(0);
     app.screen.getByLabelText('Beweegsnelheid 18,0 km/u');
     app.screen.getByLabelText('Gemiddelde snelheid 18,0 km/u');
-    await app.tap(nl.type.change);
+    await app.tap(nl.edit.title);
     expect(chosen(app)).toEqual(['Fietsen']);
   });
 });
@@ -195,9 +199,9 @@ describe('on the page of an activity', () => {
 it('shares the new type after a change', async () => {
   const app = await launch(phoneWith('road'));
   await app.openActivity();
-  await app.tap(en.type.change);
+  await app.tap(en.edit.title);
   await choose(app, 'Cycling');
-  await app.tap(en.type.save);
+  await app.tap(en.edit.save);
   await app.tap(en.share.open);
   const panel = app.screen.getByRole('button', { name: new RegExp(`^${en.share.what}`) });
   expect(panel.props.accessibilityLabel).toMatch(/, Cycling, .*Moving time and speed/);

@@ -21,7 +21,6 @@
     "currentSpeed": "Huidige snelheid",
     "averagePace": "Gemiddeld tempo",
     "averageSpeed": "Gem. snelheid",
-    "map": "Kaart",
     "follow": "Volg mij",
     "mapFailed": "De kaart kon niet worden geladen. Je route wordt wel opgenomen.",
     "mapOff": "De kaart staat uit",
@@ -130,9 +129,10 @@
     "noPointsText": "Deze activiteit heeft geen GPS-punten. Daarom zijn er geen cijfers en geen route.",
     "failed": "De cijfers konden niet worden berekend. Je activiteit is bewaard.",
     "download": "GPX downloaden",
-    "noPoints": "Geen GPS-punten",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw.",
-    "per100": "/100 m"
+    "per100": "/100 m",
+    "more": "Meer",
+    "closeMenu": "Menu sluiten"
   },
   "type": {
     "label": "Type",
@@ -142,11 +142,7 @@
     "walking": "Wandelen",
     "cycling": "Fietsen",
     "mountainbiking": "Mountainbiken",
-    "change": "Type wijzigen",
     "hint": "Draf rekent de cijfers opnieuw uit. De afstand kan iets veranderen.",
-    "failed": "Het type kon niet worden opgeslagen. Controleer je opslagruimte en probeer het opnieuw.",
-    "save": "Bewaren",
-    "cancel": "Annuleren",
     "bootcamp": "Bootcamp",
     "swimming": "Buitenzwemmen"
   },
@@ -192,6 +188,7 @@
     "parts": {
       "date": "Datum",
       "name": "Naam",
+      "description": "Omschrijving",
       "map": "Kaart",
       "distance": "Afstand",
       "moving": "Beweegtijd en beweegtempo",
@@ -231,8 +228,10 @@
     "failed": "De kaart kon niet worden geladen. Controleer je internetverbinding. Je route staat er wel.",
     "retry": "Opnieuw proberen",
     "attribution": "© OpenStreetMap-bijdragers",
-    "hint": "Je kunt de kaart per activiteit nog tonen of verbergen.",
-    "privacyLive": "Met de kaart aan zie je die ook tijdens een opname. OpenStreetMap ziet dan waar je op dat moment bent."
+    "hint": "Met de kaart uit kun je die nog één keer tonen, voor één activiteit of opname.",
+    "privacyLive": "Met de kaart aan zie je die ook voor de start en tijdens een opname. OpenStreetMap ziet dan waar je op dat moment bent.",
+    "once": "Eén keer tonen",
+    "settings": "Kaartinstellingen"
   },
   "charts": {
     "pace": "Tempo",
@@ -346,7 +345,6 @@
     "title": "Je afbeelding",
     "making": "Afbeelding maken…",
     "alt": "De afbeelding die je deelt",
-    "again": "Opnieuw delen",
     "dialog": "Afbeelding delen",
     "slogan": "De privacy-first activity tracker",
     "site": "draf.run",
@@ -354,7 +352,9 @@
     "failed": "De afbeelding kon niet worden gemaakt. Controleer je opslagruimte en probeer het opnieuw.",
     "retry": "Probeer opnieuw",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw.",
-    "gain": "Hoogtewinst"
+    "gain": "Hoogtewinst",
+    "share": "Afbeelding delen",
+    "back": "Terug"
   },
   "statistics": {
     "title": "Statistieken",
@@ -428,12 +428,12 @@
     "stuckHint": "Controleer je internetverbinding.",
     "view": "Back-up bekijken"
   },
-  "name": {
-    "change": "Naam wijzigen",
-    "title": "Naam",
-    "hint": "Laat het veld leeg om de naam van Draf terug te krijgen: {{name}}.",
+  "edit": {
+    "title": "Activiteit bewerken",
+    "name": "Naam",
+    "description": "Omschrijving",
     "save": "Opslaan",
     "cancel": "Annuleren",
-    "failed": "De naam opslaan lukt niet. Controleer je opslagruimte en probeer het opnieuw."
+    "failed": "Je wijzigingen konden niet worden opgeslagen. Controleer je opslagruimte en probeer het opnieuw."
   }
 }

@@ -114,8 +114,12 @@ it('buttons are large enough: 72 dp for the main ones, 48 dp for the others', as
   await app.hold();
   expect(height(app.button(ACTIVITY))).toBeGreaterThanOrEqual(48);
   await app.openActivity();
-  for (const name of [DOWNLOAD]) expect(height(app.button(name))).toBeGreaterThanOrEqual(48);
-  expect(height(app.screen.getByRole('switch', { name: 'Show map' }))).toBeGreaterThanOrEqual(48);
+  for (const name of ['Edit activity', 'Share activity', 'More']) {
+    expect(height(app.button(name))! + 2 * (app.button(name).props.hitSlop as number)).toBeGreaterThanOrEqual(48);
+  }
+  for (const item of [app.button('Show once'), app.screen.getByRole('link', { name: 'Map settings' })]) expect(height(item)).toBeGreaterThanOrEqual(48);
+  await app.tap('More');
+  for (const name of [DOWNLOAD, 'Delete activity']) expect(height(app.button(name))).toBeGreaterThanOrEqual(48);
 });
 
 it('Stop takes exactly the place of Pause, with the hint above it', async () => {
@@ -248,7 +252,7 @@ describe('sharing', () => {
     const { app, phone } = await finished();
     app.screen.getByText('0.03 km');
     await app.openActivity();
-    await app.tap(DOWNLOAD);
+    await app.fromMenu(DOWNLOAD);
 
     const { shareAsync } = app.native.expoSharing;
     expect(shareAsync).toHaveBeenCalledTimes(1);
@@ -273,7 +277,7 @@ describe('sharing', () => {
     const gone = old(app, phone, 'old.gpx', HOUR + 1000);
     const kept = [old(app, phone, 'recent.gpx', HOUR - 1000), old(app, phone, 'other', 9 * HOUR, 'images')];
     await app.openActivity();
-    await app.tap(DOWNLOAD);
+    await app.fromMenu(DOWNLOAD);
     await app.wait(10_000);
     expect([...phone.files.keys()].sort()).toEqual(
       [...kept, `${app.native.CACHE}/share/draf-2026-12-23-183501.gpx`].sort());
@@ -293,9 +297,9 @@ describe('sharing', () => {
     const { app } = await finished();
     app.native.expoSharing.shareAsync.mockRejectedValueOnce(new Error('no app'));
     await app.openActivity();
-    await app.tap(DOWNLOAD);
+    await app.fromMenu(DOWNLOAD);
     app.screen.getByText('Sharing does not work. Try again.');
-    await app.tap(DOWNLOAD);
+    await app.fromMenu(DOWNLOAD);
     expect(app.native.expoSharing.shareAsync).toHaveBeenCalledTimes(2);
     expect(app.screen.queryByText('Sharing does not work. Try again.')).toBeNull();
   });
@@ -309,12 +313,10 @@ describe('sharing', () => {
       await app.tap('Pause');
       await app.hold();
       await app.openActivity();
-      const download = app.button('No GPS points');
       app.screen.getByText(en.activity.noPointsText);
       expect(app.screen.queryByText('Route')).toBeNull();
-      expect(download.props.accessibilityState).toMatchObject({ disabled: true });
-      expect(app.screen.queryByRole('button', { name: DOWNLOAD })).toBeNull();
-      await app.fireEvent.press(download);
+      await app.fromMenu(DOWNLOAD);
+      expect(app.button(DOWNLOAD).props.accessibilityState).toMatchObject({ disabled: true });
       expect(app.native.expoSharing.shareAsync).not.toHaveBeenCalled();
       app.screen.getByText('0:05');
     });
@@ -638,7 +640,7 @@ describe('after the app was killed', () => {
     await app.tap('Pause');
     await app.hold();
     await app.openActivity();
-    await app.tap(DOWNLOAD);
+    await app.fromMenu(DOWNLOAD);
     const [content] = [...phone.files.values()].map((f) => f.content);
     expect(content!.match(/<trkseg>/g)).toHaveLength(2);
     expect(content!.match(/<trkpt /g)).toHaveLength(40);

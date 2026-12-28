@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../src/core/analysis/route';
-import { backgroundSize, BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, layoutImage, placeRoute, textWidth } from '../../src/core/shareImage';
+import { backgroundSize, BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, IMAGE_SPACE, layoutImage, LINE_HEIGHT, MAX_LINES, placeRoute, textWidth, wrapText } from '../../src/core/shareImage';
 import { FIRST_CHOICES, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
 
 const BOX = { width: 1080, height: 700 };
@@ -57,18 +57,19 @@ describe('the layout', () => {
     .filter(({ distance, moving, elevation, total }) => distance || moving || elevation || total);
 
   it('keeps everything apart and above the footer, whatever the runner chose', () => {
-    expect(all).toHaveLength(240);
+    expect(all).toHaveLength(480);
     for (const choices of all) {
-      for (const hasRoute of [true, false]) {
-        const { strip, map, rows } = layoutImage(choices, hasRoute);
-        const message = JSON.stringify({ choices, hasRoute });
+      for (const [hasRoute, lines] of [[true, 0], [false, 0], [true, 1], [true, MAX_LINES], [false, MAX_LINES]] as const) {
+        const { strip, description, map, rows } = layoutImage(choices, hasRoute, lines);
+        const message = JSON.stringify({ choices, hasRoute, lines });
         // The icon is always there.
         expect(strip.height, message).toBeGreaterThan(100);
         expect(map !== null, message).toBe(hasRoute);
-        let y = strip.height;
+        expect(description.y, message).toBe(strip.height);
+        let y = strip.height + (lines > 0 ? lines * LINE_HEIGHT + 20 : 0);
         if (map) {
           expect(map.y, message).toBe(y);
-          expect(map.height - BORDER, message).toBeGreaterThan(500);
+          expect(map.height - BORDER, message).toBeGreaterThan(400);
           y += map.height;
         }
         for (const row of rows) {
@@ -83,11 +84,11 @@ describe('the layout', () => {
 
   it('has at most three figures next to each other, and never starts a row too early', () => {
     for (const choices of all) {
-      const counts = layoutImage(choices, true).rows.map(({ figures }) => figures.length);
+      const counts = layoutImage(choices, true, 0).rows.map(({ figures }) => figures.length);
       expect(counts.slice(0, -1).every((count) => count === 3) && counts.at(-1)! >= 1 && counts.at(-1)! <= 3, JSON.stringify(choices)).toBe(true);
     }
     const everything = { ...FIRST_CHOICES, elevation: true, total: true, map: true };
-    expect(layoutImage(everything, true).rows.map(({ figures }) => figures))
+    expect(layoutImage(everything, true, MAX_LINES).rows.map(({ figures }) => figures))
       .toEqual([['distance', 'movingTime', 'movingPace'], ['gain', 'totalTime', 'averagePace']]);
   });
 
@@ -95,9 +96,9 @@ describe('the layout', () => {
     const of = { distance: ['distance'], elevation: ['gain'], moving: ['movingTime', 'movingPace'], total: ['totalTime', 'averagePace'] };
     for (const choices of all) {
       const expected = Object.entries(of).flatMap(([part, figures]) => (choices[part as keyof typeof of] ? figures : []));
-      expect(layoutImage(choices, true).rows.flatMap(({ figures }) => figures).sort()).toEqual(expected.sort());
+      expect(layoutImage(choices, true, 0).rows.flatMap(({ figures }) => figures).sort()).toEqual(expected.sort());
     }
-    expect(layoutImage({ ...FIRST_CHOICES, map: true }, true).rows.map(({ figures }) => figures)).toEqual([['distance', 'movingTime', 'movingPace']]);
+    expect(layoutImage({ ...FIRST_CHOICES, map: true }, true, 0).rows.map(({ figures }) => figures)).toEqual([['distance', 'movingTime', 'movingPace']]);
   });
 });
 
@@ -109,4 +110,31 @@ it('cuts off a name that does not fit, also between emoji', () => {
     expect(short.isWellFormed()).toBe(true);
     expect(textWidth(short) * 36).toBeLessThanOrEqual(500);
   }
+});
+
+describe('the lines of the description', () => {
+  const wrap = (text: string) => wrapText(text, 32, IMAGE_SPACE, MAX_LINES);
+
+  it('are only as many as needed, without its line breaks', () => {
+    expect(wrap('')).toEqual([]);
+    expect(wrap('Windy.\n\nWith  Kim.')).toEqual(['Windy. With Kim.']);
+  });
+
+  it('are at most four that fit, and end with dots when there is more', () => {
+    const long = Array.from({ length: 100 }, (_, i) => `word${i}`).join(' ');
+    const lines = wrap(long);
+    expect(lines).toHaveLength(4);
+    expect(lines.every((line) => textWidth(line) * 32 <= IMAGE_SPACE)).toBe(true);
+    expect(lines.join(' ')).toMatch(/…$/);
+    expect(long.startsWith(lines.join(' ').slice(0, -1).trim())).toBe(true);
+  });
+
+  it('break a word that is longer than a line, also between emoji', () => {
+    for (const word of [`https://example.org/${'x'.repeat(100)}`, '🏃'.repeat(60)]) {
+      const lines = wrap(word);
+      expect(lines.length).toBeGreaterThan(1);
+      expect(lines.join('')).toBe(word);
+      expect(lines.every((line) => textWidth(line) * 32 <= IMAGE_SPACE && line.isWellFormed())).toBe(true);
+    }
+  });
 });

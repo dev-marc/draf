@@ -92,7 +92,7 @@ describe('a run', () => {
 
     expect(store.loadUnfinished()).toBeNull();
     expect(store.loadRun('run-1')).toEqual({
-      run: { ...newRun(), ...totals, status: 'finished', endedAt: T0 + 20_000, movingS: null, name: null },
+      run: { ...newRun(), ...totals, status: 'finished', endedAt: T0 + 20_000, movingS: null, name: null, description: null },
       segments: [
         { seq: 0, startedAt: T0, endedAt: T0 + 5000, fixes: [fixAt(1000, 0)] },
         { seq: 1, startedAt: T0 + 9000, endedAt: T0 + 11_000, fixes: [fixAt(9500, 0)] },
@@ -124,7 +124,7 @@ describe('a run', () => {
     store.createRun(newRun({ id: 'open', startedAt: T0 + 99 }));
     expect(store.listFinished().map((r) => r.pointCount)).toEqual([3, 2, 1]);
     expect(store.listFinished()[0]).toEqual({
-      ...newRun({ id: "run-3'; --", startedAt: T0 + 3 }), ...totals, pointCount: 3, status: 'finished', endedAt: T0 + 9000, movingS: null, name: null });
+      ...newRun({ id: "run-3'; --", startedAt: T0 + 3 }), ...totals, pointCount: 3, status: 'finished', endedAt: T0 + 9000, movingS: null, name: null, description: null });
     expect(store.loadRun("run-2'; --")!.segments[0]!.fixes).toEqual([fixAt(2000, 0)]);
     expect(store.loadUnfinished()!.run.id).toBe('open');
   });
@@ -137,21 +137,23 @@ describe('the name of a run', () => {
     store.finish('run-1', T0 + 9000, totals);
   });
 
+  const rename = (name: string | null, id = 'run-1') => store.editRun(id, { type: 'road', name, description: null }, null, T0);
+
   it('is stored, and can be taken away again', () => {
-    store.renameRun('run-1', "Hills'; --", T0);
+    rename("Hills'; --");
     expect([store.listFinished()[0]!.name, store.loadRun('run-1')!.run.name]).toEqual(["Hills'; --", "Hills'; --"]);
-    store.renameRun('run-1', null, T0);
+    rename(null);
     expect(store.listFinished()[0]!.name).toBeNull();
   });
 
   it('is refused for a run that is not there', () => {
-    expect(() => store.renameRun('run-9', 'x', T0)).toThrow('run_not_found');
+    expect(() => rename('x', 'run-9')).toThrow('run_not_found');
   });
 
   it('does not make the run missing from the export', () => {
     store.confirmBackup(['run-1'], T0);
     const before = store.backupState();
-    store.renameRun('run-1', 'Hills', T0);
+    rename('Hills');
     expect([before.missing, store.backupState()]).toEqual([0, before]);
   });
 });

@@ -196,7 +196,7 @@ describe('making an export', () => {
     await app.back();
     await app.back();
     await app.tap(ACTIVITY);
-    await app.tap('Download GPX');
+    await app.fromMenu('Download GPX');
     expect(unpack(zip).entries['run-001.gpx']).toBe(newest(app, phone).content);
   });
 
@@ -651,7 +651,7 @@ describe('the start screen', () => {
 
   it('removes readable files that were left when the app was closed halfway', async () => {
     const phone = phoneWith(0);
-    phone.files.set('file:///data/user/0/nl.draf.app/cache/backup/run-001.gpx', { content: 'x', lastModified: T0 });
+    phone.files.set('file:///data/user/0/run.draf.app/cache/backup/run-001.gpx', { content: 'x', lastModified: T0 });
     await launch(phone);
     expect(phone.files.size).toBe(0);
   });

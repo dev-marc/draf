@@ -32,6 +32,12 @@ const newPhone = ({ map = false, language = 'en_US' } = {}): Phone => {
   phone.language = language;
   return phone;
 };
+async function ready(options: { map?: boolean; language?: string } = {}) {
+  const phone = newPhone(options);
+  const app = await launch(phone);
+  await app.tap('Go');
+  return { app, phone };
+}
 async function recording(options: { map?: boolean; language?: string; type?: string } = {}) {
   const phone = newPhone(options);
   const app = await launch(phone);
@@ -40,13 +46,15 @@ async function recording(options: { map?: boolean; language?: string; type?: str
   await app.tap('Start');
   return { app, phone };
 }
-const mapSwitch = (app: App) => app.screen.getByRole('switch');
-const toggle = async (app: App) => {
-  await app.fireEvent.press(mapSwitch(app));
-  await app.wait(0);
-};
+const showOnce = (app: App) => app.tap(en.route.once);
 const map = (app: App) => app.native.mapState;
-const isOn = (app: App) => [mapSwitch(app).props.accessibilityState.checked, map(app).map !== null];
+const settingsLink = (app: App) => app.screen.queryByRole('link', { name: en.route.settings });
+/** Whether the map is on, and whether it is there. */
+const isOn = (app: App) => {
+  const on = app.screen.queryByRole('button', { name: en.route.once }) === null;
+  expect([app.screen.queryByText(en.record.mapOff) === null, app.screen.queryByRole('switch')]).toEqual([on, null]);
+  return [on, map(app).map !== null];
+};
 const moved = (app: App, userInteraction: boolean) => app.report(() => map(app).map!.onRegionWillChange({ nativeEvent: { userInteraction } }));
 const TILE_ERROR = { level: 'error', tag: 'Mbgl-HttpRequest', message: 'Failed to load tile 16/1/1' };
 
@@ -59,7 +67,7 @@ describe('the figures', () => {
       return values.map(({ props }) => { const { fontSize, color } = StyleSheet.flatten(props.style); return [fontSize, color]; });
     };
     expect(styles()).toEqual(Array(4).fill([44, colors.ink]));
-    await toggle(app);
+    await showOnce(app);
     expect(styles()).toEqual(Array(4).fill([44, colors.ink]));
     app.screen.getByText(en.gps.ok);
     expect(StyleSheet.flatten(app.screen.getByText(en.gps.ok).props.style).color).toBe(colors.ink);
@@ -126,8 +134,8 @@ describe('the figures', () => {
     app.screen.getByLabelText(/^Average pace \d+:\d\d \/km$/);
   });
 
-  it('stay in the same place when the map goes off, and in a pause', async () => {
-    const { app } = await recording({ map: true });
+  it('stay in the same place when the map comes, and in a pause', async () => {
+    const { app } = await recording();
     await app.run(60, 4);
     const rows = () => ['Distance', 'Current pace'].map((name) => {
       const row = JSON.stringify(app.screen.getByLabelText(new RegExp(`^${name}`)).parent!.parent!.toJSON());
@@ -135,7 +143,7 @@ describe('the figures', () => {
     });
     const inPairs = [['Distance ', 'Time '], ['Current pace ', 'Average pace ']];
     expect(rows()).toEqual(inPairs);
-    await toggle(app);
+    await showOnce(app);
     expect(rows()).toEqual(inPairs);
     await app.tap('Pause');
     expect(rows()).toEqual(inPairs);
@@ -175,23 +183,81 @@ describe('the map', () => {
     app.screen.getByText(en.route.attribution);
   });
 
-  it('is not there before the start', async () => {
-    const app = await launch(newPhone({ map: true }));
-    await app.tap('Go');
+  it('is there before the start too, where the runner is, and goes on into the recording', async () => {
+    const { app, phone } = await ready({ map: true });
+    app.screen.getByText(en.record.mapWaits);
+    await app.position({ horizontalAccuracy: 80 });
+    expect(isOn(app)).toEqual([true, false]);
     await app.run(5);
-    expect([app.screen.queryByRole('switch'), map(app).loaded]).toEqual([null, false]);
+    expect(isOn(app)).toEqual([true, true]);
+    expect(map(app).markers.position).toEqual(map(app).jumps.at(-1));
+    const before = map(app).markers.position;
+    await app.run(5);
+    expect(map(app).markers.position).not.toEqual(before);
+    expect([map(app).markers.start, phone.screenOn]).toEqual([undefined, false]);
+    await app.tap('Start');
+    // Before the recording has a position of its own.
+    expect(isOn(app)).toEqual([true, true]);
+    app.screen.getByLabelText('Distance 0.00 km');
   });
 
-  it('can be switched for one recording, without changing the setting', async () => {
+  it('is off before the start without the setting, with a way to turn it on', async () => {
+    const { app } = await ready();
+    await app.run(5);
+    expect([isOn(app), map(app).loaded, settingsLink(app) !== null]).toEqual([[false, false], false, true]);
+  });
+
+  it('comes back from the settings to the start, with the type and with the map when it was turned on', async () => {
+    const { app, phone } = await ready();
+    await app.fireEvent.press(app.screen.getByRole('radio', { name: 'Cycling' }));
+    for (const turnsOn of [false, true]) {
+      await app.run(2);
+      await app.fireEvent.press(settingsLink(app)!);
+      await app.wait(0);
+      expect([app.mode(), app.native.unpausedWatchers()]).toEqual(['unknown', []]);
+      if (turnsOn) await app.fireEvent.press(app.screen.getByRole('switch', { name: en.route.show }));
+      await app.back();
+      await app.run(2);
+      expect([app.mode(), isOn(app)]).toEqual(['ready', [turnsOn, turnsOn]]);
+      expect(app.screen.getByRole('radio', { name: 'Cycling' }).props.accessibilityState).toMatchObject({ checked: true });
+    }
+    await app.tap('Start');
+    expect(phone.db.getAllSync('SELECT type FROM runs', [])).toEqual([{ type: 'cycling' }]);
+    // The settings are for before the start only.
+    expect(settingsLink(app)).toBeNull();
+  });
+
+  it('that is shown once before the start stays for that recording, and not for the next', async () => {
+    const { app, phone } = await ready();
+    await showOnce(app);
+    await app.run(3);
+    expect(isOn(app)).toEqual([true, true]);
+    await app.fireEvent.press(app.screen.getByRole('radio', { name: 'Walking' }));
+    await app.tap('Start');
+    await app.run(3);
+    expect(isOn(app)).toEqual([true, true]);
+    await app.recreate();
+    expect(isOn(app)).toEqual([true, true]);
+    await app.tap('Pause');
+    await app.hold();
+    await app.tap('Go');
+    expect([isOn(app)[0], createSqlRunStore(phone.db).alwaysShowsMap()]).toEqual([false, false]);
+  });
+
+  it('that is shown once before the start is off again after going back', async () => {
+    const { app } = await ready();
+    await showOnce(app);
+    await app.back();
+    await app.tap('Go');
+    expect(isOn(app)[0]).toBe(false);
+  });
+
+  it('can be shown once during a recording, without changing the setting', async () => {
     const { app, phone } = await recording();
     await app.run(5);
-    await toggle(app);
+    expect(settingsLink(app)).toBeNull();
+    await showOnce(app);
     expect(isOn(app)).toEqual([true, true]);
-    expect(app.screen.queryByText(en.record.mapOff)).toBeNull();
-    await toggle(app);
-    expect(isOn(app)).toEqual([false, false]);
-    app.screen.getByText(en.record.mapOff);
-    await toggle(app);
     expect(createSqlRunStore(phone.db).alwaysShowsMap()).toBe(false);
     // Android makes the screen again during the same recording.
     await app.recreate();
@@ -292,11 +358,9 @@ describe('the map', () => {
 
 describe('the screen', () => {
   it('stays on only while recording with the map on', async () => {
-    const { app, phone } = await recording({ map: true });
-    expect(phone.screenOn).toBe(true);
-    await toggle(app);
+    const { app, phone } = await recording();
     expect(phone.screenOn).toBe(false);
-    await toggle(app);
+    await showOnce(app);
     expect(phone.screenOn).toBe(true);
     await app.tap('Pause');
     expect(phone.screenOn).toBe(false);

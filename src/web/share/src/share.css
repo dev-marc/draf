@@ -60,3 +60,5 @@
 .share dt { hyphens: auto; overflow-wrap: anywhere; }
 /* The slant of a title sticks out to the right. */
 .share .heading { margin-right: var(--space-2); }
+/* As the sender typed it, with its lines. */
+.share .description { margin: var(--space-3) 0 0; white-space: pre-line; overflow-wrap: anywhere; }

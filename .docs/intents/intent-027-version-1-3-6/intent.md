@@ -78,6 +78,16 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 - The share menu no longer opens by itself. When the image is ready, it is shown with the buttons "Share image" and "Back". Back returns
   to what you share, with the choices as they were.
 
+### Package name
+
+Added at the request of the owner on 28 December 2026, after the approval.
+
+- The package name of the Android app changes from `nl.draf.app` to `run.draf.app`.
+- Android sees this as another app. Draf 1.3.5 and older do not update to it: the new version is installed next to the old one, without
+  the activities. Runners move them with an export or the cloud backup, and only then remove the old app.
+- The install page does not explain this: the owner decided that this is not necessary. The signing key does not change.
+- The app in the Play Console must be made with the new name. A package name cannot be changed there.
+
 ### In general
 
 - No new dependencies and no costs. Stored activities stay as they are and get an empty description.
@@ -113,6 +123,7 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 12. With the map on, the activity page shows only the credit of OpenStreetMap, not the text about the IP address.
 13. The website shows the recording screen without the map switch, in both languages.
 14. The next release is 1.3.6.
+15. The built app has the package name `run.draf.app`.
 
 A real recording and sharing to other apps can only be checked by the owner on a phone.
 
