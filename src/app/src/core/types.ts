@@ -21,6 +21,8 @@ export type RunSummary = {
   timeZone: string;
   elapsedMs: number;
   distanceM: number;
+  /** Without pauses and standing still. Null until the run is analysed, and when that is not possible. */
+  movingS: number | null;
   /** Number of exportable points. */
   pointCount: number;
   /** Only a name that the runner chose. Null for the one from Draf; see nameOf. */

@@ -102,7 +102,7 @@ export function report(osv, sbom, alerts, analyses, commit, exceptions, now = ne
     .map(({ created_at, commit_sha }) => ({ time: Date.parse(created_at), commit: commit_sha }))
     .sort((a, b) => a.time - b.time);
   const last = checks.at(-1)?.time;
-  if (!last || now - last > MAX_AGE) throw new Error('CodeQL has not checked the app in the last 8 days. Run the workflow Own code.');
+  if (!last || now - last > MAX_AGE) throw new Error('CodeQL has not checked the app in the last 8 days. Run the workflow Security.');
   const released = checks.find((check) => check.commit === commit.sha);
   if (!released) throw new Error('CodeQL has not checked the commit of this release.');
   return {

@@ -356,7 +356,7 @@ describe('a changed name', () => {
 
 describe('restoring', () => {
   it('gives an empty phone all data back exactly, and goes on with the same backup', async () => {
-    a.store.saveDistance('run-1', 1234.5);
+    a.store.saveAnalysis('run-1', { distanceM: 1234.5, movingS: 400 });
     await a.setUp();
     const b = phone();
     expect(await restore(b)).toEqual({ added: 3, present: 0, failed: 0 });

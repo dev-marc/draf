@@ -180,13 +180,15 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 
 ## 6. Screens and copy
 
-Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. The interface is in Dutch on a Dutch phone and in English on every other phone, until the runner chooses a language in the settings (`language` in `settings`; `src/platform/language.ts`). The Dutch texts below are in `nl.json`; `en.json` has the same keys. The list shows the name, date, time, distance, duration and average pace; the download button moved to the page of the activity. The settings, behind the gear on the start screen, have the language, the cloud backup, the export page and the version and build number, with the number of the pull request in a test build.
+Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. The interface is in Dutch on a Dutch phone and in English on every other phone, until the runner chooses a language in the settings (`language` in `settings`; `src/platform/language.ts`). The Dutch texts below are in `nl.json`; `en.json` has the same keys. The list shows the name, date, time, distance, moving time and moving pace, with a dash for what is not known yet; the download button moved to the page of the activity. The settings, behind the gear on the start screen, have the language, the cloud backup, the export page and the version and build number, with the number of the pull request in a test build.
 
 **Names:** every run has a name, such as "Sunset Run", chosen from a fixed list for the part of the day in which it started (`src/core/runName.ts`). It follows from the start time and the id of the run, so it is always the same and is not stored. Only a name that the runner chose is stored (`runs.name`, schema version 6). The names are English in both languages.
 
+**Time and pace:** moving time and moving pace are the figures of a run in the list, in Statistics and at first when sharing. Total time and average pace are only on the page of the activity and in a share option. The clock during a recording is the total time so far. Schema version 7 adds `runs.moving_s` (null: not known) and has every run analysed again in the background to fill it. Exports and the cloud backup do not contain it. Without altitude data, the page of the activity and the share screen show nothing about elevation.
+
 **Pages** start with their title. There is no Back button: Android's own back does that.
 
-**Monthly statistics**, behind the chart on the start screen, add up the runs that started in a month, by the clock where the run was (`src/core/months.ts`). The time is the one in the list. The pace is the total time divided by the total distance, without runs that have no distance.
+**Monthly statistics**, behind the chart on the start screen, add up the runs that started in a month, by the clock where the run was (`src/core/months.ts`). The time is the moving time, as in the list. The pace is that time divided by the distance, without runs that have no distance. A run without a known moving time only counts for the distance.
 
 One screen, dark theme only. Copy the values of `src/web/src/tokens.css` into `src/app/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
 
@@ -210,7 +212,7 @@ Keys in `src/app/src/locales/nl.json`:
 | `record.time` / `.distance` | Tijd / Afstand | `list.title` | Activiteiten |
 | `record.interrupted` | Je opname is onderbroken om {{time}}. Alles tot dat moment is bewaard. | `list.empty` | Nog geen activiteiten. |
 | `record.batteryHint` | Zet het batterijgebruik van Draf op Onbeperkt om dit te voorkomen. | `activity.download` | GPX downloaden |
-| `record.saveFailed` | Opslaan lukt niet. Controleer je opslagruimte. | `list.openLabel` | {{day}} {{time}}, {{distance}}, {{duration}} |
+| `record.saveFailed` | Opslaan lukt niet. Controleer je opslagruimte. | `list.openLabel` | {{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per kilometer |
 | `record.startFailed` | Opnemen lukt niet. Probeer het opnieuw. | `activity.noPoints` | Geen GPS-punten |
 | `stopDialog.title` | Activiteit stoppen? | `activity.shareFailed` | Delen lukt niet. Probeer het opnieuw. |
 | `stopDialog.confirm` / `.cancel` | Stoppen / Annuleren | `notification.recording` / `.paused` | Opname loopt / Gepauzeerd |
@@ -236,7 +238,7 @@ export type Fix = { t: number; lat: number; lon: number; alt: number | null; msl
 export type RunStatus = 'recording' | 'paused' | 'finished';
 export type Segment = { seq: number; startedAt: number; endedAt: number | null };
 export type RunSummary = { id: string; status: RunStatus; startedAt: number; endedAt: number | null;
-  utcOffsetMin: number; timeZone: string; elapsedMs: number; distanceM: number; pointCount: number }; // pointCount = exportable points
+  utcOffsetMin: number; timeZone: string; elapsedMs: number; distanceM: number; movingS: number | null; pointCount: number }; // pointCount = exportable points
 export type NewRun = Pick<RunSummary, 'id' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
 export type RunData = { run: RunSummary; segments: Array<Segment & { fixes: Fix[] }> };
 

@@ -3,10 +3,10 @@ import type { ActivityStore, RunStore } from './ports';
 import { analyzeRun } from './runAnalysis';
 import type { RunData, RunSummary } from './types';
 
-type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'markAnalyzed' | 'saveDistance'>;
+type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'markAnalyzed' | 'saveAnalysis'>;
 
 export type Activity = {
-  /** With the distance as stored, so that it is the same as in the list. */
+  /** With the distance and moving time as stored, so that they are the same as in the list. */
   run: RunSummary;
   /** Null without GPS points, and when the analysis failed. */
   analysis: Analysis | null;
@@ -27,19 +27,20 @@ export function openActivity(store: Store, id: string): Activity | null {
   if (!data) return null;
   const { run } = data;
   const { analysis, failed } = tryAnalysis(data);
-  if (analysis && analysis.distanceM !== run.distanceM) {
+  if (analysis && (analysis.distanceM !== run.distanceM || analysis.movingS !== run.movingS)) {
+    const { distanceM, movingS } = analysis;
     try {
-      store.saveDistance(id, analysis.distanceM);
-      run.distanceM = analysis.distanceM;
+      store.saveAnalysis(id, { distanceM, movingS });
+      Object.assign(run, { distanceM, movingS });
     } catch {
-      // Storage is full: the page and the list both keep the old distance.
+      // Storage is full: the page and the list both keep the old figures.
     }
   }
   return { run, analysis, failed };
 }
 
 /**
- * Gives one run that was not analysed yet its analysed distance. Returns false when there is none left.
+ * Gives one run that was not analysed yet its analysed distance and moving time. Returns false when there is none left.
  * Throws when the storage fails.
  */
 export function analyzeNext(store: Store): boolean {

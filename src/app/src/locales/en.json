@@ -99,15 +99,16 @@
   "list": {
     "title": "Activities",
     "empty": "No activities yet.",
-    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}, {{pace}} per kilometre",
+    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per kilometre",
     "shared": "shared",
-    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}"
+    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}",
+    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}"
   },
   "activity": {
-    "time": "Time",
     "movingTime": "Moving time",
-    "pace": "Pace",
     "movingPace": "Moving pace",
+    "totalTime": "Total time",
+    "averagePace": "Average pace",
     "gain": "Elevation gain",
     "loss": "Elevation loss",
     "perKm": "/km",
@@ -198,16 +199,18 @@
     "hint": "You can still show or hide the map for a single activity."
   },
   "charts": {
+    "pace": "Pace",
     "paceHint": "Higher is faster. Outliers are not shown.",
     "paceAlt": "Chart of your pace by distance",
     "noPace": "No pace data.",
     "elevation": "Elevation (m)",
-    "elevationAlt": "Chart of the elevation by distance",
-    "noElevation": "There is no elevation for this activity."
+    "elevationAlt": "Chart of the elevation by distance"
   },
   "splits": {
     "title": "Splits",
     "km": "Km",
+    "time": "Time",
+    "pace": "Pace",
     "climb": "Climb",
     "none": "No splits."
   },
@@ -301,23 +304,18 @@
     "alt": "The image that you share",
     "again": "Share again",
     "dialog": "Share image",
-    "pace": "Average pace",
     "slogan": "The privacy-first run tracking app",
     "site": "draf.run",
     "mapFailed": "The image could not be made, because the map did not load. Check your internet connection, or turn off the map in “What you share”.",
     "failed": "The image could not be made. Check your storage space and try again.",
     "retry": "Try again",
     "shareFailed": "Sharing does not work. Try again.",
-    "gain": "Elevation gain",
-    "movingTime": "Moving time",
-    "movingPace": "Moving pace",
-    "totalTime": "Total time"
+    "gain": "Elevation gain"
   },
   "statistics": {
     "title": "Statistics",
     "previous": "Previous month",
     "next": "Next month",
-    "pace": "Average pace",
     "countOne": "1 activity",
     "count": "{{count}} activities",
     "none": "No activities in this month."

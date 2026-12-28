@@ -100,7 +100,7 @@ export function PaceChart({ rows }: { rows: ChartRow[] }) {
   const domain = paceDomain(rows);
   return (
     <Card>
-      <Label accessibilityRole="header">{t('activity.pace')}</Label>
+      <Label accessibilityRole="header">{t('charts.pace')}</Label>
       {domain ? (
         <>
           <Muted small>{t('charts.paceHint')}</Muted>
@@ -113,26 +113,24 @@ export function PaceChart({ rows }: { rows: ChartRow[] }) {
   );
 }
 
+/** Only for a run with altitude data. */
 export function ElevationChart({ rows }: { rows: ChartRow[] }) {
   const { t, i18n } = useTranslation();
   const domain = elevationDomain(rows);
+  if (!domain) return null;
   return (
     <Card>
       <Label accessibilityRole="header">{t('charts.elevation')}</Label>
-      {domain ? (
-        <Chart
-          id="elevation"
-          label={t('charts.elevationAlt')}
-          rows={rows}
-          value="ele"
-          domain={domain}
-          steps={METRE_STEPS}
-          format={(v) => formatMetres(v, i18n.language)}
-          filled
-        />
-      ) : (
-        <Muted>{t('charts.noElevation')}</Muted>
-      )}
+      <Chart
+        id="elevation"
+        label={t('charts.elevationAlt')}
+        rows={rows}
+        value="ele"
+        domain={domain}
+        steps={METRE_STEPS}
+        format={(v) => formatMetres(v, i18n.language)}
+        filled
+      />
     </Card>
   );
 }

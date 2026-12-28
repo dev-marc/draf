@@ -113,6 +113,17 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 .phone .f{display:flex;gap:calc(32*var(--u))}
 .phone .sec{display:flex;flex-direction:column;gap:calc(12*var(--u))}
 @media(max-width:1020px){.does{grid-template-columns:1fr}}
-@media(max-width:760px){.kick{font-size:16px;text-wrap:balance}.top{flex-direction:column;align-items:flex-start;gap:12px}nav{gap:0 20px;flex-wrap:wrap}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
+@media(max-width:760px){.kick{font-size:16px;text-wrap:balance}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
 @media(max-width:360px){.wrap{padding-left:16px;padding-right:16px}.phone,.hero .phone{--u:.74px}.btn{padding:12px 20px}}
+/* menu on phones: opens without a script */
+.menu{display:none}
+@media(max-width:760px){.top{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0}
+.menu{display:block;margin:0;border:0}
+.menu summary{position:relative;display:flex;align-items:center;justify-content:center;width:41px;height:41px;padding:0;border:2px solid var(--line-strong);list-style:none}
+.menu summary::-webkit-details-marker{display:none}.menu summary::after{content:"";position:absolute;inset:-6px}
+.menu summary:hover,.menu[open] summary{border-color:var(--ink)}
+.menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.menu .cross,.menu[open] .bars{display:none}.menu[open] .cross{display:inline}
+nav{display:none}.menu[open]+nav{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;margin-top:20px;font-size:16px;line-height:20px}
+nav>a{padding:16px 0;border-top:1px solid var(--line)}nav .langs{align-self:flex-start;margin-top:8px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}

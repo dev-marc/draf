@@ -1,6 +1,7 @@
 # Draf
 
-[![Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/own-code.yml)
+[![Android app](https://github.com/dev-marc/draf/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/android.yml)
+[![Security](https://github.com/dev-marc/draf/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security.yml)
 [![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
 Draf records GPS runs on an Android phone and keeps them there. This page is about the code. What the
@@ -26,14 +27,14 @@ debugging runs that runners choose to send. It never gives access to other runs.
 
 ## Security checks
 
-- **Own code:** CodeQL checks the code of Draf for common mistakes.
+- **Security:** CodeQL checks the code of Draf for common mistakes.
 - **Packages:** OSV-Scanner checks the packages in the app for known vulnerabilities, before
   each release and every week.
 - **What is in the app:** every [release](https://github.com/dev-marc/draf/releases) from now on
   has the full list (SBOM), and a signed statement that GitHub built the APK from this code.
 
-A serious finding stops a new release, and the badge at the top turns red. The runs of
-[Own code](https://github.com/dev-marc/draf/actions/workflows/own-code.yml) and
+A serious finding stops a new release, and the badge of that check at the top turns red. The runs of
+[Security](https://github.com/dev-marc/draf/actions/workflows/security.yml) and
 [Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml) show the latest
 results; sign in to GitHub to read their logs. The checks find known problems; they cannot
 prove that there are none.

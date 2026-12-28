@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { paceSPerKm } from '../core/analysis/analyze';
 import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
-import { formatDay, formatDuration, formatKm, formatPace, formatShortDay, formatTime } from './format';
+import { DASH, formatDay, formatKm, formatPace, formatSeconds, formatShortDay, formatTime } from './format';
 import { Muted, TITLE_SIZE } from './Page';
 import { ShareIcon } from './ShareIcon';
 import { Body, Display, Label } from './Text';
@@ -12,14 +12,16 @@ import { colors, space } from './tokens';
 
 export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShared: boolean; onOpen: (run: RunSummary) => void }) {
   const { t, i18n } = useTranslation();
-  const { startedAt, utcOffsetMin } = run;
+  const { startedAt, utcOffsetMin, movingS } = run;
   const time = formatTime(startedAt, utcOffsetMin, i18n.language);
   const distance = t('record.km', { value: formatKm(run.distanceM, i18n.language) });
-  const duration = formatDuration(run.elapsedMs);
+  const duration = movingS === null ? DASH : formatSeconds(movingS);
   const day = formatDay(startedAt, utcOffsetMin, i18n.language);
   const name = nameOf(run);
-  const pace = paceSPerKm(run.elapsedMs / 1000, run.distanceM);
-  const label = pace === null
+  const pace = movingS === null ? null : paceSPerKm(movingS, run.distanceM);
+  const label = movingS === null
+    ? t('list.openLabelNoTime', { name, day, time, distance })
+    : pace === null
     ? t('list.openLabelNoPace', { name, day, time, distance, duration })
     : t('list.openLabel', { name, day, time, distance, duration, pace: formatPace(pace) });
   return (

@@ -182,10 +182,17 @@ test('the badges and the security policy lead to GitHub, not to the website', ()
   const repository = 'https://github.com/dev-marc/draf';
   const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts);
   assert.deepEqual(badges, [
-    ['Own code', `${repository}/actions/workflows/own-code.yml/badge.svg?branch=main`, `${repository}/actions/workflows/own-code.yml`],
+    ['Android app', `${repository}/actions/workflows/android.yml/badge.svg?branch=main`, `${repository}/actions/workflows/android.yml`],
+    ['Security', `${repository}/actions/workflows/security.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security.yml`],
     ['Packages', `${repository}/actions/workflows/packages.yml/badge.svg?branch=main`, `${repository}/releases/latest`],
   ]);
   assert.ok(readme.includes(`(${repository}/actions/workflows/packages.yml)`));
+  // The badge has the name of the workflow, and a release waits for the workflow of the second badge.
+  for (const [name, image] of badges) {
+    const file = /workflows\/([\w-]+\.yml)/.exec(image)[1];
+    assert.match(read(`.github/workflows/${file}`, root), new RegExp(`^name: ${name}$`, 'm'));
+  }
+  assert.ok(read('.github/workflows/android.yml', root).includes('/actions/workflows/security.yml/runs'));
   for (const text of [readme, read('SECURITY.md', root)]) assert.doesNotMatch(text, /draf\.run\/#security/);
 });
 
@@ -261,11 +268,32 @@ test('has everything in both languages, and each page links to its counterpart',
   }
 });
 
-test('tells what may come later as a plan, and links to the story', () => {
+test('has a menu button for phones on every page, right before the menu', () => {
+  for (const [name, text] of Object.entries(pages)) {
+    // The style opens the menu that comes right after the button, so there is no script.
+    assert.match(text, /<details class="menu"><summary aria-label="Menu"><svg [^>]*aria-hidden="true">[\s\S]*?<\/svg><\/summary><\/details>\s*<nav>/, name);
+    assert.equal(/<nav>[\s\S]*<\/nav>/.exec(text)[0].match(/<a /g).length, 7);
+  }
+  assert.match(css, /nav\{display:none\}\.menu\[open\]\+nav\{display:flex/);
+});
+
+test('shows the activity list first, and the recording screen at what Draf does', () => {
+  for (const [text, list, pause] of [[html, 'Activities', 'Pause'], [htmlNl, 'Activiteiten', 'Pauze']]) {
+    const [hero, features] = [text.slice(text.indexOf('<main'), text.indexOf('<section')), /<section id="features">[\s\S]*?<\/section>/.exec(text)[0]];
+    assert.ok(hero.includes(`>${list}</span>`) && !hero.includes(`>${pause}</span>`));
+    assert.ok(features.includes(`>${pause}</span>`) && !features.includes(`>${list}</span>`));
+  }
+});
+
+test('has a roadmap without promises, and links to the story', () => {
   const form = read('.github/ISSUE_TEMPLATE/tester-report.yml', root);
-  for (const [text, plan] of [[html, /None of this is in Draf yet/], [htmlNl, /Niets hiervan zit al in Draf/]]) {
+  for (const [text, reservation] of [[html, /This roadmap has no dates or promises\. None of this is in Draf yet\./],
+    [htmlNl, /Deze roadmap heeft geen data of beloftes\. Niets hiervan zit al in Draf\./]]) {
     const roadmap = /<section id="roadmap">[\s\S]*?<\/section>/.exec(text)[0];
-    assert.match(roadmap, plan);
+    assert.match(roadmap, reservation);
+    assert.match(roadmap, /<h2>Roadmap<\/h2>/);
+    assert.match(/<nav>[\s\S]*<\/nav>/.exec(text)[0], /<a href="\.\/#roadmap">Roadmap<\/a>/);
+    assert.doesNotMatch(text, />(Plans|Plannen)<|These are plans|Dit zijn plannen/);
     assert.equal(roadmap.match(/<dt>/g).length, 4);
     assert.match(roadmap, /Garmin (and|en) Wear OS/);
     assert.match(roadmap, /Strava/);

@@ -92,7 +92,7 @@ describe('a run', () => {
 
     expect(store.loadUnfinished()).toBeNull();
     expect(store.loadRun('run-1')).toEqual({
-      run: { ...newRun(), ...totals, status: 'finished', endedAt: T0 + 20_000, name: null },
+      run: { ...newRun(), ...totals, status: 'finished', endedAt: T0 + 20_000, movingS: null, name: null },
       segments: [
         { seq: 0, startedAt: T0, endedAt: T0 + 5000, fixes: [fixAt(1000, 0)] },
         { seq: 1, startedAt: T0 + 9000, endedAt: T0 + 11_000, fixes: [fixAt(9500, 0)] },
@@ -124,7 +124,7 @@ describe('a run', () => {
     store.createRun(newRun({ id: 'open', startedAt: T0 + 99 }));
     expect(store.listFinished().map((r) => r.pointCount)).toEqual([3, 2, 1]);
     expect(store.listFinished()[0]).toEqual({
-      ...newRun({ id: "run-3'; --", startedAt: T0 + 3 }), ...totals, pointCount: 3, status: 'finished', endedAt: T0 + 9000, name: null });
+      ...newRun({ id: "run-3'; --", startedAt: T0 + 3 }), ...totals, pointCount: 3, status: 'finished', endedAt: T0 + 9000, movingS: null, name: null });
     expect(store.loadRun("run-2'; --")!.segments[0]!.fixes).toEqual([fixAt(2000, 0)]);
     expect(store.loadUnfinished()!.run.id).toBe('open');
   });

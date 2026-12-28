@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { paceSPerKm, type Split } from '../core/analysis/analyze';
-import { DASH, formatKm, formatMetres, formatPace, formatSeconds } from './format';
+import { formatKm, formatMetres, formatPace, formatSeconds } from './format';
 import { Card, Muted } from './Page';
 import { Body, Label } from './Text';
 import { colors } from './tokens';
@@ -11,7 +11,9 @@ const isWhole = (split: Split) => Math.round(split.distanceM) >= 1000;
 
 export function SplitsCard({ splits }: { splits: Split[] }) {
   const { t, i18n } = useTranslation();
-  const heads = [t('splits.km'), t('activity.time'), t('activity.pace'), t('splits.climb')];
+  // Without altitude data, there is no climb in any split.
+  const hasClimb = splits.some((split) => split.elevationGainM !== null);
+  const heads = [t('splits.km'), t('splits.time'), t('splits.pace'), ...(hasClimb ? [t('splits.climb')] : [])];
   return (
     <Card>
       <Label accessibilityRole="header">{t('splits.title')}</Label>
@@ -31,7 +33,7 @@ export function SplitsCard({ splits }: { splits: Split[] }) {
               isWhole(split) ? String(split.index) : formatKm(split.distanceM, i18n.language),
               formatSeconds(split.durationS),
               formatPace(paceSPerKm(split.durationS, split.distanceM)),
-              climb === null ? DASH : `${formatMetres(climb, i18n.language)} ${t('activity.metres')}`,
+              ...(climb === null ? [] : [`${formatMetres(climb, i18n.language)} ${t('activity.metres')}`]),
             ];
             return (
               <View

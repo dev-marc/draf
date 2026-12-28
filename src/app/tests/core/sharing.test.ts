@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { analyze, type Analysis } from '../../src/core/analysis/analyze';
+import { analyze, paceSPerKm, type Analysis } from '../../src/core/analysis/analyze';
 import { paceDomain, toChartRows } from '../../src/core/analysis/chart';
 import { haversineM } from '../../src/core/analysis/geo';
 import { parseShareHash, shareLink, toBase64Url } from '../../src/core/sharing/link';
-import { FIRST_CHOICES, isLastFigure, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
+import { choicesFor, FIRST_CHOICES, isLastFigure, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
 import { parseSharedRun, routePoints, toSharedRun } from '../../src/core/sharing/payload';
 import { evenly, shapeRoute } from '../../src/core/sharing/shape';
 import { hasLine, TRIM_CHOICES, trimRoute } from '../../src/core/sharing/trim';
@@ -17,7 +17,7 @@ const at = (seconds: number, metres: number, ele = 10) => ({ t: T0 + seconds * 1
 const straight = (metres: number, step = 1, from = 0) =>
   Array.from({ length: Math.floor((metres - from) / 3 / step) + 1 }, (_, i) => at((from / 3) + i * step, from + i * step * 3));
 const summary = (analysis: Analysis): RunSummary => ({
-  ...newRun(), name: null, status: 'finished', endedAt: T0 + 1e7, elapsedMs: analysis.elapsedS * 1000 + 400, distanceM: analysis.distanceM, pointCount: analysis.pointCount,
+  ...newRun(), name: null, status: 'finished', endedAt: T0 + 1e7, elapsedMs: analysis.elapsedS * 1000 + 400, distanceM: analysis.distanceM, movingS: analysis.movingS, pointCount: analysis.pointCount,
 });
 const north = (p: { lat: number }) => (p.lat + 45) * M_PER_DEG;
 
@@ -105,7 +105,7 @@ describe('the shared data', () => {
 
   it('has the figures of the whole run, as on the activity page', () => {
     expect(shared).toMatchObject({
-      name: 'Hills with Kim', distanceM: run.distanceM, moving: { s: analysis.movingS, paceSPerKm: analysis.movingPaceSPerKm },
+      name: 'Hills with Kim', distanceM: run.distanceM, moving: { s: analysis.movingS, paceSPerKm: paceSPerKm(analysis.movingS, run.distanceM) },
       total: { s: Math.floor(run.elapsedMs / 1000) }, elevation: { gainM: analysis.elevationGainM, lossM: analysis.elevationLossM },
       splits: analysis.splits.map(({ index, distanceM, durationS, elevationGainM }) => ({ index, distanceM, durationS, elevationGainM })),
     });
@@ -313,4 +313,10 @@ describe('the link', () => {
   it('writes bytes as base64url', () => {
     expect(toBase64Url(Buffer.from([251, 255, 191, 1]).toString('base64'))).toBe(Buffer.from([251, 255, 191, 1]).toString('base64url'));
   });
+});
+
+it('leaves elevation out of a run without altitude data, but always has a figure', () => {
+  expect(choicesFor(only('elevation', 'total', 'name'), true)).toEqual(only('elevation', 'total', 'name'));
+  expect(choicesFor(only('elevation', 'total', 'name'), false)).toEqual(only('total', 'name'));
+  expect(choicesFor(only('elevation', 'name'), false)).toEqual(only('distance', 'name'));
 });

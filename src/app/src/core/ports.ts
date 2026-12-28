@@ -26,8 +26,8 @@ export interface ActivityStore {
   /** The newest finished run that was not analysed yet. */
   nextUnanalyzed(): string | null;
   markAnalyzed(id: string): void;
-  /** Replaces the live distance of a finished run by the analysed one. */
-  saveDistance(id: string, distanceM: number): void;
+  /** Replaces the live distance of a finished run by the analysed one, and adds its moving time. */
+  saveAnalysis(id: string, figures: { distanceM: number; movingS: number }): void;
   /** Whether a finished run was ever in a confirmed backup. */
   isBackedUp(id: string): boolean;
   /** Deletes a finished run with its segments and points, completely or not at all. Its links are retired. */

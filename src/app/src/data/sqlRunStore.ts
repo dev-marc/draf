@@ -49,6 +49,9 @@ const MIGRATIONS = [
      PRIMARY KEY(backup_id, run_id));`,
   // Null: the name from Draf. A cloud file can now also be in the state 'renamed': delete it, and then upload it again.
   'ALTER TABLE runs ADD COLUMN name TEXT',
+  // Null: not known. Every run is analysed again to get it.
+  `ALTER TABLE runs ADD COLUMN moving_s REAL;
+   UPDATE runs SET analyzed = 0`,
 ];
 
 /** Settings only hold numbers. Never change one. */
@@ -68,7 +71,7 @@ const FIXES_PER_INSERT = 100;
 
 const RUN_COLUMNS = `id, status, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
-  distance_m AS distanceM, point_count AS pointCount, name`;
+  distance_m AS distanceM, moving_s AS movingS, point_count AS pointCount, name`;
 
 /** Closes a segment that is still open in the same way as RECOVER in the recorder. */
 const CLOSE_AT_LAST_FIX = `UPDATE segments SET ended_at = COALESCE(
@@ -215,8 +218,10 @@ export function createSqlRunStore(
 
     markAnalyzed: (id) => db.runSync('UPDATE runs SET analyzed = 1 WHERE id = ?', [id]),
 
-    saveDistance: (id, distanceM) =>
-      db.runSync("UPDATE runs SET distance_m = ?, analyzed = 1 WHERE id = ? AND status = 'finished'", [distanceM, id]),
+    saveAnalysis: (id, { distanceM, movingS }) =>
+      db.runSync(
+        "UPDATE runs SET distance_m = ?, moving_s = ?, analyzed = 1 WHERE id = ? AND status = 'finished'", [distanceM, movingS, id],
+      ),
 
     isBackedUp: (id) => selectRuns(`${VISIBLE} AND backed_up = 1 AND id = ?`, [id]).length > 0,
 

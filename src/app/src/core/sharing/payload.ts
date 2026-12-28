@@ -99,7 +99,7 @@ export function toSharedRun(run: RunSummary, analysis: Analysis, visible: RouteP
     ...(choices.date && { date: local.slice(0, 10) }),
     ...(choices.time && { time: local.slice(11, 16) }),
     ...(choices.distance && { distanceM: run.distanceM }),
-    ...(choices.moving && { moving: { s: analysis.movingS, paceSPerKm: analysis.movingPaceSPerKm } }),
+    ...(choices.moving && { moving: { s: analysis.movingS, paceSPerKm: paceSPerKm(analysis.movingS, run.distanceM) } }),
     ...(choices.total && {
       total: { s: Math.floor(run.elapsedMs / 1000), paceSPerKm: paceSPerKm(run.elapsedMs / 1000, run.distanceM) },
     }),
