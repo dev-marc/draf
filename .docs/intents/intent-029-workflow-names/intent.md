@@ -33,13 +33,13 @@ The owner chose the first six names. The last one follows the same pattern and i
 |------|-----|-----|
 | `android.yml` | Android app | Publish Android App |
 | `google-play.yml` | Google Play | Publish Google Play Store Listing |
-| `share.yml` | Shared runs | Publish API |
+| `share.yml` | Shared runs | Publish Web & API |
 | `site.yml` | Project website | Publish Website |
 | `packages.yml` | Packages | Security Scan Packages |
 | `security.yml` | Security | Security Scan Code |
 | `google-play-production.yml`, new | Google Play, with a version | Publish Google Play Production |
 
-"Publish API" also publishes the web app of share.draf.run. The API is for shared runs and encrypted backups.
+"Publish Web & API" is about share.draf.run. The API is for shared runs and encrypted backups.
 
 ### Jobs
 
@@ -48,7 +48,7 @@ The owner chose the first six names. The last one follows the same pattern and i
 | Publish Android App | Test the app · Build and sign the app · Check packages for vulnerabilities · Wait for the code scan · Publish the release on GitHub · Send to closed testers · Update the website · Delete old releases |
 | Publish Google Play Store Listing | Check images and texts · List changes in the pull request · Compare with Google Play · Send the store listing to Google |
 | Publish Google Play Production | Check images and texts · Move the tested version to production |
-| Publish API | Test the web app and API · Check packages for vulnerabilities · Publish to Azure · Remove the trial site |
+| Publish Web & API | Test the web app and API · Check packages for vulnerabilities · Publish to Azure · Remove the trial site |
 | Publish Website | Check whether the website can be published · Publish the website |
 | Security Scan Packages | Test the package check · Check the latest release |
 | Security Scan Code | Analyze the code, with the language · Stop on serious findings |
