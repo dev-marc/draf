@@ -12,6 +12,21 @@ app does, how it handles your data and how to install it are on the website, in
 **[Install Draf](https://draf.run/install.html)** ·
 [All releases](https://github.com/dev-marc/draf/releases)
 
+## Types of activity
+
+| Type | Standing still below | GPS error above | Unit | Split |
+|---|---|---|---|---|
+| Road running | 1.8 km/h | 36 km/h | min/km | 1 km |
+| Trailrunning | 1.8 km/h | 36 km/h | min/km | 1 km |
+| Bootcamp | 1.8 km/h | 36 km/h | min/km | 1 km |
+| Walking | 1.8 km/h | 36 km/h | min/km | 1 km |
+| Cycling | 1.8 km/h | 100 km/h | km/h | 1 km |
+| Mountainbiking | 1.8 km/h | 100 km/h | km/h | 1 km |
+| Outdoor swimming | 0.9 km/h | 10 km/h | min/100 m | 500 m |
+
+Standing still does not count as moving time, and a GPS error does not count as distance. Every type shows its distance
+in kilometres. The values are in [`activityType.ts`](src/app/src/core/activityType.ts).
+
 ## Parts
 
 | Part | What it is |
