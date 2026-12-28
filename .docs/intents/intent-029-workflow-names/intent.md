@@ -1,10 +1,10 @@
 # Intent: Descriptive names for the workflows
 
 - **ID:** intent-029
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-28
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-28
 - **Relevant ADRs:** [ADR 005](../../adr/adr-005-build-and-sign-in-github-actions.md),
   [ADR 006](../../adr/adr-006-security-checks-gate-releases.md), and
   [ADR 015](../../adr/adr-015-github-uploads-to-google-play.md)
@@ -27,14 +27,14 @@ Each workflow and job has a name that says what it does. An approval request sho
 
 ### Workflows
 
-The owner chose the first six names. The last one follows the same pattern and is a proposal.
+The owner chose these names.
 
 | File | Now | New |
 |------|-----|-----|
 | `android.yml` | Android app | Publish Android App |
 | `google-play.yml` | Google Play | Publish Google Play Store Listing |
 | `share.yml` | Shared runs | Publish Web & API |
-| `site.yml` | Project website | Publish Website |
+| `site.yml` | Project website | Publish Project Website |
 | `packages.yml` | Packages | Security Scan Packages |
 | `security.yml` | Security | Security Scan Code |
 | `google-play-production.yml`, new | Google Play, with a version | Publish Google Play Production |
@@ -49,7 +49,7 @@ The owner chose the first six names. The last one follows the same pattern and i
 | Publish Google Play Store Listing | Check images and texts · List changes in the pull request · Compare with Google Play · Send the store listing to Google |
 | Publish Google Play Production | Check images and texts · Move the tested version to production |
 | Publish Web & API | Test the web app and API · Check packages for vulnerabilities · Publish to Azure · Remove the trial site |
-| Publish Website | Check whether the website can be published · Publish the website |
+| Publish Project Website | Check whether the website can be published · Publish the website |
 | Security Scan Packages | Test the package check · Check the latest release |
 | Security Scan Code | Analyze the code, with the language · Stop on serious findings |
 
