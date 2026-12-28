@@ -1,15 +1,15 @@
 # Intent: Version 1.3.6, descriptions, one edit window and a map before Start
 
 - **ID:** intent-027
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-28
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-28
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md),
   [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md),
   [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md),
-  [ADR 013](../../adr/adr-013-type-of-activity-is-always-shared.md), and the proposed
-  [ADR 014](../../adr/adr-014-description-is-shared-by-choice.md), which must be accepted before the build
+  [ADR 013](../../adr/adr-013-type-of-activity-is-always-shared.md), and
+  [ADR 014](../../adr/adr-014-description-is-shared-by-choice.md)
 
 ## Problem
 

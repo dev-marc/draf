@@ -1,6 +1,7 @@
 # ADR 014: The runner chooses whether the description is shared
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Decision date:** 2026-12-28
 - **Record date:** 2026-12-28
 
 ## Context
