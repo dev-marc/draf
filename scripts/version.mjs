@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 
 /** The first two parts of the version. Change it to 1.3 to make the next release 1.3.0. */
 export const SERIES = '1.3';
+/** No release of its series gets a lower number: the owner chose 1.3.5 after 1.3.0. Has no effect on another series. */
+export const LOWEST = '1.3.5';
 export const KEEP = 5;
 
 function parse(tags) {
@@ -19,14 +21,15 @@ function parse(tags) {
 }
 
 /** Tags of deleted releases stay, so a number is never used twice. */
-export function nextVersion(tags, series = SERIES) {
+export function nextVersion(tags, series = SERIES, lowest = LOWEST) {
   const [newest] = parse(tags);
   const [main, minor] = series.split('.').map(Number);
   if (newest && (newest.main - main || newest.minor - minor) > 0) {
     throw new Error(`Version ${newest.tag} exists, so the version cannot go back to ${series}.`);
   }
   const isSame = newest?.main === main && newest.minor === minor;
-  return `${series}.${isSame ? newest.patch + 1 : 0}`;
+  const patch = isSame ? newest.patch + 1 : 0;
+  return `${series}.${lowest.startsWith(`${series}.`) ? Math.max(patch, Number(lowest.split('.')[2])) : patch}`;
 }
 
 /** Everything but the newest releases. Tags that are not a version are left alone. */

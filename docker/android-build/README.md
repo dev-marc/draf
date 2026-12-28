@@ -28,7 +28,7 @@ GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.g
 
 Changes to only documentation, tests or the website release nothing.
 
-**Version:** the last number goes up by itself: 1.0.0, 1.0.1, and after 1.0.9 comes 1.0.10. To make the next release 1.3.0, change `SERIES` in `scripts/version.mjs`.
+**Version:** the last number goes up by itself: 1.0.0, 1.0.1, and after 1.0.9 comes 1.0.10. To make the next release 1.3.0, change `SERIES` in `scripts/version.mjs`. `LOWEST` in the same file skips numbers: after 1.3.0 comes 1.3.5.
 
 **Build number:** counts test builds and releases together. Android uses it to refuse older versions. It is the run number of the workflow plus 3, so never rename `android.yml`.
 

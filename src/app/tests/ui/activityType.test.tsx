@@ -73,12 +73,12 @@ const words = (app: App) => {
 };
 
 describe('before the start', () => {
-  it('has five types, first with road running, and records the chosen one', async () => {
+  it('has seven types, first with road running, and records the chosen one', async () => {
     const phone = newPhone();
     const app = await launch(phone);
     await app.tap('Go');
     expect(app.screen.getAllByRole('radio').map(({ props }) => props.accessibilityLabel))
-      .toEqual(['Road running', 'Trailrunning', 'Walking', 'Cycling', 'Mountainbiking']);
+      .toEqual(['Road running', 'Trailrunning', 'Bootcamp', 'Walking', 'Cycling', 'Mountainbiking', 'Outdoor swimming']);
     expect(chosen(app)).toEqual(['Road running']);
     await choose(app, 'Cycling');
     expect(chosen(app)).toEqual(['Cycling']);
@@ -202,6 +202,26 @@ it('shares the new type after a change', async () => {
   const panel = app.screen.getByRole('button', { name: new RegExp(`^${en.share.what}`) });
   expect(panel.props.accessibilityLabel).toMatch(/, Cycling, .*Moving time and speed/);
   expect(panel.props.accessibilityLabel).not.toMatch(/Road running|pace/);
+});
+
+it('shows a swim in minutes per 100 metres, with splits of 500 metres, and never per kilometre', async () => {
+  const phone = newPhone();
+  const store = createSqlRunStore(phone.db);
+  const at = T0 - 3_600_000;
+  store.createRun(newRun({ id: 'run-0', type: 'swimming', startedAt: at }));
+  // 1250 m at 2:00 per 100 m.
+  for (let i = 0; i <= 1500; i++) store.appendFix('run-0', 0, { ...fixAt(0, i / 1.2), t: at + i * 1000 });
+  store.finish('run-0', at + 1_500_000, { elapsedMs: 1_500_000, distanceM: 1250, pointCount: 1501 });
+  const app = await launch(phone);
+  await app.wait(1000);
+  app.screen.getByRole('button', { name: /^Outdoor swimming, .* Swim, .* moving pace 2:00 per 100 metres$/ });
+  await app.openActivity();
+  for (const label of ['Moving pace 2:00 /100 m', 'Average pace 2:00 /100 m', 'm 500, Time 10:00, /100 m 2:00, Climb 0 m', 'm 1,000, Time 10:00, /100 m 2:00, Climb 0 m']) {
+    app.screen.getByLabelText(label);
+  }
+  app.screen.getByLabelText(/^m 2(49|50) m, Time /);
+  app.screen.getByText(en.charts.pace100);
+  expect(words(app)).not.toMatch(/\/km|km\/h|per kilometre|speed/i);
 });
 
 it('has a rocket on the Go button', async () => {

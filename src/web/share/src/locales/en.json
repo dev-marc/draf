@@ -39,7 +39,8 @@
     "km": "km",
     "m": "m",
     "perKm": "/km",
-    "perHour": "km/h"
+    "perHour": "km/h",
+    "per100": "/100 m"
   },
   "route": {
     "title": "Route",
@@ -67,7 +68,8 @@
     "distance": "Distance",
     "speed": "Speed (km/h)",
     "speedHint": "Outliers are not shown.",
-    "noSpeed": "No speed data."
+    "noSpeed": "No speed data.",
+    "pace100": "Pace (min/100 m)"
   },
   "splits": {
     "title": "Splits",
@@ -76,7 +78,9 @@
     "none": "No splits.",
     "time": "Time",
     "pace": "Pace",
-    "speed": "Km/h"
+    "speed": "Km/h",
+    "m": "m",
+    "pace100": "/100 m"
   },
   "footer": {
     "privacy": "Privacy",
@@ -87,6 +91,8 @@
     "trail": "Trailrunning",
     "walking": "Walking",
     "cycling": "Cycling",
-    "mountainbiking": "Mountainbiking"
+    "mountainbiking": "Mountainbiking",
+    "bootcamp": "Bootcamp",
+    "swimming": "Outdoor swimming"
   }
 }

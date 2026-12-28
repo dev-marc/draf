@@ -15,7 +15,7 @@
 | Application id | `nl.draf.app`, label `Draf` | Changing it later makes Android treat it as a different app |
 | APK [owner: container build] | Signed release APK, stable key outside git. GitHub Actions builds releases and test APKs ([ADR 005](../adr/adr-005-build-and-sign-in-github-actions.md)). Since 1.2.0 there is also an app bundle for Google Play, with the same key and the same checks ([ADR 011](../adr/adr-011-app-bundle-and-shared-key-for-google-play.md)) | Prebuild signs release with the **debug** key by default, so the build must override it and check the certificate with `apksigner` |
 
-Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; otherwise unused), `expo-sqlite`, `expo-file-system`, `expo-sharing`, `expo-font`, `expo-status-bar`, `react-native-safe-area-context`, `i18next`, `react-i18next`, `@expo-google-fonts/anton` and `/archivo`. Install Expo packages with `npx expo install`. No navigation library, no `expo-dev-client`.
+Packages: `expo-location`, `expo-task-manager` (required peer of expo-location; otherwise unused), `expo-sqlite`, `expo-file-system`, `expo-sharing`, `expo-font`, `expo-keep-awake`, `expo-status-bar`, `react-native-safe-area-context`, `i18next`, `react-i18next`, `@expo-google-fonts/anton` and `/archivo`. Install Expo packages with `npx expo install`. No navigation library, no `expo-dev-client`.
 
 ## 2. GPS recording
 
@@ -178,13 +178,24 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 - **Map:** MapLibre with the image tiles of OpenStreetMap. The module is loaded only when a map is shown. **Show map** in the settings is off at first; the switch on an activity starts with that setting and counts only for this visit. Without a map, the route is a dark line on light green. The preview when sharing shows the parts that are not shared dashed. Requests carry `Draf/<version>` as the user agent, as OpenStreetMap requires. The plain line covers the map until it is complete, and stays if a tile fails or nothing happens for 10 seconds.
 - **Log:** when a tile fails, MapLibre writes its number to Android's log on the phone, and so roughly the place. The app needs that message to notice the failure and cannot keep it out of that log. Other apps cannot read it; a bug report from the phone can contain it.
 
+### Map while recording
+
+Decisions are in [intent-026](../intents/intent-026-version-1-3-5/intent.md), since version 1.3.5.
+
+- **Data:** `live` in the state of the recorder (`src/core/live.ts`) has the current pace, position, direction and the line on the map. It follows from the fixes and is never stored. The line is in parts of 100 points, so that only the last part is sent to the map again.
+- **Current pace:** over the last 15 seconds, and only from 5 seconds on. Null below the slowest speed of the type. The screen also shows a dash when paused and when the GPS status is not ok.
+- **Average pace:** the time so far divided by the live distance. After stopping, the analysed distance replaces the live one, so the average can differ slightly.
+- **Map:** `src/ui/LiveMap.tsx` is loaded only while the switch is on and there is a position. The camera jumps once per second without an animation, to save battery, and only while the app is visible. A touch stops that until **Follow me**. The switch starts with `always_show_map`; a change counts only for that recording and is not stored.
+- **Failure:** a message shows for 30 seconds after a tile that fails, and when the map is not complete for 10 seconds while the app is visible. The line and arrow stay.
+- **Screen:** `src/platform/screen.ts` keeps the screen on with `expo-keep-awake`, only while recording with the map on.
+
 ## 6. Screens and copy
 
 Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. The interface is in Dutch on a Dutch phone and in English on every other phone, until the runner chooses a language in the settings (`language` in `settings`; `src/platform/language.ts`). The Dutch texts below are in `nl.json`; `en.json` has the same keys. The list shows the name, date, time, distance, moving time and moving pace, with a dash for what is not known yet; the download button moved to the page of the activity. The settings, behind the gear on the start screen, have the language, the cloud backup, the export page and the version and build number, with the number of the pull request in a test build.
 
-**Types (since 1.3.0):** every run has a type: `road`, `trail`, `walking`, `cycling` or `mountainbiking` (`src/core/activityType.ts`). The runner chooses it before Start, and can change it on the activity page. The type decides the maximum speed (36 km/h on foot, 100 km/h on wheels) of the live distance and of the analysis, and whether the app shows pace or speed; the stored figures are always distance and time. Changing it analyses the run again and stores the type and figures at once; the fixes never change. Schema version 8 adds `runs.type`; older runs are `road`. Exports, cloud files and GPX files have the type, an unknown one is read as `road`, and a changed type replaces the cloud file. The last used type is `last_type` in `settings`. See [intent-025](../intents/intent-025-version-1-3/intent.md) and, for sharing, [ADR 013](../adr/adr-013-type-of-activity-is-always-shared.md).
+**Types (since 1.3.0):** every run has a type: `road`, `trail`, `walking`, `cycling` or `mountainbiking`, and since 1.3.5 also `bootcamp` or `swimming` (`src/core/activityType.ts`). The runner chooses it before Start, and can change it on the activity page. The type decides the maximum speed (36 km/h on foot, 100 km/h on wheels, 10 km/h in the water) of the live distance and of the analysis, the slowest speed that counts as moving in the analysis (1.8 km/h, in the water 0.9 km/h), the length of a split (1 km, in the water 500 m), and whether the app shows pace per kilometre, pace per 100 m or speed; the stored figures are always distance and time. Changing it analyses the run again and stores the type and figures at once; the fixes never change. Schema version 8 adds `runs.type`; older runs are `road`. Exports, cloud files and GPX files have the type, an unknown one is read as `road`, and a changed type replaces the cloud file. The last used type is `last_type` in `settings`. See [intent-025](../intents/intent-025-version-1-3/intent.md) and, for sharing, [ADR 013](../adr/adr-013-type-of-activity-is-always-shared.md).
 
-**Names:** every run has a name, such as "Sunset Run", chosen from a fixed list for the part of the day in which it started (`src/core/runName.ts`). It follows from the start time and the id of the run, so it is always the same and is not stored. Only a name that the runner chose is stored (`runs.name`, schema version 6). The names are English in both languages, and end on Run, Walk or Ride.
+**Names:** every run has a name, such as "Sunset Run", chosen from a fixed list for the part of the day in which it started (`src/core/runName.ts`). It follows from the start time and the id of the run, so it is always the same and is not stored. Only a name that the runner chose is stored (`runs.name`, schema version 6). The names are English in both languages, and end on Run, Bootcamp, Walk, Ride or Swim.
 
 **Time and pace:** moving time and moving pace are the figures of a run in the list, in Statistics and at first when sharing. Total time and average pace are only on the page of the activity and in a share option. The clock during a recording is the total time so far. Schema version 7 adds `runs.moving_s` (null: not known) and has every run analysed again in the background to fill it. An analysis that is cut off, because Android closes the app, is tried up to three times. Exports and the cloud backup do not contain it. Without altitude data, the page of the activity and the share screen show nothing about elevation.
 
@@ -198,7 +209,7 @@ One screen, dark theme only. Copy the values of `src/web/src/tokens.css` into `s
 |---|---|
 | Idle | Bar with the wordmark, **Go**, the chart and the gear, list of activities, newest first |
 | Ready (after Go) | Time and distance at zero, GPS status and **Start**. Android's back returns. GPS only searches while this is visible. Nothing is stored and there is no notification |
-| Recording | Time and distance (large), GPS status, **Pauze** |
+| Recording | Type, GPS status and map switch, the map if it is on, distance (large), time, current and average pace or speed, **Pauze** |
 | Paused | As above with "Gepauzeerd", **Verder**, and **Stop** where Pauze was |
 
 Keys in `src/app/src/locales/nl.json`:
@@ -247,6 +258,7 @@ export type RunData = { run: RunSummary; segments: Array<Segment & { fixes: Fix[
 // src/core/recorder.ts  (pure state machine)
 export type RecorderState = { phase: 'idle' } | { phase: 'recording' | 'paused'; run: NewRun; segments: Segment[];
   distanceM: number; anchor: Fix | null; lastFix: Fix | null; pointCount: number; interruptedAt: number | null;
+  live: Live;                                                          // src/core/live.ts: for the screen only, never stored
   droppedT?: number | undefined;                                       // t of the one early fix dropped in this segment
   jump?: { first: Fix; last: Fix; count: number } | undefined };       // row of fixes that may be a lasting jump
 export type RecorderEvent = { type: 'START'; run: NewRun } | { type: 'FIX'; fix: Fix } | { type: 'RECOVER'; data: RunData }

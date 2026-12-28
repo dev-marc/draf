@@ -110,6 +110,30 @@ it('shows a ride with its icon, its type and its speed, and no pace', async () =
   expect(document.querySelector('.share')!.textContent).not.toMatch(/pace|\/km/i);
 });
 
+it('shows a swim in minutes per 100 metres, with splits of 500 metres', async () => {
+  const splits = [
+    { index: 1, distanceM: 500, durationS: 710, elevationGainM: 0 }, { index: 2, distanceM: 500, durationS: 725, elevationGainM: 0 },
+    { index: 3, distanceM: 250, durationS: 365, elevationGainM: 0 },
+  ];
+  await open({
+    ...run, type: 'swimming', distanceM: 1250, moving: { s: 1800, paceSPerKm: 1440 }, total: { s: 1875, paceSPerKm: 1500 }, splits,
+  });
+  await screen.findByRole('heading', { name: 'Hills with Kim' });
+  expect(document.querySelector('.moment')!.textContent).toContain('Outdoor swimming');
+  expect(figures().filter((figure) => /pace/i.test(figure))).toEqual(['Moving pace2:24 /100 m', 'Average pace2:30 /100 m']);
+  const rows = [...document.querySelectorAll('.splits tr')].map((row) => [...row.children].slice(0, 3).map((cell) => cell.textContent));
+  expect(rows).toEqual([['m', 'Time', '/100 m'], ['500', '11:50', '2:22'], ['1,000', '12:05', '2:25'], ['250 m', '6:05', '2:26']]);
+  expect(headings()).toContain('Pace (min/100 m)');
+  expect(document.querySelector('.share')!.textContent).not.toMatch(/speed|km\/h|\/km/i);
+});
+
+it('shows a bootcamp like a run', async () => {
+  await open({ ...run, type: 'bootcamp', date: undefined, time: undefined });
+  await screen.findByRole('heading', { name: 'Hills with Kim' });
+  expect(document.querySelector('.moment')!.textContent).toBe('Bootcamp');
+  expect(figures()).toEqual(FIGURES);
+});
+
 it('shows a walk with its icon and type, and in minutes per kilometre', async () => {
   await open({ ...run, type: 'walking', date: undefined, time: undefined });
   await screen.findByRole('heading', { name: 'Hills with Kim' });

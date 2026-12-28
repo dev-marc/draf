@@ -16,7 +16,15 @@
     "batteryHint": "Set the battery usage of Draf to Unrestricted to prevent this.",
     "saveFailed": "Saving does not work. Check your storage space.",
     "startFailed": "Recording does not work. Try again.",
-    "begin": "Start"
+    "begin": "Start",
+    "currentPace": "Current pace",
+    "currentSpeed": "Current speed",
+    "averagePace": "Average pace",
+    "averageSpeed": "Average speed",
+    "map": "Map",
+    "follow": "Follow me",
+    "mapFailed": "The map could not be loaded. Your route is still recorded.",
+    "mapWaits": "The map appears when GPS has found you."
   },
   "stopDialog": {
     "title": "Stop activity?",
@@ -103,7 +111,8 @@
     "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving speed {{pace}} kilometres per hour",
     "shared": "shared",
     "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}",
-    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}"
+    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}",
+    "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per 100 metres"
   },
   "activity": {
     "movingTime": "Moving time",
@@ -121,7 +130,8 @@
     "failed": "The statistics could not be calculated. Your activity is saved.",
     "download": "Download GPX",
     "noPoints": "No GPS points",
-    "shareFailed": "Sharing does not work. Try again."
+    "shareFailed": "Sharing does not work. Try again.",
+    "per100": "/100 m"
   },
   "type": {
     "label": "Type",
@@ -135,7 +145,9 @@
     "hint": "Draf calculates the figures again. The distance can change a little.",
     "failed": "The type could not be saved. Check your storage space and try again.",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "bootcamp": "Bootcamp",
+    "swimming": "Outdoor swimming"
   },
   "share": {
     "open": "Share activity",
@@ -218,7 +230,8 @@
     "failed": "The map could not be loaded. Check your internet connection. Your route is still shown.",
     "retry": "Try again",
     "attribution": "© OpenStreetMap contributors",
-    "hint": "You can still show or hide the map for a single activity."
+    "hint": "You can still show or hide the map for a single activity.",
+    "privacyLive": "With the map on, you also see it during a recording. OpenStreetMap can then see where you are at that moment."
   },
   "charts": {
     "pace": "Pace",
@@ -230,7 +243,8 @@
     "speedAlt": "Chart of your speed by distance",
     "noSpeed": "No speed data.",
     "elevation": "Elevation (m)",
-    "elevationAlt": "Chart of the elevation by distance"
+    "elevationAlt": "Chart of the elevation by distance",
+    "pace100": "Pace (min/100 m)"
   },
   "splits": {
     "title": "Splits",
@@ -239,7 +253,9 @@
     "pace": "Pace",
     "speed": "Km/h",
     "climb": "Climb",
-    "none": "No splits."
+    "none": "No splits.",
+    "m": "m",
+    "pace100": "/100 m"
   },
   "notification": {
     "recording": "Recording",

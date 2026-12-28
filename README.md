@@ -4,8 +4,8 @@
 [![Security](https://github.com/dev-marc/draf/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security.yml)
 [![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
-Draf is a privacy-first activity tracker. It records running, walking and cycling with GPS on an Android phone and keeps
-it there. This page is about the code. What the
+Draf is a privacy-first activity tracker. It records road running, trailrunning, bootcamp, walking,
+cycling, mountainbiking and outdoor swimming with GPS on an Android phone and keeps it there. This page is about the code. What the
 app does, how it handles your data and how to install it are on the website, in
 [English](https://draf.run/) and [Dutch](https://draf.run/nl/).
 

@@ -27,7 +27,7 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
     ? t('list.openLabelNoTime', { name, day, time, distance })
     : pace === null
     ? t('list.openLabelNoPace', { name, day, time, distance, duration })
-    : t(rate.isSpeed ? 'list.openLabelSpeed' : 'list.openLabel', { name, day, time, distance, duration, pace: value });
+    : t(rate.listLabel, { name, day, time, distance, duration, pace: value });
   const label = `${t(`type.${type}`)}, ${figures}`;
   return (
     <Pressable

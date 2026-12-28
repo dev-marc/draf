@@ -23,6 +23,14 @@ test('a new series starts at .0 and cannot go back', () => {
   assert.throws(() => nextVersion(['v2.0.0'], '1.9'), /cannot go back/);
 });
 
+test('skips to the lowest number of a series, and then counts on', () => {
+  assert.equal(nextVersion(['v1.3.0', 'v1.2.1']), '1.3.5');
+  assert.equal(nextVersion(['v1.3.5', 'v1.3.0']), '1.3.6');
+  assert.equal(nextVersion(['v1.3.10', 'v1.3.5']), '1.3.11');
+  assert.equal(nextVersion(['v1.3.5'], '1.4'), '1.4.0');
+  assert.equal(nextVersion(['v1.3.5'], '1.30'), '1.30.0');
+});
+
 test('ignores tags that are not a version', () => {
   assert.equal(nextVersion(['v1.0.3-test', 'version', 'v1.0.07', 'v1.0.0.9', 'v1.0.2'], '1.0'), '1.0.3');
 });

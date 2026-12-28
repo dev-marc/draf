@@ -147,7 +147,7 @@ describe('the shared data', () => {
 
   it('reads a type that this page does not know as no type', () => {
     const { type: _, ...rest } = shared;
-    for (const type of ['swimming', 5, null, 'constructor']) expect(parseSharedRun(JSON.stringify({ ...shared, type }))).toEqual(rest);
+    for (const type of ['rowing', 5, null, 'constructor']) expect(parseSharedRun(JSON.stringify({ ...shared, type }))).toEqual(rest);
   });
 
   it('leaves the climb out of the splits without elevation', () => {

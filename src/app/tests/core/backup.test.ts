@@ -95,7 +95,7 @@ describe('the data of a run', () => {
     const ride = data();
     ride.run.type = 'cycling';
     expect(parseRun(serializeRun(ride))).toEqual(ride);
-    for (const type of [undefined, null, 'swimming', 3]) expect(parseRun(change((f) => { f.run.type = type; })).run.type).toBe('road');
+    for (const type of [undefined, null, 'rowing', 3]) expect(parseRun(change((f) => { f.run.type = type; })).run.type).toBe('road');
   });
 
   const change = (edit: (file: any) => void) => {

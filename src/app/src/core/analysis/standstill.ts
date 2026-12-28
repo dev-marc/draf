@@ -2,7 +2,6 @@ import { haversineM } from './geo';
 import type { TimedPoint } from './outliers';
 
 const RADIUS_M = 5;
-const MIN_DURATION_S = 10;
 const TRIM_M = 2.5;
 
 /** Far above what a real recording needs; bounds the time that a crafted file can cost. */
@@ -10,12 +9,13 @@ const MAX_DISTANCE_CHECKS = 50_000_000;
 
 /**
  * Finds periods of standing still. Speed between two points is not enough for that: GPS jitter looks like
- * slow running. A period counts when the positions stay within a few metres for some time.
+ * slow running. A period counts when the positions stay within a few metres for longer than the slowest movement needs.
  *
  * Element i is true if the interval ending at point i was spent standing still; `t` is in seconds. Returns
  * null when the points cannot come from a real run.
  */
-export function findStandstill(points: TimedPoint[], t: number[]): boolean[] | null {
+export function findStandstill(points: TimedPoint[], t: number[], minSpeedMps: number): boolean[] | null {
+  const minDurationS = RADIUS_M / minSpeedMps;
   const result = points.map(() => false);
   let checks = 0;
   for (let j = 0; j < points.length - 1; ) {
@@ -26,7 +26,7 @@ export function findStandstill(points: TimedPoint[], t: number[]): boolean[] | n
     checks += k - j + 1;
     if (checks > MAX_DISTANCE_CHECKS) return null;
 
-    if (t[k]! - t[j]! < MIN_DURATION_S) {
+    if (t[k]! - t[j]! < minDurationS) {
       j++;
       continue;
     }

@@ -1,22 +1,26 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { paceSPerKm, type Split } from '../core/analysis/analyze';
-import type { ActivityType } from '../core/activityType';
+import { rulesOf, type ActivityType } from '../core/activityType';
 import { formatKm, formatMetres, formatSeconds } from './format';
 import { Card, Muted } from './Page';
 import { useRate } from './rate';
 import { Body, Label } from './Text';
 import { colors } from './tokens';
 
-/** The last split can be shorter than a kilometre; it then shows its distance. */
-const isWhole = (split: Split) => Math.round(split.distanceM) >= 1000;
-
 export function SplitsCard({ splits, type }: { splits: Split[]; type: ActivityType }) {
   const { t, i18n } = useTranslation();
   const rate = useRate(type);
+  const { splitM } = rulesOf(type);
+  const inKm = splitM === 1000;
+  /** The last split can be shorter than the others; it then shows its distance. */
+  const placeOf = ({ index, distanceM }: Split): string => {
+    if (Math.round(distanceM) >= splitM) return inKm ? String(index) : formatMetres(index * splitM, i18n.language);
+    return inKm ? formatKm(distanceM, i18n.language) : `${formatMetres(distanceM, i18n.language)} ${t('activity.metres')}`;
+  };
   // Without altitude data, there is no climb in any split.
   const hasClimb = splits.some((split) => split.elevationGainM !== null);
-  const heads = [t('splits.km'), t('splits.time'), rate.column, ...(hasClimb ? [t('splits.climb')] : [])];
+  const heads = [t(inKm ? 'splits.km' : 'splits.m'), t('splits.time'), rate.column, ...(hasClimb ? [t('splits.climb')] : [])];
   return (
     <Card>
       <Label accessibilityRole="header">{t('splits.title')}</Label>
@@ -33,7 +37,7 @@ export function SplitsCard({ splits, type }: { splits: Split[]; type: ActivityTy
           {splits.map((split) => {
             const climb = split.elevationGainM;
             const cells = [
-              isWhole(split) ? String(split.index) : formatKm(split.distanceM, i18n.language),
+              placeOf(split),
               formatSeconds(split.durationS),
               rate.format(paceSPerKm(split.durationS, split.distanceM)),
               ...(climb === null ? [] : [`${formatMetres(climb, i18n.language)} ${t('activity.metres')}`]),

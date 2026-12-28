@@ -1,6 +1,6 @@
 # Draf for Android
 
-Records an activity with GPS: running, walking or cycling. The code calls every activity a run. The app shows the statistics, charts and route, shares it with a link or as a GPX file, and exports and restores all runs, with or without a password. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
+Records an activity with GPS: running, bootcamp, walking, cycling or swimming outdoors. The code calls every activity a run. The app shows the statistics, charts and route, shares it with a link or as a GPX file, and exports and restores all runs, with or without a password. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
 
 ## Commands
 
@@ -18,7 +18,8 @@ GitHub builds an APK for every pull request and release. To build one on a PC, o
 - `src/core`, `src/data`: rules, GPX and SQLite storage. No React Native or Expo imports.
 - `src/core/analysis`: the run analysis, also used by the pages in `src/web/`. No packages.
 - `src/core/sharing`: trimming, the shared data and the link, also used by the page of a shared activity. A change of the shared data that an older page cannot leave out needs a new version number in `payload.ts`, and the page must still open links of the last 7 days.
-- `src/core/activityType.ts`: the types of activity, each with its maximum speed and unit. A stored type never gets another name.
+- `src/core/activityType.ts`: the types of activity, each with its fastest and slowest speed, unit and split length. A stored type never gets another name.
+- `src/core/live.ts`: what the recording screen shows besides the totals: current pace, position, direction and the line on the map. It is never stored.
 - `src/core/cloud`: the encrypted cloud backup. Never change how `keys.ts` derives a value: existing backups could no longer be opened.
 - `src/platform`: everything that touches native modules.
 - `src/ui`, `src/App.tsx`: the screen. All text is in `src/locales/`, in English and Dutch. The app follows the phone until the runner chooses a language in the settings.

@@ -114,7 +114,8 @@ describe('interface text', () => {
       visit(source);
     }
     expect(files.length).toBeGreaterThan(10);
-    expect(found).toEqual([]);
+    // The word in the names of a bootcamp: those are the same in both languages, and equal to the type by chance.
+    expect(found).toEqual(['core/activityType.ts: Bootcamp']);
   });
 
   it('uses only keys that exist', () => {

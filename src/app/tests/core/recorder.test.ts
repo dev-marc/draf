@@ -27,6 +27,7 @@ describe('transitions', () => {
     expect(play([start])).toEqual({
       phase: 'recording', run: newRun(), segments: [{ seq: 0, startedAt: T0, endedAt: null }],
       distanceM: 0, anchor: null, lastFix: null, pointCount: 0, interruptedAt: null,
+      live: { track: [], isInterrupted: true, position: null, heading: null, paceSPerKm: null, recent: [] },
     });
   });
 
