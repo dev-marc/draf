@@ -62,3 +62,5 @@ Known limits:
   mentions, is not built.
 - Images with transparency are not refused. The supplied ones have none.
 - The comment on a pull request stays when a later push undoes every change to the store page and its scripts.
+
+Pull request: [#29](https://github.com/dev-marc/draf/pull/29)
