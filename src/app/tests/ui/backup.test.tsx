@@ -455,6 +455,25 @@ describe('restoring', () => {
     expect(stored(phone)).toEqual([[], [], []]);
   });
 
+  it.each(['before the start', 'an activity'])('goes to the activities afterwards, also with the settings opened from %s', async (from) => {
+    const { zip, password } = await backupOf(3);
+    const app = await launch(phoneWithFile(1, zip));
+    if (from === 'an activity') await app.openActivity();
+    else await app.tap('Go');
+    await app.fireEvent.press(app.screen.getByRole('link', { name: en.route.settings }));
+    await app.wait(0);
+    await app.tap(/^Export, /);
+    await app.tap('Restore export');
+    await type(app, en.restore.password, password);
+    await app.tap('Restore');
+    await app.tap('To activities');
+    expect([app.mode(), app.screen.queryByRole('button', { name: en.edit.title })]).toEqual(['idle', null]);
+    // The settings then belong to the list again.
+    await app.tap('Settings');
+    await app.back();
+    expect(app.mode()).toBe('idle');
+  });
+
   it('keeps the own password of a phone that already has one', async () => {
     const { zip, password } = await backupOf(1);
     const phone = phoneWithFile(0, zip);

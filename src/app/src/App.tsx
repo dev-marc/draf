@@ -167,6 +167,14 @@ function Screen() {
     setSettingsFrom(null);
   }
 
+  /** From the result of a restore, wherever the settings were opened. */
+  function toActivities() {
+    forgetMapNext();
+    setOpened(null);
+    setSettingsFrom(null);
+    setPage(null);
+  }
+
   function leaveReady() {
     forgetMapNext();
     setFailed(false);
@@ -237,7 +245,7 @@ function Screen() {
       ) : isIdle && (page === 'cloudFromSettings' || page === 'cloudFromList') ? (
         <CloudScreen
           onBack={() => setPage(page === 'cloudFromSettings' ? 'settings' : null)}
-          onClose={leaveSettings}
+          onClose={toActivities}
           bottomInset={insets.bottom}
         />
       ) : isIdle && page === 'statistics' ? (
@@ -257,7 +265,7 @@ function Screen() {
       ) : isIdle && page ? (
         <BackupScreen
           onBack={() => setPage(page === 'exportFromSettings' ? 'settings' : null)}
-          onClose={leaveSettings}
+          onClose={toActivities}
           bottomInset={insets.bottom}
         />
       ) : isIdle ? (
