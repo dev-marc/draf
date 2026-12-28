@@ -45,8 +45,10 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 
 ### Activity page
 
-- Next to the title, at the right, are three buttons on every screen size: edit, share and a menu. The menu opens a list with download and
-  delete, with icon and text. The buttons at the bottom and the separate edit buttons for the name and type go. A long name takes more lines.
+- The top row has the name of the type in small letters at the left, and three buttons at the right, on every screen size: edit, share and a
+  menu. The menu opens a list with download and delete, with icon and text.
+- Below that row are the icon of the type and the title, over the full width. Then come the description, and the date and time.
+- The buttons at the bottom, the card of the type and the separate edit buttons for the name and type go.
 - Edit opens one window with the type, name and description, and one Save button. Either everything is saved or nothing.
 - Without GPS points, share and download are disabled. Deleting still asks for confirmation.
 
@@ -100,7 +102,7 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 4. With the switch on, the link page shows the full description and the image at most four lines. With it off, it is not in the data of
    the link. Links from before 1.3.6 still work.
 5. If saving in the edit window fails, nothing has changed and a message says so.
-6. Edit, share and the menu are next to the title, and download and delete are in the menu, also with a long name and large text. All
+6. Edit, share and the menu are in the top row next to the type, and download and delete are in the menu, also with a long name and large text. All
    work with a screen reader.
 7. With the map off, nothing is asked from OpenStreetMap on the activity page, before Start and during a recording, until "Show once".
 8. "Show once" does not change the setting, and is not on for the next activity or recording.
