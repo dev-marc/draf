@@ -92,6 +92,15 @@ credit on the map. The owner chose this and the equal sizes on 28 December 2026,
 - Only while recording with the map on and Draf visible. With the map off or during a pause, the setting of the phone applies.
 - The power button still turns the screen off, and recording goes on.
 
+### Image for social media
+
+Added at the request of the owner on 28 December 2026, who approved the mockup the same day.
+
+- All text is white, also the labels, the date and the line at the bottom. The exceptions are the Draf logo and the credit on the map.
+- All figures have the same size, smaller than before, with their unit small behind them. At most three are next to each other, in this
+  order: distance, moving time, moving pace or speed, elevation gain, total time, average pace or speed.
+- The map gets the space that is left. What can be shared and the page of a shared link do not change.
+
 ### In general
 
 - One new direct dependency: `expo-keep-awake`, which is free and already part of Expo. There are no costs and no new ADR.
@@ -108,6 +117,7 @@ credit on the map. The owner chose this and the equal sizes on 28 December 2026,
 ## Mockups
 
 - [Icons and app screens](designs/app.html)
+- [Image for social media](designs/social.html)
 
 ## Acceptance criteria
 
@@ -124,6 +134,8 @@ credit on the map. The owner chose this and the equal sizes on 28 December 2026,
 10. The screen stays on only while recording with the map on. After a pause, turning the map off or stopping, it can turn off again.
 11. The recording screen fits a phone of 360 × 640 in both languages, and works with a screen reader.
 12. The next release is 1.3.5, and the one after it 1.3.6.
+13. The image for social media has only white text besides the logo and the credit, and at most three figures of the same size in a row,
+    whatever the runner chose. Nothing overlaps.
 
 A real activity and a real swim, battery usage, and the screen staying on can only be checked by the owner on a phone.
 

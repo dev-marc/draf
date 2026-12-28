@@ -5,7 +5,7 @@ import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { ACTIVITY_ICONS } from '../core/activityIcons';
 import { nameOf } from '../core/runName';
 import {
-  BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
+  BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, IN_ROW, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
 } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
@@ -15,7 +15,7 @@ import { colors, fonts, mapColors } from './tokens';
 
 const LEFT = 60;
 const RIGHT = IMAGE.width - LEFT;
-const COLUMN = (RIGHT - LEFT) / 2;
+const COLUMN = (RIGHT - LEFT) / IN_ROW;
 const TOP_TEXT = 36;
 const ICON = 60;
 /** Of the name, right of the icon. */
@@ -58,7 +58,7 @@ function Strip({ run, choices, height }: { run: RunSummary; choices: ShareChoice
         </Text>
       )}
       {when !== '' && (
-        <Text x={RIGHT} y={y} textAnchor="end" fontFamily={fonts.sans} fontSize={TOP_TEXT} fill={colors.inkMuted}>{when}</Text>
+        <Text x={RIGHT} y={y} textAnchor="end" fontFamily={fonts.sans} fontSize={TOP_TEXT} fill={colors.ink}>{when}</Text>
       )}
     </>
   );
@@ -107,7 +107,7 @@ function useFigure(run: RunSummary, analysis: Analysis): (figure: ImageFigure) =
   return (figure) => {
     switch (figure) {
       case 'distance':
-        return { label: t('record.distance'), value: t('record.km', { value: formatKm(run.distanceM, i18n.language) }) };
+        return { label: t('record.distance'), value: formatKm(run.distanceM, i18n.language), unit: t('record.km', { value: '' }).trim() };
       case 'gain': {
         const gain = analysis.elevationGainM;
         return {
@@ -122,7 +122,7 @@ function useFigure(run: RunSummary, analysis: Analysis): (figure: ImageFigure) =
       case 'totalTime':
         return { label: t('activity.totalTime'), value: formatDuration(run.elapsedMs) };
       case 'averagePace':
-        return { label: rate.average, ...rate.figure(paceSPerKm(run.elapsedMs / 1000, run.distanceM)) };
+        return { label: rate.averageShort, ...rate.figure(paceSPerKm(run.elapsedMs / 1000, run.distanceM)) };
     }
   };
 }
@@ -138,8 +138,8 @@ function Footer() {
       <G transform={`translate(${LEFT} ${base + 12}) skewX(-30)`}>
         <Rect x={0} y={-4} width={66} height={4} fill={colors.limeText} />
       </G>
-      <Text x={LEFT + 92} y={base - 4} fontFamily={fonts.sans} fontSize={22} fill={colors.inkMuted}>{t('image.slogan')}</Text>
-      <Text x={RIGHT} y={base - 4} textAnchor="end" fontFamily={fonts.sans} fontSize={22} fill={colors.inkMuted}>{t('image.site')}</Text>
+      <Text x={LEFT + 92} y={base - 4} fontFamily={fonts.sans} fontSize={22} fill={colors.ink}>{t('image.slogan')}</Text>
+      <Text x={RIGHT} y={base - 4} textAnchor="end" fontFamily={fonts.sans} fontSize={22} fill={colors.ink}>{t('image.site')}</Text>
     </>
   );
 }
@@ -179,19 +179,17 @@ export function ShareImage({ ref, run, analysis, choices, layout, route, backgro
       {rows.map((row, i) => row.figures.map((figure, j) => {
         const { label, value, unit } = figureOf(figure);
         const x = LEFT + j * COLUMN;
-        const size = j === 0 ? row.size : FIGURE_SIZE;
-        const base = row.y + 32 + row.size;
+        const base = row.y + 32 + FIGURE_SIZE;
         return (
           <G key={figure}>
-            {/* The figures of a row stand on one line, with their labels right above them. */}
             <Text
-              x={x} y={base - size - 8} fontFamily={fonts.sans} fontWeight="800" fontSize={28} letterSpacing={1.1} fill={colors.inkMuted}
+              x={x} y={base - FIGURE_SIZE - 8} fontFamily={fonts.sans} fontWeight="800" fontSize={24} letterSpacing={0.9} fill={colors.ink}
             >
               {label.toUpperCase()}
             </Text>
-            <Display x={x} y={base} size={size} color={i === 0 && j === 0 ? colors.limeText : colors.ink}>{value}</Display>
+            <Display x={x} y={base} size={FIGURE_SIZE}>{value}</Display>
             {unit !== undefined && (
-              <Display x={x + displayWidth(value) * size + 14} y={base} size={38}>{unit}</Display>
+              <Display x={x + displayWidth(value) * FIGURE_SIZE + 10} y={base} size={28}>{unit}</Display>
             )}
           </G>
         );

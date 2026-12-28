@@ -692,6 +692,12 @@ describe('the image', () => {
       drawn: () => ({
         texts: drawn.filter(({ type }) => type === 'RNSVGTSpan').map(({ props }) => props.content).filter(Boolean),
         paths: drawn.filter(({ type }) => type === 'RNSVGPath').map(({ props }) => String(props.d)),
+        /** Of each text: its colour and size. */
+        styles: drawn.filter(({ type }) => type === 'RNSVGText').map((node) => {
+          const span = node.children.find((child) => typeof child === 'object') as unknown as Node;
+          const { fill, font } = node.props as { fill: { payload: number }; font: { fontSize: unknown } };
+          return [span.props.content, (fill.payload >>> 0).toString(16), Number(font.fontSize)] as const;
+        }),
       }),
       pictures: () => app.native.mapState.pictures,
       open: async () => { await app.openActivity(); await app.tap(text.open); },
@@ -725,10 +731,10 @@ describe('the image', () => {
     // The test renderer has no handles of native views.
     expect(app.toDataURL.mock.calls[0]).toMatchObject([null, { width: 1080, height: 1350 }, expect.any(Function)]);
     const { texts, paths } = app.drawn();
-    expect(texts).toEqual([en.route.attribution, 'Escape Run', '23 December 2026', 'DISTANCE', '3.00 KM', 'MOVING TIME', '16:40', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
+    expect(texts).toEqual([en.route.attribution, 'Escape Run', '23 December 2026', 'DISTANCE', '3.00', 'KM', 'MOVING TIME', '16:40', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
     const ys = paths[0]!.match(/-?[\d.]+/g)!.map(Number).filter((_, i) => i % 2 === 1);
     // From the bottom to the top of the shared part. What is hidden is not in it.
-    expect([Math.max(...ys), Math.min(...ys)]).toEqual([624, 90]);
+    expect([Math.max(...ys), Math.min(...ys)]).toEqual([870, 90]);
 
     expect(app.shareAsync.mock.calls).toEqual([[expect.stringMatching(/\/share\/draf-[0-9a-f]{8}\.png$/), { mimeType: 'image/png', dialogTitle: words.dialog }]]);
     expect([app.label(words.alt), app.files().some((uri) => uri.includes('BitmapUtils'))]).toEqual([true, false]);
@@ -747,9 +753,21 @@ describe('the image', () => {
     await app.layout();
     expect([app.pictures(), app.native.mapState.loaded]).toEqual([[], false]);
     const { texts, paths } = app.drawn();
-    expect(texts).toEqual(['23 December 2026, 17:35', 'TOTAL TIME', '20:00', 'AVERAGE PACE', '6:40', '/KM', 'ELEVATION GAIN', '0', 'M', 'DRAF', words.slogan, 'draf.run']);
+    expect(texts).toEqual(['23 December 2026, 17:35', 'ELEVATION GAIN', '0', 'M', 'TOTAL TIME', '20:00', 'AVERAGE PACE', '6:40', '/KM', 'DRAF', words.slogan, 'draf.run']);
     expect(paths.length).toBeGreaterThan(0);
     expect(app.shareAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('has only white text besides the logo and the credit, and all figures in the same size', async () => {
+    const app = await making();
+    await app.open();
+    for (const part of [text.parts.total, text.parts.elevation]) await app.change(part);
+    await app.tap(text.createImage);
+    await app.mapArrives();
+    const { styles } = app.drawn();
+    expect(styles.filter(([, color]) => color !== 'ffffffff').map(([word]) => word)).toEqual([en.route.attribution, 'DRAF']);
+    const sizes = ['3.00', '16:40', '5:33', '0', '20:00', '6:40'].map((value) => styles.find(([word]) => word === value)?.[2]);
+    expect(sizes).toEqual(Array(6).fill(64));
   });
 
   it.each([[[], ['23 December 2026']], [['date'], []], [['date', 'time'], ['17:35']], [['time'], ['23 December 2026, 17:35']]] as const)(
@@ -889,7 +907,7 @@ describe('the image', () => {
     await app.tap(text.createImage);
     await app.layout();
     expect(app.pictures()).toEqual([]);
-    expect(app.drawn().texts).toEqual(['Escape Run', '23 December 2026', 'DISTANCE', '0.60 KM', 'MOVING TIME', '3:20', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
+    expect(app.drawn().texts).toEqual(['Escape Run', '23 December 2026', 'DISTANCE', '0.60', 'KM', 'MOVING TIME', '3:20', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
     expect(app.shareAsync).toHaveBeenCalledTimes(1);
   });
 

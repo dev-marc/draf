@@ -147,7 +147,7 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 
 ### An image of a run (since 1.1.0)
 
-- **Layout:** `src/ui/ShareImage.tsx`, an SVG of 1080 × 1350 (1080 × 1920 before 1.2.0). It has only what the runner chose. `react-native-svg` turns it into a PNG on the phone.
+- **Layout:** `src/ui/ShareImage.tsx`, an SVG of 1080 × 1350 (1080 × 1920 before 1.2.0). It has only what the runner chose. Since 1.3.5 all text is white, except the logo and the credit of the map, and all figures have the same size, at most three next to each other. `react-native-svg` turns it into a PNG on the phone.
 - **Without the map:** the shape of the route on light green. Nothing is asked from OpenStreetMap.
 - **Map:** `src/core/shareImage.ts` chooses the middle and the zoom from the visible part only, so the map does not give away the hidden parts. MapLibre makes a picture of the map alone, and the app draws the route on it.
 - **Failure:** MapLibre does not report that a picture failed. The app watches the log for tiles that fail, and stops after 30 seconds. There is no image with an incomplete map.

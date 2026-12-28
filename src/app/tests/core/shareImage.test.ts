@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../src/core/analysis/route';
-import { backgroundSize, BORDER, fitText, FOOTER, IMAGE, layoutImage, placeRoute, textWidth } from '../../src/core/shareImage';
+import { backgroundSize, BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, layoutImage, placeRoute, textWidth } from '../../src/core/shareImage';
 import { FIRST_CHOICES, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
 
 const BOX = { width: 1080, height: 700 };
@@ -74,11 +74,21 @@ describe('the layout', () => {
         for (const row of rows) {
           expect(row.y, message).toBeGreaterThan(y);
           // The bottom of the figures: see ShareImage.
-          y = row.y + 32 + row.size;
+          y = row.y + 32 + FIGURE_SIZE;
         }
         expect(y, message).toBeLessThan(IMAGE.height - FOOTER);
       }
     }
+  });
+
+  it('has at most three figures next to each other, and never starts a row too early', () => {
+    for (const choices of all) {
+      const counts = layoutImage(choices, true).rows.map(({ figures }) => figures.length);
+      expect(counts.slice(0, -1).every((count) => count === 3) && counts.at(-1)! >= 1 && counts.at(-1)! <= 3, JSON.stringify(choices)).toBe(true);
+    }
+    const everything = { ...FIRST_CHOICES, elevation: true, total: true, map: true };
+    expect(layoutImage(everything, true).rows.map(({ figures }) => figures))
+      .toEqual([['distance', 'movingTime', 'movingPace'], ['gain', 'totalTime', 'averagePace']]);
   });
 
   it('has exactly the figures that are on', () => {
@@ -87,7 +97,7 @@ describe('the layout', () => {
       const expected = Object.entries(of).flatMap(([part, figures]) => (choices[part as keyof typeof of] ? figures : []));
       expect(layoutImage(choices, true).rows.flatMap(({ figures }) => figures).sort()).toEqual(expected.sort());
     }
-    expect(layoutImage({ ...FIRST_CHOICES, map: true }, true).rows.map(({ figures }) => figures)).toEqual([['distance'], ['movingTime', 'movingPace']]);
+    expect(layoutImage({ ...FIRST_CHOICES, map: true }, true).rows.map(({ figures }) => figures)).toEqual([['distance', 'movingTime', 'movingPace']]);
   });
 });
 

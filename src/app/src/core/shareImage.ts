@@ -10,46 +10,44 @@ const STRIP = 104;
 export const FOOTER = 92;
 /** The lime line below the map. */
 export const BORDER = 12;
-/** Of the figures: above and below them, between the rows, and in a row besides its figures. */
+/** Of the figures: above and below them, and between the rows. */
 const SPACE = 40;
 const GAP = 26;
-const LABEL = 44;
-export const FIGURE_SIZE = 84;
+/** From the top of a row to the top of its figures. */
+const LABEL = 38;
+export const FIGURE_SIZE = 64;
+/** The most figures next to each other. */
+export const IN_ROW = 3;
 
 export type ImageFigure = 'distance' | 'gain' | 'movingTime' | 'movingPace' | 'totalTime' | 'averagePace';
-export type ImageRow = { y: number; size: number; figures: ImageFigure[] };
+export type ImageRow = { y: number; figures: ImageFigure[] };
 export type ImageLayout = {
   /** Always there, because it has the icon of the type. */
   strip: { height: number };
   /** The map or the shape, with its border. Null without a route. */
   map: { y: number; height: number } | null;
-  /** `size` is that of the first figure of the row. */
   rows: ImageRow[];
 };
 
 /** What is off leaves no gap: the map takes the space that is left, or the figures go to the middle. */
 export function layoutImage(choices: ShareChoices, hasRoute: boolean): ImageLayout {
+  const all: ImageFigure[] = [];
+  if (choices.distance) all.push('distance');
+  if (choices.moving) all.push('movingTime', 'movingPace');
+  if (choices.elevation) all.push('gain');
+  if (choices.total) all.push('totalTime', 'averagePace');
   const figures: ImageFigure[][] = [];
-  if (choices.distance) figures.push(choices.elevation ? ['distance', 'gain'] : ['distance']);
-  if (choices.moving) figures.push(['movingTime', 'movingPace']);
-  if (choices.total) figures.push(['totalTime', 'averagePace']);
-  if (choices.elevation && !choices.distance) figures.push(['gain']);
+  for (let i = 0; i < all.length; i += IN_ROW) figures.push(all.slice(i, i + IN_ROW));
 
-  // The first figure is large, but leaves room for one next to it.
-  const first = figures[0]?.length === 2 ? 112 : figures.length > 1 ? 150 : 190;
+  const rowHeight = LABEL + FIGURE_SIZE;
+  const height = figures.length * rowHeight + GAP * (figures.length - 1);
   const top = STRIP;
-  const heights = figures.map((_, i) => LABEL + (i === 0 ? first : FIGURE_SIZE));
-  const height = heights.reduce((sum, row) => sum + row, 0) + GAP * Math.max(0, figures.length - 1);
   const bottom = IMAGE.height - FOOTER;
   const start = hasRoute ? bottom - SPACE - height : top + (bottom - top - height) / 2;
   return {
     strip: { height: STRIP },
     map: hasRoute ? { y: top, height: start - SPACE - top } : null,
-    rows: figures.map((row, i) => ({
-      y: start + heights.slice(0, i).reduce((sum, h) => sum + h + GAP, 0),
-      size: i === 0 ? first : FIGURE_SIZE,
-      figures: row,
-    })),
+    rows: figures.map((row, i) => ({ y: start + i * (rowHeight + GAP), figures: row })),
   };
 }
 

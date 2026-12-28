@@ -42,7 +42,7 @@ All passed, none skipped:
 
 | Check | Passed |
 |---|---|
-| App: unit tests, interface tests | 511, 312 |
+| App: unit tests, interface tests | 512, 313 |
 | Web pages | 137 |
 | Scripts and website | 46 |
 | Type checks, web build of shared links | yes |
@@ -53,6 +53,9 @@ All passed, none skipped:
   phone, and four tests did not notice a mistake. It approved the version after one fix.
 - After that, the limit for the large figures went from 780 to 800 dp, as the reviewer advised, and a test for the two columns was
   added.
+
+- Later the owner also asked for the new recording screen on the homepage, and for a calmer image for social media. Both were built
+  after that, and `reviewer` checked them.
 
 Not checked: the app on a phone, with the real map, GPS, battery and screen, and an Android build.
 
