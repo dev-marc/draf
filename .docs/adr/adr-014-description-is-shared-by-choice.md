@@ -14,7 +14,7 @@ them. It is free text, so it can contain more personal things than the other par
 - The description gets its own, ninth switch. It is **on at first**, applies to both the image and the link, and is remembered for the
   next activity.
 - The switch is only shown when the activity has a description.
-- The link has the whole description. The image has at most two lines of it, with dots when there is more.
+- The link has the whole description. The image has at most four lines of it, with dots when there is more.
 - When the switch is off, the description is not in the link, not even encrypted.
 - The version of the encrypted data stays the same, because the description is an optional field.
 - A link keeps the description it had when it was made.

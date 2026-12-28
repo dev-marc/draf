@@ -21,7 +21,7 @@
 
 ## Desired outcome
 
-Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the top of the page, and a map before Start.
+Draf 1.3.6 has descriptions, one window to edit an activity, its actions in a menu at the top of the page, and a map before Start.
 
 ## Affected users and systems
 
@@ -38,16 +38,15 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 - On the activity page it is below the title. It is not in the list of activities.
 - It is saved in exports, the cloud backup and GPX files. Older versions of Draf can still read these files and ignore it. A
   description in a file that is wrong or too long never costs the activity.
-- Sharing follows ADR 014: its own switch, on at first. The page of a shared link shows all of it. The image shows at most two lines below
-  the title, with dots when there is more. Without a description, or with the switch off, the map gets that space.
+- Sharing follows ADR 014: its own switch, on at first. The page of a shared link shows all of it. The image shows at most four lines below
+  the title, with dots when there is more. It takes only the lines it needs, and the map gets the rest. Without a description, or with the
+  switch off, the map gets all of that space.
 - Existing links do not change when an activity is edited.
 
 ### Activity page
 
-- At the top right, in a row above the title, are four icons: share, edit, download and delete. The buttons at the bottom and the
-  separate edit buttons for the name and type go.
-- On screens narrower than 360, or when large text leaves no room, a menu button takes their place. It opens a list with the same
-  four actions, with icon and text.
+- Next to the title, at the right, is a menu button, on every screen size. It opens a list with four actions, with icon and text: share,
+  edit, download and delete. The buttons at the bottom and the separate edit buttons for the name and type go.
 - Edit opens one window with the type, name and description, and one Save button. Either everything is saved or nothing.
 - Without GPS points, share and download are disabled. Deleting still asks for confirmation.
 
@@ -60,6 +59,8 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
   It does not change the setting. If Android closes the app during a recording, the setting applies again.
 - Going back from Settings returns to the activity or the screen before Start. If the map was turned on there, it shows at once.
 - With the map on in Settings, it cannot be turned off for one recording. The screen then stays on while recording, as now.
+- With the map on, the activity page no longer says what OpenStreetMap can see. That text is there when the map is off, next to the choice
+  to turn it on, and stays in Settings and on the privacy page. The credit on the map stays, because OpenStreetMap requires it.
 - The map switch in "What you share" stays.
 
 ### Recording screen
@@ -77,7 +78,9 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 ### In general
 
 - No new dependencies and no costs. Stored activities stay as they are and get an empty description.
-- All texts are in English and Dutch. The website, privacy page and README are updated where they describe this.
+- All texts are in English and Dutch. The privacy page and README are updated where they describe this.
+- The example of the recording screen on the website gets the new layout, in English and Dutch. The other examples there show nothing that
+  changes.
 - The release is 1.3.6.
 
 ## Out of scope
@@ -87,23 +90,25 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 
 ## Mockups
 
-- [App, image and page of a shared link](designs/app.html)
+- [App, image, page of a shared link and website](designs/app.html)
 
 ## Acceptance criteria
 
 1. A description can be added, changed and removed. It takes at most 500 characters and is still there after a restart.
 2. After an export or cloud backup and a restore, the description is the same. The GPX file has it, with special characters intact.
 3. An older export without descriptions can still be restored.
-4. With the switch on, the link page shows the full description and the image at most two lines. With it off, it is not in the data of
+4. With the switch on, the link page shows the full description and the image at most four lines. With it off, it is not in the data of
    the link. Links from before 1.3.6 still work.
 5. If saving in the edit window fails, nothing has changed and a message says so.
-6. The four actions are at the top right on a phone 360 wide, and in the menu on a narrower one. All work with a screen reader.
+6. The menu next to the title has the four actions, also with a long name and large text, and works with a screen reader.
 7. With the map off, nothing is asked from OpenStreetMap on the activity page, before Start and during a recording, until "Show once".
 8. "Show once" does not change the setting, and is not on for the next activity or recording.
 9. Going back from Settings returns to the same activity or to the screen before Start.
 10. The screens before Start and while recording fit a phone of 360 × 640 in both languages.
 11. After an image is made, the share menu opens only after tapping "Share image".
-12. The next release is 1.3.6.
+12. With the map on, the activity page shows only the credit of OpenStreetMap, not the text about the IP address.
+13. The website shows the recording screen without the map switch, in both languages.
+14. The next release is 1.3.6.
 
 A real recording and sharing to other apps can only be checked by the owner on a phone.
 
