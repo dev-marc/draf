@@ -248,6 +248,15 @@ describe('the screen', () => {
     expect([app.mode(), phone.screenOn]).toEqual(['idle', false]);
   });
 
+  it('stays on too after Android closed the last screen before Draf could let go of it', async () => {
+    const phone = newPhone({ map: true });
+    phone.awakeTags.add('recording');
+    const app = await launch(phone);
+    await app.tap('Go');
+    await app.tap('Start');
+    expect(phone.screenOn).toBe(true);
+  });
+
   it('turns off as usual without the map, and before the start', async () => {
     const { app, phone } = await recording();
     await app.run(5);

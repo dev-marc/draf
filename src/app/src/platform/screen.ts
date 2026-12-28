@@ -7,8 +7,13 @@ const TAG = 'recording';
 export function useScreenOn(on: boolean): void {
   useEffect(() => {
     if (!on) return;
-    // It can only fail while Android closes or replaces the screen.
-    void activateKeepAwakeAsync(TAG).catch(() => {});
-    return () => void deactivateKeepAwake(TAG).catch(() => {});
+    let isWanted = true;
+    // Both can only fail while Android closes or replaces the screen. Turning off may have failed then, and with that tag
+    // left behind, turning on would do nothing on the new screen. So always turn off first.
+    void deactivateKeepAwake(TAG).catch(() => {}).then(() => (isWanted ? activateKeepAwakeAsync(TAG) : undefined)).catch(() => {});
+    return () => {
+      isWanted = false;
+      void deactivateKeepAwake(TAG).catch(() => {});
+    };
   }, [on]);
 }

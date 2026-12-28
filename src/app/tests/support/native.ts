@@ -14,6 +14,8 @@ export type Phone = {
   notification: string | null;
   /** The app keeps the screen on. */
   screenOn: boolean;
+  /** Like the Android module: it only sets the screen when the first tag comes or the last one goes. */
+  awakeTags: Set<string>;
   /** Writing a file takes until this is done. */
   writing?: Promise<void>;
   /** The language of the phone, as Android writes it. */
@@ -61,7 +63,7 @@ export type Phone = {
 
 /** A phone on which the app was never opened. */
 export const freshPhone = (): Phone => ({
-  db: openDb(':memory:'), files: new Map(), notification: null, screenOn: false, language: 'en_US',
+  db: openDb(':memory:'), files: new Map(), notification: null, screenOn: false, awakeTags: new Set(), language: 'en_US',
   location: 'full', notificationsAllowed: true, batteryLimited: true, answers: {}, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFile: null, moveFails: false, notificationBusy: null,
@@ -171,8 +173,13 @@ export const expoLocationNext = {
 export const expoBattery = { isBatteryOptimizationEnabledAsync: async () => phone.batteryLimited };
 
 export const expoKeepAwake = {
-  activateKeepAwakeAsync: async () => { phone.screenOn = true; },
-  deactivateKeepAwake: async () => { phone.screenOn = false; },
+  activateKeepAwakeAsync: async (tag: string) => {
+    if (phone.awakeTags.size === 0) phone.screenOn = true;
+    phone.awakeTags.add(tag);
+  },
+  deactivateKeepAwake: async (tag: string) => {
+    if (phone.awakeTags.delete(tag) && phone.awakeTags.size === 0) phone.screenOn = false;
+  },
 };
 
 export const expoSqlite = { openDatabaseSync: () => phone.db };
