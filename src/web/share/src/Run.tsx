@@ -143,8 +143,8 @@ export function Run({ run }: { run: SharedRun }) {
           {run.type && <svg className="type" viewBox="0 0 24 24" aria-hidden="true"><path d={ACTIVITY_ICONS[run.type]} /></svg>}
           <h2 className="title title--page">{run.name ?? t('run.title')}</h2>
         </div>
-        {run.description !== undefined && <p className="description">{run.description}</p>}
         {about && <p className="moment">{about}</p>}
+        {run.description !== undefined && <p className="description">{run.description}</p>}
       </div>
       <div className="columns">
         <div className="column">

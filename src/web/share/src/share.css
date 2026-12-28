@@ -56,7 +56,7 @@
 @media (min-width: 860px) {
   .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; }
 }
-/* "Beweegsnelheid" does not fit in half of a narrow screen. */
+/* "Average speed" and "Gemiddelde snelheid" do not fit in half of a narrow screen. */
 .share dt { hyphens: auto; overflow-wrap: anywhere; }
 /* The slant of a title sticks out to the right. */
 .share .heading { margin-right: var(--space-2); }

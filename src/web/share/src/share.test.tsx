@@ -286,6 +286,7 @@ it('shows the description with its lines, as text, and nothing without one', asy
   await screen.findByRole('heading', { name: 'Hills with Kim' });
   expect(document.querySelector('.description')!.textContent).toBe('Windy.\n<b>With Kim</b>');
   expect(document.querySelector('.description b')).toBeNull();
+  expect(document.querySelector('.moment + .description')).not.toBeNull();
   cleanup();
   await open();
   await screen.findByRole('heading', { name: 'Hills with Kim' });

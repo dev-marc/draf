@@ -108,7 +108,7 @@
     "title": "Activiteiten",
     "empty": "Nog geen activiteiten.",
     "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per kilometer",
-    "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegsnelheid {{pace}} kilometer per uur",
+    "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, snelheid {{pace}} kilometer per uur",
     "shared": "gedeeld",
     "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}",
     "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}",
@@ -119,7 +119,7 @@
     "movingPace": "Beweegtempo",
     "totalTime": "Totale tijd",
     "averagePace": "Gemiddeld tempo",
-    "movingSpeed": "Beweegsnelheid",
+    "movingSpeed": "Snelheid",
     "averageSpeed": "Gemiddelde snelheid",
     "perHour": "km/u",
     "gain": "Hoogtewinst",
@@ -197,7 +197,7 @@
       "total": "Totale tijd en gemiddeld tempo"
     },
     "speedParts": {
-      "moving": "Beweegtijd en beweegsnelheid",
+      "moving": "Beweegtijd en snelheid",
       "total": "Totale tijd en gemiddelde snelheid"
     }
   },

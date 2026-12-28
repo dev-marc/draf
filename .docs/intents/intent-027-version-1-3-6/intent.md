@@ -47,7 +47,7 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 
 - The top row has the Draf logo at the left and three buttons at the right, like the list of activities, on every screen size: edit, share
   and a menu. The menu opens a list with download and delete, with icon and text.
-- Below that row are the icon of the type and the title. Then come the description, and the date and time.
+- Below that row are the icon of the type and the title. Then come the date and time, and the description.
 - The name of the type is no longer on the page. It is in the edit window, and a screen reader reads it at the icon.
 - The buttons at the bottom, the card of the type and the separate edit buttons for the name and type go.
 - Edit opens one window with the type, name and description, and one Save button. Either everything is saved or nothing.

@@ -189,7 +189,7 @@ describe('on the page of an activity', () => {
     const app = await launch(phone);
     await app.fireEvent.press(app.screen.getByRole('button', { name: /^Fietsen, / }));
     await app.wait(0);
-    app.screen.getByLabelText('Beweegsnelheid 18,0 km/u');
+    app.screen.getByLabelText('Snelheid 18,0 km/u');
     app.screen.getByLabelText('Gemiddelde snelheid 18,0 km/u');
     await app.tap(nl.edit.title);
     expect(chosen(app)).toEqual(['Fietsen']);

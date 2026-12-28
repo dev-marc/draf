@@ -359,6 +359,8 @@ describe('the description', () => {
     await app.openActivity();
     await change(app, ' Windy.\nWith Kim. ');
     expect([stored(phone), sees(app, 'Windy.\nWith Kim.')]).toEqual(['Windy.\nWith Kim.', true]);
+    const texts = app.screen.getAllByText(/ 20\d\d, \d\d:\d\d$|^Windy/).map(({ props }) => String(props.children));
+    expect(texts.map((text) => text.startsWith('Windy'))).toEqual([false, true]);
     await app.fromMenu('Download GPX');
     const [uri] = app.native.expoSharing.shareAsync.mock.calls.at(-1)!;
     expect(phone.files.get(uri)!.content).toContain('<desc>Windy.\nWith Kim.</desc>');

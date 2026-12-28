@@ -33,7 +33,7 @@
     "gain": "Hoogtewinst",
     "loss": "Hoogteverlies",
     "speed": "Gemiddelde snelheid",
-    "movingSpeed": "Beweegsnelheid"
+    "movingSpeed": "Snelheid"
   },
   "units": {
     "km": "km",

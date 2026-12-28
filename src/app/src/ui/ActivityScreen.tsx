@@ -162,10 +162,10 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
         }
       >
         <View style={styles.about}>
-          {shown.description !== null && <Body>{shown.description}</Body>}
           <Muted small>
             {`${formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}, ${formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}`}
           </Muted>
+          {shown.description !== null && <Body>{shown.description}</Body>}
         </View>
         <Card>
           <View style={styles.stats}>

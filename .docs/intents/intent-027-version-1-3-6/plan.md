@@ -50,6 +50,8 @@ All passed, none skipped:
 - That test showed a mistake: "To activities" after a restore went back to the activity or to the screen before Start when the settings
   were opened from there. It now goes to the list. `reviewer` approved this too.
 - Before Start, "Map settings" is next to "Show once" instead of below it, so that it fits a small phone with a message.
+- After trying the test app, the owner asked for the date above the description and for "Snelheid" instead of "Beweegsnelheid", which
+  broke in the middle of the word. Both also apply to the page of a shared link.
 - The app screens were viewed in a browser at 360 × 640, not on Android.
 
 Not checked: the app on a phone, with the real map, GPS, keyboard, large text and screen reader, and an Android build.
