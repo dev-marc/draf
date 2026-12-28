@@ -36,3 +36,11 @@ Intent: [intent.md](intent.md)
 ## Check
 
 `reviewer` and `tester`: the change is small, but it moves the job that can release to production with the Google key.
+
+## Result
+
+- `node --test scripts/*.test.mjs`: 82 passed, 0 failed. `store.mjs check` and `check-release` pass.
+- `reviewer`: rejected the first version, because the test of the names did not run for each pull request that changes a workflow. Approved after
+  one fix.
+- `tester`: found the same in the first version and approved the fixed one.
+- Known limits: no test compares the concurrency groups of the store listing and production, or searches guides and messages for old names.
