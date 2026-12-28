@@ -44,3 +44,5 @@ Intent: [intent.md](intent.md)
   one fix.
 - `tester`: found the same in the first version and approved the fixed one.
 - Known limits: no test compares the concurrency groups of the store listing and production, or searches guides and messages for old names.
+
+Pull request: [dev-marc/draf#30](https://github.com/dev-marc/draf/pull/30)
