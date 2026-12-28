@@ -68,8 +68,9 @@ jobs:
         run: |
           node scripts/store.mjs comment "$(git rev-parse HEAD^1)" > "$RUNNER_TEMP/comment.md"
           comments="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
-          id=$(gh api --paginate "$comments?per_page=100" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- google-play -->"))) | .id' | head -n 1)
+          ids=$(gh api --paginate "$comments?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- google-play -->"))) | .id')
+          id=${ids%%$'\n'*}
           if [ -n "$id" ]; then
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --field "body=@$RUNNER_TEMP/comment.md" --silent
           else
@@ -90,6 +91,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: main # Running an old run again must not bring back an older page.
       - id: compare
         env:
           GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
@@ -107,6 +109,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: main # Running an old run again must not bring back an older page.
       - env:
           GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
         run: node scripts/google-play.mjs store

@@ -22,10 +22,9 @@ const TIMEOUT_MS = 5 * 60_000;
 const oneLine = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 500);
 
 export class PlayError extends Error {
-  constructor(status, message, reasons = []) {
+  constructor(status, message) {
     super(message);
     this.status = status;
-    this.reasons = reasons;
   }
 }
 
@@ -39,11 +38,11 @@ async function errorOf(response, what) {
   const reasons = [...(error?.details ?? []), ...(error?.errors ?? [])].map(({ reason }) => reason).filter(Boolean);
   if (reasons.includes('CHANGES_ALREADY_IN_REVIEW')) {
     return new PlayError(response.status, 'Google is still reviewing an earlier change, so nothing was changed. '
-      + 'Run this job again after the review.', reasons);
+      + 'Run this job again after the review.');
   }
   // At the address for the token, the error is a word and not an object.
   const text = oneLine(typeof error === 'string' ? error : error?.message);
-  return new PlayError(response.status, `Google refused ${what} (${response.status})${text && `: ${text}`}`, reasons);
+  return new PlayError(response.status, `Google refused ${what} (${response.status})${text && `: ${text}`}`);
 }
 
 const base64Url = (value) => Buffer.from(value).toString('base64url');
@@ -118,15 +117,27 @@ export async function connect({ key, fetch = globalThis.fetch, now = Date.now })
   };
 }
 
-const codesOf = (track) => (track.releases ?? []).flatMap(({ versionCodes = [] }) => versionCodes.map(Number));
-const newestOf = (track) => Math.max(0, ...codesOf(track));
+const buildOf = ({ versionCodes = [] }) => Math.max(0, ...versionCodes.map(Number));
+
+/** Whether everyone in this track already gets the build. A draft is not there yet, and what the owner stopped stays stopped. */
+function isThere({ releases = [] }, build, where) {
+  const newest = Math.max(0, ...releases.map(buildOf));
+  if (newest > build) throw new Error(`${where} already has build ${newest}, which is newer than ${build}.`);
+  const statuses = releases.filter((release) => buildOf(release) === build).map(({ status }) => status);
+  if (statuses.includes('completed')) return true;
+  const other = statuses.find((status) => status !== 'draft');
+  if (other) throw new Error(`${where} has build ${build} with the status ${oneLine(other)}. Finish that release in the Play Console.`);
+  return false;
+}
+
+const NO_ACCESS = 'Google may not have given production access yet: see the Dashboard in the Play Console.';
 
 async function trackOf({ call }, name) {
   const { tracks = [] } = await call('the list of tracks', 'GET', '/tracks');
   const track = tracks.find((one) => one.track === name);
   if (!track) {
     throw new Error(`Google Play has no track "${name}". It has: ${oneLine(tracks.map((one) => one.track).join(', ')) || 'none'}. `
-      + 'For another closed test, change TEST_TRACK in scripts/google-play.mjs.');
+      + (name === TEST_TRACK ? 'For another closed test, change TEST_TRACK in scripts/google-play.mjs.' : NO_ACCESS));
   }
   return track;
 }
@@ -136,9 +147,7 @@ const notesOf = (pages) => Object.entries(pages).map(([language, { releaseNotes 
 /** Puts the bundle of a GitHub release in the closed test. Running it again after it worked changes nothing. */
 export const uploadToTest = (edit, { aab, build, version, pages }) =>
   edit(async (change) => {
-    const newest = newestOf(await trackOf(change, TEST_TRACK));
-    if (newest === build) return `Build ${build} is already in the closed test.`;
-    if (newest > build) throw new Error(`The closed test already has build ${newest}, which is newer than ${build}.`);
+    if (isThere(await trackOf(change, TEST_TRACK), build, 'The closed test')) return `Build ${build} is already in the closed test.`;
     const { bundles = [] } = await change.call('the list of bundles', 'GET', '/bundles');
     // Uploaded by hand before, for example to the internal test. Google refuses the same number twice.
     if (!bundles.some(({ versionCode }) => versionCode === build)) {
@@ -218,10 +227,8 @@ export const moveToProduction = (edit, { version }) =>
       throw new Error(`Draf ${version} is not in the closed test. It has: ${names || 'nothing'}.`);
     }
     try {
-      const newest = newestOf(await trackOf(change, 'production'));
-      const build = Math.max(...release.versionCodes.map(Number));
-      if (newest === build) return `Draf ${version} is already in production.`;
-      if (newest > build) throw new Error(`Production already has build ${newest}, which is newer than ${build}.`);
+      const build = buildOf(release);
+      if (isThere(await trackOf(change, 'production'), build, 'Production')) return `Draf ${version} is already in production.`;
       const { name, versionCodes, releaseNotes } = release;
       await change.call('the release in production', 'PUT', '/tracks/production', {
         json: { track: 'production', releases: [{ name, status: 'completed', versionCodes, releaseNotes }] },
@@ -229,8 +236,8 @@ export const moveToProduction = (edit, { version }) =>
       await change.commit();
       return `Draf ${version}, build ${build}, is sent to production. Google may review it first.`;
     } catch (error) {
-      if (error instanceof PlayError && [400, 403].includes(error.status) && !error.reasons.includes('CHANGES_ALREADY_IN_REVIEW')) {
-        error.message += ' Google may not have given production access yet: see the Dashboard in the Play Console.';
+      if (error instanceof PlayError && [400, 403].includes(error.status) && !/review/i.test(error.message)) {
+        error.message = `${error.message.replace(/\.$/, '')}. ${NO_ACCESS}`;
       }
       throw error;
     }

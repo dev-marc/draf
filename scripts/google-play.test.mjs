@@ -214,7 +214,8 @@ test('moves exactly the asked version to production, with its notes', async () =
     const play = google({ tracks: { alpha: [tested], production: [release(5, '1.3.5')] } });
     assert.match(await moveToProduction(await play.connect(), { version: '1.3.9' }), /build 9, is sent to production/);
     assert.deepEqual(play.live().tracks, { alpha: [tested], production: [tested] });
-    assert.ok(!play.calls.some((call) => call.includes('upload')), 'no new build');
+    assert.deepEqual(play.calls, ['POST /', 'GET /tracks', 'GET /tracks', 'PUT /tracks/production',
+      'POST :commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW'], 'no new build');
   }
 });
 
@@ -231,7 +232,28 @@ test('refuses production for a version that is not tested, or older', async () =
 test('says that production access may be missing', async () => {
   const refuse = (call) => (call === 'PUT /tracks/production' ? error(403, 'Not allowed') : null);
   await refuses(google({ refuse, tracks: { alpha: [release(9, '1.3.9')], production: [] } }), (edit) => moveToProduction(edit, { version: '1.3.9' }),
-    /Not allowed Google may not have given production access yet/);
+    /Not allowed\. Google may not have given production access yet/);
+  await refuses(google({ tracks: { alpha: [release(9, '1.3.9')] } }), (edit) => moveToProduction(edit, { version: '1.3.9' }),
+    /no track "production"\. It has: alpha\. Google may not have given production access yet/);
+  const inReview = (call) => (call.includes(':commit') ? error(400, 'Changes are in review') : null);
+  await refuses(google({ refuse: inReview, tracks: { alpha: [release(9, '1.3.9')], production: [] } }), (edit) => moveToProduction(edit, { version: '1.3.9' }),
+    ({ message }) => message.endsWith('Changes are in review'));
+});
+
+test('only a completed release counts as already there', async () => {
+  const older = release(8, '1.3.8');
+  const works = {
+    alpha: (edit) => uploadToTest(edit, bundle(9)),
+    production: (edit) => moveToProduction(edit, { version: '1.3.9' }),
+  };
+  for (const [track, work] of Object.entries(works)) {
+    const setup = (status) => google({ bundles: [{ versionCode: 9 }],
+      tracks: { alpha: [release(9, '1.3.9')], production: [], [track]: [older, release(9, '1.3.9', { status })] } });
+    const draft = setup('draft');
+    assert.match(await work(await draft.connect()), /is sent to/);
+    assert.deepEqual(draft.live().tracks[track].map(({ status, versionCodes }) => [status, versionCodes]), [['completed', ['9']]]);
+    for (const status of ['halted', 'inProgress']) await refuses(setup(status), work, new RegExp(`has build 9 with the status ${status}\\. Finish`));
+  }
 });
 
 test('never shows the key, and keeps an error of Google on one line', async () => {
