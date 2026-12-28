@@ -45,9 +45,10 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 
 ### Activity page
 
-- The top row has the name of the type in small letters at the left, and three buttons at the right, on every screen size: edit, share and a
-  menu. The menu opens a list with download and delete, with icon and text.
-- Below that row are the icon of the type and the title, over the full width. Then come the description, and the date and time.
+- The top row has the icon and name of the type at the left, in the letters of the figures. They are a little
+  smaller than the figures, so that they fit on one line next to the buttons. A name that still does not fit gets smaller letters, such as
+  Outdoor swimming on a phone 360 wide. At the right are three buttons, on every screen size: edit, share and a menu. The menu opens a list with download and delete, with icon and text.
+- Below that row is the title, over the full width. Then come the description, and the date and time.
 - The buttons at the bottom, the card of the type and the separate edit buttons for the name and type go.
 - Edit opens one window with the type, name and description, and one Save button. Either everything is saved or nothing.
 - Without GPS points, share and download are disabled. Deleting still asks for confirmation.
