@@ -50,7 +50,8 @@ describe('interface text', () => {
     expect(Object.fromEntries(flatten(en))).toMatchObject({
       'record.start': 'Go', 'record.pause': 'Pause', 'record.resume': 'Resume', 'record.stop': 'Stop',
       'record.time': 'Time', 'record.distance': 'Distance', 'list.title': 'Activities', 'backup.title': 'Export', 'settings.title': 'Settings',
-      'activity.movingTime': 'Moving time', 'activity.pace': 'Pace', 'activity.movingPace': 'Moving pace',
+      'activity.movingTime': 'Moving time', 'activity.movingPace': 'Moving pace',
+      'activity.totalTime': 'Total time', 'activity.averagePace': 'Average pace',
       'activity.gain': 'Elevation gain', 'activity.loss': 'Elevation loss',
       'activity.noPointsText': 'This activity has no GPS points, so there are no statistics and no route.',
       'activity.failed': 'The statistics could not be calculated. Your activity is saved.',
@@ -69,6 +70,11 @@ describe('interface text', () => {
       'charts.paceHint': 'Higher is faster. Outliers are not shown.', 'charts.elevation': 'Elevation (m)',
       'splits.title': 'Splits', 'splits.climb': 'Climb',
     });
+  });
+
+  it('has the agreed names for time and pace in Dutch', () => {
+    const { movingTime, movingPace, totalTime, averagePace } = nl.activity;
+    expect([movingTime, movingPace, totalTime, averagePace]).toEqual(['Beweegtijd', 'Beweegtempo', 'Totale tijd', 'Gemiddeld tempo']);
   });
 
   it('is the same in both languages: keys and values to fill in', () => {

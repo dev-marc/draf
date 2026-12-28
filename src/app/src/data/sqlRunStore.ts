@@ -33,7 +33,7 @@ const MIGRATIONS = [
    -- Runs of a restore that is not complete yet. They are hidden.
    CREATE TABLE restoring(run_id TEXT PRIMARY KEY);
    CREATE TABLE settings(name TEXT PRIMARY KEY, value INTEGER NOT NULL);`,
-  // 0: distance_m is still the live distance.
+  // 1: analysed. 0: not yet. Below 0: the number of attempts that were cut off, as -1, -2 and so on.
   'ALTER TABLE runs ADD COLUMN analyzed INTEGER NOT NULL DEFAULT 0',
   `CREATE TABLE shares(
      id TEXT PRIMARY KEY, run_id TEXT NOT NULL, status TEXT NOT NULL, secret TEXT NOT NULL,
@@ -49,6 +49,9 @@ const MIGRATIONS = [
      PRIMARY KEY(backup_id, run_id));`,
   // Null: the name from Draf. A cloud file can now also be in the state 'renamed': delete it, and then upload it again.
   'ALTER TABLE runs ADD COLUMN name TEXT',
+  // Null: not known. Every run is analysed again to get it.
+  `ALTER TABLE runs ADD COLUMN moving_s REAL;
+   UPDATE runs SET analyzed = 0`,
 ];
 
 /** Settings only hold numbers. Never change one. */
@@ -63,12 +66,15 @@ const RETIRE = "UPDATE shares SET status = 'retired', secret = ''";
 const REPLACE = `UPDATE cloud_files
   SET since = CASE WHEN state IN ('waiting', 'renamed') THEN since ELSE ? END, state = 'renamed'`;
 
+/** Of analysing a run: Android can close the app halfway, but a run that makes the app crash must not do that at every start. */
+const MAX_ATTEMPTS = 3;
+
 /** Eight values per fix; SQLite accepts at least 999 per statement. */
 const FIXES_PER_INSERT = 100;
 
 const RUN_COLUMNS = `id, status, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
-  distance_m AS distanceM, point_count AS pointCount, name`;
+  distance_m AS distanceM, moving_s AS movingS, point_count AS pointCount, name`;
 
 /** Closes a segment that is still open in the same way as RECOVER in the recorder. */
 const CLOSE_AT_LAST_FIX = `UPDATE segments SET ended_at = COALESCE(
@@ -211,12 +217,15 @@ export function createSqlRunStore(
     loadRun: (id) => load(selectRuns('id = ?', [id])[0]),
 
     nextUnanalyzed: () =>
-      selectRuns(`${VISIBLE} AND analyzed = 0 ORDER BY started_at DESC LIMIT 1`, [])[0]?.id ?? null,
+      selectRuns(`${VISIBLE} AND analyzed BETWEEN ? AND 0 ORDER BY analyzed DESC, started_at DESC LIMIT 1`, [1 - MAX_ATTEMPTS])[0]?.id ?? null,
 
-    markAnalyzed: (id) => db.runSync('UPDATE runs SET analyzed = 1 WHERE id = ?', [id]),
+    startAnalysis: (id) => db.runSync('UPDATE runs SET analyzed = analyzed - 1 WHERE id = ? AND analyzed <= 0', [id]),
+    finishAnalysis: (id) => db.runSync('UPDATE runs SET analyzed = 1 WHERE id = ?', [id]),
 
-    saveDistance: (id, distanceM) =>
-      db.runSync("UPDATE runs SET distance_m = ?, analyzed = 1 WHERE id = ? AND status = 'finished'", [distanceM, id]),
+    saveAnalysis: (id, { distanceM, movingS }) =>
+      db.runSync(
+        "UPDATE runs SET distance_m = ?, moving_s = ?, analyzed = 1 WHERE id = ? AND status = 'finished'", [distanceM, movingS, id],
+      ),
 
     isBackedUp: (id) => selectRuns(`${VISIBLE} AND backed_up = 1 AND id = ?`, [id]).length > 0,
 

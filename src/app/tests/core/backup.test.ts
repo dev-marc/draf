@@ -76,6 +76,14 @@ describe('the data of a run', () => {
     expect(parseRun(serializeRun(data()))).toEqual(data());
   });
 
+  it('has no moving time, so that the file is the same as before and a restored run is analysed again', () => {
+    const analysed = data();
+    analysed.run.movingS = 4;
+    expect(serializeRun(analysed)).toBe(serializeRun(data()));
+    expect(serializeRun(analysed)).not.toContain('moving');
+    expect(parseRun(serializeRun(analysed)).run.movingS).toBeNull();
+  });
+
   it('has a name only when the runner chose one, so that older versions read the same file as before', () => {
     const named = data();
     named.run.name = 'Hills';

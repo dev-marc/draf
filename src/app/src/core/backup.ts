@@ -78,7 +78,8 @@ export function freeFileName(name: string, taken: readonly string[]): string {
 export const shouldRemind = (missing: number): boolean => missing >= REMIND_FROM;
 
 export function serializeRun({ run, segments }: RunData): string {
-  const { status: _, name, ...rest } = run;
+  // A restored run is analysed again.
+  const { status: _, movingS: _m, name, ...rest } = run;
   return JSON.stringify({
     format: FORMAT,
     // Only when the runner chose one. Older versions of Draf ignore it.
@@ -136,7 +137,7 @@ export function parseRun(text: string): RunData {
   requireThat(isCount(pointCount));
   const summary: RunSummary = {
     id, status: 'finished', startedAt, endedAt, utcOffsetMin: utcOffsetMin as number, timeZone,
-    elapsedMs, distanceM, pointCount,
+    elapsedMs, distanceM, movingS: null, pointCount,
     // A name that is wrong must not cost the run.
     name: typeof name === 'string' ? cleanName(name) : null,
   };

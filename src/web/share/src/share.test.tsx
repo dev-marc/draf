@@ -199,6 +199,11 @@ it.each([
   expect(pageLanguage(browser)).toBe(language);
 });
 
+it('has the same names for time and pace as the app', () => {
+  const { movingTime, movingPace, time, pace } = resources.nl.translation.figures;
+  expect([movingTime, movingPace, time, pace]).toEqual(['Beweegtijd', 'Beweegtempo', 'Totale tijd', 'Gemiddeld tempo']);
+});
+
 it('is completely Dutch in a Dutch browser, with Dutch numbers and title', async () => {
   await i18n.changeLanguage(pageLanguage('nl-BE'));
   try {

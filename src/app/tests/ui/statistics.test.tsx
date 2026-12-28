@@ -29,13 +29,14 @@ afterEach(async () => {
 
 const text = en.statistics;
 
-/** Without GPS points, so that the figures stay as they are. */
+/** Already analysed, without GPS points, so that the figures stay as they are. The total time is longer than the moving time. */
 function phoneWith(runs: [startedAt: number, km: number, minutes: number][]): Phone {
   const phone: Phone = jest.requireActual('../support/native').newPhone();
   const store = createSqlRunStore(phone.db);
   runs.forEach(([startedAt, km, minutes], n) => {
     store.createRun(newRun({ id: `run-${n}`, startedAt }));
-    store.finish(`run-${n}`, startedAt + minutes * 60_000, { elapsedMs: minutes * 60_000, distanceM: km * 1000, pointCount: 0 });
+    store.finish(`run-${n}`, startedAt + minutes * 60_000, { elapsedMs: minutes * 90_000, distanceM: km * 1000, pointCount: 0 });
+    store.saveAnalysis(`run-${n}`, { distanceM: km * 1000, movingS: minutes * 60 });
   });
   return phone;
 }
@@ -72,16 +73,24 @@ it('opens on the current month, with its totals and activities', async () => {
   await app.tap(text.title);
   expect([app.sees('December 2026'), app.sees('2 activities')]).toEqual([true, true]);
   // 64 minutes for 12 km.
-  expect([app.label('Distance 12.00 km'), app.label('Time 1:04:00'), app.label('Average pace 5:20 /km')]).toEqual([true, true, true]);
+  expect([app.label('Distance 12.00 km'), app.label('Moving time 1:04:00'), app.label('Moving pace 5:20 /km')]).toEqual([true, true, true]);
   expect(app.rows()).toHaveLength(2);
   expect(app.disabled()).toEqual([false, true]);
+});
+
+it('shows a dash when the moving time is not known, and still counts the distance', async () => {
+  const phone = phoneWith([[Date.UTC(2026, 11, 2, 8), 10, 50]]);
+  phone.db.execSync('UPDATE runs SET moving_s = NULL');
+  const app = await start(phone);
+  await app.tap(text.title);
+  expect([app.label('Distance 10.00 km'), app.label('Moving time –'), app.label('Moving pace –')]).toEqual([true, true, true]);
 });
 
 it('goes through the months with the arrows, also through one without activities', async () => {
   const app = await start(phoneWith(RUNS));
   await app.tap(text.title);
   await app.tap(text.previous);
-  expect([app.sees('November 2026'), app.sees(text.none), app.label('Distance 0.00 km'), app.label('Average pace –')]).toEqual([true, true, true, true]);
+  expect([app.sees('November 2026'), app.sees(text.none), app.label('Distance 0.00 km'), app.label('Moving pace –')]).toEqual([true, true, true, true]);
   await app.tap(text.previous);
   expect([app.sees('October 2026'), app.sees('1 activity'), app.label('Distance 5.00 km')]).toEqual([true, true, true]);
   expect(app.disabled()).toEqual([true, false]);
@@ -148,5 +157,5 @@ it('is in Dutch too', async () => {
   phone.language = 'nl_NL';
   const app = await start(phone);
   await app.tap(nl.statistics.title);
-  expect([app.sees('december 2026'), app.sees('2 activiteiten'), app.label('Gemiddeld tempo 5:20 /km')]).toEqual([true, true, true]);
+  expect([app.sees('december 2026'), app.sees('2 activiteiten'), app.label('Beweegtempo 5:20 /km')]).toEqual([true, true, true]);
 });

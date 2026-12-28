@@ -47,7 +47,7 @@ function addRuns(phone: Phone, from: number, to: number) {
 }
 const stored = (phone: Phone) => ['runs', 'segments', 'fixes'].map((table) =>
   phone.db.getAllSync<Record<string, unknown>>(`SELECT * FROM ${table} ORDER BY 1, 2, 3`, [])
-    .map(({ backed_up: _, analyzed: _a, distance_m: _d, ...row }) => row));
+    .map(({ backed_up: _, analyzed: _a, distance_m: _d, moving_s: _m, ...row }) => row));
 
 type App = Awaited<ReturnType<typeof launch>>;
 const sees = (app: App, text: string | RegExp) => app.screen.queryByText(text) !== null;

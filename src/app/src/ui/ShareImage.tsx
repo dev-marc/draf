@@ -110,13 +110,13 @@ function useFigure(run: RunSummary, analysis: Analysis): (figure: ImageFigure) =
         };
       }
       case 'movingTime':
-        return { label: t('image.movingTime'), value: formatSeconds(analysis.movingS) };
+        return { label: t('activity.movingTime'), value: formatSeconds(analysis.movingS) };
       case 'movingPace':
-        return pace(t('image.movingPace'), analysis.movingPaceSPerKm);
+        return pace(t('activity.movingPace'), paceSPerKm(analysis.movingS, run.distanceM));
       case 'totalTime':
-        return { label: t('image.totalTime'), value: formatDuration(run.elapsedMs) };
+        return { label: t('activity.totalTime'), value: formatDuration(run.elapsedMs) };
       case 'averagePace':
-        return pace(t('image.pace'), paceSPerKm(run.elapsedMs / 1000, run.distanceM));
+        return pace(t('activity.averagePace'), paceSPerKm(run.elapsedMs / 1000, run.distanceM));
     }
   };
 }

@@ -71,13 +71,13 @@ afterEach(async () => {
 });
 
 /** run-1 is the newest: `metres` long. run-2 has no GPS points. */
-function phoneWith(metres = 3000, withMap = true): Phone {
+function phoneWith(metres = 3000, withMap = true, over: object = {}): Phone {
   const phone: Phone = jest.requireActual('../support/native').newPhone();
   const store = createSqlRunStore(phone.db);
   const at = T0 - 3_600_000;
   store.setAlwaysShowsMap(withMap);
   store.createRun(newRun({ id: 'run-1', startedAt: at }));
-  for (let i = 0; i * 3 <= metres; i++) store.appendFix('run-1', 0, { ...fixAt(0, i * 3), t: at + i * 1000 });
+  for (let i = 0; i * 3 <= metres; i++) store.appendFix('run-1', 0, { ...fixAt(0, i * 3), ...over, t: at + i * 1000 });
   store.finish('run-1', at + metres * 400, { elapsedMs: metres * 400, distanceM: metres, pointCount: metres / 3 + 1 });
   store.createRun(newRun({ id: 'run-2', startedAt: at - 3_600_000 }));
   store.finish('run-2', at - 3_000_000, { elapsedMs: 60_000, distanceM: 0, pointCount: 0 });
@@ -600,6 +600,36 @@ describe('what is shared', () => {
     await app.openActivity();
     await app.tap(text.open);
     expect(app.labels()).toEqual([FIRST[0], parts.moving, parts.elevation]);
+  });
+
+  it('has nothing about elevation for a run without altitude data, and keeps the choice for other runs', async () => {
+    const phone = phoneWith(3000, false, { alt: null, mslAlt: null });
+    const store = createSqlRunStore(phone.db);
+    for (const part of ['elevation', 'total'] as const) store.setSharesPart(part, true);
+    const app = await start(phone);
+    await app.open();
+    expect(app.labels()).toEqual([...FIRST, parts.total]);
+    await app.options();
+    expect(app.screen.queryByRole('switch', { name: parts.elevation })).toBeNull();
+    await app.change(parts.total);
+    await app.create();
+    await app.tap(text.send);
+    const shared = open(app.lastLink());
+    expect([shared.elevation, shared.heights, JSON.stringify(shared.splits).includes('elevation')]).toEqual([undefined, undefined, false]);
+    expect([store.sharesPart('elevation'), store.sharesPart('total')]).toEqual([true, false]);
+  });
+
+  it('shares the distance when only elevation was chosen, for a run without altitude data', async () => {
+    const phone = phoneWith(3000, false, { alt: null, mslAlt: null });
+    const store = createSqlRunStore(phone.db);
+    store.setSharesPart('elevation', true);
+    for (const part of ['distance', 'moving'] as const) store.setSharesPart(part, false);
+    const app = await start(phone);
+    await app.open();
+    expect(app.labels()).toEqual([FIRST[0], parts.date, parts.name, parts.distance]);
+    await app.options();
+    expect(isOn(app, parts.distance)).toMatchObject({ checked: true, disabled: true });
+    expect([store.sharesPart('elevation'), store.sharesPart('distance')]).toEqual([true, false]);
   });
 
   it('always has one figure left, and says why', async () => {

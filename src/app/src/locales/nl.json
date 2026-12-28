@@ -99,15 +99,16 @@
   "list": {
     "title": "Activiteiten",
     "empty": "Nog geen activiteiten.",
-    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}, {{pace}} per kilometer",
+    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per kilometer",
     "shared": "gedeeld",
-    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, {{duration}}"
+    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}",
+    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}"
   },
   "activity": {
-    "time": "Tijd",
     "movingTime": "Beweegtijd",
-    "pace": "Tempo",
-    "movingPace": "Tempo in beweging",
+    "movingPace": "Beweegtempo",
+    "totalTime": "Totale tijd",
+    "averagePace": "Gemiddeld tempo",
     "gain": "Hoogtewinst",
     "loss": "Hoogteverlies",
     "perKm": "/km",
@@ -198,16 +199,18 @@
     "hint": "Je kunt de kaart per activiteit nog tonen of verbergen."
   },
   "charts": {
+    "pace": "Tempo",
     "paceHint": "Hoger is sneller. Uitschieters vallen buiten beeld.",
     "paceAlt": "Grafiek van je tempo per afstand",
     "noPace": "Geen tempogegevens.",
     "elevation": "Hoogte (m)",
-    "elevationAlt": "Grafiek van de hoogte per afstand",
-    "noElevation": "Deze activiteit heeft geen hoogte."
+    "elevationAlt": "Grafiek van de hoogte per afstand"
   },
   "splits": {
     "title": "Tussentijden",
     "km": "Km",
+    "time": "Tijd",
+    "pace": "Tempo",
     "climb": "Gestegen",
     "none": "Geen tussentijden."
   },
@@ -301,23 +304,18 @@
     "alt": "De afbeelding die je deelt",
     "again": "Opnieuw delen",
     "dialog": "Afbeelding delen",
-    "pace": "Gemiddeld tempo",
     "slogan": "De privacy-first hardloop-app",
     "site": "draf.run",
     "mapFailed": "De afbeelding kon niet worden gemaakt, omdat de kaart niet laadde. Controleer je internetverbinding, of zet de kaart uit bij “Wat je deelt”.",
     "failed": "De afbeelding kon niet worden gemaakt. Controleer je opslagruimte en probeer het opnieuw.",
     "retry": "Probeer opnieuw",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw.",
-    "gain": "Hoogtewinst",
-    "movingTime": "Beweegtijd",
-    "movingPace": "Beweegtempo",
-    "totalTime": "Totale tijd"
+    "gain": "Hoogtewinst"
   },
   "statistics": {
     "title": "Statistieken",
     "previous": "Vorige maand",
     "next": "Volgende maand",
-    "pace": "Gemiddeld tempo",
     "countOne": "1 activiteit",
     "count": "{{count}} activiteiten",
     "none": "Geen activiteiten in deze maand."

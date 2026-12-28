@@ -63,7 +63,7 @@ function Screen() {
   const [opened, setOpened] = useState<RunSummary | null>(null);
   const close = useCallback(() => setOpened(null), []);
   const closePage = useCallback(() => setPage(null), []);
-  /** Goes up when a distance in the list changed. */
+  /** Goes up when a figure in the list changed. */
   const [analyzed, setAnalyzed] = useState(0);
   /** The reminder stays away until Draf is opened again. */
   const [dismissed, setDismissed] = useState(false);
@@ -97,7 +97,7 @@ function Screen() {
       try {
         if (analyzeNext(store)) setAnalyzed((n) => n + 1);
       } catch {
-        // The storage fails: the live distances stay, and the next visit to the list tries again.
+        // The storage fails: the old figures stay, and the next visit to the list tries again.
       }
     }, 0);
     return () => clearTimeout(timer);

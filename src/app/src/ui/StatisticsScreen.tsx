@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { momentIn, monthOf, monthRange, monthTotals, type Month, type MonthTotals } from '../core/months';
 import type { RunSummary } from '../core/types';
 import { ActivityRow } from './ActivityList';
-import { formatDuration, formatKm, formatMonth, formatPace } from './format';
+import { DASH, formatKm, formatMonth, formatPace, formatSeconds } from './format';
 import { Icon } from './Icon';
 import { Card, Muted, Page } from './Page';
 import { Stat } from './Stat';
@@ -32,14 +32,14 @@ function Arrow({ name, label, disabled, onPress }: { name: 'left' | 'right'; lab
 
 function Totals({ totals }: { totals: MonthTotals }) {
   const { t, i18n } = useTranslation();
-  const { distanceM, elapsedMs, paceSPerKm } = totals;
+  const { distanceM, movingS, paceSPerKm } = totals;
   return (
     <Card>
       <Stat main label={t('record.distance')} value={t('record.km', { value: formatKm(distanceM, i18n.language) })} />
       <View style={styles.row}>
-        <Stat label={t('activity.time')} value={formatDuration(elapsedMs)} />
+        <Stat label={t('activity.movingTime')} value={movingS === null ? DASH : formatSeconds(movingS)} />
         <Stat
-          label={t('statistics.pace')} value={formatPace(paceSPerKm)}
+          label={t('activity.movingPace')} value={formatPace(paceSPerKm)}
           unit={paceSPerKm === null ? undefined : t('activity.perKm')}
         />
       </View>
@@ -150,5 +150,6 @@ const styles = StyleSheet.create({
   arrow: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.lineStrong },
   pressed: { borderColor: colors.ink },
   disabled: { opacity: 0.4 },
-  row: { flexDirection: 'row', gap: space[4] },
+  // A long name can take two lines: the figures stay on one line.
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },
 });

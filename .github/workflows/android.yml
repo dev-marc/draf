@@ -173,8 +173,8 @@ jobs:
           FOLDER: ${{ steps.security.outputs.folder }}
         run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"
 
-  # A release needs a successful run of own-code.yml for exactly this commit. That run starts at the same merge.
-  own-code:
+  # A release needs a successful run of security.yml for exactly this commit. That run starts at the same merge.
+  security:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -185,7 +185,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/own-code.yml/runs?branch=main&head_sha=$GITHUB_SHA"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/security.yml/runs?branch=main&head_sha=$GITHUB_SHA"
           for _ in {1..80}; do
             # A pull request can have the same commit, but is not a check of main.
             result=$(gh api "$runs" --jq '[.workflow_runs[] | select(.event != "pull_request")]
@@ -193,14 +193,14 @@ jobs:
             case "$result" in
               success) exit 0 ;;
               missing | running) sleep 30 ;;
-              *) echo "::error::The workflow Own code ended with $result for this commit, so there is no release."; exit 1 ;;
+              *) echo "::error::The workflow Security ended with $result for this commit, so there is no release."; exit 1 ;;
             esac
           done
-          echo "::error::The workflow Own code has no result for this commit, so there is no release."
+          echo "::error::The workflow Security has no result for this commit, so there is no release."
           exit 1
 
   release:
-    needs: [build, packages, own-code]
+    needs: [build, packages, security]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10

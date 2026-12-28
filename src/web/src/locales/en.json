@@ -33,7 +33,7 @@
     "moving": "Moving time",
     "elapsed": "Total time",
     "movingPace": "Moving pace",
-    "elapsedPace": "Total pace",
+    "elapsedPace": "Average pace",
     "gain": "Elevation gain",
     "loss": "Elevation loss"
   },

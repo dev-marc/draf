@@ -15,7 +15,7 @@ import { RenameButton } from './ActivityName';
 import { Button } from './Button';
 import { ElevationChart, PaceChart } from './Chart';
 import { DeleteActivity } from './DeleteActivity';
-import { DASH, formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatTime } from './format';
+import { formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatTime } from './format';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
@@ -30,37 +30,35 @@ import { space } from './tokens';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
   const { t, i18n } = useTranslation();
-  const time = <Stat label={t('activity.time')} value={formatDuration(run.elapsedMs)} />;
-  if (run.pointCount === 0) return time;
+  const total = <Stat label={t('activity.totalTime')} value={formatDuration(run.elapsedMs)} />;
+  if (run.pointCount === 0) return total;
 
   const pace = (label: string, value: number | null) => (
     <Stat label={label} value={formatPace(value)} unit={value === null ? undefined : t('activity.perKm')} />
   );
-  const metres = (label: string, value: number | null) => (
-    <Stat
-      label={label}
-      value={value === null ? DASH : formatMetres(value, i18n.language)}
-      unit={value === null ? undefined : t('activity.metres')}
-    />
+  const metres = (label: string, value: number) => (
+    <Stat label={label} value={formatMetres(value, i18n.language)} unit={t('activity.metres')} />
   );
+  const { elevationGainM: gain = null, elevationLossM: loss = null } = analysis ?? {};
   return (
     <>
       <Stat main label={t('record.distance')} value={t('record.km', { value: formatKm(run.distanceM, i18n.language) })} />
-      <View style={styles.row}>
-        {time}
-        {analysis && <Stat label={t('activity.movingTime')} value={formatSeconds(analysis.movingS)} />}
-      </View>
       {analysis && (
-        <>
-          <View style={styles.row}>
-            {pace(t('activity.pace'), paceSPerKm(run.elapsedMs / 1000, run.distanceM))}
-            {pace(t('activity.movingPace'), analysis.movingPaceSPerKm)}
-          </View>
-          <View style={styles.row}>
-            {metres(t('activity.gain'), analysis.elevationGainM)}
-            {metres(t('activity.loss'), analysis.elevationLossM)}
-          </View>
-        </>
+        <View style={styles.row}>
+          <Stat label={t('activity.movingTime')} value={formatSeconds(analysis.movingS)} />
+          {/* From the stored figures, as in the list. The one of the analysis can differ by a second, because it is not rounded first. */}
+          {pace(t('activity.movingPace'), paceSPerKm(analysis.movingS, run.distanceM))}
+        </View>
+      )}
+      <View style={styles.row}>
+        {total}
+        {analysis && pace(t('activity.averagePace'), paceSPerKm(run.elapsedMs / 1000, run.distanceM))}
+      </View>
+      {gain !== null && loss !== null && (
+        <View style={styles.row}>
+          {metres(t('activity.gain'), gain)}
+          {metres(t('activity.loss'), loss)}
+        </View>
       )}
     </>
   );
@@ -74,7 +72,7 @@ function Details({ analysis, showsMap, onChangeMap }: DetailsProps) {
     <>
       <RouteCard points={analysis.points} showsMap={showsMap} onChangeMap={onChangeMap} />
       <PaceChart rows={rows} />
-      <ElevationChart rows={rows} />
+      {analysis.elevationGainM !== null && <ElevationChart rows={rows} />}
       <SplitsCard splits={analysis.splits} />
     </>
   );
@@ -223,5 +221,6 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[6] },
   stats: { gap: 20 },
-  row: { flexDirection: 'row', gap: space[4] },
+  // A long name can take two lines: the figures stay on one line.
+  row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },
 });

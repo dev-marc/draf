@@ -3,10 +3,10 @@ import type { ActivityStore, RunStore } from './ports';
 import { analyzeRun } from './runAnalysis';
 import type { RunData, RunSummary } from './types';
 
-type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'markAnalyzed' | 'saveDistance'>;
+type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'startAnalysis' | 'finishAnalysis' | 'saveAnalysis'>;
 
 export type Activity = {
-  /** With the distance as stored, so that it is the same as in the list. */
+  /** With the distance and moving time as stored, so that they are the same as in the list. */
   run: RunSummary;
   /** Null without GPS points, and when the analysis failed. */
   analysis: Analysis | null;
@@ -27,26 +27,30 @@ export function openActivity(store: Store, id: string): Activity | null {
   if (!data) return null;
   const { run } = data;
   const { analysis, failed } = tryAnalysis(data);
-  if (analysis && analysis.distanceM !== run.distanceM) {
+  if (analysis && (analysis.distanceM !== run.distanceM || analysis.movingS !== run.movingS)) {
+    const { distanceM, movingS } = analysis;
     try {
-      store.saveDistance(id, analysis.distanceM);
-      run.distanceM = analysis.distanceM;
+      store.saveAnalysis(id, { distanceM, movingS });
+      Object.assign(run, { distanceM, movingS });
     } catch {
-      // Storage is full: the page and the list both keep the old distance.
+      // Storage is full: the list keeps the old distance, and a dash for the moving time.
     }
   }
   return { run, analysis, failed };
 }
 
 /**
- * Gives one run that was not analysed yet its analysed distance. Returns false when there is none left.
+ * Gives one run that was not analysed yet its analysed distance and moving time. Returns false when there is none left.
  * Throws when the storage fails.
  */
 export function analyzeNext(store: Store): boolean {
   const id = store.nextUnanalyzed();
   if (id === null) return false;
   // First, so that a run on which the analysis makes the app crash is not tried again at every start.
-  store.markAnalyzed(id);
-  openActivity(store, id);
+  store.startAnalysis(id);
+  const activity = openActivity(store, id);
+  // Not finished, so it is tried again later.
+  if (activity?.analysis && activity.run.movingS === null) throw new Error('analysis_not_saved');
+  store.finishAnalysis(id);
   return true;
 }

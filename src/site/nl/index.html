@@ -29,10 +29,11 @@
 <a class="skip" href="#main">Naar de inhoud</a>
 <header class="wrap top">
   <a class="mark" href="./" aria-label="Draf"><span>Draf</span></a>
+  <details class="menu"><summary aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="bars" d="M4 6.500h16M4 12h16M4 17.500h16"/><path class="cross" d="M5.500 5.500l13 13M18.500 5.500l-13 13"/></svg></summary></details>
   <nav>
     <a href="./#why">Waarom</a>
     <a href="./#features">Wat Draf doet</a>
-    <a href="./#roadmap">Plannen</a>
+    <a href="./#roadmap">Roadmap</a>
     <a href="privacy.html">Privacy</a>
     <a href="install.html">Installeren</a>
     <div class="langs" role="group" aria-label="Taal">
@@ -54,24 +55,44 @@
       <p class="under muted small">Gratis, en dat wil ik zo houden. Voor Android 7.0 of nieuwer. Niet voor iPhone.</p>
     </div>
     <figure>
-      <div role="img" aria-label="Voorbeeld van het opnamescherm: 32 minuten en 10 seconden, 5,84 kilometer.">
+      <div role="img" aria-label="Voorbeeld van de lijst met activiteiten: drie runs, elk met afstand, beweegtijd en beweegtempo.">
         <div class="phone" aria-hidden="true">
           <div class="c">
-            <div class="w">
-              <span class="d g s32">Draf</span><i></i>
+            <div class="r">
+              <div class="w">
+                <span class="d g s32">Draf</span><i></i>
+              </div>
+              <span class="b p go"><svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.2" r="1.8" fill="currentColor"/><path d="M13.5 8.5L10.5 14l3.5 3l-1 4.5M10.5 14l-2 3.5H4M13.5 8.5l2.5 3l3.5-.5M13.5 8.5L9 8l-2.5 3.5"/></svg>Go</span>
+              <span class="b sq"><svg class="gear chart" viewBox="0 0 24 24"><path d="M3 21h18M6.5 17v-5M12 17V5M17.5 17V9"/></svg></span>
+              <span class="b sq"><svg class="gear" viewBox="0 0 24 24"><use href="#gear"/></svg></span>
             </div>
-            <span class="tag">GPS goed</span>
-            <div>
-              <span class="l m">Tijd</span>
-              <span class="d g s96">32:10</span>
+            <span class="d s32">Activiteiten</span>
+            <div class="sec">
+              <div class="item">
+                <div>
+                  <span class="n">Kickstart Run</span>
+                  <span class="r2"><span class="l m">zo 15 nov 2026</span><span class="m">09:30</span></span>
+                  <span class="r2"><span class="d g s22">10,02 km</span><span class="d s22">58:41</span><span class="d s22">5:51</span><span class="m u">/km</span></span>
+                </div>
+                <i></i>
+              </div>
+              <div class="item">
+                <div>
+                  <span class="n">Sunset Run</span>
+                  <span class="r2"><span class="l m">wo 11 nov 2026</span><span class="m">20:00</span></span>
+                  <span class="r2"><span class="d g s22">5,84 km</span><span class="d s22">35:12</span><span class="d s22">6:02</span><span class="m u">/km</span></span>
+                </div>
+                <i></i>
+              </div>
+              <div class="item">
+                <div>
+                  <span class="n">Coffee Run</span>
+                  <span class="r2"><span class="l m">zo 8 nov 2026</span><span class="m">10:05</span></span>
+                  <span class="r2"><span class="d g s22">8,31 km</span><span class="d s22">49:20</span><span class="d s22">5:56</span><span class="m u">/km</span></span>
+                </div>
+                <i></i>
+              </div>
             </div>
-            <div>
-              <span class="l m">Afstand</span>
-              <span class="d s64">5,84 km</span>
-            </div>
-          </div>
-          <div class="c">
-            <span class="b p">Pauze</span>
           </div>
         </div>
       </div>
@@ -126,44 +147,24 @@
           </div>
         </div>
         <figure>
-          <div class="phones" role="img" aria-label="Voorbeelden van de lijst met activiteiten en het exportscherm.">
+          <div class="phones" role="img" aria-label="Voorbeelden van het opnamescherm en het exportscherm.">
             <div class="phone" aria-hidden="true">
               <div class="c">
-                <div class="r">
-                  <div class="w">
-                    <span class="d g s32">Draf</span><i></i>
-                  </div>
-                  <span class="b p go"><svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.2" r="1.8" fill="currentColor"/><path d="M13.5 8.5L10.5 14l3.5 3l-1 4.5M10.5 14l-2 3.5H4M13.5 8.5l2.5 3l3.5-.5M13.5 8.5L9 8l-2.5 3.5"/></svg>Go</span>
-                  <span class="b sq"><svg class="gear chart" viewBox="0 0 24 24"><path d="M3 21h18M6.5 17v-5M12 17V5M17.5 17V9"/></svg></span>
-                  <span class="b sq"><svg class="gear" viewBox="0 0 24 24"><use href="#gear"/></svg></span>
+                <div class="w">
+                  <span class="d g s32">Draf</span><i></i>
                 </div>
-                <span class="d s32">Activiteiten</span>
-                <div class="sec">
-                  <div class="item">
-                    <div>
-                      <span class="n">Kickstart Run</span>
-                      <span class="r2"><span class="l m">zo 15 nov 2026</span><span class="m">09:30</span></span>
-                      <span class="r2"><span class="d g s22">10,02 km</span><span class="d s22">58:41</span><span class="d s22">5:51</span><span class="m u">/km</span></span>
-                    </div>
-                    <i></i>
-                  </div>
-                  <div class="item">
-                    <div>
-                      <span class="n">Sunset Run</span>
-                      <span class="r2"><span class="l m">wo 11 nov 2026</span><span class="m">20:00</span></span>
-                      <span class="r2"><span class="d g s22">5,84 km</span><span class="d s22">35:12</span><span class="d s22">6:02</span><span class="m u">/km</span></span>
-                    </div>
-                    <i></i>
-                  </div>
-                  <div class="item">
-                    <div>
-                      <span class="n">Coffee Run</span>
-                      <span class="r2"><span class="l m">zo 8 nov 2026</span><span class="m">10:05</span></span>
-                      <span class="r2"><span class="d g s22">8,31 km</span><span class="d s22">49:20</span><span class="d s22">5:56</span><span class="m u">/km</span></span>
-                    </div>
-                    <i></i>
-                  </div>
+                <span class="tag">GPS goed</span>
+                <div>
+                  <span class="l m">Tijd</span>
+                  <span class="d g s96">32:10</span>
                 </div>
+                <div>
+                  <span class="l m">Afstand</span>
+                  <span class="d s64">5,84 km</span>
+                </div>
+              </div>
+              <div class="c">
+                <span class="b p">Pauze</span>
               </div>
             </div>
             <div class="phone" aria-hidden="true">
@@ -197,8 +198,8 @@
   </section>
   <section id="roadmap">
     <div class="wrap">
-      <h2>Wat er misschien komt</h2>
-      <p>Dit zijn plannen, zonder data of beloftes. Niets hiervan zit al in Draf.</p>
+      <h2>Roadmap</h2>
+      <p>Deze roadmap heeft geen data of beloftes. Niets hiervan zit al in Draf.</p>
       <dl class="facts four plans">
         <div>
           <dt>Runs van je horloge</dt>

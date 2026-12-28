@@ -32,8 +32,8 @@
     "distance": "Afstand",
     "moving": "Beweegtijd",
     "elapsed": "Totale tijd",
-    "movingPace": "Tempo in beweging",
-    "elapsedPace": "Tempo totaal",
+    "movingPace": "Beweegtempo",
+    "elapsedPace": "Gemiddeld tempo",
     "gain": "Hoogtewinst",
     "loss": "Hoogteverlies"
   },

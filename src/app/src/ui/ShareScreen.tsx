@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
 import { projectRoute, type Route, type RoutePoint } from '../core/analysis/route';
 import { DEFAULT_TRIM_M, hasLine, trimRoute, type TrimExtra, type TrimmedRoute } from '../core/sharing/trim';
-import type { SharePart } from '../core/sharing/choices';
+import { choicesFor, type SharePart } from '../core/sharing/choices';
 import type { ActiveShare } from '../core/ports';
 import type { RunSummary } from '../core/types';
 import { sharer } from '../platform/sharing';
@@ -94,7 +94,9 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
   const [trims, setTrims] = useState(true);
   const [metres, setMetres] = useState<number>(DEFAULT_TRIM_M);
   const [extra] = useState(() => loadExtra(run.id));
-  const [choices, setChoices] = useState(loadChoices);
+  const hasElevation = analysis.elevationGainM !== null;
+  // Only a choice that the runner changes here is kept, so the one for elevation stays for other runs.
+  const [choices, setChoices] = useState(() => choicesFor(loadChoices(), hasElevation));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [showsImage, setShowsImage] = useState(false);
@@ -148,7 +150,7 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
         <Preview points={analysis.points} trimM={trimM} parts={parts} showsMap={choices.map} />
         <SharePanel
           choices={choices} onChange={choose} trims={trims} onTrims={setTrims} metres={metres} onMetres={setMetres}
-          hasRoute={hasLine(parts.visible)} disabled={busy}
+          hasRoute={hasLine(parts.visible)} hasElevation={hasElevation} disabled={busy}
         />
         <View style={styles.section}>
           <Label accessibilityRole="header">{t('share.asImage')}</Label>

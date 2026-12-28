@@ -20,7 +20,7 @@ export function runData(
   run: Partial<NewRun> = {},
 ): RunData {
   return {
-    run: { ...newRun(run), status, endedAt: null, elapsedMs: 0, distanceM: 0, pointCount: 0, name: null },
+    run: { ...newRun(run), status, endedAt: null, elapsedMs: 0, distanceM: 0, movingS: null, pointCount: 0, name: null },
     segments: segments.map((s, seq) => ({ ...s, seq })),
   };
 }

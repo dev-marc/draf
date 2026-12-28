@@ -60,7 +60,7 @@ describe('the page of an activity', () => {
     const app = await launch(phoneWith());
     await app.openActivity();
     app.screen.getByText('Wednesday 23 December 2026');
-    for (const figure of ['Distance 1.50 km', 'Time 8:20', 'Moving time 8:20', 'Pace 5:33 /km', 'Moving pace 5:33 /km',
+    for (const figure of ['Distance 1.50 km', 'Moving time 8:20', 'Moving pace 5:33 /km', 'Total time 8:20', 'Average pace 5:33 /km',
       'Elevation gain 0 m', 'Elevation loss 0 m', 'Km 1, Time 5:33, Pace 5:33, Climb 0 m', 'Km 0.50, Time 2:47, Pace 5:33, Climb 0 m',
       en.route.alt, en.charts.paceAlt, en.charts.elevationAlt]) {
       expect([figure, label(app, figure)]).toEqual([figure, true]);
@@ -113,12 +113,29 @@ describe('the page of an activity', () => {
     expect(route.map(({ geometry }) => geometry.coordinates.map((line) => line.length))).toEqual([[251, 251]]);
   });
 
-  it('shows a dash and an explanation without elevation', async () => {
+  it('shows the same moving time and pace as the list for a run with a stop, and also the total time', async () => {
+    const phone = phoneWith();
+    // No pause: ten minutes at a traffic light.
+    phone.db.execSync(`UPDATE fixes SET segment = 0; DELETE FROM segments WHERE seq = 1;
+      UPDATE segments SET ended_at = ended_at + 850000; UPDATE runs SET elapsed_ms = 1100000`);
+    const app = await launch(phone);
+    await app.wait(1);
+    const [, time, pace] = /moving time ([\d:]+), moving pace ([\d:]+) per/.exec(app.button(/, moving time /).props.accessibilityLabel as string)!;
+    expect(sees(app, '18:20')).toBe(false);
+    await app.openActivity();
+    expect([label(app, `Moving time ${time}`), label(app, `Moving pace ${pace} /km`), label(app, 'Total time 18:20')]).toEqual([true, true, true]);
+    expect(time).not.toBe('18:20');
+  });
+
+  it('shows nothing about elevation without altitude data', async () => {
     const app = await launch(phoneWith(1, { alt: null, mslAlt: null }));
     await app.openActivity();
-    expect(label(app, 'Elevation gain –')).toBe(true);
-    expect(sees(app, en.charts.noElevation)).toBe(true);
-    expect(label(app, en.charts.elevationAlt)).toBe(false);
+    expect(label(app, 'Moving time 8:20')).toBe(true);
+    for (const words of [en.activity.gain, en.activity.loss, en.charts.elevation, en.splits.climb]) {
+      // The heads of the splits are hidden from screen readers, and are only found this way.
+      expect([words, app.screen.queryByText(words, { includeHiddenElements: true })]).toEqual([words, null]);
+    }
+    expect([label(app, en.charts.elevationAlt), label(app, 'Km 1, Time 5:33, Pace 5:33')]).toEqual([false, true]);
   });
 
   it('goes back to the list with the back key', async () => {
@@ -137,7 +154,7 @@ describe('the page of an activity', () => {
     await app.openActivity();
     expect(sees(app, en.activity.failed)).toBe(true);
     expect(label(app, 'Distance 1.78 km')).toBe(true);
-    expect(label(app, 'Time 8:20')).toBe(true);
+    expect(label(app, 'Total time 8:20')).toBe(true);
     expect(label(app, /^Moving/)).toBe(false);
     expect(has(app, 'Download GPX')).toBe(true);
   });
@@ -305,13 +322,14 @@ describe('the name', () => {
   });
 });
 
-it('shows the average pace in the list, and a dash without a distance', async () => {
+it('shows the moving time and pace in the list, and dashes when they are not known', async () => {
   const phone = phoneWith();
   const store = createSqlRunStore(phone.db);
   store.createRun(newRun({ id: 'empty', startedAt: T0 - 9 * 3_600_000 }));
   store.finish('empty', T0 - 8 * 3_600_000, { elapsedMs: 60_000, distanceM: 0, pointCount: 0 });
   const app = await launch(phone);
   await app.wait(1);
-  expect([sees(app, '5:33'), app.screen.getAllByText('–').length]).toEqual([true, 1]);
-  app.button(/, 1\.50 km, 8:20, 5:33 /);
+  expect([sees(app, '5:33'), app.screen.getAllByText('–').length]).toEqual([true, 2]);
+  app.button(/, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre$/);
+  app.button(/, 0\.00 km$/);
 });

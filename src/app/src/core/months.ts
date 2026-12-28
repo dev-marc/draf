@@ -24,18 +24,25 @@ export function monthRange(runs: RunSummary[], current: Month): { first: Month; 
   return { first, last };
 }
 
-export type MonthTotals = { runs: RunSummary[]; distanceM: number; elapsedMs: number; paceSPerKm: number | null };
+export type MonthTotals = {
+  runs: RunSummary[];
+  distanceM: number;
+  /** Null when it is not known for any of the runs. */
+  movingS: number | null;
+  paceSPerKm: number | null;
+};
 
 export function monthTotals(all: RunSummary[], month: Month): MonthTotals {
   const runs = all.filter((run) => monthOf(run.startedAt, run.utcOffsetMin) === month);
-  const sum = (of: RunSummary[], value: (run: RunSummary) => number) => of.reduce((total, run) => total + value(run), 0);
+  const distance = (of: RunSummary[]) => of.reduce((total, run) => total + run.distanceM, 0);
+  const moving = (of: RunSummary[]) => of.reduce((total, run) => total + (run.movingS ?? 0), 0);
+  const known = runs.filter((run) => run.movingS !== null);
   // A run without distance would make the pace look slower than it was.
-  const withDistance = runs.filter((run) => run.distanceM > 0);
-  const distanceM = sum(runs, (run) => run.distanceM);
+  const withDistance = known.filter((run) => run.distanceM > 0);
   return {
     runs,
-    distanceM,
-    elapsedMs: sum(runs, (run) => run.elapsedMs),
-    paceSPerKm: paceSPerKm(sum(withDistance, (run) => run.elapsedMs) / 1000, distanceM),
+    distanceM: distance(runs),
+    movingS: runs.length > 0 && known.length === 0 ? null : moving(known),
+    paceSPerKm: paceSPerKm(moving(withDistance), distance(withDistance)),
   };
 }
