@@ -44,9 +44,15 @@ Intent: [intent.md](intent.md)
 
 Verification: `node --test scripts/*.test.mjs`, `node scripts/store.mjs check` and `check-release`.
 
+## Phones only
+
+After the checks, the owner chose to present Draf for phones only. The 24 tablet screenshots are gone. The scripts still know the
+tablet folders: an empty one makes the pipeline remove what is at Google, and the choice can be undone by adding images. `reviewer` checks
+this alone: it is small, and the uploads do not change.
+
 ## Result
 
-`node --test scripts/*.test.mjs`: 79 passed, none failed or skipped. `store.mjs check` and `check-release` pass, and the 39 images are
+`node --test scripts/*.test.mjs`: 80 passed, none failed or skipped. `store.mjs check` and `check-release` pass, and the images are
 the same as the supplied ones.
 
 - `reviewer` rejected the first version: a build that was only a draft, stopped or partly released in Google Play counted as done.

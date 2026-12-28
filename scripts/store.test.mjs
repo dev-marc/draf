@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { changesSince, commentText, FOLDER, MARK, mustBeRight, oldNotes, readStore, taggedNotes } from './store.mjs';
@@ -26,7 +26,11 @@ function inCopy(work) {
   try {
     const store = join(root, FOLDER);
     cpSync(real, store, { recursive: true });
-    return work({ root, store, write: (path, content) => writeFileSync(join(store, path), content), remove: (path) => rmSync(join(store, path), { recursive: true }) });
+    const write = (path, content) => {
+      mkdirSync(dirname(join(store, path)), { recursive: true });
+      writeFileSync(join(store, path), content);
+    };
+    return work({ root, store, write, remove: (path) => rmSync(join(store, path), { recursive: true }) });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -45,6 +49,8 @@ test('the real store page follows all rules, in both languages', () => {
     assert.deepEqual(Object.keys(images), ['icon', 'featureGraphic', 'phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']);
     // Google shows them in this order.
     assert.match(images.phoneScreenshots[0].path, /\/phone\/1-/);
+    // The owner presents Draf for phones only.
+    assert.deepEqual([images.sevenInchScreenshots, images.tenInchScreenshots], [[], []]);
   }
 });
 
@@ -79,9 +85,11 @@ test('refuses missing files, wrong numbers of screenshots and unknown files', ()
   assert.deepEqual(problemsAfter(({ remove }) => remove('icon.png')), ['icon.png is missing.']);
   assert.deepEqual(problemsAfter(({ remove }) => remove('en-US/feature-graphic.png')), ['en-US/feature-graphic.png is missing.']);
   assert.deepEqual(problemsAfter(({ remove }) => remove('en-US/phone')), ['en-US/phone has 0 screenshots, but must have 2 to 8.']);
-  assert.deepEqual(problemsAfter(({ remove }) => remove('en-US/tablet-7-inch')), []);
   for (const device of ['phone', 'tablet-7-inch', 'tablet-10-inch']) {
-    assert.deepEqual(problemsAfter(({ write }) => [7, 8, 9].forEach((n) => write(`nl-NL/${device}/${n}.png`, png(1080, 1920)))),
+    assert.deepEqual(problemsAfter(({ write, store }) => {
+      rmSync(join(store, 'nl-NL', device), { recursive: true, force: true });
+      for (let n = 1; n <= 9; n++) write(`nl-NL/${device}/${n}.png`, png(1080, 1920));
+    }),
       [`nl-NL/${device} has 9 screenshots, but must have 2 to 8.`.replace('2 to', device === 'phone' ? '2 to' : '0 to')]);
   }
   assert.match(problemsAfter(({ write }) => write('en-US/tablet.png', '')).join(), /^en-US\/tablet\.png is not a file of the store page/);
@@ -144,7 +152,7 @@ test('the comment tells what was added, changed and removed', () => inCopy(({ ro
   const base = commit();
   write('icon.png', png(512, 512));
   write('en-US/phone/7-new one.png', png(1080, 1920));
-  remove('nl-NL/tablet-10-inch/6-stats.png');
+  remove('nl-NL/phone/6-stats.png');
   write('nl-NL/short-description.txt', 'Anders.');
   write('nl-NL/release-notes.txt', 'Nieuw.');
   writeFileSync(join(root, 'other.txt'), 'Not on the store page.');
@@ -156,8 +164,8 @@ test('the comment tells what was added, changed and removed', () => inCopy(({ ro
   assert.deepEqual(text.split('\n').filter((line) => line.startsWith('- ')), [
     '- Added: [phone, English, `7-new one.png`](https://x/new/src/store/en-US/phone/7-new%20one.png)',
     '- Changed: [icon](https://x/new/src/store/icon.png)',
+    '- Removed: [phone, Dutch, `6-stats.png`](https://x/old/src/store/nl-NL/phone/6-stats.png)',
     '- Changed: [short description, Dutch](https://x/new/src/store/nl-NL/short-description.txt)',
-    '- Removed: [10-inch tablet, Dutch, `6-stats.png`](https://x/old/src/store/nl-NL/tablet-10-inch/6-stats.png)',
   ]);
   assert.ok(text.includes('<nl-NL>\nNieuw.\n</nl-NL>'));
 }));

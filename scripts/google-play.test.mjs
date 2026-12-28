@@ -217,6 +217,16 @@ test('sends a new store page in one edit, with everything before the commit', as
   assert.deepEqual(play.calls, ['POST /', 'GET /listings', ...all('en-US'), ...all('nl-NL'), 'POST :commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW']);
 });
 
+test('removes images at Google that are no longer on the store page', async () => {
+  const listings = Object.fromEntries(Object.entries(pages).map(([language, { releaseNotes: __, images, ...texts }]) =>
+    [language, { ...texts, images: { ...images, sevenInchScreenshots: language === 'en-US' ? [image('tablet')] : [] } }]));
+  const play = google({ listings });
+  assert.deepEqual(await storeChanges(await play.connect(), { pages }), ['English: sevenInchScreenshots']);
+  await updateStore(await play.connect(), { pages });
+  assert.equal(play.live().listings['en-US'].images.sevenInchScreenshots, undefined);
+  assert.equal(play.live().listings['en-US'].images.phoneScreenshots.length, 2);
+});
+
 /** Runs the command as the workflows do, but with the imitation. Returns what it wrote for GitHub. */
 async function command(t, play, ...args) {
   const folder = mkdtempSync(join(tmpdir(), 'draf-play-'));
@@ -255,7 +265,7 @@ test('the commands send the real store page and release to Google', async (t) =>
   for (const [language, { title, images }] of Object.entries(real)) {
     assert.equal(play.live().listings[language].title, title);
     for (const [type, files] of Object.entries(images)) {
-      assert.deepEqual(play.live().listings[language].images[type].map(({ sha256 }) => sha256), files.map(({ sha256 }) => sha256));
+      assert.deepEqual((play.live().listings[language].images[type] ?? []).map(({ sha256 }) => sha256), files.map(({ sha256 }) => sha256));
     }
   }
   assert.equal((await command(t, play, 'store-changes')).output, 'changed=false\n');

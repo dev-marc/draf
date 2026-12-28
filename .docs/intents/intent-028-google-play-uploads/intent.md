@@ -32,8 +32,11 @@ public changes without the owner.
 ### Source
 
 - One folder in the repository holds, for `en-US` and `nl-NL`: the title, short and full description, release notes, feature graphic, and
-  screenshots for phones and for 7-inch and 10-inch tablets. The icon is shared.
-- The 39 images that the owner supplied on 28 December 2026 are the first set. They show only made-up activities.
+  screenshots for phones. The icon is shared.
+- Of the 39 images that the owner supplied on 28 December 2026, 15 are the first set: all but those for tablets. They show only made-up
+  activities.
+- **Phones only:** added at the request of the owner on 28 December 2026, after the approval. The store page has no tablet screenshots,
+  and any at Google are removed with the first approved update. Draf can still be installed on a tablet, and the app does not change.
 - The builder drafts the store texts. The owner approves them by merging.
 
 ### Pull request
@@ -78,6 +81,7 @@ public changes without the owner.
 
 ## Out of scope
 
+- Blocking tablets in Google Play.
 - Screenshots of foldable phones, a video, and the forms under App content.
 - Making the screenshots automatically, and a zip with the images at the release.
 - Releasing to a part of the users, and other tracks than the closed test and production.
@@ -96,7 +100,7 @@ None: the look of the app and website does not change.
 
 ## Acceptance criteria
 
-1. Tests show that each rule for images and texts refuses a wrong file with a message that names it. The 39 images pass.
+1. Tests show that each rule for images and texts refuses a wrong file with a message that names it. The 15 images pass.
 2. The comment is right for an added, changed and removed image and for a changed text, says so when nothing changed, and appears once.
 3. A test against an imitation of Google's API shows for each of the three uploads which requests are made, in which order.
 4. After an error in the middle, or during a review by Google, nothing is published and the message says why.

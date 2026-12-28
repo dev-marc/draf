@@ -68,7 +68,7 @@ After a release, GitHub puts the app bundle in the closed test by itself. The st
 | Store page | After a merge that changes images or texts in `src/store/` | Open the run of **Google Play** under **Actions**, choose **Review deployments** and approve |
 | Production | When the owner wants | Under **Actions**, open **Google Play**, choose **Run workflow** on `main`, type the version, such as `1.3.7`, and approve. Google must have given production access first |
 
-**The store page** is in [`src/store/`](../../src/store/): one folder for each language, with the texts, the feature graphic and the screenshots, and one icon for both. Screenshots are shown in the order of their names. Do not change these in the Play Console: the next approved upload overwrites that. Google's limits are in [`scripts/store.mjs`](../../scripts/store.mjs), and only PNG files are accepted. Check them with:
+**The store page** is in [`src/store/`](../../src/store/): one folder for each language, with the texts, the feature graphic and the screenshots, and one icon for both. Screenshots are shown in the order of their names. There are only screenshots for phones, because Draf is presented as a phone app. For tablets, add the folder `tablet-7-inch` or `tablet-10-inch`. Do not change these in the Play Console: the next approved upload overwrites that. Google's limits are in [`scripts/store.mjs`](../../scripts/store.mjs), and only PNG files are accepted. Check them with:
 
 ```powershell
 node scripts/store.mjs check
