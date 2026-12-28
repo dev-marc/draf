@@ -128,7 +128,7 @@ The GitHub release and the website are not affected, and nothing changed in Goog
 
 - **"Google is still reviewing an earlier change":** wait until the Play Console shows that the review is done, open the run and choose **Re-run failed jobs**. This works for 14 days after a release. After that, upload the app bundle of the release by hand.
 - **"No track alpha":** you made your own closed test. Change `TEST_TRACK` in `scripts/google-play.mjs` to its name in the message.
-- **"Already has build …":** a newer version is there. If it says `completed`, nothing has to be done. If it says `draft`, finish or delete that draft in the Play Console, and run the job again.
+- **"Already has build …":** a newer version is there. If it says `completed`, nothing has to be done. If it says `draft`, finish or delete that draft in the Play Console, and run the job again. With another status, look at that release in the Play Console first.
 - **"With the status halted" or "inProgress":** that release was stopped or given to a part of the users in the Play Console. Finish it there.
 - **The release was made, but the job for the closed test was skipped** because the last step of the release failed: upload the app bundle of the release by hand.
 - **The store page must be compared again**, for example after you rejected a change: run **Google Play** by hand and leave the version empty.

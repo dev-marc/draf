@@ -392,6 +392,8 @@ test('the workflows run the checks at the right moment', () => {
   assert.match(play.store, /^    if: needs\.store-changes\.outputs\.changed == 'true'$/m);
   assert.match(play['store-changes'], /changed: \$\{\{ steps\.compare\.outputs\.changed \}\}[^]*- id: compare/);
   assert.doesNotMatch(android['google-play-test'], /^    if:/m);
+  // Running an old run again must not bring back an older page.
+  for (const job of [play['store-changes'], play.store]) assert.match(job, /^          ref: main\b/m);
   // All tags, because the notes are compared with those of the newest one.
   assert.match(android.test, /fetch-depth: 0 [^]*run: node scripts\/store\.mjs check-release$/m);
   assert.match(play.check, /run: node scripts\/store\.mjs check$/m);

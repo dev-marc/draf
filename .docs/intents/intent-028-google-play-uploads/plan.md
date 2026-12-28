@@ -43,3 +43,22 @@ Intent: [intent.md](intent.md)
 `reviewer` and `tester`, separately: this is a new feature that touches the release and a secret.
 
 Verification: `node --test scripts/*.test.mjs`, `node scripts/store.mjs check` and `check-release`.
+
+## Result
+
+`node --test scripts/*.test.mjs`: 79 passed, none failed or skipped. `store.mjs check` and `check-release` pass, and the 39 images are
+the same as the supplied ones.
+
+- `reviewer` rejected the first version: a build that was only a draft, stopped or partly released in Google Play counted as done.
+  It approved the fix.
+- `tester` found no mistake in how it works, but rejected the tests: several deliberate breaks went unnoticed. It approved after
+  these were filled. After that, only one test and one sentence in the build guide were added.
+- While filling them, the check of the release notes was found to pass without version tags. It now fails.
+
+Known limits:
+
+- Nothing has run against the real Google Play. The first release after the merge does that.
+- If Google's fingerprint of an image is not that of the file, the upload says so. Comparing with the last upload in Git, as the intent
+  mentions, is not built.
+- Images with transparency are not refused. The supplied ones have none.
+- The comment on a pull request stays when a later push undoes every change to the store page and its scripts.
