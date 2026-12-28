@@ -1,10 +1,10 @@
 # Intent: Version 1.2.1, with moving time everywhere and a menu on phones
 
 - **ID:** intent-024
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-28
-- **Approved by:** not yet
-- **Approval date:** not yet
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-28
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md),
   [ADR 004](../../adr/adr-004-github-pages-project-site.md),
   [ADR 006](../../adr/adr-006-security-checks-gate-releases.md),
