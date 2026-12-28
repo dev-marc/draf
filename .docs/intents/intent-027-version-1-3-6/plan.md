@@ -53,3 +53,5 @@ All passed, none skipped:
 - The app screens were viewed in a browser at 360 × 640, not on Android.
 
 Not checked: the app on a phone, with the real map, GPS, keyboard, large text and screen reader, and an Android build.
+
+Pull request: [#28](https://github.com/dev-marc/draf/pull/28)
