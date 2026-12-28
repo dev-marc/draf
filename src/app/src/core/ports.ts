@@ -23,9 +23,11 @@ export interface RunStore {
 
 /** Synchronous; every method throws on failure. */
 export interface ActivityStore {
-  /** The newest finished run that was not analysed yet. */
+  /** The newest finished run that was not analysed yet. Those with an analysis that was cut off come last, and only three times. */
   nextUnanalyzed(): string | null;
-  markAnalyzed(id: string): void;
+  /** Counts the attempt, in case the app is closed or crashes before finishAnalysis. */
+  startAnalysis(id: string): void;
+  finishAnalysis(id: string): void;
   /** Replaces the live distance of a finished run by the analysed one, and adds its moving time. */
   saveAnalysis(id: string, figures: { distanceM: number; movingS: number }): void;
   /** Whether a finished run was ever in a confirmed backup. */

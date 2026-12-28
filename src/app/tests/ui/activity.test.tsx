@@ -132,7 +132,8 @@ describe('the page of an activity', () => {
     await app.openActivity();
     expect(label(app, 'Moving time 8:20')).toBe(true);
     for (const words of [en.activity.gain, en.activity.loss, en.charts.elevation, en.splits.climb]) {
-      expect([words, sees(app, words)]).toEqual([words, false]);
+      // The heads of the splits are hidden from screen readers, and are only found this way.
+      expect([words, app.screen.queryByText(words, { includeHiddenElements: true })]).toEqual([words, null]);
     }
     expect([label(app, en.charts.elevationAlt), label(app, 'Km 1, Time 5:33, Pace 5:33')]).toEqual([false, true]);
   });

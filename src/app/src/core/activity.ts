@@ -3,7 +3,7 @@ import type { ActivityStore, RunStore } from './ports';
 import { analyzeRun } from './runAnalysis';
 import type { RunData, RunSummary } from './types';
 
-type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'markAnalyzed' | 'saveAnalysis'>;
+type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'startAnalysis' | 'finishAnalysis' | 'saveAnalysis'>;
 
 export type Activity = {
   /** With the distance and moving time as stored, so that they are the same as in the list. */
@@ -33,7 +33,7 @@ export function openActivity(store: Store, id: string): Activity | null {
       store.saveAnalysis(id, { distanceM, movingS });
       Object.assign(run, { distanceM, movingS });
     } catch {
-      // Storage is full: the page and the list both keep the old figures.
+      // Storage is full: the list keeps the old distance, and a dash for the moving time.
     }
   }
   return { run, analysis, failed };
@@ -47,7 +47,10 @@ export function analyzeNext(store: Store): boolean {
   const id = store.nextUnanalyzed();
   if (id === null) return false;
   // First, so that a run on which the analysis makes the app crash is not tried again at every start.
-  store.markAnalyzed(id);
-  openActivity(store, id);
+  store.startAnalysis(id);
+  const activity = openActivity(store, id);
+  // Not finished, so it is tried again later.
+  if (activity?.analysis && activity.run.movingS === null) throw new Error('analysis_not_saved');
+  store.finishAnalysis(id);
   return true;
 }

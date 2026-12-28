@@ -184,7 +184,7 @@ Versions 1.1 and 1.2 in this document are from before the numbering started agai
 
 **Names:** every run has a name, such as "Sunset Run", chosen from a fixed list for the part of the day in which it started (`src/core/runName.ts`). It follows from the start time and the id of the run, so it is always the same and is not stored. Only a name that the runner chose is stored (`runs.name`, schema version 6). The names are English in both languages.
 
-**Time and pace:** moving time and moving pace are the figures of a run in the list, in Statistics and at first when sharing. Total time and average pace are only on the page of the activity and in a share option. The clock during a recording is the total time so far. Schema version 7 adds `runs.moving_s` (null: not known) and has every run analysed again in the background to fill it. Exports and the cloud backup do not contain it. Without altitude data, the page of the activity and the share screen show nothing about elevation.
+**Time and pace:** moving time and moving pace are the figures of a run in the list, in Statistics and at first when sharing. Total time and average pace are only on the page of the activity and in a share option. The clock during a recording is the total time so far. Schema version 7 adds `runs.moving_s` (null: not known) and has every run analysed again in the background to fill it. An analysis that is cut off, because Android closes the app, is tried up to three times. Exports and the cloud backup do not contain it. Without altitude data, the page of the activity and the share screen show nothing about elevation.
 
 **Pages** start with their title. There is no Back button: Android's own back does that.
 

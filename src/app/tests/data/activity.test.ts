@@ -108,15 +108,50 @@ describe('analysing the runs that were not analysed yet', () => {
     expect([distance('good') < LIVE, distance('bad')]).toEqual([true, LIVE]);
   });
 
-  it('marks a run before it is analysed, so that a crash does not come back at every start', () => {
+  it('tries again after the app was closed halfway, and does the other runs first', () => {
+    addRun('old', 0);
+    addRun('new', 1);
+    store.startAnalysis('new');
+    store = createSqlRunStore(db);
+    expect(store.nextUnanalyzed()).toBe('old');
+    while (analyzeNext(store));
+    expect(store.listFinished().map(({ movingS }) => Math.round(movingS!))).toEqual([100, 100]);
+  });
+
+  it('stops after three attempts, so that a crash does not come back at every start', () => {
     addRun('run-1');
-    let next: string | null | undefined;
+    const starts: (string | null)[] = [];
+    for (let i = 0; i < 4; i++) {
+      const next = store.nextUnanalyzed();
+      starts.push(next);
+      if (next) store.startAnalysis(next);
+      store = createSqlRunStore(db);
+    }
+    expect(starts).toEqual(['run-1', 'run-1', 'run-1', null]);
+    // Opening the run still gives it its figures.
+    openActivity(store, 'run-1');
+    expect(store.listFinished()[0]!.movingS).toBeCloseTo(100, 0);
+  });
+
+  it('counts the attempt before the analysis begins', () => {
+    addRun('run-1');
+    let attempts: unknown;
     vi.spyOn(runAnalysis, 'analyzeRun').mockImplementation(() => {
-      next = store.nextUnanalyzed();
+      attempts = db.getAllSync('SELECT analyzed FROM runs', []);
       return null;
     });
     analyzeNext(store);
-    expect(next).toBeNull();
+    expect(attempts).toEqual([{ analyzed: -1 }]);
+    expect(store.nextUnanalyzed()).toBeNull();
+  });
+
+  it('tries again when the figures could not be saved', () => {
+    addRun('run-1');
+    db.execSync("CREATE TRIGGER full BEFORE UPDATE OF moving_s ON runs BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    expect(() => analyzeNext(store)).toThrow('analysis_not_saved');
+    db.execSync('DROP TRIGGER full');
+    expect(analyzeNext(store)).toBe(true);
+    expect(store.listFinished()[0]!.movingS).toBeCloseTo(100, 0);
   });
 
   it('stops when the storage fails', () => {
@@ -141,7 +176,13 @@ it('updates a database of version 1.2.0: every run gets its moving time, and not
   addRun('run-1', 0);
   addRun('empty', 1, 0);
   while (analyzeNext(store));
-  const [before, points] = [store.listFinished(), fixes()];
+  store.setAlwaysShowsMap(true);
+  store.addShare({ id: 'share-1', runId: 'run-1', key: 'key', deleteCode: 'code', createdAt: T0 });
+  store.activateShare('share-1', T0 + 1);
+  store.addCloudBackup({ id: 'cloud-1', accessKey: 'access', role: 'current' });
+  store.noteWaiting('cloud-1', T0);
+  const others = () => ['settings', 'segments', 'shares', 'cloud_backups', 'cloud_files'].map((table) => db.getAllSync(`SELECT * FROM ${table}`, []));
+  const [before, points, rest] = [store.listFinished(), fixes(), others()];
   db.execSync('ALTER TABLE runs DROP COLUMN moving_s; PRAGMA user_version = 6');
   store = createSqlRunStore(db);
   expect(store.listFinished()).toEqual(before.map((run) => ({ ...run, movingS: null })));
@@ -149,6 +190,8 @@ it('updates a database of version 1.2.0: every run gets its moving time, and not
   expect(store.listFinished()).toEqual(before);
   expect(before.map(({ movingS }) => movingS === null)).toEqual([true, false]);
   expect(fixes()).toEqual(points);
+  expect(rest.every((rows) => rows.length > 0)).toBe(true);
+  expect(others()).toEqual(rest);
 });
 
 it('shows the map only after the runner chose that', () => {

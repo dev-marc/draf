@@ -192,7 +192,9 @@ test('the badges and the security policy lead to GitHub, not to the website', ()
     const file = /workflows\/([\w-]+\.yml)/.exec(image)[1];
     assert.match(read(`.github/workflows/${file}`, root), new RegExp(`^name: ${name}$`, 'm'));
   }
-  assert.ok(read('.github/workflows/android.yml', root).includes('/actions/workflows/security.yml/runs'));
+  const android = read('.github/workflows/android.yml', root);
+  assert.ok(android.includes('/actions/workflows/security.yml/runs'));
+  assert.match(android, /\n  release:\n    needs: \[build, packages, security\]\n/);
   for (const text of [readme, read('SECURITY.md', root)]) assert.doesNotMatch(text, /draf\.run\/#security/);
 });
 

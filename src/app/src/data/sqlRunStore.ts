@@ -33,7 +33,7 @@ const MIGRATIONS = [
    -- Runs of a restore that is not complete yet. They are hidden.
    CREATE TABLE restoring(run_id TEXT PRIMARY KEY);
    CREATE TABLE settings(name TEXT PRIMARY KEY, value INTEGER NOT NULL);`,
-  // 0: distance_m is still the live distance.
+  // 1: analysed. 0: not yet. Below 0: the number of attempts that were cut off, as -1, -2 and so on.
   'ALTER TABLE runs ADD COLUMN analyzed INTEGER NOT NULL DEFAULT 0',
   `CREATE TABLE shares(
      id TEXT PRIMARY KEY, run_id TEXT NOT NULL, status TEXT NOT NULL, secret TEXT NOT NULL,
@@ -65,6 +65,9 @@ const RETIRE = "UPDATE shares SET status = 'retired', secret = ''";
 /** Keeps the time since when it was already waiting. */
 const REPLACE = `UPDATE cloud_files
   SET since = CASE WHEN state IN ('waiting', 'renamed') THEN since ELSE ? END, state = 'renamed'`;
+
+/** Of analysing a run: Android can close the app halfway, but a run that makes the app crash must not do that at every start. */
+const MAX_ATTEMPTS = 3;
 
 /** Eight values per fix; SQLite accepts at least 999 per statement. */
 const FIXES_PER_INSERT = 100;
@@ -214,9 +217,10 @@ export function createSqlRunStore(
     loadRun: (id) => load(selectRuns('id = ?', [id])[0]),
 
     nextUnanalyzed: () =>
-      selectRuns(`${VISIBLE} AND analyzed = 0 ORDER BY started_at DESC LIMIT 1`, [])[0]?.id ?? null,
+      selectRuns(`${VISIBLE} AND analyzed BETWEEN ? AND 0 ORDER BY analyzed DESC, started_at DESC LIMIT 1`, [1 - MAX_ATTEMPTS])[0]?.id ?? null,
 
-    markAnalyzed: (id) => db.runSync('UPDATE runs SET analyzed = 1 WHERE id = ?', [id]),
+    startAnalysis: (id) => db.runSync('UPDATE runs SET analyzed = analyzed - 1 WHERE id = ? AND analyzed <= 0', [id]),
+    finishAnalysis: (id) => db.runSync('UPDATE runs SET analyzed = 1 WHERE id = ?', [id]),
 
     saveAnalysis: (id, { distanceM, movingS }) =>
       db.runSync(

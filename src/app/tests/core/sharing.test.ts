@@ -103,6 +103,11 @@ describe('the shared data', () => {
   const text = JSON.stringify(shared);
   const keys = (choices: ShareChoices) => Object.keys(toSharedRun(run, analysis, visible, choices)).filter((key) => key !== 'version').sort();
 
+  it('has the pace from the stored figures, as in the list, not the one of the analysis', () => {
+    const shared = toSharedRun({ ...run, distanceM: 5000 }, { ...analysis, movingS: 1500, movingPaceSPerKm: 299 }, analysis.points, only('moving'));
+    expect(shared.moving).toEqual({ s: 1500, paceSPerKm: 300 });
+  });
+
   it('has the figures of the whole run, as on the activity page', () => {
     expect(shared).toMatchObject({
       name: 'Hills with Kim', distanceM: run.distanceM, moving: { s: analysis.movingS, paceSPerKm: paceSPerKm(analysis.movingS, run.distanceM) },
