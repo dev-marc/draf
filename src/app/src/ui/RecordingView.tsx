@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { ActivityType } from '../core/activityType';
@@ -37,9 +37,6 @@ function Figure({ label, name = label, value, unit, size }: FigureProps) {
     </View>
   );
 }
-
-/** In dp, with the bars of Android. */
-const TALL = 800;
 
 const km = (t: TFunction): string => t('record.km', { value: '' }).trim();
 
@@ -135,17 +132,12 @@ function Recording({ view, state, now, busy, notices, onPause, onResume, onStop,
   const currentPace = paused || gps !== 'ok' ? null : state.live.paceSPerKm;
   // The same calculation as on the page of the activity.
   const averagePace = paceSPerKm(timeMs / 1000, state.distanceM);
-  // Below each other, four large figures only fit on a tall phone, also when paused with the extra button.
-  const { height } = useWindowDimensions();
-  const inPairs = showsMap || height < TALL;
   // All equally important, so all the same size.
-  const size = inPairs ? 44 : 60;
-
   const figures = [
-    <Figure key="distance" label={t('record.distance')} value={formatKm(state.distanceM, i18n.language)} unit={km(t)} size={size} />,
-    <Figure key="time" label={t('record.time')} value={formatDuration(timeMs)} size={size} />,
-    <Figure key="current" label={rate.current} value={rate.format(currentPace)} unit={rate.unit} size={size} />,
-    <Figure key="average" label={rate.averageShort} name={rate.average} value={rate.format(averagePace)} unit={rate.unit} size={size} />,
+    <Figure key="distance" label={t('record.distance')} value={formatKm(state.distanceM, i18n.language)} unit={km(t)} size={44} />,
+    <Figure key="time" label={t('record.time')} value={formatDuration(timeMs)} size={44} />,
+    <Figure key="current" label={rate.current} value={rate.format(currentPace)} unit={rate.unit} size={44} />,
+    <Figure key="average" label={rate.averageShort} name={rate.average} value={rate.format(averagePace)} unit={rate.unit} size={44} />,
   ];
   return (
     <View style={styles.screen}>
@@ -159,18 +151,14 @@ function Recording({ view, state, now, busy, notices, onPause, onResume, onStop,
         </View>
         <Switch title={t('record.map')} on={showsMap} onChange={setShowsMap} />
       </View>
-      {showsMap && <RecordingMap live={state.live} />}
-      <ScrollView style={showsMap ? styles.below : styles.screen} contentContainerStyle={[styles.figures, !showsMap && styles.figuresOnly]}>
+      <RecordingMap live={state.live} on={showsMap} />
+      <ScrollView style={styles.below} contentContainerStyle={styles.figures}>
         {notices}
-        {inPairs ? (
-          <>
-            {[figures.slice(0, 2), figures.slice(2)].map((pair, i) => (
-              <View key={i} style={styles.row}>
-                {pair.map((figure) => <View key={figure.key} style={styles.cell}>{figure}</View>)}
-              </View>
-            ))}
-          </>
-        ) : figures}
+        {[figures.slice(0, 2), figures.slice(2)].map((pair, i) => (
+          <View key={i} style={styles.row}>
+            {pair.map((figure) => <View key={figure.key} style={styles.cell}>{figure}</View>)}
+          </View>
+        ))}
       </ScrollView>
       <View style={styles.controls}>
         {paused ? (
@@ -199,7 +187,6 @@ const styles = StyleSheet.create({
   typeName: { fontWeight: '800', fontSize: 15, lineHeight: 20 },
   below: { flexGrow: 0, flexShrink: 1 },
   figures: { paddingHorizontal: space[4], paddingTop: space[4], gap: space[3] },
-  figuresOnly: { flexGrow: 1, justifyContent: 'center', gap: space[6] },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },
   // As wide as the one next to it.
   cell: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },

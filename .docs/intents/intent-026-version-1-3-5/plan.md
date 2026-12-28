@@ -54,6 +54,8 @@ All passed, none skipped:
 - After that, the limit for the large figures went from 780 to 800 dp, as the reviewer advised, and a test for the two columns was
   added.
 
+- Then the owner chose one layout with and without the map, with a text in the place of the map when it is off. The large figures and
+  that limit are gone.
 - Later the owner also asked for the new recording screen on the homepage, and for a calmer image for social media. Both were built
   after that, and `reviewer` checked them.
 

@@ -22,7 +22,6 @@ beforeEach(() => jest.useFakeTimers({ now: T0 }));
 afterEach(async () => {
   await closeApp();
   jest.restoreAllMocks();
-  jest.dontMock('react-native/Libraries/Utilities/useWindowDimensions');
   jest.useRealTimers();
 });
 
@@ -59,7 +58,7 @@ describe('the figures', () => {
       const values = [/^\d\.\d\d$/, '1:00', '4:10', /^4:1[1-9]$/].map((value) => app.screen.getByText(value));
       return values.map(({ props }) => { const { fontSize, color } = StyleSheet.flatten(props.style); return [fontSize, color]; });
     };
-    expect(styles()).toEqual(Array(4).fill([60, colors.ink]));
+    expect(styles()).toEqual(Array(4).fill([44, colors.ink]));
     await toggle(app);
     expect(styles()).toEqual(Array(4).fill([44, colors.ink]));
     app.screen.getByText(en.gps.ok);
@@ -127,21 +126,19 @@ describe('the figures', () => {
     app.screen.getByLabelText(/^Average pace \d+:\d\d \/km$/);
   });
 
-  it('get smaller on a small phone, so that all of them also fit in a pause without the map', async () => {
-    jest.doMock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-      __esModule: true, default: () => ({ width: 360, height: 640, scale: 2, fontScale: 1 }),
-    }));
-    const { app } = await recording();
+  it('stay in the same place when the map goes off, and in a pause', async () => {
+    const { app } = await recording({ map: true });
     await app.run(60, 4);
-    const size = () => StyleSheet.flatten(app.screen.getByText('1:00').props.style).fontSize;
-    // Next to each other, and not below each other.
-    const sharesRow = () => {
-      const row = JSON.stringify(app.screen.getByLabelText(/^Distance/).parent!.parent!.toJSON());
-      return [row.includes('Time 1:00'), row.includes('Current pace')];
-    };
-    expect([size(), sharesRow()]).toEqual([44, [true, false]]);
+    const rows = () => ['Distance', 'Current pace'].map((name) => {
+      const row = JSON.stringify(app.screen.getByLabelText(new RegExp(`^${name}`)).parent!.parent!.toJSON());
+      return ['Distance ', 'Time ', 'Current pace ', 'Average pace '].filter((label) => row.includes(`"${label}`));
+    });
+    const inPairs = [['Distance ', 'Time '], ['Current pace ', 'Average pace ']];
+    expect(rows()).toEqual(inPairs);
+    await toggle(app);
+    expect(rows()).toEqual(inPairs);
     await app.tap('Pause');
-    expect([size(), sharesRow()]).toEqual([44, [true, false]]);
+    expect(rows()).toEqual(inPairs);
   });
 
   it('have the same average on the page of the activity', async () => {
@@ -163,6 +160,7 @@ describe('the map', () => {
     await app.run(20);
     expect(isOn(app)).toEqual([false, false]);
     expect(map(app)).toMatchObject({ loaded: false, opened: 0, headers: [] });
+    app.screen.getByText('The map is off');
   });
 
   it('follows the setting, and is only there with a position', async () => {
@@ -189,8 +187,10 @@ describe('the map', () => {
     await app.run(5);
     await toggle(app);
     expect(isOn(app)).toEqual([true, true]);
+    expect(app.screen.queryByText(en.record.mapOff)).toBeNull();
     await toggle(app);
     expect(isOn(app)).toEqual([false, false]);
+    app.screen.getByText(en.record.mapOff);
     await toggle(app);
     expect(createSqlRunStore(phone.db).alwaysShowsMap()).toBe(false);
     // Android makes the screen again during the same recording.

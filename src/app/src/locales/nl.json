@@ -24,6 +24,7 @@
     "map": "Kaart",
     "follow": "Volg mij",
     "mapFailed": "De kaart kon niet worden geladen. Je route wordt wel opgenomen.",
+    "mapOff": "De kaart staat uit",
     "mapWaits": "De kaart verschijnt als GPS je heeft gevonden."
   },
   "stopDialog": {

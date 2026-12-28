@@ -24,6 +24,7 @@
     "map": "Map",
     "follow": "Follow me",
     "mapFailed": "The map could not be loaded. Your route is still recorded.",
+    "mapOff": "The map is off",
     "mapWaits": "The map appears when GPS has found you."
   },
   "stopDialog": {
