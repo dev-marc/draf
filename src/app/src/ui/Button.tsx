@@ -33,7 +33,7 @@ export function Button({ title, kind = 'secondary', large = false, icon, shared 
       ]}
     >
       {icon && <Icon name={icon} color={primary ? colors.ctaInk : colors.ink} />}
-      <Label style={[large && styles.largeLabel, primary && styles.primaryLabel]}>{title}</Label>
+      <Label style={[styles.label, large && styles.largeLabel, primary && styles.primaryLabel]}>{title}</Label>
     </Pressable>
   );
 }
@@ -62,5 +62,7 @@ const styles = StyleSheet.create({
   secondaryPressed: { borderColor: colors.ink },
   disabled: { opacity: 0.4 },
   primaryLabel: { color: colors.ctaInk },
+  /** Long titles can take two lines. */
+  label: { flexShrink: 1, textAlign: 'center' },
   largeLabel: { fontSize: 20, lineHeight: 24 },
 });

@@ -1,3 +1,4 @@
+import { FIRST_TYPE, rulesOf } from '../activityType';
 import { filterElevation } from './elevation';
 import { haversineM } from './geo';
 import { withoutOutliers, type TimedPoint } from './outliers';
@@ -138,13 +139,13 @@ function paces(t: number[], distances: number[]): (number | null)[] {
   });
 }
 
-/** Calculates everything Draf shows about a run. Throws an AnalysisError. */
-export function analyze(input: RawPoint[][]): Analysis {
+/** Calculates everything Draf shows about an activity. A higher speed than the limit is an error of GPS. Throws an AnalysisError. */
+export function analyze(input: RawPoint[][], maxSpeedMps: number = rulesOf(FIRST_TYPE).maxSpeedMps): Analysis {
   const timed = input.map((segment) => segment.filter(hasTime)).filter((segment) => segment.length > 0);
   if (timed.length === 0) {
     throw new AnalysisError(input.some((segment) => segment.length > 0) ? 'no_timestamps' : 'no_points');
   }
-  const segments = inOrder(timed).flatMap(withoutOutliers);
+  const segments = inOrder(timed).flatMap((segment) => withoutOutliers(segment, maxSpeedMps));
 
   const startedAt = segments[0]![0]!.t;
   const elapsedS = (segments.at(-1)!.at(-1)!.t - startedAt) / 1000;

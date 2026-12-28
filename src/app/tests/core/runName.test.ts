@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
+import { ACTIVITY_TYPES, type ActivityType } from '../../src/core/activityType';
 import { cleanName, defaultName, MAX_NAME_LENGTH, nameOf } from '../../src/core/runName';
 
-const run = (id: string, hour: number, utcOffsetMin = 0) => ({ id, startedAt: Date.UTC(2026, 11, 20, hour), utcOffsetMin });
+const run = (id: string, hour: number, utcOffsetMin = 0, type: ActivityType = 'road') => ({ id, type, startedAt: Date.UTC(2026, 11, 20, hour), utcOffsetMin });
 const NAMES: Record<string, string[]> = {
   sunrise: ['Sunrise Run', 'Rooster Run', 'Dawn Run', 'Espresso Run'],
   morning: ['Morning Run', 'Coffee Run', 'Fresh Run', 'Kickstart Run'],
@@ -39,6 +40,9 @@ it('never changes, not even in a later version', () => {
     ]
   `);
 });
+
+it('ends with a word for the type, and otherwise stays the same', () =>
+  expect(ACTIVITY_TYPES.map((type) => defaultName(run('run-1', 7, 0, type)))).toEqual(['Dawn Run', 'Dawn Run', 'Dawn Walk', 'Dawn Ride', 'Dawn Ride']));
 
 it('uses the name that the runner chose', () => expect(nameOf({ ...run('a', 7), name: 'Hills' })).toBe('Hills'));
 

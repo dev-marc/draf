@@ -1,6 +1,7 @@
 import type { BackupStore, RunStore, ZipReader, ZipWriter } from './ports';
 import type { Fix, RunData, RunSummary } from './types';
 import { writeGpx } from './gpx';
+import { readActivityType } from './activityType';
 import { cleanName, nameOf } from './runName';
 
 const FORMAT = 1;
@@ -82,7 +83,7 @@ export function serializeRun({ run, segments }: RunData): string {
   const { status: _, movingS: _m, name, ...rest } = run;
   return JSON.stringify({
     format: FORMAT,
-    // Only when the runner chose one. Older versions of Draf ignore it.
+    // The name only when it is not the one from Draf. Older versions of Draf ignore the name and the type.
     run: { ...rest, ...(name !== null && { name }) },
     segments: segments.map(({ fixes, ...segment }) => ({
       ...segment,
@@ -129,14 +130,14 @@ function parseFix(value: unknown): Fix {
 export function parseRun(text: string): RunData {
   const { run, segments } = parseJson(text);
   requireThat(isObject(run) && Array.isArray(segments) && segments.length > 0);
-  const { id, startedAt, endedAt, utcOffsetMin, timeZone, elapsedMs, distanceM, pointCount, name } = run;
+  const { id, startedAt, endedAt, utcOffsetMin, timeZone, elapsedMs, distanceM, pointCount, name, type } = run;
   requireThat(typeof id === 'string' && id !== '' && typeof timeZone === 'string');
   requireThat(isTime(startedAt) && isTime(endedAt));
   requireThat(Number.isSafeInteger(utcOffsetMin) && Math.abs(utcOffsetMin as number) <= 24 * 60);
   requireThat(isNumber(elapsedMs) && elapsedMs >= 0 && isNumber(distanceM) && distanceM >= 0);
   requireThat(isCount(pointCount));
   const summary: RunSummary = {
-    id, status: 'finished', startedAt, endedAt, utcOffsetMin: utcOffsetMin as number, timeZone,
+    id, status: 'finished', type: readActivityType(type), startedAt, endedAt, utcOffsetMin: utcOffsetMin as number, timeZone,
     elapsedMs, distanceM, movingS: null, pointCount,
     // A name that is wrong must not cost the run.
     name: typeof name === 'string' ? cleanName(name) : null,

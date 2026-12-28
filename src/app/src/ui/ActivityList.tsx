@@ -4,26 +4,31 @@ import { useTranslation } from 'react-i18next';
 import { paceSPerKm } from '../core/analysis/analyze';
 import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
-import { DASH, formatDay, formatKm, formatPace, formatSeconds, formatShortDay, formatTime } from './format';
+import { DASH, formatDay, formatKm, formatSeconds, formatShortDay, formatTime } from './format';
+import { TypeIcon } from './Icon';
 import { Muted, TITLE_SIZE } from './Page';
+import { useRate } from './rate';
 import { ShareIcon } from './ShareIcon';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
 
 export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShared: boolean; onOpen: (run: RunSummary) => void }) {
   const { t, i18n } = useTranslation();
-  const { startedAt, utcOffsetMin, movingS } = run;
+  const { type, startedAt, utcOffsetMin, movingS } = run;
+  const rate = useRate(type);
   const time = formatTime(startedAt, utcOffsetMin, i18n.language);
   const distance = t('record.km', { value: formatKm(run.distanceM, i18n.language) });
   const duration = movingS === null ? DASH : formatSeconds(movingS);
   const day = formatDay(startedAt, utcOffsetMin, i18n.language);
   const name = nameOf(run);
   const pace = movingS === null ? null : paceSPerKm(movingS, run.distanceM);
-  const label = movingS === null
+  const { value, unit } = rate.figure(pace);
+  const figures = movingS === null
     ? t('list.openLabelNoTime', { name, day, time, distance })
     : pace === null
     ? t('list.openLabelNoPace', { name, day, time, distance, duration })
-    : t('list.openLabel', { name, day, time, distance, duration, pace: formatPace(pace) });
+    : t(rate.isSpeed ? 'list.openLabelSpeed' : 'list.openLabel', { name, day, time, distance, duration, pace: value });
+  const label = `${t(`type.${type}`)}, ${figures}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -31,6 +36,9 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
       onPress={() => onOpen(run)}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}
     >
+      <View style={styles.type}>
+        <TypeIcon type={type} color={colors.limeText} />
+      </View>
       <View style={styles.text}>
         <Body style={styles.name} numberOfLines={2}>{name}</Body>
         <View style={styles.line}>
@@ -41,8 +49,8 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
           <Display size={22} color={colors.limeText}>{distance}</Display>
           <Display size={22}>{duration}</Display>
           <View style={styles.pace}>
-            <Display size={22}>{formatPace(pace)}</Display>
-            {pace !== null && <Muted small>{t('activity.perKm')}</Muted>}
+            <Display size={22}>{value}</Display>
+            {unit !== undefined && <Muted small>{unit}</Muted>}
           </View>
         </View>
       </View>
@@ -96,7 +104,7 @@ const styles = StyleSheet.create({
     minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[3],
+    gap: 10,
     paddingHorizontal: space[4],
     paddingVertical: space[3],
     backgroundColor: colors.surface,
@@ -104,11 +112,12 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
   },
   pressed: { borderColor: colors.ink },
+  type: { alignSelf: 'flex-start' },
   text: { flex: 1, gap: 6 },
   name: { fontWeight: '800', lineHeight: 22 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2] },
   time: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
-  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: space[1] },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3], rowGap: space[1] },
   pace: { flexDirection: 'row', alignItems: 'flex-end', gap: space[1] },
   arrow: {
     width: 10,

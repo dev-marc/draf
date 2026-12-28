@@ -10,11 +10,11 @@ function setup(delays: Delays = {}) {
   const store = new FakeStore(journal);
   const source = new FakeSource(journal, delays);
   const clock = { now: T0 };
-  const controller = createController({ store, source, now: () => clock.now, newRun: () => newRun() });
+  const controller = createController({ store, source, now: () => clock.now, newRun: (type) => newRun({ type }) });
   /** Whether the action resolved. */
   const attempt = async (action: 'start' | 'pause' | 'resume' | 'stop' | 'recover', atMs = clock.now - T0) => {
     clock.now = T0 + atMs;
-    return controller[action]().then(() => true, () => false);
+    return (action === 'start' ? controller.start('road') : controller[action]()).then(() => true, () => false);
   };
   const phase = () => controller.view().state.phase;
   const status = () => store.runs.get('run-1')?.run.status;
@@ -23,7 +23,7 @@ function setup(delays: Delays = {}) {
 
 const started = async (delays?: Delays) => {
   const s = setup(delays);
-  await s.controller.start();
+  await s.controller.start('road');
   s.journal.length = 0;
   return s;
 };
@@ -67,7 +67,7 @@ describe('the totals in the notification', () => {
 describe('order of work', () => {
   it('starts GPS before it creates the run', async () => {
     const { journal, controller, phase, status } = setup();
-    await controller.start();
+    await controller.start('road');
     expect(journal).toEqual(['source.start', 'store.createRun']);
     expect(phase()).toBe('recording');
     expect(status()).toBe('recording');
@@ -148,7 +148,7 @@ describe('ignored actions and late fixes', () => {
 
   it('turns a double tap into one transition', async () => {
     const { controller, journal, clock } = setup();
-    await Promise.allSettled([controller.start(), controller.start()]);
+    await Promise.allSettled([controller.start('road'), controller.start('road')]);
     clock.now = T0 + 1000;
     await Promise.allSettled([controller.pause(), controller.pause()]);
     clock.now = T0 + 2000;
@@ -159,7 +159,7 @@ describe('ignored actions and late fixes', () => {
 
   it('drops fixes that arrive before the run exists, while paused and after stopping', async () => {
     const { controller, source, store, attempt } = setup({ start: 5 });
-    const starting = controller.start();
+    const starting = controller.start('road');
     source.emitLate(fixAt(100, 0));
     await starting;
     await attempt('pause', 1000);
@@ -358,7 +358,7 @@ describe('the reason of a rejection', () => {
     const { store, controller, journal, phase } = setup();
     store.loadUnfinished = () => { throw new Error('disk I/O error'); };
     await controller.recover();
-    expect(await reason(controller.start())).toBe(STORAGE_UNAVAILABLE);
+    expect(await reason(controller.start('road'))).toBe(STORAGE_UNAVAILABLE);
     expect(controller.view().saveFailed).toBe(true);
     expect(journal).not.toContain('store.createRun');
     expect(phase()).toBe('idle');

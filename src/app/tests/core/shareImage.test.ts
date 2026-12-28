@@ -62,8 +62,10 @@ describe('the layout', () => {
       for (const hasRoute of [true, false]) {
         const { strip, map, rows } = layoutImage(choices, hasRoute);
         const message = JSON.stringify({ choices, hasRoute });
-        expect([strip !== null, map !== null], message).toEqual([choices.name || choices.date || choices.time, hasRoute]);
-        let y = strip?.height ?? 0;
+        // The icon is always there.
+        expect(strip.height, message).toBeGreaterThan(100);
+        expect(map !== null, message).toBe(hasRoute);
+        let y = strip.height;
         if (map) {
           expect(map.y, message).toBe(y);
           expect(map.height - BORDER, message).toBeGreaterThan(500);

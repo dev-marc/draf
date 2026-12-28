@@ -1,7 +1,7 @@
 import Svg, { ClipPath, Defs, G, Line, Polygon, Polyline, Rect, Text } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import {
-  elevationDomain, niceTicks, paceDomain, toLines, type ChartRow,
+  elevationDomain, niceTicks, paceDomain, SPEED_STEPS, speedDomain, toLines, toSpeedRows, type ChartRow,
 } from '../core/analysis/chart';
 import { formatMetres, formatPace } from './format';
 import { Card, Muted } from './Page';
@@ -19,11 +19,11 @@ const METRE_STEPS = [5, 10, 20, 50, 100, 200, 500, 1000];
 
 const text = { fontFamily: fonts.sans, fontSize: 12, fontWeight: '500', fill: colors.inkMuted } as const;
 
-type Props = {
+type Props<K extends string> = {
   id: string;
   label: string;
-  rows: ChartRow[];
-  value: 'pace' | 'ele';
+  rows: ({ km: number } & Record<K, number | null>)[];
+  value: K;
   domain: [number, number];
   steps: number[];
   format: (value: number) => string;
@@ -32,7 +32,9 @@ type Props = {
   filled?: boolean;
 };
 
-function Chart({ id, label, rows, value, domain: [low, high], steps, format, reversed = false, filled = false }: Props) {
+function Chart<K extends string>({
+  id, label, rows, value, domain: [low, high], steps, format, reversed = false, filled = false,
+}: Props<K>) {
   const { t, i18n } = useTranslation();
   const maxKm = rows.reduce((max, row) => Math.max(max, row.km), 0);
   const kmTicks = niceTicks(0, maxKm, KM_STEPS);
@@ -108,6 +110,28 @@ export function PaceChart({ rows }: { rows: ChartRow[] }) {
         </>
       ) : (
         <Muted>{t('charts.noPace')}</Muted>
+      )}
+    </Card>
+  );
+}
+
+export function SpeedChart({ rows }: { rows: ChartRow[] }) {
+  const { t, i18n } = useTranslation();
+  const speeds = toSpeedRows(rows);
+  const domain = speedDomain(speeds);
+  return (
+    <Card>
+      <Label accessibilityRole="header">{t('charts.speed')}</Label>
+      {domain ? (
+        <>
+          <Muted small>{t('charts.speedHint')}</Muted>
+          <Chart
+            id="speed" label={t('charts.speedAlt')} rows={speeds} value="speed" domain={domain} steps={SPEED_STEPS}
+            format={(v) => formatMetres(v, i18n.language)}
+          />
+        </>
+      ) : (
+        <Muted>{t('charts.noSpeed')}</Muted>
       )}
     </Card>
   );

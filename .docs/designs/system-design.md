@@ -11,7 +11,7 @@ encrypted cloud backup, and a local test dashboard for GPX files. All use the sa
 
 ## 1. Components and data flow
 
-The phone keeps the full original of every run. Every arrow that leaves the phone is
+A run is any activity: running, walking or cycling ([intent-025](../intents/intent-025-version-1-3/intent.md)). The phone keeps the full original of every run. Every arrow that leaves the phone is
 optional and off until the runner uses it.
 
 ```mermaid

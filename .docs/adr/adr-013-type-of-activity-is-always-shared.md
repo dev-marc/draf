@@ -1,7 +1,7 @@
 # ADR 013: The type of activity is always shared
 
-- **Status:** Proposed
-- **Decision date:** pending
+- **Status:** Accepted
+- **Decision date:** 2026-12-28
 - **Record date:** 2026-12-28
 
 ## Context

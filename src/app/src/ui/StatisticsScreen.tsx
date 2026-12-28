@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { BackHandler, FlatList, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { momentIn, monthOf, monthRange, monthTotals, type Month, type MonthTotals } from '../core/months';
+import { momentIn, monthOf, monthRange, monthTotals, type Month, type TypeTotals } from '../core/months';
 import type { RunSummary } from '../core/types';
 import { ActivityRow } from './ActivityList';
-import { DASH, formatKm, formatMonth, formatPace, formatSeconds } from './format';
-import { Icon } from './Icon';
+import { DASH, formatKm, formatMonth, formatSeconds } from './format';
+import { Icon, TypeIcon } from './Icon';
 import { Card, Muted, Page } from './Page';
+import { useRate } from './rate';
 import { Stat } from './Stat';
 import { Display, Label } from './Text';
 import { colors, space } from './tokens';
@@ -30,18 +31,22 @@ function Arrow({ name, label, disabled, onPress }: { name: 'left' | 'right'; lab
   );
 }
 
-function Totals({ totals }: { totals: MonthTotals }) {
+/** Of one type of activity in this month. */
+function Totals({ totals }: { totals: TypeTotals }) {
   const { t, i18n } = useTranslation();
-  const { distanceM, movingS, paceSPerKm } = totals;
+  const { type, count, distanceM, movingS, paceSPerKm } = totals;
+  const rate = useRate(type);
   return (
     <Card>
+      <View style={styles.type} accessible accessibilityRole="header">
+        <TypeIcon type={type} color={colors.limeText} size={28} />
+        <Label style={styles.typeName}>{t(`type.${type}`)}</Label>
+        <Muted small>{count === 1 ? t('statistics.countOne') : t('statistics.count', { count })}</Muted>
+      </View>
       <Stat main label={t('record.distance')} value={t('record.km', { value: formatKm(distanceM, i18n.language) })} />
       <View style={styles.row}>
         <Stat label={t('activity.movingTime')} value={movingS === null ? DASH : formatSeconds(movingS)} />
-        <Stat
-          label={t('activity.movingPace')} value={formatPace(paceSPerKm)}
-          unit={paceSPerKm === null ? undefined : t('activity.perKm')}
-        />
+        <Stat label={rate.moving} {...rate.figure(paceSPerKm)} />
       </View>
     </Card>
   );
@@ -123,7 +128,7 @@ export function StatisticsScreen({ runs, shared, month, onMonth, onOpen, onBack,
                 <Display size={28} style={styles.month} accessibilityLiveRegion="polite">{formatMonth(momentIn(shown), i18n.language)}</Display>
                 <Arrow name="right" label={t('statistics.next')} disabled={shown >= last} onPress={() => show(shown + 1)} />
               </View>
-              <Totals totals={totals} />
+              {totals.types.map((of) => <Totals key={of.type} totals={of} />)}
               {count === 0 ? (
                 <Muted>{t('statistics.none')}</Muted>
               ) : (
@@ -147,6 +152,8 @@ const styles = StyleSheet.create({
   headerSpace: { marginBottom: space[1] },
   months: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   month: { flexShrink: 1, alignSelf: 'center', textAlign: 'center' },
+  type: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  typeName: { flex: 1 },
   arrow: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.lineStrong },
   pressed: { borderColor: colors.ink },
   disabled: { opacity: 0.4 },

@@ -280,7 +280,7 @@ describe('the name', () => {
     const [uri] = app.native.expoSharing.shareAsync.mock.calls.at(-1)!;
     expect(phone.files.get(uri)!.content).toContain('<name>Hills with Kim</name>');
     await app.back();
-    expect(app.screen.getAllByRole('button', { name: /^Hills with Kim, / })).toHaveLength(1);
+    expect(app.screen.getAllByRole('button', { name: /^Road running, Hills with Kim, / })).toHaveLength(1);
   });
 
   it('is the one from Draf again after emptying it, and that one is never stored', async () => {

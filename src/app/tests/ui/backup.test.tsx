@@ -65,7 +65,7 @@ const pressBack = async (app: App) => {
 /** From the start screen to "Your export is ready". Returns the password that was shown. */
 async function makeFirst(app: App): Promise<string> {
   await app.openExport();
-  await app.tap('Export runs');
+  await app.tap('Export activities');
   return confirmPassword(app);
 }
 async function confirmPassword(app: App): Promise<string> {
@@ -96,7 +96,7 @@ async function backupOf(runs: number, { open = false } = {}) {
   if (open) {
     await app.openExport();
     await protect(app);
-    await app.tap('Export runs');
+    await app.tap('Export activities');
   } else password = await makeFirst(app);
   await shareAndSave(app);
   return { phone, app, password: password!, zip: newest(app, phone) };
@@ -127,7 +127,7 @@ describe('making an export', () => {
     app.screen.getByText(en.backup.protected);
     expect([isProtected(app), has(app, 'Make new password')]).toEqual([true, false]);
 
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     app.screen.getByText(en.password.once);
     const shown = (app.screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
     await app.tap('Copy');
@@ -173,7 +173,7 @@ describe('making an export', () => {
     expect([sees(again, en.backup.unprotected), sees(again, en.backup.protected)]).toEqual([true, false]);
     await protect(again);
     expect([sees(again, en.backup.unprotected), sees(again, en.backup.protected)]).toEqual([false, true]);
-    await again.tap('Export runs');
+    await again.tap('Export activities');
     again.screen.getByText(SHOWN);
     expect(app).toBeDefined();
   });
@@ -185,7 +185,7 @@ describe('making an export', () => {
     phone.db.execSync("CREATE TRIGGER full BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT, 'disk full'); END");
     await protect(app);
     app.screen.getByText(en.backup.unprotected);
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     await app.tap('Share');
     expect(unpack(newest(app, phone)).password).toBeNull();
   });
@@ -204,7 +204,7 @@ describe('making an export', () => {
     const phone = phoneWith(1);
     const app = await launch(phone);
     await app.openExport();
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     const shown = app.screen.getByText(SHOWN).props.children as string;
     await app.tap('I have saved it');
     expect(isDisabled(app, 'Continue')).toBe(true);
@@ -218,14 +218,14 @@ describe('making an export', () => {
 
     await app.back();
     expect(phone.secrets.size).toBe(0);
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     expect(app.screen.getByText(SHOWN).props.children).not.toBe(shown);
   });
 
   it('uses the stored password for the next export, without showing it', async () => {
     const { phone, app, password } = await backupOf(1);
     await app.tap('Done');
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     expect(sees(app, SHOWN)).toBe(false);
     await shareAndSave(app);
     expect(unpack(newest(app, phone)).password).toBe(password);
@@ -235,7 +235,7 @@ describe('making an export', () => {
     const { phone, app } = await backupOf(1);
     phone.secrets.clear();
     await app.tap('Done');
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     app.screen.getByText(SHOWN);
   });
 
@@ -291,7 +291,7 @@ describe('making an export', () => {
     expect([missing(phone), phone.files.size]).toEqual([1, 0]);
     phone.zipFails = false;
 
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     phone.moveFails = true;
     await app.tap('Share');
     app.screen.getByText(en.save.failed);
@@ -308,7 +308,7 @@ describe('making an export', () => {
     expect(missing(phone)).toBe(1);
 
     await app.tap('Close');
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     app.native.expoSharing.shareAsync.mockRejectedValueOnce(new Error('no menu'));
     await app.tap('Share');
     await app.tap('Close');
@@ -321,7 +321,7 @@ describe('making an export', () => {
     const app = await launch(phone);
     await app.openExport();
     await protect(app);
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     app.native.expoSharing.shareAsync.mockRejectedValueOnce(new Error('no menu'));
     await app.tap('Share');
     app.screen.getByText(en.save.failed);
@@ -345,7 +345,7 @@ describe('making an export', () => {
       before = [...phone.files.keys()].filter((uri) => uri.endsWith('.zip')).length;
       throw new Error('full');
     });
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     app.screen.getByText(en.backup.makeFailed);
     expect([before, phone.files.size]).toEqual([1, 0]);
   });
@@ -359,7 +359,7 @@ describe('making an export', () => {
     expect(missing(phone)).toBe(1);
     app.screen.getByText('Your export is ready');
     await app.tap('Close');
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     await shareAndSave(app);
     expect(missing(phone)).toBe(0);
     const uris = sharedUris(app);
@@ -389,7 +389,7 @@ describe('making an export', () => {
     const app = await launch(phoneWith(0));
     await app.openExport();
     app.screen.getByText('There are no activities yet.');
-    expect(isDisabled(app, 'Export runs')).toBe(true);
+    expect(isDisabled(app, 'Export activities')).toBe(true);
   });
 });
 
@@ -516,7 +516,7 @@ describe('when Android makes the screen again', () => {
     const { phone, app, zip } = await backupOf(1);
     await app.tap('Done');
     if (action === 'Share') {
-      await app.tap('Export runs');
+      await app.tap('Export activities');
       app.native.expoSharing.shareAsync.mockImplementationOnce(() => new Promise(() => {}));
     }
     phone.pickerOpen = new Promise(() => {});
@@ -529,7 +529,7 @@ describe('when Android makes the screen again', () => {
     await app.tap('Restore export');
     app.screen.getByLabelText('Already there 1');
     await app.back();
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     await shareAndSave(app);
   });
 
@@ -538,7 +538,7 @@ describe('when Android makes the screen again', () => {
     const app = await launch(phone);
     await app.openExport();
     await protect(app);
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     expect(phone.files.size).toBe(1);
     await app.recreate();
     await app.wait(0);
@@ -551,10 +551,10 @@ describe('when Android makes the screen again', () => {
     let finish = () => {};
     phone.zipBusy = new Promise((resolve) => { finish = resolve; });
     phone.readable = [];
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     await app.recreate();
     await app.openExport();
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     app.screen.getByText('Making export…');
     await app.back();
     app.screen.getByText('Making export…'); // it cannot be left now
@@ -591,7 +591,7 @@ describe('when a restore is still running and Android makes the screen again', (
 
     await app.recreate();
     await app.openExport();
-    await app.tap('Export runs');
+    await app.tap('Export activities');
     finish();
     await app.wait(0);
     expect(stored(phone)[0]).toHaveLength(3);
@@ -626,12 +626,12 @@ describe('the start screen', () => {
   it('opens the export page from the reminder, goes back to the start screen, and stops reminding after a confirmed export', async () => {
     const phone = phoneWith(5);
     const app = await launch(phone);
-    await app.tap('Export runs'); // in the reminder
+    await app.tap('Export activities'); // in the reminder
     app.screen.getByText('Last export');
     await app.back();
     expect(app.mode()).toBe('idle');
-    await app.tap('Export runs');
-    await app.tap('Export runs');
+    await app.tap('Export activities');
+    await app.tap('Export activities');
     await confirmPassword(app);
     await shareAndSave(app);
     await app.tap('Done');

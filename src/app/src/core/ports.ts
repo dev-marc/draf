@@ -1,3 +1,4 @@
+import type { ActivityType } from './activityType';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
 import type { Fix, NewRun, RunData, RunSummary } from './types';
@@ -36,6 +37,11 @@ export interface ActivityStore {
   deleteRun(id: string): void;
   /** Null for the name from Draf. Every cloud backup that has the run gets it again. Throws when the run does not exist. */
   renameRun(id: string, name: string | null, at: number): void;
+  /**
+   * Saves the type together with the figures that belong to it. They are null without GPS points. Every cloud backup that has
+   * the run gets it again. Throws when the run does not exist.
+   */
+  changeType(id: string, type: ActivityType, figures: { distanceM: number; movingS: number | null } | null, at: number): void;
   /** The setting for the map. An activity can still differ from it. */
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;
@@ -169,6 +175,9 @@ export interface SettingsStore {
   /** Whether an export gets a password. True until the runner turns it off. */
   protectsExport(): boolean;
   setProtectsExport(on: boolean): void;
+  /** Of the last recording. */
+  lastType(): ActivityType;
+  setLastType(type: ActivityType): void;
   /** Whether the last shared run had this part. Null until the runner changes it. */
   sharesPart(part: KeptPart): boolean | null;
   setSharesPart(part: KeptPart, on: boolean): void;

@@ -101,7 +101,7 @@ describe('the shared data', () => {
   const { visible } = trimRoute(analysis.points, 400, { start: 0.5, finish: 0.5 });
   const shared = toSharedRun(run, analysis, visible, ALL);
   const text = JSON.stringify(shared);
-  const keys = (choices: ShareChoices) => Object.keys(toSharedRun(run, analysis, visible, choices)).filter((key) => key !== 'version').sort();
+  const keys = (choices: ShareChoices) => Object.keys(toSharedRun(run, analysis, visible, choices)).filter((key) => key !== 'version' && key !== 'type').sort();
 
   it('has the pace from the stored figures, as in the list, not the one of the analysis', () => {
     const shared = toSharedRun({ ...run, distanceM: 5000 }, { ...analysis, movingS: 1500, movingPaceSPerKm: 299 }, analysis.points, only('moving'));
@@ -137,6 +137,18 @@ describe('the shared data', () => {
     ['the time of day', only('time', 'distance', 'map'), ['distanceM', 'route', 'time']],
     ['everything', ALL, ['date', 'distanceM', 'elevation', 'heights', 'moving', 'name', 'paces', 'route', 'splits', 'time', 'total']],
   ])('has only the parts that are on: %s', (_, choices, expected) => expect(keys(choices)).toEqual(expected));
+
+  it('always has the type, whatever else is off', () => {
+    for (const choices of [ALL, { ...FIRST_CHOICES, map: false }, ...SHARE_PARTS.map((part) => only(part))]) {
+      expect(toSharedRun({ ...run, type: 'cycling' }, analysis, visible, choices).type).toBe('cycling');
+      expect(toSharedRun({ ...run, type: 'walking' }, analysis, [], choices).type).toBe('walking');
+    }
+  });
+
+  it('reads a type that this page does not know as no type', () => {
+    const { type: _, ...rest } = shared;
+    for (const type of ['swimming', 5, null, 'constructor']) expect(parseSharedRun(JSON.stringify({ ...shared, type }))).toEqual(rest);
+  });
 
   it('leaves the climb out of the splits without elevation', () => {
     const { splits } = toSharedRun(run, analysis, visible, only('distance', 'moving'));
@@ -249,7 +261,7 @@ describe('the shared data', () => {
     const names = [...text.matchAll(/"(\w+)":/g)].map((match) => match[1]);
     expect([...new Set(names)].sort()).toEqual([
       'date', 'distanceM', 'durationS', 'ele', 'elevation', 'elevationGainM', 'gainM', 'heights', 'index', 'km', 'lossM',
-      'moving', 'name', 'pace', 'paceSPerKm', 'paces', 'route', 's', 'splits', 'time', 'total', 'version',
+      'moving', 'name', 'pace', 'paceSPerKm', 'paces', 'route', 's', 'splits', 'time', 'total', 'type', 'version',
     ]);
     expect(text).not.toMatch(/secret-id|Kolkata|17\d{8}/);
   });

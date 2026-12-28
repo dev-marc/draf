@@ -63,7 +63,7 @@ describe('interface text', () => {
       'deleteActivity.done': 'Activity deleted', 'deleteActivity.failed': 'Deleting does not work. Try again.',
       'route.show': 'Show map', 'route.retry': 'Try again',
       'share.hidden': 'Start and finish hidden: {{value}} m', 'share.visible': 'Start and finish visible', 'share.what': 'What you share',
-      'image.slogan': 'The privacy-first run tracking app',
+      'image.slogan': 'The privacy-first activity tracker',
       'route.privacy': 'The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.',
       'route.failed': 'The map could not be loaded. Check your internet connection. Your route is still shown.',
       'route.attribution': '© OpenStreetMap contributors',

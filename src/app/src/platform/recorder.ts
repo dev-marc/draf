@@ -11,10 +11,11 @@ export const controller = createController({
   store,
   source: locationSource,
   now: Date.now,
-  newRun: () => {
+  newRun: (type) => {
     const now = new Date();
     return {
       id: uuid.v4(),
+      type,
       startedAt: now.getTime(),
       utcOffsetMin: -now.getTimezoneOffset(),
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,

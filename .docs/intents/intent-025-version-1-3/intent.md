@@ -1,15 +1,15 @@
 # Intent: Version 1.3, a privacy-first activity tracker
 
 - **ID:** intent-025
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-28
-- **Approved by:** pending
-- **Approval date:** pending
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-28
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md),
   [ADR 008](../../adr/adr-008-shared-runs-on-azure.md),
   [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md),
-  [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md), and the proposed
-  [ADR 013](../../adr/adr-013-type-of-activity-is-always-shared.md), which must be accepted before the build starts
+  [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md), and
+  [ADR 013](../../adr/adr-013-type-of-activity-is-always-shared.md)
 
 ## Problem
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { rulesOf, type ActivityType } from '../core/activityType';
 import { isLastFigure, SHARE_PARTS, type ShareChoices, type SharePart } from '../core/sharing/choices';
 import { TRIM_CHOICES } from '../core/sharing/trim';
 import { formatMetres } from './format';
@@ -38,6 +39,7 @@ function Distances({ chosen, onChoose, disabled }: { chosen: number; onChoose: (
 }
 
 type Props = {
+  type: ActivityType;
   choices: ShareChoices;
   onChange: (part: SharePart, on: boolean) => void;
   trims: boolean;
@@ -52,11 +54,14 @@ type Props = {
 };
 
 /** Everything that the runner can choose. The labels say what is shared, also while it is collapsed. */
-export function SharePanel({ choices, onChange, trims, onTrims, metres, onMetres, hasRoute, hasElevation, disabled }: Props) {
+export function SharePanel({ type, choices, onChange, trims, onTrims, metres, onMetres, hasRoute, hasElevation, disabled }: Props) {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const ends = trims ? t('share.hidden', { value: formatMetres(metres, i18n.language) }) : t('share.visible');
-  const parts = SHARE_PARTS.filter((part) => choices[part] && (part !== 'map' || hasRoute)).map((part) => t(`share.parts.${part}`));
+  const nameOfPart = (part: SharePart) =>
+    t(rulesOf(type).usesSpeed && (part === 'moving' || part === 'total') ? `share.speedParts.${part}` : `share.parts.${part}`);
+  // Not a choice, so that everyone sees that it is shared too.
+  const parts = [t(`type.${type}`), ...SHARE_PARTS.filter((part) => choices[part] && (part !== 'map' || hasRoute)).map(nameOfPart)];
   return (
     <Card>
       <Pressable
@@ -96,7 +101,7 @@ export function SharePanel({ choices, onChange, trims, onTrims, metres, onMetres
               return (
                 <View key={part} style={styles.part}>
                   <Switch
-                    title={t(`share.parts.${part}`)} on={choices[part]} onChange={(on) => onChange(part, on)}
+                    title={nameOfPart(part)} on={choices[part]} onChange={(on) => onChange(part, on)}
                     disabled={disabled || isLast}
                   />
                   {isLast && <Muted small>{t('share.last')}</Muted>}

@@ -1,4 +1,5 @@
 import { paceSPerKm } from './analysis/analyze';
+import { ACTIVITY_TYPES, type ActivityType } from './activityType';
 import type { RunSummary } from './types';
 
 /** Months since the year 0, so that the next month is one more. */
@@ -24,25 +25,37 @@ export function monthRange(runs: RunSummary[], current: Month): { first: Month; 
   return { first, last };
 }
 
-export type MonthTotals = {
-  runs: RunSummary[];
+export type TypeTotals = {
+  type: ActivityType;
+  count: number;
   distanceM: number;
   /** Null when it is not known for any of the runs. */
   movingS: number | null;
   paceSPerKm: number | null;
 };
 
-export function monthTotals(all: RunSummary[], month: Month): MonthTotals {
-  const runs = all.filter((run) => monthOf(run.startedAt, run.utcOffsetMin) === month);
+function totalsOf(type: ActivityType, runs: RunSummary[]): TypeTotals {
   const distance = (of: RunSummary[]) => of.reduce((total, run) => total + run.distanceM, 0);
   const moving = (of: RunSummary[]) => of.reduce((total, run) => total + (run.movingS ?? 0), 0);
   const known = runs.filter((run) => run.movingS !== null);
   // A run without distance would make the pace look slower than it was.
   const withDistance = known.filter((run) => run.distanceM > 0);
   return {
-    runs,
+    type,
+    count: runs.length,
     distanceM: distance(runs),
-    movingS: runs.length > 0 && known.length === 0 ? null : moving(known),
+    movingS: known.length === 0 ? null : moving(known),
     paceSPerKm: paceSPerKm(moving(withDistance), distance(withDistance)),
   };
+}
+
+/** `types` only has those with an activity in this month, with the longest distance first. */
+export type MonthTotals = { runs: RunSummary[]; types: TypeTotals[] };
+
+export function monthTotals(all: RunSummary[], month: Month): MonthTotals {
+  const runs = all.filter((run) => monthOf(run.startedAt, run.utcOffsetMin) === month);
+  const types = ACTIVITY_TYPES.map((type) => totalsOf(type, runs.filter((run) => run.type === type)))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.distanceM - a.distanceM);
+  return { runs, types };
 }

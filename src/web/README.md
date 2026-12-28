@@ -1,8 +1,8 @@
-# Test dashboard and shared runs
+# Test dashboard and shared activities
 
 This folder has two things: a test dashboard for GPX files that runs only on your computer, and the
-[pages of shared runs](#shared-runs) on `share.draf.run`. Later, the dashboard is also for managing the platform
-and for debugging runs that runners choose to send. It never gives access to other runs.
+[pages of shared activities](#shared-activities) on `share.draf.run`. Later, the dashboard is also for managing the platform
+and for debugging activities that people choose to send. It never gives access to other activities.
 
 ## Test dashboard
 
@@ -22,15 +22,15 @@ Open http://127.0.0.1:5173. The port listens on loopback only. Stop with Ctrl+C,
 
 In this folder: `npm ci`, then `npm run dev`, `npm test` or `npm run typecheck`.
 
-- The run analysis is in [`src/app/src/core/analysis/`](../app/src/core/analysis/) and shared
+- The analysis is in [`src/app/src/core/analysis/`](../app/src/core/analysis/) and shared
   with the Android app. Reading GPX files is in `src/lib/gpx.ts`.
 - The dashboard is in English. All text is in `src/locales/`, in English and Dutch.
 - A file of the maximum size, 20 MB, holds about two days of running. The page then stops
   responding for a few seconds; a normal run takes less than half a second.
 
-## Shared runs
+## Shared activities
 
-[`share/`](share/) has the page of `share.draf.run`: a shared run. The privacy text is on `draf.run`, and the old address forwards to it. The page is
+[`share/`](share/) has the page of `share.draf.run`: a shared activity. The privacy text is on `draf.run`, and the old address forwards to it. The page is
 in Dutch for a browser set to Dutch, and in English for every other browser. It uses the map and charts of
 the test dashboard. The API is in [`src/functions/`](../functions/README.md), and
 [`infra/`](../../infra/README.md) describes Azure.

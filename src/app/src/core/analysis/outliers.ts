@@ -3,32 +3,30 @@ import { haversineM, type Place } from './geo';
 /** A point with a time in milliseconds. */
 export type TimedPoint = Place & { t: number; ele: number | null };
 
-const MAX_SPEED_MPS = 10;
-
 /** Number of mutually consistent points after which a jump is believed. */
 const RELOCATION_POINTS = 5;
 
-const isPlausible = (from: TimedPoint, to: TimedPoint): boolean =>
-  haversineM(from, to) <= (MAX_SPEED_MPS * (to.t - from.t)) / 1000;
+const isPlausible = (from: TimedPoint, to: TimedPoint, maxSpeedMps: number): boolean =>
+  haversineM(from, to) <= (maxSpeedMps * (to.t - from.t)) / 1000;
 
 /**
- * Drops points that would require an impossible running speed. Input is one segment with strictly increasing
+ * Drops points that would require an impossible speed. Input is one segment with strictly increasing
  * times. A lasting jump starts a new segment, so that it is never counted as distance.
  */
-export function withoutOutliers(segment: TimedPoint[]): TimedPoint[][] {
+export function withoutOutliers(segment: TimedPoint[], maxSpeedMps: number): TimedPoint[][] {
   const result: TimedPoint[][] = [];
   let chain: TimedPoint[] = [];
   let pending: TimedPoint[] = [];
 
   for (const point of segment) {
     const previous = chain.at(-1);
-    if (!previous || isPlausible(previous, point)) {
+    if (!previous || isPlausible(previous, point, maxSpeedMps)) {
       chain.push(point);
       pending = [];
       continue;
     }
     const last = pending.at(-1);
-    if (last && !isPlausible(last, point)) pending = [];
+    if (last && !isPlausible(last, point, maxSpeedMps)) pending = [];
     pending.push(point);
     if (pending.length < RELOCATION_POINTS) continue;
 

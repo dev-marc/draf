@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { elevationDomain, niceTicks, paceDomain, type ChartRow } from '../../../app/src/core/analysis/chart';
+import { elevationDomain, niceTicks, paceDomain, SPEED_STEPS, speedDomain, toSpeedRows, type ChartRow } from '../../../app/src/core/analysis/chart';
 import { formatNumber, formatPace } from '../lib/format';
 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -74,6 +74,37 @@ export function PaceChart({ rows }: { rows: Pick<ChartRow, 'km' | 'pace'>[] }) {
         </ResponsiveContainer>
       ) : (
         <p className="muted">{t('charts.noPace')}</p>
+      )}
+    </Panel>
+  );
+}
+
+export function SpeedChart({ rows }: { rows: Pick<ChartRow, 'km' | 'pace'>[] }) {
+  const { t, x, tooltip, locale } = useAxis(rows);
+  const speeds = toSpeedRows(rows);
+  const domain = speedDomain(speeds);
+  return (
+    <Panel title={t('charts.speed')} hint={domain ? t('charts.speedHint') : undefined}>
+      {domain ? (
+        <ResponsiveContainer width="100%" height={220}>
+          <LineChart data={speeds} margin={margin}>
+            <CartesianGrid stroke="var(--line)" vertical={false} />
+            <XAxis {...x} />
+            <YAxis
+              allowDataOverflow
+              domain={domain}
+              ticks={niceTicks(domain[0], domain[1], SPEED_STEPS)}
+              tick={tick}
+              stroke="var(--line-strong)"
+              width={44}
+              tickFormatter={(v: number) => formatNumber(v, locale)}
+            />
+            <Tooltip {...tooltip} formatter={(v) => [formatNumber(Number(v), locale, 1), t('charts.speed')]} />
+            <Line dataKey="speed" stroke="var(--ink)" strokeWidth={2} dot={false} isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      ) : (
+        <p className="muted">{t('charts.noSpeed')}</p>
       )}
     </Panel>
   );

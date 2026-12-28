@@ -36,6 +36,8 @@
 .share .legend__start { width: 12px; height: 12px; background: var(--lime); }
 .share .legend__finish { width: 12px; height: 12px; background: var(--ink); border: 0; }
 .share .title--page { font-size: 32px; line-height: 1.15; overflow-wrap: anywhere; margin: 0; }
+.share .heading { display: flex; align-items: flex-start; gap: var(--space-3); }
+.share .type { flex: none; width: 36px; height: 36px; fill: none; stroke: var(--lime); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .share .moment { margin-top: var(--space-1); }
 /* Of a route without a map, like in the app. */
 .share .route { margin: 0; background: var(--map-plain); }
@@ -54,3 +56,7 @@
 @media (min-width: 860px) {
   .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; }
 }
+/* "Beweegsnelheid" does not fit in half of a narrow screen. */
+.share dt { hyphens: auto; overflow-wrap: anywhere; }
+/* The slant of a title sticks out to the right. */
+.share .heading { margin-right: var(--space-2); }

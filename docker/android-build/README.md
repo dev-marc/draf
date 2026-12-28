@@ -70,7 +70,7 @@ By the owner, by hand. GitHub has no access to Google Play. [ADR 011](../../.doc
 4. Fill in what Google asks. Useful for that:
    - Privacy policy: `https://draf.run/privacy.html`.
    - Draf has no account, no ads and no tracking.
-   - Location: precise, only while recording a run that the runner started, with a notification. Draf does not ask for location in the background. It uses a foreground service of the type location.
+   - Location: precise, only while recording an activity that the runner started, with a notification. Draf does not ask for location in the background. It uses a foreground service of the type location.
    - Data leaves the phone only if the runner shares a run, turns on the cloud backup or turns on the map. Shared runs and backups are encrypted on the phone.
 5. Set up a closed test and add the addresses of the beta testers. The Play Console says how many testers you need and for how long.
 
