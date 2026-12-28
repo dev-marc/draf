@@ -35,6 +35,7 @@ in kilometres. The values are in [`activityType.ts`](src/app/src/core/activityTy
 | [`src/app/src/core/analysis/`](src/app/src/core/analysis/) | The analysis of activities in TypeScript, shared by the app and the web pages |
 | [`src/web/`](src/web/README.md) | In React and Vite: a test dashboard for GPX files, and the pages of shared activities on `share.draf.run` |
 | [`src/functions/`](src/functions/README.md) | The .NET 10 API on Azure Functions that keeps shared activities and encrypted cloud backups |
+| [`src/store/`](src/store/) | The page of Draf in Google Play: images, texts and release notes, in English and Dutch |
 | [`src/site/`](src/site/) | The website `draf.run`, in plain HTML and CSS, in English and Dutch |
 | [`infra/`](infra/README.md) | The Azure template, and how to set it up |
 

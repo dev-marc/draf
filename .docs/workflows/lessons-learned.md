@@ -18,6 +18,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   on Windows but hit a time limit on Linux, where syncing to disk was slower.
 - **Check that a scan covered everything before trusting a clean result.** `npm sbom --omit dev`
   listed 45 of about 500 packages, without `expo` and `react-native`, and gave no warning.
+- **A check against Git history must fail when that history is missing.** A workflow without all tags compared the release
+  notes with nothing, and passed.
 - **Run new tests several times in a row.** Tests of the upload limits passed the first time and failed
   later, because an earlier run had left its counters in the storage emulator.
 - **Check what a temporary environment inherits.** Azure Static Web Apps copies the settings of a site,

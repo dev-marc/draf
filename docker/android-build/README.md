@@ -22,7 +22,7 @@ If this run stops halfway, run the script again and follow its message. An exist
 GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.github/workflows/android.yml). Merging a pull request that changes the app is enough:
 
 1. The tests run, then the APK and the app bundle (AAB) are built, signed and checked. The [security checks](#security-checks) must pass too.
-2. `draf-<version>.apk`, its checksum, `draf-<version>.aab` for Google Play and the list of packages (`draf-<version>.cdx.json`) become a [GitHub release](https://github.com/dev-marc/draf/releases).
+2. `draf-<version>.apk`, its checksum, `draf-<version>.aab` for [Google Play](#google-play) and the list of packages (`draf-<version>.cdx.json`) become a [GitHub release](https://github.com/dev-marc/draf/releases).
 3. The [website](https://draf.run/) shows the new version and checksum.
 4. All but the 5 newest releases are deleted. Their tags stay, so a version can be found back in Git and its number is not used again.
 
@@ -58,9 +58,29 @@ The release you make by merging installs over the test build. If you do not merg
 
 A pull request from a fork gets no APK, because GitHub does not give it the signing key.
 
-### Upload to Google Play
+### Google Play
 
-By the owner, by hand. GitHub has no access to Google Play. [ADR 011](../../.docs/adr/adr-011-app-bundle-and-shared-key-for-google-play.md) has the reasons.
+After a release, GitHub puts the app bundle in the closed test by itself. The store page and production wait for the owner. [ADR 015](../../.docs/adr/adr-015-github-uploads-to-google-play.md) has the reasons, and [ADR 011](../../.docs/adr/adr-011-app-bundle-and-shared-key-for-google-play.md) those for the signing key. Google can still review each change before it is visible.
+
+| What | When | What the owner does |
+|---|---|---|
+| Closed test | After each release, as the last job of **Android app** | Nothing |
+| Store page | After a merge that changes images or texts in `src/store/` | Open the run of **Google Play** under **Actions**, choose **Review deployments** and approve |
+| Production | When the owner wants | Under **Actions**, open **Google Play**, choose **Run workflow** on `main`, type the version, such as `1.3.7`, and approve. Google must have given production access first |
+
+**The store page** is in [`src/store/`](../../src/store/): one folder for each language, with the texts, the feature graphic and the screenshots, and one icon for both. Screenshots are shown in the order of their names. There are only screenshots for phones, because Draf is presented as a phone app. For tablets, add the folder `tablet-7-inch` or `tablet-10-inch`. Do not change these in the Play Console: the next approved upload overwrites that. Google's limits are in [`scripts/store.mjs`](../../scripts/store.mjs), and only PNG files are accepted. Check them with:
+
+```powershell
+node scripts/store.mjs check
+```
+
+A merge can change both the app and the store page. Google reviews one change at a time, so approve the store page only after the closed test is through its review. Otherwise the second one stops, and has to be run again.
+
+**Release notes:** each pull request that makes a release has new texts in `src/store/<language>/release-notes.txt`, at most 500 characters. The pull request fails if they are the same as in the last release.
+
+A comment on the pull request shows the release notes and which images and texts change.
+
+#### Set up the app
 
 **Once, while setting up the app in the [Play Console](https://play.google.com/console):**
 
@@ -74,7 +94,45 @@ By the owner, by hand. GitHub has no access to Google Play. [ADR 011](../../.doc
    - Data leaves the phone only if the runner shares a run, turns on the cloud backup or turns on the map. Shared runs and backups are encrypted on the phone.
 5. Set up a closed test and add the addresses of the beta testers. The Play Console says how many testers you need and for how long.
 
-**For each version:** download `draf-<version>.aab` from the [GitHub release](https://github.com/dev-marc/draf/releases) and upload it to the test. Upload only files from a release, not from a pull request. Google refuses a build number that was already used.
+6. **Upload the first version by hand**, because Google's API only works after that. Download `draf-<version>.aab` from the [GitHub release](https://github.com/dev-marc/draf/releases). Never use a file from a pull request: Google refuses a build number that was already used.
+
+#### Give GitHub access
+
+Once, by the owner. An agent must not handle the key. Names in the screens of Google can differ.
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/), make a project and turn on the **Google Play Android Developer API**.
+2. Under **IAM & Admin**, **Service Accounts**, make an account without any role in the project. Open it, and under **Keys** make a new key of the type JSON. Your browser downloads it.
+3. In the Play Console, under **Users and permissions**, invite the email address of that account. Give it no rights for the whole account, only for the app Draf: view app information, release to testing tracks, release to production, and manage the store presence.
+4. On GitHub, under **Settings**, **Environments**, make two environments. **Do this before the key is added**:
+   - `google-play-test`: under **Deployment branches and tags**, allow only the branch `main`.
+   - `google-play`: the same, and under **Required reviewers** add yourself. Leave **Prevent self-review** off.
+5. Add the key to both, in PowerShell. Use the name of your own file:
+
+   ```powershell
+   [IO.File]::ReadAllText("$HOME\Downloads\key.json") | gh secret set GOOGLE_PLAY_KEY --env google-play-test --repo dev-marc/draf
+   ```
+
+   ```powershell
+   [IO.File]::ReadAllText("$HOME\Downloads\key.json") | gh secret set GOOGLE_PLAY_KEY --env google-play --repo dev-marc/draf
+   ```
+
+6. Delete the downloaded file. You can always make a new key.
+
+Never add this key as a secret of the whole repository: pull requests could then read it. Without the key, a release works as usual and the upload is skipped.
+
+**If the key leaks:** delete it in the Google Cloud Console, under **Keys** of the service account. It stops working. Then make a new one and repeat steps 5 and 6.
+
+#### If an upload fails
+
+The GitHub release and the website are not affected, and nothing changed in Google Play. The log says why.
+
+- **"Google is still reviewing an earlier change":** wait until the Play Console shows that the review is done, open the run and choose **Re-run failed jobs**. This works for 14 days after a release. After that, upload the app bundle of the release by hand.
+- **"No track alpha":** you made your own closed test. Change `TEST_TRACK` in `scripts/google-play.mjs` to its name in the message.
+- **"Already has build …":** a newer version is there. If it says `completed`, nothing has to be done. If it says `draft`, finish or delete that draft in the Play Console, and run the job again. With another status, look at that release in the Play Console first.
+- **"With the status halted" or "inProgress":** that release was stopped or given to a part of the users in the Play Console. Finish it there.
+- **The release was made, but the job for the closed test was skipped** because the last step of the release failed: upload the app bundle of the release by hand.
+- **The store page must be compared again**, for example after you rejected a change: run **Google Play** by hand and leave the version empty.
+- **Another error:** often something is not filled in yet in the Play Console, or the account misses a right.
 
 ### If a release fails
 
