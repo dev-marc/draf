@@ -39,7 +39,7 @@ function Figure({ label, name = label, value, unit, size }: FigureProps) {
 }
 
 /** In dp, with the bars of Android. */
-const TALL = 780;
+const TALL = 800;
 
 const km = (t: TFunction): string => t('record.km', { value: '' }).trim();
 

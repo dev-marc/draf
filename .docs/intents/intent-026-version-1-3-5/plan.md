@@ -35,3 +35,23 @@ Builds [intent-026](intent.md).
 ## Check
 
 By `reviewer` and `tester`, because this is a new feature that touches recording and the map.
+
+## Result
+
+All passed, none skipped:
+
+| Check | Passed |
+|---|---|
+| App: unit tests, interface tests | 511, 312 |
+| Web pages | 137 |
+| Scripts and website | 46 |
+| Type checks, web build of shared links | yes |
+
+- During the build, the owner asked for a table of the types in the README, white text on the recording screen and figures of the same
+  size. The intent and mockups were changed for that.
+- `reviewer` approved both times. `tester` rejected the first version: in a pause without the map, the figures did not fit on a small
+  phone, and four tests did not notice a mistake. It approved the version after one fix.
+- After that, the limit for the large figures went from 780 to 800 dp, as the reviewer advised, and a test for the two columns was
+  added.
+
+Not checked: the app on a phone, with the real map, GPS, battery and screen, and an Android build.

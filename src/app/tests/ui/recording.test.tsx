@@ -134,9 +134,14 @@ describe('the figures', () => {
     const { app } = await recording();
     await app.run(60, 4);
     const size = () => StyleSheet.flatten(app.screen.getByText('1:00').props.style).fontSize;
-    expect(size()).toBe(44);
+    // Next to each other, and not below each other.
+    const sharesRow = () => {
+      const row = JSON.stringify(app.screen.getByLabelText(/^Distance/).parent!.parent!.toJSON());
+      return [row.includes('Time 1:00'), row.includes('Current pace')];
+    };
+    expect([size(), sharesRow()]).toEqual([44, [true, false]]);
     await app.tap('Pause');
-    expect(size()).toBe(44);
+    expect([size(), sharesRow()]).toEqual([44, [true, false]]);
   });
 
   it('have the same average on the page of the activity', async () => {

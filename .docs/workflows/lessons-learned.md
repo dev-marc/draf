@@ -59,6 +59,10 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **Mark background work as done only after its result is saved.** Runs were marked first, so closing the app halfway would have
   left them without a moving time. Count the attempts instead, so that a crash still does not repeat at every start.
 - **Test a rollback by failing the second write.** A test that fails the first write also passes without a transaction.
+- **Made-up GPS jitter must not repeat within the measured time.** Jitter with a period of 3 seconds fell exactly in a window of 15
+  seconds, so the speed was always 0 and a missing limit was not noticed.
+- **Look at a layout in its fullest state on the smallest phone.** The recording screen was checked while recording, but only did not
+  fit in a pause, with one more button.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
   started with a capital, and no test looked at that text in Dutch.
 
