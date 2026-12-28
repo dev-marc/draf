@@ -35,8 +35,9 @@ describe('the current pace', () => {
     expect(live('road', ...line(0, 60, 2), ...line(61, 15, 4, 124)).paceSPerKm).toBeCloseTo(250, 0);
   });
 
+  // A step pattern that does not fit in the 15 seconds, so that there is always some speed left.
   it('is gone when standing still, also with the jitter of GPS', () => {
-    const still = Array.from({ length: 40 }, (_, s) => fix(fixAt((61 + s) * 1000, 180 + (s % 3) - 1)));
+    const still = Array.from({ length: 40 }, (_, s) => fix(fixAt((61 + s) * 1000, 180 + (s % 4) - 1.5)));
     for (let seconds = 16; seconds <= 40; seconds++) {
       expect(live('road', ...line(0, 60, 3), ...still.slice(0, seconds)).paceSPerKm).toBeNull();
     }

@@ -27,7 +27,7 @@ export function RecordingMap({ live }: { live: Live }) {
 const styles = StyleSheet.create({
   // On a small phone, the map gets smaller and not the figures.
   frame: {
-    flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 120, justifyContent: 'center', overflow: 'hidden',
+    flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 96, justifyContent: 'center', overflow: 'hidden',
     backgroundColor: mapColors.bg, borderBottomWidth: 4, borderBottomColor: colors.lime,
   },
   searching: { margin: space[3], paddingHorizontal: space[3], paddingVertical: space[2], textAlign: 'center', backgroundColor: colors.bg },

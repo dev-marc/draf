@@ -392,7 +392,7 @@ const createMapLibre = () => {
     },
     Layer: ({ id, filter, paint }: MapLayer) => {
       mapState.layers.push({ id, filter, paint });
-      return null;
+      return React.createElement(View, { testID: `layer-${id}` });
     },
     Marker: ({ id, lngLat, children }: { id?: string; lngLat: [number, number]; children: never }) => {
       mapState.marks.push(lngLat);

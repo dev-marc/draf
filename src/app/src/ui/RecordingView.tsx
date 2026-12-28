@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { ActivityType } from '../core/activityType';
@@ -37,6 +37,9 @@ function Figure({ label, name = label, value, unit, size }: FigureProps) {
     </View>
   );
 }
+
+/** In dp, with the bars of Android. */
+const TALL = 780;
 
 const km = (t: TFunction): string => t('record.km', { value: '' }).trim();
 
@@ -132,8 +135,11 @@ function Recording({ view, state, now, busy, notices, onPause, onResume, onStop,
   const currentPace = paused || gps !== 'ok' ? null : state.live.paceSPerKm;
   // The same calculation as on the page of the activity.
   const averagePace = paceSPerKm(timeMs / 1000, state.distanceM);
+  // Below each other, four large figures only fit on a tall phone, also when paused with the extra button.
+  const { height } = useWindowDimensions();
+  const inPairs = showsMap || height < TALL;
   // All equally important, so all the same size.
-  const size = showsMap ? 44 : 60;
+  const size = inPairs ? 44 : 60;
 
   const figures = [
     <Figure key="distance" label={t('record.distance')} value={formatKm(state.distanceM, i18n.language)} unit={km(t)} size={size} />,
@@ -156,7 +162,7 @@ function Recording({ view, state, now, busy, notices, onPause, onResume, onStop,
       {showsMap && <RecordingMap live={state.live} />}
       <ScrollView style={showsMap ? styles.below : styles.screen} contentContainerStyle={[styles.figures, !showsMap && styles.figuresOnly]}>
         {notices}
-        {showsMap ? (
+        {inPairs ? (
           <>
             {[figures.slice(0, 2), figures.slice(2)].map((pair, i) => (
               <View key={i} style={styles.row}>

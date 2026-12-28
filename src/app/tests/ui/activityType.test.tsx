@@ -204,6 +204,12 @@ it('shares the new type after a change', async () => {
   expect(panel.props.accessibilityLabel).not.toMatch(/Road running|pace/);
 });
 
+/** Text in a drawing, which is not in the text of a page. */
+const textIn = (node: unknown): string[] => {
+  const { props, children } = node as { props: { content?: string }; children: unknown[] };
+  return [...(props.content ? [props.content] : []), ...children.flatMap((child) => (typeof child === 'object' ? textIn(child) : [String(child)]))];
+};
+
 it('shows a swim in minutes per 100 metres, with splits of 500 metres, and never per kilometre', async () => {
   const phone = newPhone();
   const store = createSqlRunStore(phone.db);
@@ -221,6 +227,10 @@ it('shows a swim in minutes per 100 metres, with splits of 500 metres, and never
   }
   app.screen.getByLabelText(/^m 2(49|50) m, Time /);
   app.screen.getByText(en.charts.pace100);
+  // The axis of the chart is per 100 m too: 2:00, and not 20:00.
+  const axis = app.screen.getByLabelText(en.charts.paceAlt);
+  expect(textIn(axis)).toContain('2:00');
+  expect(textIn(axis).filter((text) => /^\d\d:/.test(text))).toEqual([]);
   expect(words(app)).not.toMatch(/\/km|km\/h|per kilometre|speed/i);
 });
 

@@ -22,6 +22,7 @@ beforeEach(() => jest.useFakeTimers({ now: T0 }));
 afterEach(async () => {
   await closeApp();
   jest.restoreAllMocks();
+  jest.dontMock('react-native/Libraries/Utilities/useWindowDimensions');
   jest.useRealTimers();
 });
 
@@ -114,6 +115,30 @@ describe('the figures', () => {
     app.screen.getByLabelText('Current pace – /km');
   });
 
+  it('show a dash for the current pace when standing still, also while GPS moves a little', async () => {
+    const { app } = await recording();
+    await app.run(30, 3);
+    for (let s = 0; s < 20; s++) {
+      await app.wait(1000);
+      await app.position({ coordinates: { latitude: -45 + (90 + (s % 4) - 1.5) / 111195, longitude: -30 } });
+    }
+    app.screen.getByText(en.gps.ok);
+    app.screen.getByLabelText('Current pace – /km');
+    app.screen.getByLabelText(/^Average pace \d+:\d\d \/km$/);
+  });
+
+  it('get smaller on a small phone, so that all of them also fit in a pause without the map', async () => {
+    jest.doMock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+      __esModule: true, default: () => ({ width: 360, height: 640, scale: 2, fontScale: 1 }),
+    }));
+    const { app } = await recording();
+    await app.run(60, 4);
+    const size = () => StyleSheet.flatten(app.screen.getByText('1:00').props.style).fontSize;
+    expect(size()).toBe(44);
+    await app.tap('Pause');
+    expect(size()).toBe(44);
+  });
+
   it('have the same average on the page of the activity', async () => {
     const { app } = await recording();
     await app.run(300, 3);
@@ -186,6 +211,15 @@ describe('the map', () => {
     expect(JSON.stringify(app.screen.getByTestId('marker-position', { includeHiddenElements: true }))).toContain('"rotate":"0deg"');
   });
 
+  it.each([['east', 1, '90deg'], ['west', -1, '270deg']])('turns the arrow to the %s', async (_, direction, angle) => {
+    const { app } = await recording({ map: true });
+    for (let s = 0; s < 15; s++) {
+      await app.wait(1000);
+      await app.position({ coordinates: { latitude: -45, longitude: -30 + (direction * s * 3) / 78627 } });
+    }
+    expect(JSON.stringify(app.screen.getByTestId('marker-position', { includeHiddenElements: true }))).toContain(`"rotate":"${angle}"`);
+  });
+
   it('stops following after a touch, and starts again with Follow me', async () => {
     const { app } = await recording({ map: true });
     await app.run(10);
@@ -215,6 +249,10 @@ describe('the map', () => {
     await app.run(10);
     app.screen.getByLabelText('Time 0:32');
     expect([failed(), map(app).jumps.at(-1)]).toEqual([true, map(app).markers.position]);
+    // The arrow, the start and both lines of the route are still visible.
+    for (const id of ['marker-position', 'marker-start', 'layer-track-casing', 'layer-track-line', 'layer-track-last-casing', 'layer-track-last-line']) {
+      app.screen.getByTestId(id);
+    }
     await app.run(21);
     expect(failed()).toBe(false);
   });

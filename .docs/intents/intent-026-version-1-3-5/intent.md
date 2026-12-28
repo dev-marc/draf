@@ -75,7 +75,8 @@ credit on the map. The owner chose this and the equal sizes on 28 December 2026,
 
 - The switch starts as the existing map setting and counts only for this recording. It does not change the setting. If Android closes
   the app during a recording, the switch follows the setting again.
-- With the map off, Draf asks nothing from OpenStreetMap and the figures are larger.
+- With the map off, Draf asks nothing from OpenStreetMap and the figures are larger. On a phone lower than 780 dp they keep the size
+  and layout they have with the map, because they would not fit in a pause otherwise.
 - The map follows you, with north up. A lime arrow with a dark edge points in the direction you move, and keeps its last direction
   when you stand still.
 - The recorded route is on the map with its start. Pauses are not connected.
