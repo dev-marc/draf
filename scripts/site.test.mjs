@@ -281,8 +281,10 @@ test('has a menu button for phones on every page, right before the menu', () => 
 
 test('shows the activity list first, and the recording screen at what Draf does', () => {
   for (const [text, list, pause] of [[html, 'Activities', 'Pause'], [htmlNl, 'Activiteiten', 'Pauze']]) {
+    assert.equal(text.match(/<div class="map">/g).length, 1);
     const [hero, features] = [text.slice(text.indexOf('<main'), text.indexOf('<section')), /<section id="features">[\s\S]*?<\/section>/.exec(text)[0]];
     assert.ok(hero.includes(`>${list}</span>`) && !hero.includes(`>${pause}</span>`));
+    assert.ok(features.includes('<div class="map">') && features.match(/class="d s44"/g).length === 4);
     assert.ok(features.includes(`>${pause}</span>`) && !features.includes(`>${list}</span>`));
   }
 });

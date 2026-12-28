@@ -97,6 +97,7 @@ credit on the map. The owner chose this and the equal sizes on 28 December 2026,
 - One new direct dependency: `expo-keep-awake`, which is free and already part of Expo. There are no costs and no new ADR.
 - The release is 1.3.5. `scripts/version.mjs` gets a lowest patch number, so 1.3.1 to 1.3.4 are skipped and 1.3.6 follows.
 - The website, privacy page and README name the seven types. The row of icons on the homepage gets the two new ones.
+  The example of the recording screen there shows the new layout, as the owner asked on 28 December 2026.
 
 ## Out of scope
 
