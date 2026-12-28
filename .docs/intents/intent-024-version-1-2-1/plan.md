@@ -37,3 +37,20 @@ By `reviewer` and `tester`, because this changes how runs are stored and what is
 - The checks: type checks, unit tests and interface tests of the app; tests and build of the web pages; tests of the scripts.
 - In a browser: all six pages at 320, 390, 760, 761, 900 and 1300 px, with the menu opened by keyboard and closed by click.
 - The Android build runs on GitHub, for the pull request.
+
+## Result
+
+Checked at `5a5e584`. All passed, none skipped:
+
+| Check | Passed |
+|---|---|
+| App: unit tests, interface tests | 459, 273 |
+| Web pages | 130 |
+| Scripts and website | 45 |
+| Type checks, web builds, the menu in a browser | yes |
+
+Both agents rejected the first version and approved it after one fix. The reviewer found that a run kept its dash when Android
+closed the app during the analysis. The tester found a check for the column "Climb" that could not fail. After three attempts
+that were cut off or could not be saved, a run keeps its dash until the runner opens it.
+
+Not checked: the app on a phone, and the badge "Security", which first runs on `main`.

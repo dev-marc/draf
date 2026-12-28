@@ -32,6 +32,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   check for the absence of the old text passes for the wrong reason.
 - **Use a separate worktree when another session may use the folder.** One switched the branch while an
   agent was testing.
+- **Search hidden elements too in checks that something is not shown.** React Native Testing Library skips what is hidden from
+  screen readers, so a check for a missing table column passed while the column was there.
 
 ## Android app
 
@@ -54,6 +56,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   screen took its place.
 - **Never hold a lock while a picker or share menu is open.** If Android destroys the
   screen meanwhile, Expo's promise never settles and the lock stays forever.
+- **Mark background work as done only after its result is saved.** Runs were marked first, so closing the app halfway would have
+  left them without a moving time. Count the attempts instead, so that a crash still does not repeat at every start.
 
 ## Windows
 
