@@ -58,6 +58,9 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   screen meanwhile, Expo's promise never settles and the lock stays forever.
 - **Mark background work as done only after its result is saved.** Runs were marked first, so closing the app halfway would have
   left them without a moving time. Count the attempts instead, so that a crash still does not repeat at every start.
+- **Test a rollback by failing the second write.** A test that fails the first write also passes without a transaction.
+- **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
+  started with a capital, and no test looked at that text in Dutch.
 
 ## Windows
 

@@ -1,6 +1,6 @@
 # Draf for Android
 
-Records an activity with GPS: running, walking or cycling. The code calls every activity a run. The app, shows its statistics, charts and route, shares it with a link or as a GPX file, and exports and restores all runs, with or without a password. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
+Records an activity with GPS: running, walking or cycling. The code calls every activity a run. The app shows the statistics, charts and route, shares it with a link or as a GPX file, and exports and restores all runs, with or without a password. The build contract is [`.docs/designs/android-app-v1.md`](../../.docs/designs/android-app-v1.md).
 
 ## Commands
 

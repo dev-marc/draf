@@ -239,7 +239,7 @@ GPS status: searching = no accepted fix received for 10 s, measured on the phone
 export type Fix = { t: number; lat: number; lon: number; alt: number | null; mslAlt: number | null; acc: number | null };
 export type RunStatus = 'recording' | 'paused' | 'finished';
 export type Segment = { seq: number; startedAt: number; endedAt: number | null };
-export type RunSummary = { id: string; status: RunStatus; startedAt: number; endedAt: number | null;
+export type RunSummary = { id: string; type: ActivityType; status: RunStatus; startedAt: number; endedAt: number | null;
   utcOffsetMin: number; timeZone: string; elapsedMs: number; distanceM: number; movingS: number | null; pointCount: number }; // pointCount = exportable points
 export type NewRun = Pick<RunSummary, 'id' | 'type' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
 export type RunData = { run: RunSummary; segments: Array<Segment & { fixes: Fix[] }> };
@@ -285,7 +285,7 @@ export type ControllerView = { state: RecorderState; saveFailed: boolean; gpsErr
   lastFixAt: number | null }; // now() when the last accepted fix came in; null after start and resume. Also has `found`: the last fix before Start
 export function createController(d: { store: RunStore; source: LocationSource; now(): number; newRun(type: ActivityType): NewRun }): {
   search(): Promise<void>; stopSearch(): Promise<void>; // before Start; neither rejects
-  recover(): Promise<void>; start(): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;
+  recover(): Promise<void>; start(type: ActivityType): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;
   view(): ControllerView; subscribe(l: () => void): () => void };
 
 // src/data/sqlRunStore.ts  (driver matches expo-sqlite; tests use node:sqlite)

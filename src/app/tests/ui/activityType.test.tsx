@@ -192,6 +192,28 @@ describe('on the page of an activity', () => {
   });
 });
 
+it('shares the new type after a change', async () => {
+  const app = await launch(phoneWith('road'));
+  await app.openActivity();
+  await app.tap(en.type.change);
+  await choose(app, 'Cycling');
+  await app.tap(en.type.save);
+  await app.tap(en.share.open);
+  const panel = app.screen.getByRole('button', { name: new RegExp(`^${en.share.what}`) });
+  expect(panel.props.accessibilityLabel).toMatch(/, Cycling, .*Moving time and speed/);
+  expect(panel.props.accessibilityLabel).not.toMatch(/Road running|pace/);
+});
+
+it('has a rocket on the Go button', async () => {
+  const app = await launch(newPhone());
+  const paths = (node: unknown): string[] => {
+    const { props, children } = node as { props: { d?: string }; children: unknown[] };
+    return [...(props.d ? [props.d] : []), ...children.filter((child) => typeof child === 'object').flatMap(paths)];
+  };
+  // The body, a fin on each side, the window and the flame.
+  expect(paths(app.button('Go'))).toEqual([expect.stringMatching(/^M9 15c-\.5-5 3-10\.5 11-11\.5/)]);
+});
+
 it('says on the share screen that the type is always shared, without a switch for it', async () => {
   const app = await launch(phoneWith('cycling'));
   await app.openActivity();

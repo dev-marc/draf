@@ -46,6 +46,12 @@ describe('interface text', () => {
   const flatten = (o: object, prefix = ''): [string, string][] => Object.entries(o).flatMap(([k, v]) =>
     typeof v === 'string' ? [[prefix + k, v] as [string, string]] : flatten(v, `${prefix}${k}.`));
 
+  it('calls nothing a run, in both languages', () => {
+    const wrong = [en, nl].flatMap((texts) => flatten(texts))
+      .filter(([, text]) => /\bruns?\b|\brunners?\b|loper/i.test(text.replaceAll('draf.run', '')));
+    expect(wrong).toEqual([]);
+  });
+
   it('has the agreed English copy', () => {
     expect(Object.fromEntries(flatten(en))).toMatchObject({
       'record.start': 'Go', 'record.pause': 'Pause', 'record.resume': 'Resume', 'record.stop': 'Stop',

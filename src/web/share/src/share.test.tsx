@@ -219,6 +219,13 @@ it.each([
   expect(pageLanguage(browser)).toBe(language);
 });
 
+it('calls nothing a run, in both languages', () => {
+  const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : Object.values(value as object).flatMap(texts));
+  const all = [resources.en, resources.nl].flatMap(texts);
+  expect(all.length).toBeGreaterThan(100);
+  expect(all.filter((text) => /\bruns?\b|\brunners?\b|loper/i.test(text.replaceAll('draf.run', '')))).toEqual([]);
+});
+
 it('has the same names for time and pace as the app', () => {
   const { movingTime, movingPace, time, pace } = resources.nl.translation.figures;
   expect([movingTime, movingPace, time, pace]).toEqual(['Beweegtijd', 'Beweegtempo', 'Totale tijd', 'Gemiddeld tempo']);
@@ -230,6 +237,7 @@ it('is completely Dutch in a Dutch browser, with Dutch numbers and title', async
     describePage();
     expect([document.documentElement.lang, document.title]).toEqual(['nl-NL', 'Een activiteit gedeeld met Draf']);
     await open({ ...run, name: undefined });
+    expect(screen.getByRole('status').textContent).toBe('Activiteit laden…');
     expect(await screen.findByRole('heading', { name: 'Activiteit' })).toBeTruthy();
     expect(screen.getByText('zondag 20 december 2026, 09:05')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('https://draf.run/nl/privacy.html');

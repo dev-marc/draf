@@ -52,6 +52,14 @@ describe('changing the type', () => {
     expect(() => changeActivityType(store, 'nope', 'cycling', NOW)).toThrow();
   });
 
+  it('keeps the old type when the figures cannot be stored', () => {
+    addRide();
+    const before = rows();
+    db.execSync("CREATE TRIGGER full BEFORE UPDATE OF distance_m ON runs BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    expect(() => changeActivityType(store, 'ride', 'cycling', NOW)).toThrow('disk full');
+    expect(rows()).toEqual(before);
+  });
+
   it('works without GPS points, keeps the chosen name, and does not need a new export', () => {
     store.createRun(newRun({ id: 'empty' }));
     store.finish('empty', T0 + 1000, { elapsedMs: 1000, distanceM: 0, pointCount: 0 });
