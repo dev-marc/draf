@@ -130,7 +130,8 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 export function oldNotes(cwd = process.cwd()) {
   // Everything but the newest 0 tags: all versions, with the newest first.
   const [newest] = expired(git(cwd, 'tag', '--list', 'v*').split('\n'), 0);
-  if (!newest) return [];
+  // A checkout without tags would otherwise pass without comparing anything.
+  if (!newest) throw new Error('There are no version tags to compare the release notes with. Fetch them first.');
   const { pages } = readStore(join(cwd, FOLDER));
   return Object.keys(LANGUAGES).flatMap((language) => {
     const path = `${FOLDER}/${language}/release-notes.txt`;

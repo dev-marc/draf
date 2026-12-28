@@ -122,7 +122,10 @@ const buildOf = ({ versionCodes = [] }) => Math.max(0, ...versionCodes.map(Numbe
 /** Whether everyone in this track already gets the build. A draft is not there yet, and what the owner stopped stays stopped. */
 function isThere({ releases = [] }, build, where) {
   const newest = Math.max(0, ...releases.map(buildOf));
-  if (newest > build) throw new Error(`${where} already has build ${newest}, which is newer than ${build}.`);
+  if (newest > build) {
+    const { status } = releases.find((release) => buildOf(release) === newest);
+    throw new Error(`${where} already has build ${newest} (${oneLine(status)}), which is newer than ${build}.`);
+  }
   const statuses = releases.filter((release) => buildOf(release) === build).map(({ status }) => status);
   if (statuses.includes('completed')) return true;
   const other = statuses.find((status) => status !== 'draft');
@@ -244,13 +247,15 @@ export const moveToProduction = (edit, { version }) =>
   });
 
 /** In the log, and on the page of the workflow. */
-function report(text) {
+function reportTo(summary, text) {
   console.log(text);
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+  if (summary) appendFileSync(summary, `${text}\n`);
 }
 
-async function main([command, ...args]) {
-  const { GOOGLE_PLAY_KEY: key, GITHUB_OUTPUT: output } = process.env;
+/** Tests give their own environment and `google`, with a `fetch` that does not reach Google. */
+export async function main([command, ...args], env = process.env, google = {}) {
+  const { GOOGLE_PLAY_KEY: key, GITHUB_OUTPUT: output } = env;
+  const report = (text) => reportTo(env.GITHUB_STEP_SUMMARY, text);
   const [first, build, version] = args;
   const isRight = { test: args.length === 3 && /^[1-9]\d*$/.test(build), 'store-changes': true, store: true, production: /^\d+\.\d+\.\d+$/.test(first) };
   if (!isRight[command]) throw new Error('Use: test <aab> <build> <version>, store-changes, store or production <version>, such as 1.3.7.');
@@ -263,7 +268,7 @@ async function main([command, ...args]) {
   }
   const { pages, problems } = readStore();
   if (command !== 'production') mustBeRight(problems);
-  const edit = await connect({ key });
+  const edit = await connect({ key, ...google });
   if (command === 'test') report(await uploadToTest(edit, { aab: readFileSync(first), build: Number(build), version, pages }));
   else if (command === 'store') report(await updateStore(edit, { pages }));
   else if (command === 'production') report(await moveToProduction(edit, { version: first }));

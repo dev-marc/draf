@@ -2,11 +2,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { connect, moveToProduction, PACKAGE, storeChanges, updateStore, uploadToTest } from './google-play.mjs';
+import { connect, main, moveToProduction, PACKAGE, storeChanges, updateStore, uploadToTest } from './google-play.mjs';
+import { readStore } from './store.mjs';
 
+const root = fileURLToPath(new URL('..', import.meta.url));
 const { privateKey, publicKey } = generateKeyPairSync('rsa', {
   modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' },
 });
@@ -97,7 +101,7 @@ function google({ tracks = { alpha: [], production: [] }, bundles = [], listings
     (images[type] ??= []).push(added);
     return answer(200, { image: added });
   };
-  return { calls, live: () => live, isOpen: () => draft !== null, connect: () => connect({ key, fetch, now: () => NOW }) };
+  return { calls, live: () => live, isOpen: () => draft !== null, google: { fetch, now: () => NOW }, connect: () => connect({ key, fetch, now: () => NOW }) };
 }
 
 const error = (status, message, reason) => new Response(JSON.stringify({
@@ -203,6 +207,79 @@ test('sends only what differs to the store page, and keeps the order and the res
   assert.ok(!play.calls.some((call) => call.includes(':commit')));
 });
 
+test('sends a new store page in one edit, with everything before the commit', async () => {
+  const play = google();
+  await updateStore(await play.connect(), { pages });
+  const drop = (language, type) => `DELETE /listings/${language}/${type}`;
+  const upload = (language, type) => `POST upload /listings/${language}/${type}?uploadType=media`;
+  const all = (language) => [`PUT /listings/${language}`, drop(language, 'icon'), upload(language, 'icon'),
+    drop(language, 'phoneScreenshots'), upload(language, 'phoneScreenshots'), upload(language, 'phoneScreenshots')];
+  assert.deepEqual(play.calls, ['POST /', 'GET /listings', ...all('en-US'), ...all('nl-NL'), 'POST :commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW']);
+});
+
+/** Runs the command as the workflows do, but with the imitation. Returns what it wrote for GitHub. */
+async function command(t, play, ...args) {
+  const folder = mkdtempSync(join(tmpdir(), 'draf-play-'));
+  const log = t.mock.method(console, 'log', () => {});
+  const before = process.cwd();
+  try {
+    const [output, summary, aab] = ['output', 'summary', 'draf.aab'].map((name) => join(folder, name));
+    writeFileSync(output, '');
+    writeFileSync(summary, '');
+    writeFileSync(aab, '9');
+    process.chdir(root);
+    await main(args.map((arg) => (arg === 'AAB' ? aab : arg)), { GOOGLE_PLAY_KEY: key, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary }, play.google);
+    const written = { output: readFileSync(output, 'utf8'), summary: readFileSync(summary, 'utf8') };
+    const all = JSON.stringify([written, log.mock.calls.map((call) => call.arguments)]);
+    for (const secret of ['token-1', 'PRIVATE KEY']) assert.ok(!all.includes(secret));
+    return written;
+  } finally {
+    process.chdir(before);
+    log.mock.restore();
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+test('the commands send the real store page and release to Google', async (t) => {
+  const { pages: real } = readStore(join(root, 'src/store'));
+  const play = google();
+  await command(t, play, 'test', 'AAB', '9', '1.3.9');
+  assert.deepEqual(play.live().tracks.alpha, [release(9, '1.3.9', { releaseNotes: Object.entries(real).map(([language, { releaseNotes: text }]) => ({ language, text })) })]);
+
+  const { output, summary } = await command(t, play, 'store-changes');
+  assert.equal(output, 'changed=true\n');
+  assert.match(summary, /after your approval:\n- English: title/);
+  assert.deepEqual(play.live().listings, {}, 'nothing is sent before the approval');
+
+  assert.match((await command(t, play, 'store')).summary, /sent to the store page/);
+  for (const [language, { title, images }] of Object.entries(real)) {
+    assert.equal(play.live().listings[language].title, title);
+    for (const [type, files] of Object.entries(images)) {
+      assert.deepEqual(play.live().listings[language].images[type].map(({ sha256 }) => sha256), files.map(({ sha256 }) => sha256));
+    }
+  }
+  assert.equal((await command(t, play, 'store-changes')).output, 'changed=false\n');
+
+  await command(t, play, 'production', '1.3.9');
+  assert.deepEqual(play.live().tracks.production, play.live().tracks.alpha);
+});
+
+test('the commands do not send a store page that breaks a rule', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'draf-play-'));
+  const before = process.cwd();
+  try {
+    cpSync(join(root, 'src/store'), join(folder, 'src/store'), { recursive: true });
+    writeFileSync(join(folder, 'src/store/nl-NL/title.txt'), 'x'.repeat(31));
+    process.chdir(folder);
+    for (const args of [['test', 'draf.aab', '9', '1.3.9'], ['store-changes'], ['store']]) {
+      await assert.rejects(main(args, { GOOGLE_PLAY_KEY: key }, { fetch: () => assert.fail('no request') }), /title\.txt has 31 characters/);
+    }
+  } finally {
+    process.chdir(before);
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('tells when Google gives images another fingerprint', async () => {
   assert.match(await updateStore(await google({ otherHash: true }).connect(), { pages }), /another fingerprint/);
   assert.doesNotMatch(await updateStore(await google().connect(), { pages }), /another fingerprint/);
@@ -272,7 +349,7 @@ test('never shows the key, and keeps an error of Google on one line', async () =
 test('without a key the automatic steps are skipped, and what the owner starts fails', () => {
   const script = fileURLToPath(new URL('google-play.mjs', import.meta.url));
   const run = (...args) => spawnSync(process.execPath, [script, ...args],
-    { encoding: 'utf8', cwd: fileURLToPath(new URL('..', import.meta.url)), env: { PATH: process.env.PATH, GOOGLE_PLAY_KEY: '' } });
+    { encoding: 'utf8', cwd: root, env: { PATH: process.env.PATH, GOOGLE_PLAY_KEY: '' } });
   for (const args of [['test', 'draf.aab', '9', '1.3.9'], ['store-changes']]) {
     const { status, stdout } = run(...args);
     assert.equal(status, 0);
@@ -286,10 +363,11 @@ test('without a key the automatic steps are skipped, and what the owner starts f
   for (const args of [[], ['production', 'latest'], ['production'], ['test', 'draf.aab', 'x', '1.3.9'], ['other']]) assert.match(run(...args).stderr, /ERROR: Use:/);
 });
 
+const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+/** The jobs of a workflow by their name. */
+const jobs = (name) => Object.fromEntries(read(name).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).map((text) => [/^\s*([\w-]+):/.exec(text)?.[1], text]));
+
 test('only workflows on main can get the key, and the owner approves what is public', () => {
-  const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
-  /** The jobs of a workflow by their name. */
-  const jobs = (name) => Object.fromEntries(read(name).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).map((text) => [/^\s*([\w-]+):/.exec(text)?.[1], text]));
   const environment = (job) => /^    environment: ([\w-]+)/m.exec(job)?.[1];
   const play = jobs('google-play.yml');
   const android = jobs('android.yml');
@@ -305,4 +383,46 @@ test('only workflows on main can get the key, and the owner approves what is pub
   assert.match(android['google-play-test'], /needs: \[build, release\]/);
   assert.match(play['store-changes'], /run: node scripts\/google-play\.mjs store-changes$/m);
   assert.match(play.store, /run: node scripts\/google-play\.mjs store$/m);
+});
+
+test('the workflows run the checks at the right moment', () => {
+  const play = jobs('google-play.yml');
+  const android = jobs('android.yml');
+  // The store page is only asked for when it changed, and the closed test only after a release that worked.
+  assert.match(play.store, /^    if: needs\.store-changes\.outputs\.changed == 'true'$/m);
+  assert.match(play['store-changes'], /changed: \$\{\{ steps\.compare\.outputs\.changed \}\}[^]*- id: compare/);
+  assert.doesNotMatch(android['google-play-test'], /^    if:/m);
+  // All tags, because the notes are compared with those of the newest one.
+  assert.match(android.test, /fetch-depth: 0 [^]*run: node scripts\/store\.mjs check-release$/m);
+  assert.match(play.check, /run: node scripts\/store\.mjs check$/m);
+  const events = read('google-play.yml').split(/^permissions:/m)[0];
+  assert.match(events, /pull_request:\n    paths:\n      - src\/store\/\*\*\n/);
+  assert.match(events, /push:\n    branches: \[main\]\n    paths:\n      - src\/store\/\*\*\n/);
+});
+
+test('a pull request keeps one comment, and none is added when GitHub fails', { skip: process.platform === 'win32' }, () => {
+  const step = /^        run: \|\n((?: {10}.*\n)+)/m.exec(jobs('google-play.yml').comment)[1].replace(/^ {10}/gm, '');
+  const folder = mkdtempSync(join(tmpdir(), 'draf-comment-'));
+  try {
+    const bin = join(folder, 'bin');
+    mkdirSync(bin);
+    const stub = (name, text) => {
+      writeFileSync(join(bin, name), `#!/bin/bash\n${text}\n`);
+      chmodSync(join(bin, name), 0o755);
+    };
+    stub('git', 'echo base');
+    stub('node', 'echo "$@"');
+    stub('gh', 'if [ "$2" = --paginate ]; then printf "%b" "$IDS"; exit "$LIST_STATUS"; fi; echo "$3 $4"');
+    // Like GitHub runs a step.
+    const run = (IDS, LIST_STATUS = '0') => spawnSync('/bin/bash', ['-e', '-c', step], { encoding: 'utf8',
+      env: { PATH: `${bin}:/usr/bin:/bin`, RUNNER_TEMP: folder, GITHUB_REPOSITORY: 'o/r', PR: '5', IDS, LIST_STATUS } });
+    assert.equal(run('').stdout, 'POST repos/o/r/issues/5/comments\n');
+    assert.equal(readFileSync(join(folder, 'comment.md'), 'utf8'), 'scripts/store.mjs comment base\n');
+    assert.equal(run('11\\n12\\n').stdout, 'PATCH repos/o/r/issues/comments/11\n');
+    const failed = run('', '1');
+    assert.equal(failed.stdout, '');
+    assert.notEqual(failed.status, 0);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

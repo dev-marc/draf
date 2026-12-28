@@ -115,7 +115,7 @@ function gitIn(root) {
 test('a release needs new notes in each language', () => inCopy(({ root, write }) => {
   const { git, commit } = gitIn(root);
   commit();
-  assert.deepEqual(oldNotes(root), [], 'without any release');
+  assert.throws(() => oldNotes(root), /no version tags/);
   git('tag', 'v1.3.10');
   // Newer by date, but not by number.
   write('en-US/release-notes.txt', 'Older.');
@@ -177,9 +177,26 @@ test('the notes have the format of the Play Console', () => {
   assert.equal(taggedNotes({ 'en-US': { releaseNotes: 'A\nB' }, 'nl-NL': { releaseNotes: 'C' } }), '<en-US>\nA\nB\n</en-US>\n<nl-NL>\nC\n</nl-NL>');
 });
 
+const command = (root, name) =>
+  spawnSync(process.execPath, [fileURLToPath(new URL('store.mjs', import.meta.url)), name], { cwd: root, encoding: 'utf8' });
+
+test('only the check of a release refuses old notes', () => inCopy(({ root, write, remove }) => {
+  const { git, commit } = gitIn(root);
+  commit();
+  git('tag', 'v1.3.7');
+  const { status, stderr } = command(root, 'check-release');
+  assert.equal(status, 1);
+  assert.match(stderr, /en-US\/release-notes\.txt is the same as in v1\.3\.7.*\n- nl-NL\/release-notes\.txt is the same/);
+  assert.equal(command(root, 'check').status, 0);
+  write('en-US/release-notes.txt', 'New.');
+  write('nl-NL/release-notes.txt', 'Nieuw.');
+  assert.equal(command(root, 'check-release').status, 0);
+  remove('icon.png');
+  assert.match(command(root, 'check-release').stderr, /icon\.png is missing/);
+}));
+
 test('the command fails with every problem', () => inCopy(({ root, remove }) => {
-  const script = fileURLToPath(new URL('store.mjs', import.meta.url));
-  const run = () => spawnSync(process.execPath, [script, 'check'], { cwd: root, encoding: 'utf8' });
+  const run = () => command(root, 'check');
   assert.equal(run().status, 0);
   remove('icon.png');
   remove('en-US/title.txt');
