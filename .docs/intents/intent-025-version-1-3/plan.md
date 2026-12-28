@@ -32,3 +32,20 @@ Builds [intent-025](intent.md), with [ADR 013](../../adr/adr-013-type-of-activit
 ## Check
 
 By `reviewer` and `tester`, because this is a new feature that changes recording, stored activities and sharing.
+
+## Result
+
+Checked at `63b5b38`. All passed, none skipped:
+
+| Check | Passed |
+|---|---|
+| App: unit tests, interface tests | 486, 289 |
+| Web pages | 133 |
+| Scripts and website | 45 |
+| Type checks, web builds, local containers | yes |
+
+Both agents rejected the first version and approved it after one fix. The page of a shared link still said "Run laden…" in Dutch,
+and no test noticed a type and its figures being saved apart, or sharing with the old type.
+
+Not checked: the app on a phone. After a restore from a cloud backup in which an activity has another type, that backup keeps its own
+type if the phone has Road running and no longer knows what it uploaded. Names already had the same limit.
