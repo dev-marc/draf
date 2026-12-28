@@ -1,0 +1,92 @@
+# Intent: Descriptive names for the workflows
+
+- **ID:** intent-029
+- **Status:** draft
+- **Date:** 2026-12-28
+- **Approved by:** -
+- **Approval date:** -
+- **Relevant ADRs:** [ADR 005](../../adr/adr-005-build-and-sign-in-github-actions.md),
+  [ADR 006](../../adr/adr-006-security-checks-gate-releases.md), and
+  [ADR 015](../../adr/adr-015-github-uploads-to-google-play.md)
+
+## Problem
+
+- The names under **Actions** on GitHub do not say what a workflow or job does. "Google Play" is about both the store page and production.
+- The owner could not tell from an approval request whether it was about the store page or production.
+
+## Desired outcome
+
+Each workflow and job has a name that says what it does. An approval request shows clearly what the owner approves.
+
+## Affected users and systems
+
+- The owner, and anyone who reads the workflows, the badges in the README or the guides.
+- The app, website, API and stored activities do not change.
+
+## Decisions
+
+### Workflows
+
+The owner chose the first six names. The last one follows the same pattern and is a proposal.
+
+| File | Now | New |
+|------|-----|-----|
+| `android.yml` | Android app | Publish Android App |
+| `google-play.yml` | Google Play | Publish Google Play Store Listing |
+| `share.yml` | Shared runs | Publish API |
+| `site.yml` | Project website | Publish Website |
+| `packages.yml` | Packages | Security Scan Packages |
+| `security.yml` | Security | Security Scan Code |
+| `google-play-production.yml`, new | Google Play, with a version | Publish Google Play Production |
+
+"Publish API" also publishes the web app of share.draf.run. The API is for shared runs and encrypted backups.
+
+### Jobs
+
+| Workflow | Jobs |
+|----------|------|
+| Publish Android App | Test the app · Build and sign the app · Check packages for vulnerabilities · Wait for the code scan · Publish the release on GitHub · Send to closed testers · Update the website · Delete old releases |
+| Publish Google Play Store Listing | Check images and texts · List changes in the pull request · Compare with Google Play · Send the store listing to Google |
+| Publish Google Play Production | Check images and texts · Move the tested version to production |
+| Publish API | Test the web app and API · Check packages for vulnerabilities · Publish to Azure · Remove the trial site |
+| Publish Website | Check whether the website can be published · Publish the website |
+| Security Scan Packages | Test the package check · Check the latest release |
+| Security Scan Code | Analyze the code, with the language · Stop on serious findings |
+
+### In general
+
+- **Production** moves to its own workflow. It still needs a version, runs only from `main` and waits for the owner's approval.
+- **File names stay.** The build number and other workflows depend on them.
+- **The environments** `google-play-test` and `google-play` stay. Renaming them means adding the key again.
+- Everything that refers to a workflow by name changes too: the trigger of the package scan, the badges in the README, messages, tests and
+  guides. Earlier intents and plans stay as they are.
+- No new packages and no costs.
+
+## Out of scope
+
+- Changes in what the workflows do, other than splitting off production.
+
+## Mockups
+
+None: the look of the app and website does not change.
+
+## Order
+
+Changing `android.yml` makes a release. This change is therefore merged together with the next change of the app, so that testers do not get a
+version without anything new.
+
+## Acceptance criteria
+
+1. Under **Actions**, GitHub shows the seven names above, and each run shows the job names.
+2. The package scan still starts after each run of the app workflow. A test fails when its trigger does not match the name of that
+   workflow.
+3. A request for approval shows whether it is about the store listing or production.
+4. Production cannot start without a version, from another branch or without the owner's approval, and is never cancelled by a newer run.
+5. The badges in the README work, and no current guide, message or test uses an old name.
+6. The build number keeps counting.
+
+Criteria 1, 3 and 6 can only be checked fully on GitHub after the merge.
+
+## Open questions
+
+None.
