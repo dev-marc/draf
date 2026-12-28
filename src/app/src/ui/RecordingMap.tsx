@@ -30,5 +30,5 @@ const styles = StyleSheet.create({
     flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 120, justifyContent: 'center', overflow: 'hidden',
     backgroundColor: mapColors.bg, borderBottomWidth: 4, borderBottomColor: colors.lime,
   },
-  searching: { padding: space[4], textAlign: 'center', color: mapColors.line },
+  searching: { margin: space[3], paddingHorizontal: space[3], paddingVertical: space[2], textAlign: 'center', backgroundColor: colors.bg },
 });

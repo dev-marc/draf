@@ -56,10 +56,13 @@ From top to bottom:
 
 1. A strip with the icon and name of the type, the status of GPS or "Paused", and the map switch.
 2. The map over the full width, with the lime line below it.
-3. Distance, large and in lime, with the time next to it. Below them the current and average pace or speed.
+3. Distance and time, and below them the current and average pace or speed. All four are equally important, so they have the same size.
 4. The buttons, as now.
 
-The screen before Start keeps its layout, with the seven types in two rows. It has no map.
+The screen before Start has the seven types in two rows. It has no map.
+
+All text on both screens is white, also the status of GPS. The exceptions are the Draf logo, dark text on a lime button and the
+credit on the map. The owner chose this and the equal sizes on 28 December 2026, after seeing the first version.
 
 ### Current and average
 

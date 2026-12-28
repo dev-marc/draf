@@ -209,7 +209,7 @@ One screen, dark theme only. Copy the values of `src/web/src/tokens.css` into `s
 |---|---|
 | Idle | Bar with the wordmark, **Go**, the chart and the gear, list of activities, newest first |
 | Ready (after Go) | Time and distance at zero, GPS status and **Start**. Android's back returns. GPS only searches while this is visible. Nothing is stored and there is no notification |
-| Recording | Type, GPS status and map switch, the map if it is on, distance (large), time, current and average pace or speed, **Pauze** |
+| Recording | Type, GPS status and map switch, the map if it is on, and distance, time, current and average pace or speed in the same size and in white, **Pauze** |
 | Paused | As above with "Gepauzeerd", **Verder**, and **Stop** where Pauze was |
 
 Keys in `src/app/src/locales/nl.json`:

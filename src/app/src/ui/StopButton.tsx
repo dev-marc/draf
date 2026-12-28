@@ -147,5 +147,5 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 20, lineHeight: 24 },
   count: { alignSelf: 'center' },
-  hint: { textAlign: 'center', color: colors.inkMuted },
+  hint: { textAlign: 'center' },
 });

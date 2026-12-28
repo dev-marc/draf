@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import type { ActivityType } from '../core/activityType';
 import { paceSPerKm } from '../core/analysis/analyze';
@@ -21,14 +22,14 @@ import { TypePicker } from './TypePicker';
 import { Body, Display, Label, Wordmark } from './Text';
 import { colors, space } from './tokens';
 
-type FigureProps = { label: string; /** For a screen reader, when the label is shortened. */ name?: string; value: string; unit?: string; size: number; color?: string };
+type FigureProps = { label: string; /** For a screen reader, when the label is shortened. */ name?: string; value: string; unit?: string; size: number };
 
-function Figure({ label, name = label, value, unit, size, color }: FigureProps) {
+function Figure({ label, name = label, value, unit, size }: FigureProps) {
   return (
     <View accessible accessibilityLabel={[name, value, unit].filter(Boolean).join(' ')}>
-      <Label style={styles.muted}>{label}</Label>
+      <Label>{label}</Label>
       <View style={styles.value}>
-        <Display size={size} color={color} numberOfLines={1} adjustsFontSizeToFit style={styles.figure}>
+        <Display size={size} numberOfLines={1} adjustsFontSizeToFit style={styles.figure}>
           {value}
         </Display>
         {unit !== undefined && <Display size={16} style={styles.unit}>{unit}</Display>}
@@ -36,6 +37,8 @@ function Figure({ label, name = label, value, unit, size, color }: FigureProps) 
     </View>
   );
 }
+
+const km = (t: TFunction): string => t('record.km', { value: '' }).trim();
 
 type ReadyProps = { view: ControllerView; busy: boolean; notices: ReactNode; /** The last used type. */ firstType: ActivityType; onStart: (type: ActivityType) => void; onBack: () => void };
 
@@ -73,10 +76,10 @@ export function ReadyView({ view, busy, notices, firstType, onStart, onBack }: R
       <ScrollView contentContainerStyle={styles.content}>
         <Wordmark />
         <View style={[styles.status, gps === 'ok' && styles.statusLime]}>
-          <Body style={[styles.statusText, gps === 'ok' && styles.statusTextLime]}>{t(`gps.${gps}`)}</Body>
+          <Body style={styles.statusText}>{t(`gps.${gps}`)}</Body>
         </View>
-        <Figure label={t('record.time')} value={formatDuration(0)} size={96} color={colors.limeText} />
-        <Figure label={t('record.distance')} value={t('record.km', { value: formatKm(0, i18n.language) })} size={64} />
+        <Figure label={t('record.time')} value={formatDuration(0)} size={60} />
+        <Figure label={t('record.distance')} value={formatKm(0, i18n.language)} unit={km(t)} size={60} />
         <TypePicker chosen={type} onChoose={setType} disabled={busy} />
         {notices}
       </ScrollView>
@@ -125,27 +128,26 @@ function Recording({ view, state, now, busy, notices, onPause, onResume, onStop,
   useScreenOn(showsMap && !paused);
 
   const gps = gpsStatus(view, now);
-  const isGood = paused || gps === 'ok';
   const timeMs = elapsedMs(state, now);
   const currentPace = paused || gps !== 'ok' ? null : state.live.paceSPerKm;
   // The same calculation as on the page of the activity.
   const averagePace = paceSPerKm(timeMs / 1000, state.distanceM);
-  const size = showsMap ? { main: 54, time: 38 } : { main: 88, time: 60 };
+  // All equally important, so all the same size.
+  const size = showsMap ? 44 : 60;
 
-  const distance = (
-    <Figure
-      label={t('record.distance')} value={t('record.km', { value: formatKm(state.distanceM, i18n.language) })}
-      size={size.main} color={colors.limeText}
-    />
-  );
-  const time = <Figure label={t('record.time')} value={formatDuration(timeMs)} size={size.time} />;
+  const figures = [
+    <Figure key="distance" label={t('record.distance')} value={formatKm(state.distanceM, i18n.language)} unit={km(t)} size={size} />,
+    <Figure key="time" label={t('record.time')} value={formatDuration(timeMs)} size={size} />,
+    <Figure key="current" label={rate.current} value={rate.format(currentPace)} unit={rate.unit} size={size} />,
+    <Figure key="average" label={rate.averageShort} name={rate.average} value={rate.format(averagePace)} unit={rate.unit} size={size} />,
+  ];
   return (
     <View style={styles.screen}>
       <View style={styles.strip}>
         <TypeIcon type={type} color={colors.limeText} size={28} />
         <View style={styles.type}>
           <Body style={styles.typeName}>{t(`type.${type}`)}</Body>
-          <Body style={[styles.statusText, isGood ? styles.statusTextLime : styles.muted]}>
+          <Body style={styles.statusText}>
             {paused ? t('record.paused') : t(`gps.${gps}`)}
           </Body>
         </View>
@@ -155,24 +157,14 @@ function Recording({ view, state, now, busy, notices, onPause, onResume, onStop,
       <ScrollView style={showsMap ? styles.below : styles.screen} contentContainerStyle={[styles.figures, !showsMap && styles.figuresOnly]}>
         {notices}
         {showsMap ? (
-          <View style={styles.row}>
-            <View style={styles.main}>{distance}</View>
-            <View style={styles.half}>{time}</View>
-          </View>
-        ) : (
           <>
-            {distance}
-            {time}
+            {[figures.slice(0, 2), figures.slice(2)].map((pair, i) => (
+              <View key={i} style={styles.row}>
+                {pair.map((figure) => <View key={figure.key} style={styles.cell}>{figure}</View>)}
+              </View>
+            ))}
           </>
-        )}
-        <View style={styles.row}>
-          <View style={styles.main}>
-            <Figure label={rate.current} value={rate.format(currentPace)} unit={rate.unit} size={38} />
-          </View>
-          <View style={styles.half}>
-            <Figure label={rate.averageShort} name={rate.average} value={rate.format(averagePace)} unit={rate.unit} size={38} />
-          </View>
-        </View>
+        ) : figures}
       </ScrollView>
       <View style={styles.controls}>
         {paused ? (
@@ -192,7 +184,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: space[4], gap: space[6] },
   controls: { padding: space[4], gap: space[4] },
-  muted: { color: colors.inkMuted },
   value: { flexDirection: 'row', alignItems: 'flex-end', gap: space[1] },
   // Gets smaller when it does not fit, for example after 100 km.
   figure: { flexShrink: 1 },
@@ -204,9 +195,8 @@ const styles = StyleSheet.create({
   figures: { paddingHorizontal: space[4], paddingTop: space[4], gap: space[3] },
   figuresOnly: { flexGrow: 1, justifyContent: 'center', gap: space[6] },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },
-  // Wide enough for 9.99 km on a phone of 360 dp.
-  main: { flex: 1.5 },
-  half: { flex: 1 },
+  // As wide as the one next to it.
+  cell: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   status: {
     alignSelf: 'flex-start',
     paddingHorizontal: space[2],
@@ -216,5 +206,4 @@ const styles = StyleSheet.create({
   },
   statusLime: { borderColor: colors.limeSoft, backgroundColor: colors.limeSoft },
   statusText: { fontWeight: '800', fontSize: 13, lineHeight: 18 },
-  statusTextLime: { color: colors.limeText },
 });

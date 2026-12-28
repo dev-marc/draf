@@ -17,7 +17,7 @@ export function TypePicker({ chosen, onChoose, disabled }: Props) {
     <View style={styles.picker}>
       {/* The buttons have the names for a screen reader. */}
       <Label importantForAccessibility="no">
-        {t('type.label')}: <Label style={styles.name}>{t(`type.${chosen}`)}</Label>
+        {t('type.label')}: {t(`type.${chosen}`)}
       </Label>
       <View style={styles.types} accessibilityRole="radiogroup" accessibilityLabel={t('type.title')}>
         {ROWS.map((row) => (
@@ -49,7 +49,6 @@ export function TypePicker({ chosen, onChoose, disabled }: Props) {
 
 const styles = StyleSheet.create({
   picker: { gap: space[3] },
-  name: { color: colors.limeText },
   types: { gap: space[2] },
   row: { flexDirection: 'row', gap: space[2] },
   empty: { flex: 1 },

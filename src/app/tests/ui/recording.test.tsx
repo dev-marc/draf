@@ -1,6 +1,8 @@
+import { StyleSheet } from 'react-native';
 import en from '../../src/locales/en.json';
 import nl from '../../src/locales/nl.json';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
+import { colors } from '../../src/ui/tokens';
 import { closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
 
@@ -49,6 +51,20 @@ const moved = (app: App, userInteraction: boolean) => app.report(() => map(app).
 const TILE_ERROR = { level: 'error', tag: 'Mbgl-HttpRequest', message: 'Failed to load tile 16/1/1' };
 
 describe('the figures', () => {
+  it('are all in white and in the same size, with and without the map', async () => {
+    const { app } = await recording();
+    await app.run(60, 4);
+    const styles = () => {
+      const values = [/^\d\.\d\d$/, '1:00', '4:10', /^4:1[1-9]$/].map((value) => app.screen.getByText(value));
+      return values.map(({ props }) => { const { fontSize, color } = StyleSheet.flatten(props.style); return [fontSize, color]; });
+    };
+    expect(styles()).toEqual(Array(4).fill([60, colors.ink]));
+    await toggle(app);
+    expect(styles()).toEqual(Array(4).fill([44, colors.ink]));
+    app.screen.getByText(en.gps.ok);
+    expect(StyleSheet.flatten(app.screen.getByText(en.gps.ok).props.style).color).toBe(colors.ink);
+  });
+
   it('are the current and average pace of a run, and a dash without them', async () => {
     const { app } = await recording();
     app.screen.getByLabelText('Current pace – /km');
