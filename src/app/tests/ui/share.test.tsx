@@ -4,6 +4,8 @@ import { analyzeRun } from '../../src/core/runAnalysis';
 import { parseShareHash } from '../../src/core/sharing/link';
 import { FIRST_CHOICES } from '../../src/core/sharing/choices';
 import { parseSharedRun, toSharedRun } from '../../src/core/sharing/payload';
+import { ACTIVITY_ICONS } from '../../src/core/activityIcons';
+import type { ActivityType } from '../../src/core/activityType';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
 import { fixAt, newRun } from '../support/fixtures';
@@ -71,12 +73,12 @@ afterEach(async () => {
 });
 
 /** run-1 is the newest: `metres` long. run-2 has no GPS points. */
-function phoneWith(metres = 3000, withMap = true, over: object = {}): Phone {
+function phoneWith(metres = 3000, withMap = true, over: object = {}, type: ActivityType = 'road'): Phone {
   const phone: Phone = jest.requireActual('../support/native').newPhone();
   const store = createSqlRunStore(phone.db);
   const at = T0 - 3_600_000;
   store.setAlwaysShowsMap(withMap);
-  store.createRun(newRun({ id: 'run-1', startedAt: at }));
+  store.createRun(newRun({ id: 'run-1', type, startedAt: at }));
   for (let i = 0; i * 3 <= metres; i++) store.appendFix('run-1', 0, { ...fixAt(0, i * 3), ...over, t: at + i * 1000 });
   store.finish('run-1', at + metres * 400, { elapsedMs: metres * 400, distanceM: metres, pointCount: metres / 3 + 1 });
   store.createRun(newRun({ id: 'run-2', startedAt: at - 3_600_000 }));
@@ -131,8 +133,8 @@ async function start(phone: Phone) {
       await app.wait(0);
       if (screen().queryByText(text.ready)) await app.tap(text.close);
     },
-    /** Drawings on the screen, apart from the three icons in the bar above the list. */
-    drawings: () => count(screen().toJSON(), (node) => node.type === 'RNSVGSvgViewAndroid') - 3,
+    /** Drawings on the screen, apart from the three icons in the bar above the list and the icons of the two activities. */
+    drawings: () => count(screen().toJSON(), (node) => node.type === 'RNSVGSvgViewAndroid') - 5,
     dashes: () => count(screen().toJSON(), (node) => Array.isArray(node.props.strokeDasharray)),
     icons: () => screen().getAllByRole('button', { name: ACTIVITY })
       .map((item) => String(item.props.accessibilityLabel).endsWith(`, ${en.list.shared}`)),
@@ -163,7 +165,7 @@ it('shares a run: the link opens the same figures and only the visible part of t
   expect(requests).toEqual([]);
   await app.create();
 
-  expect(app.sees('This run is online until 30 December 2026, 18:35.')).toBe(true);
+  expect(app.sees('This activity is online until 30 December 2026, 18:35.')).toBe(true);
   await app.tap(text.send);
   const { message } = app.menu.mock.calls[0]![0] as { message: string };
   expect(message).toMatch(/^https:\/\/share\.draf\.run\/#[\w-]{22}\.[\w-]{43}$/);
@@ -197,7 +199,7 @@ it('shows a window with the new link once, with the same two buttons as the page
   await app.tap(text.create);
   await app.wait(0);
   expect(app.sees(text.ready)).toBe(true);
-  expect(app.sees('This run is online until 30 December 2026, 18:35. Anyone with the link can see it.')).toBe(true);
+  expect(app.sees('This activity is online until 30 December 2026, 18:35. Anyone with the link can see it.')).toBe(true);
   const press = async (name: string) => {
     const buttons = app.screen.getAllByRole('button', { name });
     expect(buttons).toHaveLength(2);
@@ -312,7 +314,7 @@ it.each(['offline', 429, 503, 500] as const)('says that sharing does not work wh
   expect(app.sees(text.failed)).toBe(true);
   refuses = null;
   await app.create();
-  expect(app.sees(/^This run is online until/)).toBe(true);
+  expect(app.sees(/^This activity is online until/)).toBe(true);
   expect(online.size).toBe(1);
 });
 
@@ -552,7 +554,7 @@ it('starts with the route and the setting for both, and then the image before th
 
 describe('what is shared', () => {
   const parts = text.parts;
-  const FIRST = ['Start and finish hidden: 400 m', parts.date, parts.name, parts.distance, parts.moving];
+  const FIRST = ['Start and finish hidden: 400 m', en.type.road, parts.date, parts.name, parts.distance, parts.moving];
   const isOn = (app: Awaited<ReturnType<typeof start>>, name: string) =>
     app.screen.getByRole('switch', { name }).props.accessibilityState as { checked: boolean; disabled: boolean };
 
@@ -563,7 +565,7 @@ describe('what is shared', () => {
     await app.choose('200');
     await app.change(parts.time);
     await app.change(parts.name);
-    expect(app.labels()).toEqual(['Start and finish hidden: 200 m', parts.date, parts.distance, parts.moving, parts.time]);
+    expect(app.labels()).toEqual(['Start and finish hidden: 200 m', en.type.road, parts.date, parts.distance, parts.moving, parts.time]);
     await app.toggle();
     expect(app.labels()[0]).toBe(text.visible);
     // The part that hides the ends comes first, and then the rest in the agreed order.
@@ -594,12 +596,12 @@ describe('what is shared', () => {
     await app.toggle();
     await app.create();
     await app.tap(text.send);
-    expect(Object.keys(open(app.lastLink())).sort()).toEqual(['elevation', 'moving', 'route', 'version']);
+    expect(Object.keys(open(app.lastLink())).sort()).toEqual(['elevation', 'moving', 'route', 'type', 'version']);
 
     app = await start(phone);
     await app.openActivity();
     await app.tap(text.open);
-    expect(app.labels()).toEqual([FIRST[0], parts.moving, parts.elevation]);
+    expect(app.labels()).toEqual([FIRST[0], en.type.road, parts.moving, parts.elevation]);
   });
 
   it('has nothing about elevation for a run without altitude data, and keeps the choice for other runs', async () => {
@@ -626,7 +628,7 @@ describe('what is shared', () => {
     for (const part of ['distance', 'moving'] as const) store.setSharesPart(part, false);
     const app = await start(phone);
     await app.open();
-    expect(app.labels()).toEqual([FIRST[0], parts.date, parts.name, parts.distance]);
+    expect(app.labels()).toEqual([FIRST[0], en.type.road, parts.date, parts.name, parts.distance]);
     await app.options();
     expect(isOn(app, parts.distance)).toMatchObject({ checked: true, disabled: true });
     expect([store.sharesPart('elevation'), store.sharesPart('distance')]).toEqual([true, false]);
@@ -760,6 +762,21 @@ describe('the image', () => {
       expect(app.drawn().texts.filter((word) => /2026|:35$/.test(String(word)))).toEqual(expected);
     },
   );
+
+  it.each(['mountainbiking', 'walking'] as const)('always has the icon, also when the name and date are off: %s', async (type) => {
+    const app = await making(phoneWith(3000, false, {}, type));
+    await app.open();
+    await app.change(text.parts.date);
+    await app.change(text.parts.name);
+    await app.tap(text.createImage);
+    await app.layout();
+    const { texts, paths } = app.drawn();
+    // The list behind the page has the other one: an activity without points, which is road running.
+    expect(paths.filter((path) => Object.values(ACTIVITY_ICONS).includes(path)).sort())
+      .toEqual([ACTIVITY_ICONS[type], ACTIVITY_ICONS[type], ACTIVITY_ICONS.road].sort());
+    expect(texts.slice(-6, -3)).toEqual(type === 'walking' ? ['MOVING PACE', '5:33', '/KM'] : ['MOVING SPEED', '10.8', 'KM/H']);
+    expect(texts).not.toContain('23 December 2026');
+  });
 
   it('cuts off a long name, so that it does not run over the date', async () => {
     const phone = phoneWith(3000, false);
@@ -895,7 +912,7 @@ describe('the image', () => {
     await app.open();
     await app.create();
     await app.tap(text.open);
-    expect([app.sees('This run is online until 30 December 2026, 18:35. Changing what you share does not change that link.'),
+    expect([app.sees('This activity is online until 30 December 2026, 18:35. Changing what you share does not change that link.'),
       app.has(text.create), app.has(text.copy), app.has(text.send)]).toEqual([true, false, true, true]);
     await app.tap(text.createImage);
     await app.mapArrives();

@@ -26,7 +26,7 @@ const choose = (text: string, name = 'run.gpx') =>
 
 it('starts empty and dark, and toggles to light', () => {
   render(<App />);
-  expect(screen.getByText('No run yet')).toBeTruthy();
+  expect(screen.getByText('No activity yet')).toBeTruthy();
   expect(screen.getByText(/processed in your browser and is not sent or stored/)).toBeTruthy();
   expect(document.documentElement.lang).toBe('en-GB');
   expect(document.documentElement.dataset.theme).toBe('dark');
@@ -48,7 +48,7 @@ it.each([
 it('shows statistics without sending anything, also when values are missing', async () => {
   render(<App />);
   choose(gpx(point(0, 0) + point(0.0001, 4)));
-  expect(await screen.findByText('Untitled run')).toBeTruthy();
+  expect(await screen.findByText('Untitled activity')).toBeTruthy();
   expect(screen.getByText('0.01')).toBeTruthy();
   expect(screen.getByText('There is no elevation in this file.')).toBeTruthy();
   expect(screen.getByText('2 points used, 0 left out')).toBeTruthy();

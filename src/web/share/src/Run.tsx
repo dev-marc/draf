@@ -1,21 +1,38 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ACTIVITY_ICONS } from '../../../app/src/core/activityIcons';
+import { FIRST_TYPE, rulesOf, speedOf } from '../../../app/src/core/activityType';
 import { paceSPerKm } from '../../../app/src/core/analysis/analyze';
 import { routePoints, type SharedRun } from '../../../app/src/core/sharing/payload';
 import { shapeRoute } from '../../../app/src/core/sharing/shape';
-import { ElevationChart, PaceChart } from '../../src/components/Charts';
+import { ElevationChart, PaceChart, SpeedChart } from '../../src/components/Charts';
 import { RouteLegend, RouteMap, RouteSketch } from '../../src/components/RouteMap';
 import { DASH, formatDuration, formatNumber, formatPace } from '../../src/lib/format';
 
-/** Only what the runner shared. */
+/** A link from before Draf 1.3 has no type. It was always a run. */
+const usesSpeed = ({ type = FIRST_TYPE }: SharedRun): boolean => rulesOf(type).usesSpeed;
+
+function useRate(isSpeed: boolean): (pace: number | null) => string {
+  const { i18n } = useTranslation();
+  return (pace) => {
+    if (!isSpeed) return formatPace(pace);
+    const speed = speedOf(pace);
+    return speed === null ? DASH : formatNumber(speed, i18n.language, 1);
+  };
+}
+
+/** Only what the sender shared. */
 function Figures({ run }: { run: SharedRun }) {
   const { t, i18n } = useTranslation();
   const metres = (value: number | null) => (value === null ? DASH : formatNumber(value, i18n.language));
+  const isSpeed = usesSpeed(run);
+  const rate = useRate(isSpeed);
+  const unit = t(isSpeed ? 'units.perHour' : 'units.perKm');
   const { distanceM, moving, total, elevation } = run;
   const figures: [key: string, value: string, unit?: string][] = [];
   if (distanceM !== undefined) figures.push(['distance', `${formatNumber(distanceM / 1000, i18n.language, 2)} ${t('units.km')}`]);
-  if (moving) figures.push(['movingTime', formatDuration(moving.s)], ['movingPace', formatPace(moving.paceSPerKm), t('units.perKm')]);
-  if (total) figures.push(['time', formatDuration(total.s)], ['pace', formatPace(total.paceSPerKm), t('units.perKm')]);
+  if (moving) figures.push(['movingTime', formatDuration(moving.s)], [isSpeed ? 'movingSpeed' : 'movingPace', rate(moving.paceSPerKm), unit]);
+  if (total) figures.push(['time', formatDuration(total.s)], [isSpeed ? 'speed' : 'pace', rate(total.paceSPerKm), unit]);
   if (elevation) figures.push(['gain', metres(elevation.gainM), t('units.m')], ['loss', metres(elevation.lossM), t('units.m')]);
   return (
     <dl className={`card figures ${distanceM === undefined ? '' : 'figures--first'}`}>
@@ -31,8 +48,9 @@ function Figures({ run }: { run: SharedRun }) {
   );
 }
 
-function Splits({ splits }: { splits: NonNullable<SharedRun['splits']> }) {
+function Splits({ splits, isSpeed }: { splits: NonNullable<SharedRun['splits']>; isSpeed: boolean }) {
   const { t, i18n } = useTranslation();
+  const rate = useRate(isSpeed);
   const hasClimb = splits.some(({ elevationGainM }) => elevationGainM !== undefined);
   return (
     <div className="card">
@@ -45,7 +63,7 @@ function Splits({ splits }: { splits: NonNullable<SharedRun['splits']> }) {
             <tr>
               <th scope="col">{t('splits.km')}</th>
               <th scope="col">{t('splits.time')}</th>
-              <th scope="col">{t('splits.pace')}</th>
+              <th scope="col">{t(isSpeed ? 'splits.speed' : 'splits.pace')}</th>
               {hasClimb && <th scope="col">{t('splits.climb')}</th>}
             </tr>
           </thead>
@@ -57,7 +75,7 @@ function Splits({ splits }: { splits: NonNullable<SharedRun['splits']> }) {
                   {Math.round(distanceM) >= 1000 ? index : formatNumber(distanceM / 1000, i18n.language, 2)}
                 </th>
                 <td>{formatDuration(durationS)}</td>
-                <td>{formatPace(paceSPerKm(durationS, distanceM))}</td>
+                <td>{rate(paceSPerKm(durationS, distanceM))}</td>
                 {hasClimb && <td>{elevationGainM == null ? DASH : `${formatNumber(elevationGainM, i18n.language)} ${t('units.m')}`}</td>}
               </tr>
             ))}
@@ -110,20 +128,26 @@ function useMoment({ date, time }: SharedRun): string {
 export function Run({ run }: { run: SharedRun }) {
   const { t } = useTranslation();
   const moment = useMoment(run);
+  const isSpeed = usesSpeed(run);
+  const about = [run.type && t(`type.${run.type}`), moment].filter(Boolean).join(' · ');
   return (
     <>
       <div>
-        <h2 className="title title--page">{run.name ?? t('run.title')}</h2>
-        {moment && <p className="moment">{moment}</p>}
+        <div className="heading">
+          {/* The name of the type is below it. */}
+          {run.type && <svg className="type" viewBox="0 0 24 24" aria-hidden="true"><path d={ACTIVITY_ICONS[run.type]} /></svg>}
+          <h2 className="title title--page">{run.name ?? t('run.title')}</h2>
+        </div>
+        {about && <p className="moment">{about}</p>}
       </div>
       <div className="columns">
         <div className="column">
           <Figures run={run} />
-          {run.splits && <Splits splits={run.splits} />}
+          {run.splits && <Splits splits={run.splits} isSpeed={isSpeed} />}
         </div>
         <div className="column">
           <Route run={run} />
-          {run.paces && <PaceChart rows={run.paces} />}
+          {run.paces && (isSpeed ? <SpeedChart rows={run.paces} /> : <PaceChart rows={run.paces} />)}
           {run.heights && <ElevationChart rows={run.heights} />}
         </div>
       </div>

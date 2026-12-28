@@ -20,7 +20,7 @@ export function TopBar({ disabled, onGo, onStatistics, onSettings }: Props) {
         onPress={onGo}
         style={({ pressed }) => [styles.button, styles.go, pressed && styles.goPressed, disabled && styles.disabled]}
       >
-        <Icon name="runner" color={colors.ctaInk} />
+        <Icon name="rocket" color={colors.ctaInk} />
         <Label style={styles.goLabel} maxFontSizeMultiplier={1.3}>{t('record.start')}</Label>
       </Pressable>
       <Pressable

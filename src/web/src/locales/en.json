@@ -13,7 +13,7 @@
     "busy": "Busy with {{file}}…"
   },
   "empty": {
-    "title": "No run yet",
+    "title": "No activity yet",
     "body": "Export a workout as GPX, for example from Polar, and choose the file above."
   },
   "errors": {
@@ -25,7 +25,7 @@
     "unknown": "Something went wrong while processing the file. Try again."
   },
   "result": {
-    "untitled": "Untitled run",
+    "untitled": "Untitled activity",
     "points": "{{used}} points used, {{dropped}} left out"
   },
   "stats": {

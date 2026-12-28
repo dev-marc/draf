@@ -13,7 +13,7 @@
     "busy": "Bezig met {{file}}…"
   },
   "empty": {
-    "title": "Nog geen run",
+    "title": "Nog geen activiteit",
     "body": "Exporteer een training als GPX, bijvoorbeeld uit Polar, en kies het bestand hierboven."
   },
   "errors": {
@@ -25,7 +25,7 @@
     "unknown": "Er ging iets mis bij het verwerken. Probeer het nog eens."
   },
   "result": {
-    "untitled": "Naamloze run",
+    "untitled": "Naamloze activiteit",
     "points": "{{used}} punten gebruikt, {{dropped}} weggelaten"
   },
   "stats": {

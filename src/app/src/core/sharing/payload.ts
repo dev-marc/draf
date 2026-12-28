@@ -1,3 +1,4 @@
+import { isActivityType, type ActivityType } from '../activityType';
 import { paceSPerKm, type Analysis, type Split } from '../analysis/analyze';
 import { paceDomain, toChartRows, toLines, type ChartRow } from '../analysis/chart';
 import type { RoutePoint } from '../analysis/route';
@@ -13,11 +14,14 @@ const VERSION = 2;
 type Place = [lat: number, lon: number];
 
 /**
- * What a shared link shows. It is encrypted before it leaves the phone. A part that is off is not there at all. Never add the
+ * What a shared link shows. It is encrypted before it leaves the phone. A part that is off is not there at all; the type
+ * is always there. Never add the
  * device, nor anything that says where the hidden parts of the route are.
  */
 export type SharedRun = {
   version: typeof VERSION;
+  /** Always there, except in links from before Draf 1.3. */
+  type?: ActivityType;
   name?: string;
   /** On the clock of the place where the run was: 2026-12-20 and 09:30. */
   date?: string;
@@ -95,6 +99,7 @@ export function toSharedRun(run: RunSummary, analysis: Analysis, visible: RouteP
   // Field by field, so that a new field of the analysis is not shared by accident.
   return {
     version: VERSION,
+    type: run.type,
     ...(choices.name && { name: nameOf(run) }),
     ...(choices.date && { date: local.slice(0, 10) }),
     ...(choices.time && { time: local.slice(11, 16) }),
@@ -185,7 +190,10 @@ export function parseSharedRun(text: string): SharedRun | null {
   try {
     const value: unknown = JSON.parse(text);
     if (isFirstSharedRun(value)) return fromFirst(value as FirstSharedRun);
-    return isSharedRun(value) ? (value as SharedRun) : null;
+    if (!isSharedRun(value)) return null;
+    const { type, ...rest } = value as SharedRun;
+    // The type can also be one that this page does not know yet.
+    return isActivityType(type) ? { ...rest, type } : rest;
   } catch {
     return null;
   }

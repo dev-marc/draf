@@ -4,7 +4,7 @@ import type { Fix, NewRun, RunData, RunStatus, Segment } from '../../src/core/ty
 export const T0 = Date.UTC(2026, 11, 23, 13, 5, 1);
 
 export const newRun = (over: Partial<NewRun> = {}): NewRun => ({
-  id: 'run-1', startedAt: T0, utcOffsetMin: 330, timeZone: 'Asia/Kolkata', ...over,
+  id: 'run-1', type: 'road', startedAt: T0, utcOffsetMin: 330, timeZone: 'Asia/Kolkata', ...over,
 });
 
 const M_PER_DEG = 111195;

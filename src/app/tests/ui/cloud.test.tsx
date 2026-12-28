@@ -4,7 +4,7 @@ import en from '../../src/locales/en.json';
 import { FakeCloud } from '../support/cloud';
 import { fetchFrom } from '../support/cloudFetch';
 import { fixAt, newRun } from '../support/fixtures';
-import { closeApp, launch, T0 } from '../support/launch';
+import { ACTIVITY, closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
 
 jest.mock('expo-location/next', () => require('../support/native').expoLocationNext);
@@ -158,6 +158,19 @@ it('uploads what is waiting when Draf is started again', async () => {
   cloud.mode = 'ok';
   await (await start(phone)).wait(100);
   expect(cloud.files(cloud.only).size).toBe(2);
+});
+
+it('uploads an activity again right after its type was changed', async () => {
+  const app = await start(phoneWith(1));
+  await app.setUp();
+  while (!app.screen.queryAllByRole('button', { name: ACTIVITY }).length) await app.back();
+  const before = cloud.methods().length;
+  await app.openActivity();
+  await app.tap(en.type.change);
+  await app.fireEvent.press(app.screen.getByRole('radio', { name: en.type.cycling }));
+  await app.tap(en.type.save);
+  await app.wait(100);
+  expect(cloud.methods().slice(before)).toEqual(['remove', 'add']);
 });
 
 it('is not confused when the answer to an upload got lost', async () => {

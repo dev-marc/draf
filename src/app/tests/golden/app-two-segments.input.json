@@ -2,7 +2,7 @@
   "comment": "Synthetic. Segment 0 crosses the equator and the prime meridian, the last one is in the South Atlantic.",
   "name": "Duin & <bos> \"één\" 'rondje' \ud83c\udfc3\u0001\u000b\ufffe\ud800",
   "run": {
-    "id": "golden-1", "status": "finished", "startedAt": 1798031101007, "endedAt": 1798031220500,
+    "id": "golden-1", "type": "road", "status": "finished", "startedAt": 1798031101007, "endedAt": 1798031220500,
     "utcOffsetMin": 330, "timeZone": "Asia/Kolkata", "elapsedMs": 15000, "distanceM": 25.1, "pointCount": 7
   },
   "segments": [

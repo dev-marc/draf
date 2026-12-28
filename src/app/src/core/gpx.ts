@@ -1,3 +1,4 @@
+import { rulesOf } from './activityType';
 import { isUsable } from './distance';
 import type { Fix, RunData } from './types';
 
@@ -40,7 +41,7 @@ export function writeGpx(data: RunData, name: string): string {
     `  <metadata><time>${time(data.run.startedAt)}</time></metadata>`,
     '  <trk>',
     `    <name>${escapeXml(name)}</name>`,
-    '    <type>running</type>',
+    `    <type>${rulesOf(data.run.type).gpx}</type>`,
     ...segments,
     '  </trk>',
     '</gpx>',

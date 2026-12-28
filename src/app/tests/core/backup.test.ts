@@ -91,6 +91,13 @@ describe('the data of a run', () => {
     expect(parseRun(serializeRun(named))).toEqual(named);
   });
 
+  it('has the type, and is road running with an unknown type or without one', () => {
+    const ride = data();
+    ride.run.type = 'cycling';
+    expect(parseRun(serializeRun(ride))).toEqual(ride);
+    for (const type of [undefined, null, 'swimming', 3]) expect(parseRun(change((f) => { f.run.type = type; })).run.type).toBe('road');
+  });
+
   const change = (edit: (file: any) => void) => {
     const file = JSON.parse(serializeRun(data()));
     edit(file);

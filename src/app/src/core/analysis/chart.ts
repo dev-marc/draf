@@ -1,3 +1,4 @@
+import { speedOf } from '../activityType';
 import type { TrackPoint } from './analyze';
 
 export type ChartRow = {
@@ -39,13 +40,33 @@ export function niceTicks(min: number, max: number, steps: number[], count = 5):
   return ticks;
 }
 
-/** Pace axis limits from the 2nd and 98th percentile, so a standstill does not flatten the chart. */
-export function paceDomain(rows: (Pick<ChartRow, 'pace'> & Partial<ChartRow>)[]): [number, number] | null {
-  const sorted = rows.flatMap((r) => (r.pace === null ? [] : [r.pace])).sort((a, b) => a - b);
+/** The 2nd and 98th percentile, so that a standstill does not flatten the chart. */
+function percentiles(values: (number | null)[]): [number, number] | null {
+  const sorted = values.filter((value) => value !== null).sort((a, b) => a - b);
   if (!sorted.length) return null;
   const at = (q: number) => sorted[Math.round(q * (sorted.length - 1))]!;
-  return [Math.max(0, Math.floor((at(0.02) - 15) / 30) * 30), Math.ceil((at(0.98) + 15) / 30) * 30];
+  return [at(0.02), at(0.98)];
 }
+
+/** Pace axis limits. */
+export function paceDomain(rows: (Pick<ChartRow, 'pace'> & Partial<ChartRow>)[]): [number, number] | null {
+  const range = percentiles(rows.map((row) => row.pace));
+  return range && [Math.max(0, Math.floor((range[0] - 15) / 30) * 30), Math.ceil((range[1] + 15) / 30) * 30];
+}
+
+export type SpeedRow = { km: number; speed: number | null };
+
+/** The same rows in km/h. */
+export const toSpeedRows = (rows: Pick<ChartRow, 'km' | 'pace'>[]): SpeedRow[] =>
+  rows.map(({ km, pace }) => ({ km, speed: speedOf(pace) }));
+
+/** In km/h, from the same percentiles as the pace. */
+export function speedDomain(rows: SpeedRow[]): [number, number] | null {
+  const range = percentiles(rows.map((row) => row.speed));
+  return range && [Math.max(0, Math.floor((range[0] - 1) / 5) * 5), Math.ceil((range[1] + 1) / 5) * 5];
+}
+
+export const SPEED_STEPS = [1, 2, 5, 10, 20, 50];
 
 /** Elevation axis with at least a 20 m range, so a flat run does not look hilly. */
 export function elevationDomain(rows: (Pick<ChartRow, 'ele'> & Partial<ChartRow>)[]): [number, number] | null {
@@ -62,7 +83,7 @@ export function elevationDomain(rows: (Pick<ChartRow, 'ele'> & Partial<ChartRow>
 }
 
 /** Splits the rows where a value is missing, so that a line never crosses a gap. */
-export function toLines(rows: ChartRow[], value: 'pace' | 'ele'): { km: number; value: number }[][] {
+export function toLines<K extends string>(rows: ({ km: number } & Record<K, number | null>)[], value: K): { km: number; value: number }[][] {
   const lines: { km: number; value: number }[][] = [[]];
   for (const row of rows) {
     const present = row[value];

@@ -59,7 +59,7 @@ On a new install the app opens with five steps: precise location, notifications,
 **Decision:** SQLite (`expo-sqlite`), one synchronous insert per fix. WAL mode with `synchronous=FULL`, so a committed fix also survives power loss. One write per second is cheap.
 
 ```sql
-runs(id TEXT PRIMARY KEY, status TEXT, started_at INTEGER, ended_at INTEGER, utc_offset_min INTEGER,
+runs(id TEXT PRIMARY KEY, type TEXT, status TEXT, started_at INTEGER, ended_at INTEGER, utc_offset_min INTEGER,
      time_zone TEXT, elapsed_ms INTEGER, distance_m REAL, point_count INTEGER)
 segments(run_id TEXT, seq INTEGER, started_at INTEGER, ended_at INTEGER, PRIMARY KEY(run_id, seq))
 fixes(run_id TEXT, segment INTEGER, t INTEGER, lat REAL, lon REAL, alt REAL, msl_alt REAL, acc REAL,
@@ -155,10 +155,10 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 
 ### Sharing a run with a link
 
-Decisions are in [intent-018](../intents/intent-018-share-run/intent.md), [intent-023](../intents/intent-023-version-1-2/intent.md), [ADR 008](../adr/adr-008-shared-runs-on-azure.md) and [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md).
+Decisions are in [intent-018](../intents/intent-018-share-run/intent.md), [intent-023](../intents/intent-023-version-1-2/intent.md), [ADR 008](../adr/adr-008-shared-runs-on-azure.md), [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md) and [ADR 013](../adr/adr-013-type-of-activity-is-always-shared.md).
 
 - **Code:** the rules are in `src/core/sharing/` and also used by the page that shows the run. `src/platform/sharing.ts` has the encryption and the requests.
-- **What is shared:** the runner chooses, for the link and the image together (`choices.ts`). `payload.ts` lists every field, and leaves out what is off. Without the map there are no coordinates, only the shape of the route (`shape.ts`). The app remembers the choices, except the map, which follows the setting, and hiding start and finish, which is on every time. The route and the charts have points at equal distances, because those at equal times would tell a time that is off. Points have no time and no distance, because those would show how much was cut.
+- **What is shared:** the runner chooses, for the link and the image together (`choices.ts`). `payload.ts` lists every field, and leaves out what is off, except the type. Without the map there are no coordinates, only the shape of the route (`shape.ts`). The app remembers the choices, except the map, which follows the setting, and hiding start and finish, which is on every time. The route and the charts have points at equal distances, because those at equal times would tell a time that is off. Points have no time and no distance, because those would show how much was cut.
 - **Trimming:** cuts by distance along the route, at an interpolated place. The random extra is chosen once per run (`trim_extras`), so that sharing again does not reveal more.
 - **Schema version 4** adds `shares` and `trim_extras`. A share is stored as `uploading` before the upload, then becomes `active`. A failed or cut-off upload and the link of a deleted run become `retired`: without the key, and removed from the server as soon as that works. An upload can arrive late, so a retired share that the server does not know is kept for 10 minutes.
 - **Expiry:** the app counts 7 days on the clock of the phone, from just before the upload. With the time of the server, a wrong clock would hide a link that is still online.
@@ -182,13 +182,15 @@ Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.m
 
 Versions 1.1 and 1.2 in this document are from before the numbering started again at 0.1. The interface is in Dutch on a Dutch phone and in English on every other phone, until the runner chooses a language in the settings (`language` in `settings`; `src/platform/language.ts`). The Dutch texts below are in `nl.json`; `en.json` has the same keys. The list shows the name, date, time, distance, moving time and moving pace, with a dash for what is not known yet; the download button moved to the page of the activity. The settings, behind the gear on the start screen, have the language, the cloud backup, the export page and the version and build number, with the number of the pull request in a test build.
 
-**Names:** every run has a name, such as "Sunset Run", chosen from a fixed list for the part of the day in which it started (`src/core/runName.ts`). It follows from the start time and the id of the run, so it is always the same and is not stored. Only a name that the runner chose is stored (`runs.name`, schema version 6). The names are English in both languages.
+**Types (since 1.3.0):** every run has a type: `road`, `trail`, `walking`, `cycling` or `mountainbiking` (`src/core/activityType.ts`). The runner chooses it before Start, and can change it on the activity page. The type decides the maximum speed (36 km/h on foot, 100 km/h on wheels) of the live distance and of the analysis, and whether the app shows pace or speed; the stored figures are always distance and time. Changing it analyses the run again and stores the type and figures at once; the fixes never change. Schema version 8 adds `runs.type`; older runs are `road`. Exports, cloud files and GPX files have the type, an unknown one is read as `road`, and a changed type replaces the cloud file. The last used type is `last_type` in `settings`. See [intent-025](../intents/intent-025-version-1-3/intent.md) and, for sharing, [ADR 013](../adr/adr-013-type-of-activity-is-always-shared.md).
+
+**Names:** every run has a name, such as "Sunset Run", chosen from a fixed list for the part of the day in which it started (`src/core/runName.ts`). It follows from the start time and the id of the run, so it is always the same and is not stored. Only a name that the runner chose is stored (`runs.name`, schema version 6). The names are English in both languages, and end on Run, Walk or Ride.
 
 **Time and pace:** moving time and moving pace are the figures of a run in the list, in Statistics and at first when sharing. Total time and average pace are only on the page of the activity and in a share option. The clock during a recording is the total time so far. Schema version 7 adds `runs.moving_s` (null: not known) and has every run analysed again in the background to fill it. An analysis that is cut off, because Android closes the app, is tried up to three times. Exports and the cloud backup do not contain it. Without altitude data, the page of the activity and the share screen show nothing about elevation.
 
 **Pages** start with their title. There is no Back button: Android's own back does that.
 
-**Monthly statistics**, behind the chart on the start screen, add up the runs that started in a month, by the clock where the run was (`src/core/months.ts`). The time is the moving time, as in the list. The pace is that time divided by the distance, without runs that have no distance. A run without a known moving time only counts for the distance.
+**Monthly statistics**, behind the chart on the start screen, add up the runs that started in a month for each type, by the clock where the run was (`src/core/months.ts`). The time is the moving time, as in the list. The pace is that time divided by the distance, without runs that have no distance. A run without a known moving time only counts for the distance.
 
 One screen, dark theme only. Copy the values of `src/web/src/tokens.css` into `src/app/src/ui/tokens.ts`. Anton for display text (uppercase, `skewX -8deg`), Archivo for the rest, square corners, DRAF wordmark in lime.
 
@@ -206,7 +208,7 @@ Keys in `src/app/src/locales/nl.json`:
 | `record.start` | Go | `gps.searching` | Zoeken naar GPS… |
 | `record.pause` | Pauze | `gps.ok` | GPS goed |
 | `record.resume` | Verder | `gps.weak` | GPS zwak |
-| `record.stop` | Stop | `permission.location` | Draf heeft je precieze locatie nodig om je run op te nemen. |
+| `record.stop` | Stop | `permission.location` | Draf heeft je precieze locatie nodig om je activiteit op te nemen. |
 | `record.stopHint` | Houd 2 seconden vast om te stoppen | `permission.notifications` | Zonder meldingen zie je niet dat de opname loopt. |
 | `record.paused` | Gepauzeerd | `permission.settings` | Instellingen openen |
 | `record.time` / `.distance` | Tijd / Afstand | `list.title` | Activiteiten |
@@ -237,9 +239,9 @@ GPS status: searching = no accepted fix received for 10 s, measured on the phone
 export type Fix = { t: number; lat: number; lon: number; alt: number | null; mslAlt: number | null; acc: number | null };
 export type RunStatus = 'recording' | 'paused' | 'finished';
 export type Segment = { seq: number; startedAt: number; endedAt: number | null };
-export type RunSummary = { id: string; status: RunStatus; startedAt: number; endedAt: number | null;
+export type RunSummary = { id: string; type: ActivityType; status: RunStatus; startedAt: number; endedAt: number | null;
   utcOffsetMin: number; timeZone: string; elapsedMs: number; distanceM: number; movingS: number | null; pointCount: number }; // pointCount = exportable points
-export type NewRun = Pick<RunSummary, 'id' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
+export type NewRun = Pick<RunSummary, 'id' | 'type' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
 export type RunData = { run: RunSummary; segments: Array<Segment & { fixes: Fix[] }> };
 
 // src/core/recorder.ts  (pure state machine)
@@ -281,9 +283,9 @@ export interface LocationSource {
 export const STORAGE_UNAVAILABLE = 'storage_unavailable'; // Error.message; view().saveFailed is then true
 export type ControllerView = { state: RecorderState; saveFailed: boolean; gpsError: boolean;
   lastFixAt: number | null }; // now() when the last accepted fix came in; null after start and resume. Also has `found`: the last fix before Start
-export function createController(d: { store: RunStore; source: LocationSource; now(): number; newRun(): NewRun }): {
+export function createController(d: { store: RunStore; source: LocationSource; now(): number; newRun(type: ActivityType): NewRun }): {
   search(): Promise<void>; stopSearch(): Promise<void>; // before Start; neither rejects
-  recover(): Promise<void>; start(): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;
+  recover(): Promise<void>; start(type: ActivityType): Promise<void>; pause(): Promise<void>; resume(): Promise<void>; stop(): Promise<void>;
   view(): ControllerView; subscribe(l: () => void): () => void };
 
 // src/data/sqlRunStore.ts  (driver matches expo-sqlite; tests use node:sqlite)

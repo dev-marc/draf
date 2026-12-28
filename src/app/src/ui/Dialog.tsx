@@ -24,6 +24,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'center', padding: space[6], backgroundColor: `${colors.bg}CC` },
   top: { justifyContent: 'flex-start', paddingTop: 72 },
   dialog: {
+    maxHeight: '100%',
     gap: space[4],
     padding: space[6],
     backgroundColor: colors.surface,

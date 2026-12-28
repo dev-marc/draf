@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { changeActivityType } from '../../src/core/activity';
 import { serializeRun } from '../../src/core/backup';
 import { createCloudBackup } from '../../src/core/cloud/cloudBackup';
 import { deriveKeys, fileNameOf } from '../../src/core/cloud/keys';
@@ -333,6 +334,26 @@ describe('a changed name', () => {
     online.mode = 'ok';
     await a.sync();
     expect([a.cloud.status().waiting, await nameOnline()]).toEqual([0, 'Hills']);
+  });
+
+  it('also goes for a changed type', async () => {
+    await a.setUp();
+    const before = online.methods().length;
+    changeActivityType(a.store, 'run-1', 'cycling', clock);
+    expect(a.cloud.status().waiting).toBe(1);
+    await a.sync();
+    expect(online.methods().slice(before)).toEqual(['remove', 'add']);
+    const [b, c] = [phone(), phone()];
+    await restore(b);
+    expect(['run-1', 'run-2'].map((id) => b.store.loadRun(id)!.run.type)).toEqual(['cycling', 'road']);
+    // A run that is already on the phone keeps its own type, and that one goes online.
+    c.add('run-1');
+    changeActivityType(c.store, 'run-1', 'walking', clock);
+    await restore(c);
+    await c.sync();
+    const d = phone();
+    await restore(d);
+    expect([c, d].map(({ store }) => store.loadRun('run-1')!.run.type)).toEqual(['walking', 'walking']);
   });
 
   it('does not bring back a run that was deleted', async () => {

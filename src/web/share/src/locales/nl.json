@@ -3,25 +3,25 @@
     "name": "Draf"
   },
   "page": {
-    "run": "Een run gedeeld met Draf"
+    "run": "Een activiteit gedeeld met Draf"
   },
   "about": {
-    "title": "Draf: de privacy-first hardloop-app",
+    "title": "Draf: de privacy-first activity tracker",
     "open": "Wat is Draf?",
-    "text": "Draf neemt je run op met GPS: tijd, afstand en route. Geen account, geen advertenties, geen tracking. Je runs blijven op je telefoon en jij kiest wat je deelt.",
-    "shared": "De loper heeft deze run gedeeld. Hij verdwijnt na 7 dagen.",
+    "text": "Draf neemt je activiteit op met GPS: tijd, afstand en route. Geen account, geen advertenties, geen tracking. Je activiteiten blijven op je telefoon en jij kiest wat je deelt.",
+    "shared": "Iemand heeft deze activiteit met je gedeeld. Die verdwijnt na 7 dagen.",
     "get": "Draf voor Android"
   },
   "run": {
     "title": "Activiteit",
-    "loading": "Run laden…"
+    "loading": "Activiteit laden…"
   },
   "unavailable": {
     "title": "Niet beschikbaar",
-    "text": "Deze run is niet meer beschikbaar."
+    "text": "Deze activiteit is niet meer beschikbaar."
   },
   "failed": {
-    "text": "De run kon niet worden geladen. Controleer je internetverbinding.",
+    "text": "De activiteit kon niet worden geladen. Controleer je internetverbinding.",
     "retry": "Opnieuw proberen"
   },
   "figures": {
@@ -31,12 +31,15 @@
     "pace": "Gemiddeld tempo",
     "movingPace": "Beweegtempo",
     "gain": "Hoogtewinst",
-    "loss": "Hoogteverlies"
+    "loss": "Hoogteverlies",
+    "speed": "Gemiddelde snelheid",
+    "movingSpeed": "Beweegsnelheid"
   },
   "units": {
     "km": "km",
     "m": "m",
-    "perKm": "/km"
+    "perKm": "/km",
+    "perHour": "km/u"
   },
   "route": {
     "title": "Route",
@@ -44,7 +47,7 @@
     "shapeAlt": "Vorm van de route, noorden boven",
     "start": "Start",
     "finish": "Finish",
-    "none": "Deze run is zonder route gedeeld.",
+    "none": "Deze activiteit is zonder route gedeeld.",
     "attribution": "OpenStreetMap-bijdragers",
     "privacy": "De kaart komt van OpenStreetMap. OpenStreetMap ziet dan je IP-adres en welk gebied je bekijkt.",
     "tilesFailed": "De kaartachtergrond kon niet (helemaal) worden geladen. De route staat er wel.",
@@ -61,7 +64,10 @@
     "elevation": "Hoogte",
     "noPace": "Geen tempogegevens.",
     "noElevation": "Deze activiteit heeft geen hoogte.",
-    "distance": "Afstand"
+    "distance": "Afstand",
+    "speed": "Snelheid (km/u)",
+    "speedHint": "Uitschieters vallen buiten beeld.",
+    "noSpeed": "Geen snelheidsgegevens."
   },
   "splits": {
     "title": "Tussentijden",
@@ -69,10 +75,18 @@
     "climb": "Gestegen",
     "none": "Geen tussentijden.",
     "time": "Tijd",
-    "pace": "Tempo"
+    "pace": "Tempo",
+    "speed": "Km/u"
   },
   "footer": {
     "privacy": "Privacy",
     "home": "draf.run"
+  },
+  "type": {
+    "road": "Hardlopen",
+    "trail": "Trailrunning",
+    "walking": "Wandelen",
+    "cycling": "Fietsen",
+    "mountainbiking": "Mountainbiken"
   }
 }

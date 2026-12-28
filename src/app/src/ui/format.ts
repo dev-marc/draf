@@ -48,5 +48,8 @@ export const formatSeconds = (seconds: number): string => formatDuration(Math.ro
 
 export const formatPace = (sPerKm: number | null): string => (sPerKm === null ? DASH : formatSeconds(sPerKm));
 
+export const formatSpeed = (kmPerH: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(kmPerH);
+
 export const formatMetres = (metres: number, locale: string): string =>
   new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(metres);

@@ -30,7 +30,7 @@ type Store = ReturnType<typeof phone>['store'];
 function addRun(store: Store, n: number, points = 250) {
   const at = T0 + n * HOUR;
   const id = `run-${n}`;
-  store.createRun(newRun({ id, startedAt: at }));
+  store.createRun(newRun({ id, type: n === 2 ? 'cycling' : 'road', startedAt: at }));
   for (let i = 0; i < points; i++) {
     store.appendFix(id, 0, fixAt(n * HOUR + i * 1000, i / 3, i === 3 ? { acc: 80 } : i === 4 ? { alt: null, mslAlt: null, acc: null } : {}));
   }
@@ -100,7 +100,7 @@ describe('a backup', () => {
     addRun(store, 1, 0);
     const { zip } = await backup(store);
     expect([...zip.content.keys()]).toEqual([MANIFEST, 'run-001.json', 'run-002.json', 'run-002.gpx']);
-    expect(zip.content.get('run-002.gpx')).toBe(writeGpx(store.loadRun('run-2')!, 'Unwind Run'));
+    expect(zip.content.get('run-002.gpx')).toBe(writeGpx(store.loadRun('run-2')!, 'Unwind Ride'));
   });
 
   it('fails as a whole when a run cannot be written', async () => {
@@ -254,7 +254,7 @@ it('updates a database of version 1.0 and keeps its runs', () => {
   const { db, store } = phone();
   addRun(store, 1);
   const before = all(store);
-  db.execSync('ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1');
   const updated = phone();
   expect(all(updated.store)).toEqual(before);
   expect(updated.store.backupState().missing).toBe(1);
@@ -265,7 +265,7 @@ it('updates a database of version 1.0.0 from the store, and keeps its runs, link
   addRun(store, 1);
   store.setLanguage('nl');
   const before = all(store);
-  db.execSync('ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; PRAGMA user_version = 4');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; PRAGMA user_version = 4');
   const updated = phone().store;
   expect(all(updated)).toEqual(before);
   expect([updated.language(), updated.backupState().missing, updated.cloudBackups('current')]).toEqual(['nl', 1, []]);

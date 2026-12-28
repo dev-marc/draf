@@ -1,3 +1,4 @@
+import { ACTIVITY_TYPES, FIRST_TYPE, type ActivityType } from '../core/activityType';
 import type {
   ActiveShare, ActivityStore, BackupStore, CloudBackup, CloudStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
 } from '../core/ports';
@@ -52,10 +53,13 @@ const MIGRATIONS = [
   // Null: not known. Every run is analysed again to get it.
   `ALTER TABLE runs ADD COLUMN moving_s REAL;
    UPDATE runs SET analyzed = 0`,
+  // Before this, everything was running.
+  "ALTER TABLE runs ADD COLUMN type TEXT NOT NULL DEFAULT 'road'",
 ];
 
 /** Settings only hold numbers. Never change one. */
 const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
+const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5 };
 
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
 
@@ -72,7 +76,7 @@ const MAX_ATTEMPTS = 3;
 /** Eight values per fix; SQLite accepts at least 999 per statement. */
 const FIXES_PER_INSERT = 100;
 
-const RUN_COLUMNS = `id, status, started_at AS startedAt, ended_at AS endedAt,
+const RUN_COLUMNS = `id, status, type, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
   distance_m AS distanceM, moving_s AS movingS, point_count AS pointCount, name`;
 
@@ -165,9 +169,9 @@ export function createSqlRunStore(
     createRun(run) {
       db.withTransactionSync(() => {
         db.runSync(
-          `INSERT INTO runs(id, status, started_at, utc_offset_min, time_zone)
-           VALUES (?, 'recording', ?, ?, ?)`,
-          [run.id, run.startedAt, run.utcOffsetMin, run.timeZone],
+          `INSERT INTO runs(id, status, type, started_at, utc_offset_min, time_zone)
+           VALUES (?, 'recording', ?, ?, ?, ?)`,
+          [run.id, run.type, run.startedAt, run.utcOffsetMin, run.timeZone],
         );
         openSegment(run.id, 0, run.startedAt);
       });
@@ -290,6 +294,17 @@ export function createSqlRunStore(
       });
     },
 
+    changeType(id, type, figures, at) {
+      db.withTransactionSync(() => {
+        if (selectRuns(`${VISIBLE} AND id = ?`, [id]).length === 0) throw new Error('run_not_found');
+        db.runSync('UPDATE runs SET type = ? WHERE id = ?', [type, id]);
+        if (figures) {
+          db.runSync('UPDATE runs SET distance_m = ?, moving_s = ?, analyzed = 1 WHERE id = ?', [figures.distanceM, figures.movingS, id]);
+        }
+        db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
+      });
+    },
+
     alwaysShowsMap: () => setting('always_show_map') === 1,
     setAlwaysShowsMap: (on) => saveSetting('always_show_map', on ? 1 : 0),
 
@@ -300,6 +315,11 @@ export function createSqlRunStore(
     setLanguage: (language) => saveSetting('language', LANGUAGES[language]),
     protectsExport: () => setting('export_password') !== 0,
     setProtectsExport: (on) => saveSetting('export_password', on ? 1 : 0),
+    lastType() {
+      const value = setting('last_type');
+      return ACTIVITY_TYPES.find((type) => TYPES[type] === value) ?? FIRST_TYPE;
+    },
+    setLastType: (type) => saveSetting('last_type', TYPES[type]),
     sharesPart(part) {
       const value = setting(`share_${part}`);
       return value === null ? null : value === 1;
@@ -327,10 +347,10 @@ export function createSqlRunStore(
       db.withTransactionSync(() => {
         db.runSync('INSERT INTO restoring(run_id) VALUES (?)', [run.id]);
         db.runSync(
-          `INSERT INTO runs(id, status, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
+          `INSERT INTO runs(id, status, type, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
              distance_m, point_count, name, backed_up)
-           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [run.id, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
+           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [run.id, run.type, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
             run.distanceM, run.pointCount, run.name, isInExport ? 1 : 0],
         );
         for (const { seq, startedAt, endedAt, fixes } of segments) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { BackHandler, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { openActivity, type Activity } from '../core/activity';
+import { rulesOf, type ActivityType } from '../core/activityType';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { gpxFileName, writeGpx } from '../core/gpx';
@@ -12,13 +13,15 @@ import { store } from '../platform/recorder';
 import { shareGpx } from '../platform/share';
 import { sharer } from '../platform/sharing';
 import { RenameButton } from './ActivityName';
+import { ActivityTypeCard } from './ActivityTypeCard';
 import { Button } from './Button';
-import { ElevationChart, PaceChart } from './Chart';
+import { ElevationChart, PaceChart, SpeedChart } from './Chart';
 import { DeleteActivity } from './DeleteActivity';
-import { formatDay, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatTime } from './format';
+import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
+import { useRate } from './rate';
 import { RouteCard } from './RouteCard';
 import { ShareCard } from './ShareCard';
 import { LinkReady } from './ShareLink';
@@ -30,12 +33,10 @@ import { space } from './tokens';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
   const { t, i18n } = useTranslation();
+  const rate = useRate(run.type);
   const total = <Stat label={t('activity.totalTime')} value={formatDuration(run.elapsedMs)} />;
   if (run.pointCount === 0) return total;
 
-  const pace = (label: string, value: number | null) => (
-    <Stat label={label} value={formatPace(value)} unit={value === null ? undefined : t('activity.perKm')} />
-  );
   const metres = (label: string, value: number) => (
     <Stat label={label} value={formatMetres(value, i18n.language)} unit={t('activity.metres')} />
   );
@@ -47,12 +48,12 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
         <View style={styles.row}>
           <Stat label={t('activity.movingTime')} value={formatSeconds(analysis.movingS)} />
           {/* From the stored figures, as in the list. The one of the analysis can differ by a second, because it is not rounded first. */}
-          {pace(t('activity.movingPace'), paceSPerKm(analysis.movingS, run.distanceM))}
+          <Stat label={rate.moving} {...rate.figure(paceSPerKm(analysis.movingS, run.distanceM))} />
         </View>
       )}
       <View style={styles.row}>
         {total}
-        {analysis && pace(t('activity.averagePace'), paceSPerKm(run.elapsedMs / 1000, run.distanceM))}
+        {analysis && <Stat label={rate.average} {...rate.figure(paceSPerKm(run.elapsedMs / 1000, run.distanceM))} />}
       </View>
       {gain !== null && loss !== null && (
         <View style={styles.row}>
@@ -64,16 +65,16 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   );
 }
 
-type DetailsProps = { analysis: Analysis; showsMap: boolean; onChangeMap: (shows: boolean) => void };
+type DetailsProps = { type: ActivityType; analysis: Analysis; showsMap: boolean; onChangeMap: (shows: boolean) => void };
 
-function Details({ analysis, showsMap, onChangeMap }: DetailsProps) {
+function Details({ type, analysis, showsMap, onChangeMap }: DetailsProps) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
   return (
     <>
       <RouteCard points={analysis.points} showsMap={showsMap} onChangeMap={onChangeMap} />
-      <PaceChart rows={rows} />
+      {rulesOf(type).usesSpeed ? <SpeedChart rows={rows} /> : <PaceChart rows={rows} />}
       {analysis.elevationGainM !== null && <ElevationChart rows={rows} />}
-      <SplitsCard splits={analysis.splits} />
+      <SplitsCard type={type} splits={analysis.splits} />
     </>
   );
 }
@@ -138,7 +139,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
   const [sharing, setSharing] = useState(false);
   /** Starts at the setting, does not change it, and stays when the share screen was open. */
   const [showsMap, setShowsMap] = useState(mapSetting);
-  /** The runner can change it here. */
+  /** The name and the type can change here. */
   const [name, setName] = useState(run.name);
   /** A link was made during this visit, and its window is still open. */
   const [isReady, setIsReady] = useState(false);
@@ -185,6 +186,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
           <Label>{formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}</Label>
           <Muted>{formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}</Muted>
         </View>
+        <ActivityTypeCard id={run.id} type={shown.type} onChanged={setActivity} />
         <Card>
           <View style={styles.stats}>
             <Stats run={shown} analysis={analysis ?? null} />
@@ -192,7 +194,7 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
           {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
         </Card>
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {analysis && <Details analysis={analysis} showsMap={showsMap} onChangeMap={setShowsMap} />}
+        {analysis && <Details type={shown.type} analysis={analysis} showsMap={showsMap} onChangeMap={setShowsMap} />}
         {share && (
           <>
             <ShareCard key={share.id} runId={run.id} share={share} />

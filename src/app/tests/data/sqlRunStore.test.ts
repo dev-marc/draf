@@ -227,8 +227,8 @@ describe('failures', () => {
 
   it('gives the live distance back after every fix, also in the middle of a lasting jump', async () => {
     const source = new FakeSource();
-    const controller = createController({ store, source, now: () => T0, newRun: () => newRun() });
-    await controller.start();
+    const controller = createController({ store, source, now: () => T0, newRun: (type) => newRun({ type }) });
+    await controller.start('road');
     const metres = [-300, 3, 6, 9, 12, 15, 18, 418, 421, 424, 21, 430, 433, 436, 439, 442, 445];
     metres.forEach((m, s) => {
       source.emit(fixAt(s * 1000, m));
@@ -246,8 +246,8 @@ describe('failures', () => {
   it('loses no fix when storage really fills up during a run and is freed later', async () => {
     const source = new FakeSource();
     let now = T0;
-    const controller = createController({ store, source, now: () => now, newRun: () => newRun() });
-    await controller.start();
+    const controller = createController({ store, source, now: () => now, newRun: (type) => newRun({ type }) });
+    await controller.start('road');
     db.execSync(`PRAGMA max_page_count = ${value('PRAGMA page_count')}`);
     let n = 0;
     while (!controller.view().saveFailed && n < 2000) source.emit(fixAt(++n * 1000, n * 3.5));

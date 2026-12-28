@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { analyzeNext } from './core/activity';
+import { FIRST_TYPE, type ActivityType } from './core/activityType';
 import { STORAGE_UNAVAILABLE } from './core/controller';
 import type { RunSummary } from './core/types';
 import './i18n';
@@ -46,6 +47,14 @@ function sharedRuns(): ReadonlySet<string> {
   } catch {
     // Only the icons are missing.
     return new Set();
+  }
+}
+
+function lastType(): ActivityType {
+  try {
+    return store.lastType();
+  } catch {
+    return FIRST_TYPE;
   }
 }
 
@@ -118,8 +127,13 @@ function Screen() {
     }
   }
 
-  async function start() {
-    await controller.start();
+  async function start(type: ActivityType) {
+    await controller.start(type);
+    try {
+      store.setLastType(type);
+    } catch {
+      // Only the next choice starts at another type.
+    }
     setPage(null);
   }
 
@@ -177,7 +191,10 @@ function Screen() {
         <Onboarding onClose={finishOnboarding} bottomInset={insets.bottom} />
       ) : isIdle && page === 'ready' ? (
         <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
-          <ReadyView view={view} busy={busy} notices={notices} onStart={() => void record(start)} onBack={leaveReady} />
+          <ReadyView
+            view={view} busy={busy} notices={notices} firstType={lastType()}
+            onStart={(type) => void record(() => start(type))} onBack={leaveReady}
+          />
         </View>
       ) : isIdle && page === 'settings' ? (
         <SettingsScreen

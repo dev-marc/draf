@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import type { ActivityType } from '../core/activityType';
 import type { ControllerView } from '../core/controller';
 import { gpsStatus } from '../core/gps';
 import { elapsedMs } from '../core/recorder';
@@ -9,6 +10,7 @@ import { controller } from '../platform/recorder';
 import { Button } from './Button';
 import { formatDuration, formatKm } from './format';
 import { StopButton } from './StopButton';
+import { TypePicker } from './TypePicker';
 import { Body, Display, Label, Wordmark } from './Text';
 import { colors, space } from './tokens';
 
@@ -42,11 +44,12 @@ function Figures({ status, timeMs, distanceM }: { status: StatusProps; timeMs: n
   );
 }
 
-type ReadyProps = { view: ControllerView; busy: boolean; notices: ReactNode; onStart: () => void; onBack: () => void };
+type ReadyProps = { view: ControllerView; busy: boolean; notices: ReactNode; /** The last used type. */ firstType: ActivityType; onStart: (type: ActivityType) => void; onBack: () => void };
 
 /** After Go: GPS searches for as long as this is visible, and nothing is recorded yet. */
-export function ReadyView({ view, busy, notices, onStart, onBack }: ReadyProps) {
+export function ReadyView({ view, busy, notices, firstType, onStart, onBack }: ReadyProps) {
   const { t } = useTranslation();
+  const [type, setType] = useState(firstType);
   const [now, setNow] = useState(Date.now);
 
   useEffect(() => {
@@ -77,10 +80,11 @@ export function ReadyView({ view, busy, notices, onStart, onBack }: ReadyProps) 
       <ScrollView contentContainerStyle={styles.content}>
         <Wordmark />
         <Figures status={{ text: t(`gps.${gps}`), isGood: gps === 'ok' }} timeMs={0} distanceM={0} />
+        <TypePicker chosen={type} onChoose={setType} disabled={busy} />
         {notices}
       </ScrollView>
       <View style={styles.controls}>
-        <Button title={t('record.begin')} kind="primary" large disabled={busy} onPress={onStart} />
+        <Button title={t('record.begin')} kind="primary" large disabled={busy} onPress={() => onStart(type)} />
       </View>
     </View>
   );

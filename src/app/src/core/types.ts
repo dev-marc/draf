@@ -1,3 +1,5 @@
+import type { ActivityType } from './activityType';
+
 export type Fix = {
   t: number;
   lat: number;
@@ -14,6 +16,7 @@ export type Segment = { seq: number; startedAt: number; endedAt: number | null }
 export type RunSummary = {
   id: string;
   status: RunStatus;
+  type: ActivityType;
   startedAt: number;
   endedAt: number | null;
   /** Minutes east of UTC at the start: 60 in the Dutch winter. */
@@ -29,6 +32,6 @@ export type RunSummary = {
   name: string | null;
 };
 
-export type NewRun = Pick<RunSummary, 'id' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
+export type NewRun = Pick<RunSummary, 'id' | 'type' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
 
 export type RunData = { run: RunSummary; segments: Array<Segment & { fixes: Fix[] }> };

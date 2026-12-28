@@ -5,7 +5,7 @@ import { hasLine } from './sharing/trim';
 /** In pixels. */
 export const IMAGE = { width: 1080, height: 1350 } as const;
 
-/** The strip with the name and date, and the footer with the logo. */
+/** The strip with the icon, name and date, and the footer with the logo. */
 const STRIP = 104;
 export const FOOTER = 92;
 /** The lime line below the map. */
@@ -19,8 +19,8 @@ export const FIGURE_SIZE = 84;
 export type ImageFigure = 'distance' | 'gain' | 'movingTime' | 'movingPace' | 'totalTime' | 'averagePace';
 export type ImageRow = { y: number; size: number; figures: ImageFigure[] };
 export type ImageLayout = {
-  /** Null when the name, date and time are all off. */
-  strip: { height: number } | null;
+  /** Always there, because it has the icon of the type. */
+  strip: { height: number };
   /** The map or the shape, with its border. Null without a route. */
   map: { y: number; height: number } | null;
   /** `size` is that of the first figure of the row. */
@@ -37,14 +37,13 @@ export function layoutImage(choices: ShareChoices, hasRoute: boolean): ImageLayo
 
   // The first figure is large, but leaves room for one next to it.
   const first = figures[0]?.length === 2 ? 112 : figures.length > 1 ? 150 : 190;
-  const strip = choices.name || choices.date || choices.time ? { height: STRIP } : null;
-  const top = strip?.height ?? 0;
+  const top = STRIP;
   const heights = figures.map((_, i) => LABEL + (i === 0 ? first : FIGURE_SIZE));
   const height = heights.reduce((sum, row) => sum + row, 0) + GAP * Math.max(0, figures.length - 1);
   const bottom = IMAGE.height - FOOTER;
   const start = hasRoute ? bottom - SPACE - height : top + (bottom - top - height) / 2;
   return {
-    strip,
+    strip: { height: STRIP },
     map: hasRoute ? { y: top, height: start - SPACE - top } : null,
     rows: figures.map((row, i) => ({
       y: start + heights.slice(0, i).reduce((sum, h) => sum + h + GAP, 0),

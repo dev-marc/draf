@@ -3,25 +3,25 @@
     "name": "Draf"
   },
   "page": {
-    "run": "A run shared with Draf"
+    "run": "An activity shared with Draf"
   },
   "about": {
-    "title": "Draf: the privacy-first run tracking app",
+    "title": "Draf: the privacy-first activity tracker",
     "open": "What is Draf?",
-    "text": "Draf records your run with GPS: time, distance and route. No account, no ads, no tracking. Your runs stay on your phone, and you choose what you share.",
-    "shared": "This run was shared by the runner and disappears after 7 days.",
+    "text": "Draf records your activity with GPS: time, distance and route. No account, no ads, no tracking. Your activities stay on your phone, and you choose what you share.",
+    "shared": "Someone shared this activity with you. It disappears after 7 days.",
     "get": "Get Draf for Android"
   },
   "run": {
     "title": "Activity",
-    "loading": "Loading run…"
+    "loading": "Loading activity…"
   },
   "unavailable": {
     "title": "Not available",
-    "text": "This run is no longer available."
+    "text": "This activity is no longer available."
   },
   "failed": {
-    "text": "The run could not be loaded. Check your internet connection.",
+    "text": "The activity could not be loaded. Check your internet connection.",
     "retry": "Try again"
   },
   "figures": {
@@ -31,12 +31,15 @@
     "pace": "Average pace",
     "movingPace": "Moving pace",
     "gain": "Elevation gain",
-    "loss": "Elevation loss"
+    "loss": "Elevation loss",
+    "speed": "Average speed",
+    "movingSpeed": "Moving speed"
   },
   "units": {
     "km": "km",
     "m": "m",
-    "perKm": "/km"
+    "perKm": "/km",
+    "perHour": "km/h"
   },
   "route": {
     "title": "Route",
@@ -44,7 +47,7 @@
     "shapeAlt": "Shape of the route, north up",
     "start": "Start",
     "finish": "Finish",
-    "none": "This run was shared without its route.",
+    "none": "This activity was shared without its route.",
     "attribution": "OpenStreetMap contributors",
     "privacy": "The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.",
     "tilesFailed": "The map background could not be loaded (completely). The route is still shown.",
@@ -61,7 +64,10 @@
     "elevation": "Elevation",
     "noPace": "No pace data.",
     "noElevation": "There is no elevation for this activity.",
-    "distance": "Distance"
+    "distance": "Distance",
+    "speed": "Speed (km/h)",
+    "speedHint": "Outliers are not shown.",
+    "noSpeed": "No speed data."
   },
   "splits": {
     "title": "Splits",
@@ -69,10 +75,18 @@
     "climb": "Climb",
     "none": "No splits.",
     "time": "Time",
-    "pace": "Pace"
+    "pace": "Pace",
+    "speed": "Km/h"
   },
   "footer": {
     "privacy": "Privacy",
     "home": "draf.run"
+  },
+  "type": {
+    "road": "Road running",
+    "trail": "Trailrunning",
+    "walking": "Walking",
+    "cycling": "Cycling",
+    "mountainbiking": "Mountainbiking"
   }
 }

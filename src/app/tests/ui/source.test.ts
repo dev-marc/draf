@@ -46,6 +46,12 @@ describe('interface text', () => {
   const flatten = (o: object, prefix = ''): [string, string][] => Object.entries(o).flatMap(([k, v]) =>
     typeof v === 'string' ? [[prefix + k, v] as [string, string]] : flatten(v, `${prefix}${k}.`));
 
+  it('calls nothing a run, in both languages', () => {
+    const wrong = [en, nl].flatMap((texts) => flatten(texts))
+      .filter(([, text]) => /\bruns?\b|\brunners?\b|loper/i.test(text.replaceAll('draf.run', '')));
+    expect(wrong).toEqual([]);
+  });
+
   it('has the agreed English copy', () => {
     expect(Object.fromEntries(flatten(en))).toMatchObject({
       'record.start': 'Go', 'record.pause': 'Pause', 'record.resume': 'Resume', 'record.stop': 'Stop',
@@ -63,7 +69,7 @@ describe('interface text', () => {
       'deleteActivity.done': 'Activity deleted', 'deleteActivity.failed': 'Deleting does not work. Try again.',
       'route.show': 'Show map', 'route.retry': 'Try again',
       'share.hidden': 'Start and finish hidden: {{value}} m', 'share.visible': 'Start and finish visible', 'share.what': 'What you share',
-      'image.slogan': 'The privacy-first run tracking app',
+      'image.slogan': 'The privacy-first activity tracker',
       'route.privacy': 'The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.',
       'route.failed': 'The map could not be loaded. Check your internet connection. Your route is still shown.',
       'route.attribution': '© OpenStreetMap contributors',

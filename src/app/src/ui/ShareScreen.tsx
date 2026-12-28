@@ -149,6 +149,7 @@ export function ShareScreen({ run, analysis, share, onClose, onShared, bottomIns
       <Page title={t('share.open')}>
         <Preview points={analysis.points} trimM={trimM} parts={parts} showsMap={choices.map} />
         <SharePanel
+          type={run.type}
           choices={choices} onChange={choose} trims={trims} onTrims={setTrims} metres={metres} onMetres={setMetres}
           hasRoute={hasLine(parts.visible)} hasElevation={hasElevation} disabled={busy}
         />

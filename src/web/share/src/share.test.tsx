@@ -69,14 +69,14 @@ afterEach(cleanup);
 
 it('shows the figures of the run, with the panel closed and the map on', async () => {
   await open();
-  expect(screen.getByRole('status').textContent).toBe('Loading run…');
+  expect(screen.getByRole('status').textContent).toBe('Loading activity…');
   expect(await screen.findByRole('heading', { name: 'Hills with Kim' })).toBeTruthy();
   expect(screen.getByText('Sunday 20 December 2026, 09:05')).toBeTruthy();
   expect(figures()).toEqual(FIGURES);
   const rows = [...document.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent));
   expect(rows).toEqual([['1', '5:00', '5:00', '5 m'], ['2', '5:10', '5:10', '–'], ['0.35', '1:30', '4:20', '0 m']]);
   expect(panel().open).toBe(false);
-  expect(screen.getByText('This run was shared by the runner and disappears after 7 days.')).toBeTruthy();
+  expect(screen.getByText('Someone shared this activity with you. It disappears after 7 days.')).toBeTruthy();
   const { createMap } = await import('../../src/components/mapView');
   await vi.waitFor(() => expect(createMap).toHaveBeenCalledOnce());
   expect(vi.mocked(createMap).mock.calls[0]![1]).toEqual([{ lat: -45, lon: -30, segment: 0 }, { lat: -45.001, lon: -30, segment: 0 }]);
@@ -95,6 +95,26 @@ it('still shows links from before version 1.2', async () => {
   expect(figures()).toEqual(FIGURES);
   expect(headings()).toEqual(['Splits', 'Route', 'Pace', 'Elevation (m)']);
   expect(document.querySelector('.moment')).toBeNull();
+  expect(document.querySelector('.heading svg')).toBeNull();
+});
+
+it('shows a ride with its icon, its type and its speed, and no pace', async () => {
+  await open({ ...run, type: 'cycling' });
+  expect(await screen.findByRole('heading', { name: 'Hills with Kim' })).toBeTruthy();
+  expect(document.querySelector('.moment')!.textContent).toBe('Cycling · Sunday 20 December 2026, 09:05');
+  expect(document.querySelectorAll('.heading svg')).toHaveLength(1);
+  expect(figures().filter((figure) => /speed/i.test(figure))).toEqual(['Moving speed12.1 km/h', 'Average speed10.9 km/h']);
+  expect([...document.querySelectorAll('thead th')].map((cell) => cell.textContent)).toContain('Km/h');
+  expect(headings()).toEqual(['Splits', 'Route', 'Speed (km/h)', 'Elevation (m)']);
+  expect(document.querySelector('tbody tr')!.children[2]!.textContent).toBe('12.0');
+  expect(document.querySelector('.share')!.textContent).not.toMatch(/pace|\/km/i);
+});
+
+it('shows a walk with its icon and type, and in minutes per kilometre', async () => {
+  await open({ ...run, type: 'walking', date: undefined, time: undefined });
+  await screen.findByRole('heading', { name: 'Hills with Kim' });
+  expect(document.querySelector('.moment')!.textContent).toBe('Walking');
+  expect(figures()).toEqual(FIGURES);
 });
 
 it('has nothing about a part that the runner did not share, and no map for a shape', async () => {
@@ -130,7 +150,7 @@ it('shows a name as text only', async () => {
 
 it('says so when the route was too short to share', async () => {
   await open({ ...run, route: undefined });
-  expect(await screen.findByText('This run was shared without its route.')).toBeTruthy();
+  expect(await screen.findByText('This activity was shared without its route.')).toBeTruthy();
 });
 
 it.each([
@@ -143,9 +163,9 @@ it.each([
 ])('says that a link %s is not available, with the panel open', async (_, prepare) => {
   await prepare();
   render(<App />);
-  expect(await screen.findByText('This run is no longer available.')).toBeTruthy();
+  expect(await screen.findByText('This activity is no longer available.')).toBeTruthy();
   expect(panel().open).toBe(true);
-  expect(screen.queryByText(/This run was shared by the runner/)).toBeNull();
+  expect(screen.queryByText(/Someone shared this activity/)).toBeNull();
   expect(screen.getByRole('link', { name: 'Get Draf for Android' }).getAttribute('href')).toBe('https://draf.run/');
 });
 
@@ -157,7 +177,7 @@ it.each([
   location.hash = hash;
   fail();
   render(<App />);
-  expect((await screen.findByRole('alert')).textContent).toBe('The run could not be loaded. Check your internet connection.');
+  expect((await screen.findByRole('alert')).textContent).toBe('The activity could not be loaded. Check your internet connection.');
   answers(content);
   fireEvent.click(screen.getByText('Try again'));
   expect(await screen.findByText('Hills with Kim')).toBeTruthy();
@@ -169,7 +189,7 @@ it('opens another link in the same tab', async () => {
   answers('{}', 404);
   location.hash = (await encrypt('{}')).hash;
   fireEvent(window, new Event('hashchange'));
-  expect(await screen.findByText('This run is no longer available.')).toBeTruthy();
+  expect(await screen.findByText('This activity is no longer available.')).toBeTruthy();
 });
 
 it('links to the privacy page of the website, where the old address goes too', () => {
@@ -199,6 +219,13 @@ it.each([
   expect(pageLanguage(browser)).toBe(language);
 });
 
+it('calls nothing a run, in both languages', () => {
+  const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : Object.values(value as object).flatMap(texts));
+  const all = [resources.en, resources.nl].flatMap(texts);
+  expect(all.length).toBeGreaterThan(100);
+  expect(all.filter((text) => /\bruns?\b|\brunners?\b|loper/i.test(text.replaceAll('draf.run', '')))).toEqual([]);
+});
+
 it('has the same names for time and pace as the app', () => {
   const { movingTime, movingPace, time, pace } = resources.nl.translation.figures;
   expect([movingTime, movingPace, time, pace]).toEqual(['Beweegtijd', 'Beweegtempo', 'Totale tijd', 'Gemiddeld tempo']);
@@ -208,8 +235,9 @@ it('is completely Dutch in a Dutch browser, with Dutch numbers and title', async
   await i18n.changeLanguage(pageLanguage('nl-BE'));
   try {
     describePage();
-    expect([document.documentElement.lang, document.title]).toEqual(['nl-NL', 'Een run gedeeld met Draf']);
+    expect([document.documentElement.lang, document.title]).toEqual(['nl-NL', 'Een activiteit gedeeld met Draf']);
     await open({ ...run, name: undefined });
+    expect(screen.getByRole('status').textContent).toBe('Activiteit laden…');
     expect(await screen.findByRole('heading', { name: 'Activiteit' })).toBeTruthy();
     expect(screen.getByText('zondag 20 december 2026, 09:05')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Privacy' }).getAttribute('href')).toBe('https://draf.run/nl/privacy.html');

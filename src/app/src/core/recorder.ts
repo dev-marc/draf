@@ -57,18 +57,19 @@ function isValid(fix: Fix): boolean {
 
 function addFix(s: ActiveState, fix: Fix): ActiveState {
   if (!isUsable(fix)) return { ...s, lastFix: fix };
+  const { type } = s.run;
   const next = { ...s, lastFix: fix, pointCount: s.pointCount + 1 };
   let from = s.anchor ?? fix;
-  if (!fits(from, fix)) {
+  if (!fits(type, from, fix)) {
     const jump =
-      s.jump && fits(s.jump.last, fix)
+      s.jump && fits(type, s.jump.last, fix)
         ? { ...s.jump, last: fix, count: s.jump.count + 1 }
         : { first: fix, last: fix, count: 1 };
     if (jump.count < LASTING_JUMP_FIXES) return { ...next, jump };
     // The jump itself is not counted, only the step within the row.
     from = jump.first;
   }
-  const step = countedStepM(from, fix);
+  const step = countedStepM(type, from, fix);
   return {
     ...next,
     distanceM: s.distanceM + step,
@@ -95,6 +96,7 @@ function recover({ run, segments }: RunData): RecorderState {
   let state: ActiveState = {
     ...begin({
       id: run.id,
+      type: run.type,
       startedAt: run.startedAt,
       utcOffsetMin: run.utcOffsetMin,
       timeZone: run.timeZone,

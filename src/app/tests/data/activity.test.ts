@@ -165,7 +165,7 @@ it('updates a database of version 1.1 and keeps its runs, points and settings', 
   addRun('run-1');
   store.setAlwaysShowsMap(true);
   const before = [store.loadRun('run-1'), fixes()];
-  db.execSync('ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2');
   store = createSqlRunStore(db);
   expect([store.loadRun('run-1'), fixes()]).toEqual(before);
   expect(store.alwaysShowsMap()).toBe(true);
@@ -183,7 +183,7 @@ it('updates a database of version 1.2.0: every run gets its moving time, and not
   store.noteWaiting('cloud-1', T0);
   const others = () => ['settings', 'segments', 'shares', 'cloud_backups', 'cloud_files'].map((table) => db.getAllSync(`SELECT * FROM ${table}`, []));
   const [before, points, rest] = [store.listFinished(), fixes(), others()];
-  db.execSync('ALTER TABLE runs DROP COLUMN moving_s; PRAGMA user_version = 6');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN moving_s; PRAGMA user_version = 6');
   store = createSqlRunStore(db);
   expect(store.listFinished()).toEqual(before.map((run) => ({ ...run, movingS: null })));
   while (analyzeNext(store));

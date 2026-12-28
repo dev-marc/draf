@@ -118,7 +118,7 @@ test('the homepage leads to the install page, and to an email for beta testers',
 });
 
 test('says first that privacy comes first, and that Draf is free only in small print and as the last feature', () => {
-  for (const [text, slogan, free] of [[html, 'The privacy-first run tracking app', /\bfree\b/gi], [htmlNl, 'De privacy-first hardloop-app', /\bgratis\b/gi]]) {
+  for (const [text, slogan, free] of [[html, 'The privacy-first activity tracker', /\bfree\b/gi], [htmlNl, 'De privacy-first activity tracker', /\bgratis\b/gi]]) {
     const main = text.slice(text.indexOf('<main'));
     assert.match(main, new RegExp(`^<main id="main">\\s*<div class="wrap hero">\\s*<div>\\s*<p class="kick">${slogan}</p>`));
     assert.match(text, new RegExp(`<title>Draf: ${slogan[0].toLowerCase()}${slogan.slice(1)}</title>`));
@@ -227,7 +227,7 @@ test('has a preview for social media on every page, in its own language', () => 
       'og:image': `https://draf.run/preview-${language}.png`, 'og:image:type': 'image/png', 'og:image:width': '1200', 'og:image:height': '630',
       'og:image:alt': undefined, 'twitter:card': 'summary_large_image',
     });
-    assert.match(tags['og:image:alt'], language === 'nl' ? /hardloop-app/ : /run tracking app/);
+    assert.match(tags['og:image:alt'], language === 'nl' ? /^Jouw activiteit .* de privacy-first activity tracker\.$/ : /^Your activity .* the privacy-first activity tracker\.$/);
   }
   const all = Object.values(pages).map((text) => /<meta name="description" content="([^"]*)">/.exec(text)[1]);
   assert.equal(new Set(all).size, all.length);
@@ -304,7 +304,7 @@ test('has a roadmap without promises, and links to the story', () => {
     assert.ok(text.includes('href="https://www.marcmathijssen.nl/2026/12/25/draf/"'));
   }
   assert.match(html, /Read how Draf started \(in Dutch\)/);
-  assert.match(form, /real routes, GPX files, exports or links to shared runs/);
+  assert.match(form, /real routes, GPX files, exports or links to shared activities/);
   assert.match(form, /SECURITY\.md/);
 });
 

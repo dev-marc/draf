@@ -4,7 +4,8 @@
 [![Security](https://github.com/dev-marc/draf/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security.yml)
 [![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
-Draf records GPS runs on an Android phone and keeps them there. This page is about the code. What the
+Draf is a privacy-first activity tracker. It records running, walking and cycling with GPS on an Android phone and keeps
+it there. This page is about the code. What the
 app does, how it handles your data and how to install it are on the website, in
 [English](https://draf.run/) and [Dutch](https://draf.run/nl/).
 
@@ -16,14 +17,14 @@ app does, how it handles your data and how to install it are on the website, in
 | Part | What it is |
 |---|---|
 | [`src/app/`](src/app/README.md) | The Android app, in React Native and Expo |
-| [`src/app/src/core/analysis/`](src/app/src/core/analysis/) | The run analysis in TypeScript, shared by the app and the web pages |
-| [`src/web/`](src/web/README.md) | In React and Vite: a test dashboard for GPX files, and the pages of shared runs on `share.draf.run` |
-| [`src/functions/`](src/functions/README.md) | The .NET 10 API on Azure Functions that keeps shared runs and encrypted cloud backups |
+| [`src/app/src/core/analysis/`](src/app/src/core/analysis/) | The analysis of activities in TypeScript, shared by the app and the web pages |
+| [`src/web/`](src/web/README.md) | In React and Vite: a test dashboard for GPX files, and the pages of shared activities on `share.draf.run` |
+| [`src/functions/`](src/functions/README.md) | The .NET 10 API on Azure Functions that keeps shared activities and encrypted cloud backups |
 | [`src/site/`](src/site/) | The website `draf.run`, in plain HTML and CSS, in English and Dutch |
 | [`infra/`](infra/README.md) | The Azure template, and how to set it up |
 
 The test dashboard runs only on your own computer. Later, it is also for managing the platform and for
-debugging runs that runners choose to send. It never gives access to other runs.
+debugging activities that people choose to send. It never gives access to other activities.
 
 ## Security checks
 

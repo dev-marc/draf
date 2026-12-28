@@ -1,20 +1,25 @@
 import type { Ref } from 'react';
-import Svg, { Circle, G, Image, Polyline, Rect, Text } from 'react-native-svg';
+import Svg, { Circle, G, Image, Path, Polyline, Rect, Text } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
+import { ACTIVITY_ICONS } from '../core/activityIcons';
 import { nameOf } from '../core/runName';
 import {
   BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
 } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
-import { DASH, formatDate, formatDuration, formatKm, formatMetres, formatPace, formatSeconds, formatTime } from './format';
+import { DASH, formatDate, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
+import { useRate } from './rate';
 import { colors, fonts, mapColors } from './tokens';
 
 const LEFT = 60;
 const RIGHT = IMAGE.width - LEFT;
 const COLUMN = (RIGHT - LEFT) / 2;
 const TOP_TEXT = 36;
+const ICON = 60;
+/** Of the name, right of the icon. */
+const NAME_LEFT = LEFT + ICON + 22;
 const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
 
 /** About the width of a figure in Anton, as a part of the font size. SVG cannot measure it. */
@@ -32,7 +37,7 @@ function Display({ x, y, size, color = colors.ink, children }: DisplayProps) {
   );
 }
 
-/** What is off is not in the texts either. */
+/** The icon is always there. What is off is not in the texts either. */
 function Strip({ run, choices, height }: { run: RunSummary; choices: ShareChoices; height: number }) {
   const { i18n } = useTranslation();
   const { startedAt, utcOffsetMin } = run;
@@ -41,11 +46,14 @@ function Strip({ run, choices, height }: { run: RunSummary; choices: ShareChoice
     choices.time && formatTime(startedAt, utcOffsetMin, i18n.language),
   ].filter(Boolean).join(', ');
   const y = height / 2 + 13;
-  const space = RIGHT - LEFT - (when ? textWidth(when) * TOP_TEXT + 40 : 0);
+  const space = RIGHT - NAME_LEFT - (when ? textWidth(when) * TOP_TEXT + 40 : 0);
   return (
     <>
+      <G transform={`translate(${LEFT} ${(height - ICON) / 2}) scale(${ICON / 24})`}>
+        <Path d={ACTIVITY_ICONS[run.type]} stroke={colors.limeText} strokeWidth={2} {...ROUND} />
+      </G>
       {choices.name && (
-        <Text x={LEFT} y={y} fontFamily={fonts.sans} fontWeight="800" fontSize={TOP_TEXT} fill={colors.ink}>
+        <Text x={NAME_LEFT} y={y} fontFamily={fonts.sans} fontWeight="800" fontSize={TOP_TEXT} fill={colors.ink}>
           {fitText(nameOf(run), TOP_TEXT, space)}
         </Text>
       )}
@@ -95,9 +103,7 @@ function RouteOnMap({ route, height, background }: { route: ImageRoute; height: 
 
 function useFigure(run: RunSummary, analysis: Analysis): (figure: ImageFigure) => { label: string; value: string; unit?: string } {
   const { t, i18n } = useTranslation();
-  const pace = (label: string, value: number | null) => ({
-    label, value: formatPace(value), unit: value === null ? undefined : t('activity.perKm'),
-  });
+  const rate = useRate(run.type);
   return (figure) => {
     switch (figure) {
       case 'distance':
@@ -112,11 +118,11 @@ function useFigure(run: RunSummary, analysis: Analysis): (figure: ImageFigure) =
       case 'movingTime':
         return { label: t('activity.movingTime'), value: formatSeconds(analysis.movingS) };
       case 'movingPace':
-        return pace(t('activity.movingPace'), paceSPerKm(analysis.movingS, run.distanceM));
+        return { label: rate.moving, ...rate.figure(paceSPerKm(analysis.movingS, run.distanceM)) };
       case 'totalTime':
         return { label: t('activity.totalTime'), value: formatDuration(run.elapsedMs) };
       case 'averagePace':
-        return pace(t('activity.averagePace'), paceSPerKm(run.elapsedMs / 1000, run.distanceM));
+        return { label: rate.average, ...rate.figure(paceSPerKm(run.elapsedMs / 1000, run.distanceM)) };
     }
   };
 }
@@ -169,7 +175,7 @@ export function ShareImage({ ref, run, analysis, choices, layout, route, backgro
           <Rect x={0} y={below - BORDER} width={IMAGE.width} height={BORDER} fill={colors.lime} />
         </>
       )}
-      {strip && <Strip run={run} choices={choices} height={strip.height} />}
+      <Strip run={run} choices={choices} height={strip.height} />
       {rows.map((row, i) => row.figures.map((figure, j) => {
         const { label, value, unit } = figureOf(figure);
         const x = LEFT + j * COLUMN;
