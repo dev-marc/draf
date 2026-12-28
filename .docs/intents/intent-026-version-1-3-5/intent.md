@@ -1,10 +1,10 @@
 # Intent: Version 1.3.5, a live recording screen and two new types
 
 - **ID:** intent-026
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-28
-- **Approved by:** –
-- **Approval date:** –
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-28
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md),
   [ADR 005](../../adr/adr-005-build-and-sign-in-github-actions.md),
   [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md), and
