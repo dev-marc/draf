@@ -55,3 +55,5 @@ All passed, none skipped:
   added.
 
 Not checked: the app on a phone, with the real map, GPS, battery and screen, and an Android build.
+
+Pull request: [#27](https://github.com/dev-marc/draf/pull/27)
