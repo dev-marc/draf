@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -418,29 +418,6 @@ test('the workflows run the checks at the right moment', () => {
   const events = read('google-play.yml').split(/^permissions:/m)[0];
   assert.match(events, /pull_request:\n    paths:\n      - src\/store\/\*\*\n/);
   assert.match(events, /push:\n    branches: \[main\]\n    paths:\n      - src\/store\/\*\*\n/);
-});
-
-/** The name of a workflow or job, as GitHub shows it. */
-const shown = (text, indent = '') => new RegExp(`^${indent}name: (.+)$`, 'm').exec(text)?.[1];
-
-test('workflows and jobs have the names from intent-029, and what looks them up by name finds them', () => {
-  const folder = new URL('../.github/workflows/', import.meta.url);
-  assert.deepEqual(Object.fromEntries(readdirSync(folder).map((file) => [file, shown(read(file))])), {
-    'android.yml': 'Publish Android App',
-    'google-play-production.yml': 'Publish Google Play Production',
-    'google-play.yml': 'Publish Google Play Store Listing',
-    'packages.yml': 'Security Scan Packages',
-    'security.yml': 'Security Scan Code',
-    'share.yml': 'Publish Web & API',
-    'site.yml': 'Publish Project Website',
-  });
-  for (const file of readdirSync(folder)) {
-    for (const [id, job] of Object.entries(jobs(file))) assert.match(shown(job, '    ') ?? '', /^[A-Z][a-z]+ \w+/, `${file}: ${id}`);
-  }
-  // Without these two, the scan after a release never starts, or never sees that a package stopped one.
-  const scan = read('packages.yml');
-  assert.equal(/^    workflows: \[(.+?)\]/m.exec(scan)[1], shown(read('android.yml')));
-  assert.equal(/select\(\.name == "(.+?)"\)/.exec(scan)[1], shown(jobs('android.yml').packages, '    '));
 });
 
 test('a pull request keeps one comment, and none is added when GitHub fails', { skip: process.platform === 'win32' }, () => {

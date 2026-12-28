@@ -1,0 +1,38 @@
+// Checks the names of the workflows, and what looks them up by name. Run: node --test scripts/workflows.test.mjs
+// This runs in packages.yml, for a pull request that changes any workflow.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+/** The jobs of a workflow by their name. */
+const jobs = (name) => Object.fromEntries(read(name).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).map((text) => [/^\s*([\w-]+):/.exec(text)?.[1], text]));
+
+/** The name of a workflow or job, as GitHub shows it. */
+const shown = (text, indent = '') => new RegExp(`^${indent}name: (.+)$`, 'm').exec(text)?.[1];
+
+test('workflows and jobs have the names from intent-029, and what looks them up by name finds them', () => {
+  const folder = new URL('../.github/workflows/', import.meta.url);
+  assert.deepEqual(Object.fromEntries(readdirSync(folder).map((file) => [file, shown(read(file))])), {
+    'android.yml': 'Publish Android App',
+    'google-play-production.yml': 'Publish Google Play Production',
+    'google-play.yml': 'Publish Google Play Store Listing',
+    'packages.yml': 'Security Scan Packages',
+    'security.yml': 'Security Scan Code',
+    'share.yml': 'Publish Web & API',
+    'site.yml': 'Publish Project Website',
+  });
+  for (const file of readdirSync(folder)) {
+    for (const [id, job] of Object.entries(jobs(file))) assert.match(shown(job, '    ') ?? '', /^[A-Z][a-z]+ \w+/, `${file}: ${id}`);
+  }
+  // Without these two, the scan after a release never starts, or never sees that a package stopped one.
+  const scan = read('packages.yml');
+  assert.equal(/^    workflows: \[(.+?)\]/m.exec(scan)[1], shown(read('android.yml')));
+  assert.equal(/select\(\.name == "(.+?)"\)/.exec(scan)[1], shown(jobs('android.yml').packages, '    '));
+});
+
+test('a pull request that changes any workflow runs these tests', () => {
+  const scan = read('packages.yml');
+  assert.match(scan, /^  pull_request:\n    paths:.*\n      - \.github\/\*\*$/m);
+  assert.match(jobs('packages.yml').test, /run: node --test .*scripts\/workflows\.test\.mjs/);
+});

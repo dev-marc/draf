@@ -9,7 +9,8 @@ Intent: [intent.md](intent.md)
 | `.github/workflows/*.yml` | The names of the workflows and jobs |
 | `.github/workflows/google-play-production.yml` | New: production, moved out of `google-play.yml` |
 | `scripts/version.mjs`, `scripts/security.mjs` | Messages that name a workflow |
-| `scripts/google-play.test.mjs`, `scripts/site.test.mjs` | The names, what looks them up, and the rules for production |
+| `scripts/workflows.test.mjs` | New: the names and what looks them up. Runs for a pull request that changes any workflow |
+| `scripts/google-play.test.mjs`, `scripts/site.test.mjs` | The rules for production, and the names of the badges |
 | `README.md`, `docker/android-build/README.md`, `infra/README.md` | Badges and guides |
 | `src/store/*/release-notes.txt` | New notes, because changing `android.yml` makes a release |
 
