@@ -1,14 +1,14 @@
 # Intent: Upload releases and the store page to Google Play
 
 - **ID:** intent-028
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-28
-- **Approved by:** none yet
-- **Approval date:** none yet
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-28
 - **Relevant ADRs:** [ADR 005](../../adr/adr-005-build-and-sign-in-github-actions.md),
   [ADR 006](../../adr/adr-006-security-checks-gate-releases.md),
   [ADR 011](../../adr/adr-011-app-bundle-and-shared-key-for-google-play.md), and
-  [ADR 015](../../adr/adr-015-github-uploads-to-google-play.md), which must be accepted before the build starts
+  [ADR 015](../../adr/adr-015-github-uploads-to-google-play.md)
 
 ## Problem
 

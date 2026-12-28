@@ -1,7 +1,7 @@
 # ADR 015: GitHub uploads to Google Play
 
-- **Status:** Proposed
-- **Decision date:** none yet
+- **Status:** Accepted
+- **Decision date:** 2026-12-28
 - **Record date:** 2026-12-28
 
 ## Context
@@ -53,7 +53,7 @@ one version, uploaded by hand.
 
 ## Supersession
 
-After acceptance, this ADR replaces in ADR 011 the decision that the owner uploads the AAB by hand and that GitHub gets no access
+This ADR replaces in ADR 011 the decision that the owner uploads the AAB by hand and that GitHub gets no access
 to Google Play, and the consequence that the version in Google Play can be older because uploading is manual. The rest of ADR 011 stays
 valid, including the shared signing key.
 

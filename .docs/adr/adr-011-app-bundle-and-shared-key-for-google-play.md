@@ -1,6 +1,7 @@
 # ADR 011: An app bundle and the same signing key for Google Play
 
-- **Status:** Accepted
+- **Status:** Accepted, except for uploading by hand, which is superseded by
+  [ADR 015](adr-015-github-uploads-to-google-play.md)
 - **Decision date:** 2026-12-27
 - **Record date:** 2026-12-27
 
