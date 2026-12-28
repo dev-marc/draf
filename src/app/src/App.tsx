@@ -52,6 +52,15 @@ function sharedRuns(): ReadonlySet<string> {
   }
 }
 
+function finishedRun(id: string): RunSummary | null {
+  try {
+    return store.listFinished().find((run) => run.id === id) ?? null;
+  } catch {
+    // The list shows instead, as after a start of the app.
+    return null;
+  }
+}
+
 function lastType(): ActivityType {
   try {
     return store.lastType();
@@ -72,6 +81,8 @@ function Screen() {
   const [page, setPage] = useState<OpenPage>(null);
   const [onboarding, setOnboarding] = useState(() => store.needsOnboarding());
   const [opened, setOpened] = useState<RunSummary | null>(null);
+  /** The recording that the runner stops. It opens once it is saved. */
+  const [stopping, setStopping] = useState<string | null>(null);
   const close = useCallback(() => setOpened(null), []);
   const closePage = useCallback(() => setPage(null), []);
   /** Where the link to the settings was: before Start, or in an activity of the list or the statistics. */
@@ -86,6 +97,11 @@ function Screen() {
   /** Of the statistics. Null is the current month. */
   const [month, setMonth] = useState<number | null>(null);
   const isIdle = state.phase === 'idle';
+  // While drawing, so that the list does not show in between.
+  if (isIdle && stopping !== null) {
+    setStopping(null);
+    setOpened(finishedRun(stopping));
+  }
   const hasList = isIdle && (!page || page === 'statistics') && !onboarding;
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
@@ -198,6 +214,7 @@ function Screen() {
   function stop() {
     setConfirming(false);
     setFailed(false);
+    if (state.phase !== 'idle') setStopping(state.run.id);
     void controller.stop();
   }
 

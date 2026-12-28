@@ -70,6 +70,7 @@ Draf 1.3.6 has descriptions, one window to edit an activity, its actions at the 
 
 - Before Start, from top to bottom: the type and GPS status, the map, the types, and Start. The time and distance of zero go.
 - After Start, the figures take the place of the types. The rest of the screen does not change.
+- After stopping, the page of that activity opens. Going back from there shows the list.
 - With the map on, OpenStreetMap can see the IP address and the area in view already before Start. The explanation of the setting and
   the privacy page say so. Without the map, Draf asks nothing from OpenStreetMap.
 
@@ -124,6 +125,7 @@ Added at the request of the owner on 28 December 2026, after the approval.
 13. The website shows the recording screen without the map switch, in both languages.
 14. The next release is 1.3.6.
 15. The built app has the package name `run.draf.app`.
+16. After stopping, the page of the new activity opens, and back goes to the list.
 
 A real recording and sharing to other apps can only be checked by the owner on a phone.
 

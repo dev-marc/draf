@@ -157,7 +157,6 @@ describe('the figures', () => {
     const average = () => seconds(app.screen.getByLabelText(/^Average pace/).props.accessibilityLabel);
     const live = average();
     await app.hold();
-    await app.openActivity();
     expect(Math.abs(average() - live)).toBeLessThanOrEqual(3);
   });
 });
@@ -239,7 +238,7 @@ describe('the map', () => {
     await app.recreate();
     expect(isOn(app)).toEqual([true, true]);
     await app.tap('Pause');
-    await app.hold();
+    await app.finish();
     await app.tap('Go');
     expect([isOn(app)[0], createSqlRunStore(phone.db).alwaysShowsMap()]).toEqual([false, false]);
   });
@@ -264,7 +263,7 @@ describe('the map', () => {
     expect(isOn(app)).toEqual([true, true]);
     await app.tap('Pause');
     expect(isOn(app)).toEqual([true, true]);
-    await app.hold();
+    await app.finish();
     await app.go();
     expect(isOn(app)).toEqual([false, false]);
   });
@@ -368,7 +367,7 @@ describe('the screen', () => {
     expect(phone.screenOn).toBe(true);
     await app.tap('Pause');
     await app.hold();
-    expect([app.mode(), phone.screenOn]).toEqual(['idle', false]);
+    expect([app.mode(), phone.screenOn]).toEqual(['activity', false]);
   });
 
   it('stays on too after Android closed the last screen before Draf could let go of it', async () => {

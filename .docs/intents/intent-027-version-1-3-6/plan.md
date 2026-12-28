@@ -39,7 +39,7 @@ All passed, none skipped:
 
 | Check | Passed |
 |---|---|
-| App: unit tests, interface tests | 532, 325 |
+| App: unit tests, interface tests | 532, 327 |
 | Web pages | 138 |
 | Scripts and website | 46 |
 | Type checks, web build of shared links | yes |
@@ -52,6 +52,7 @@ All passed, none skipped:
 - Before Start, "Map settings" is next to "Show once" instead of below it, so that it fits a small phone with a message.
 - After trying the test app, the owner asked for the date above the description and for "Snelheid" instead of "Beweegsnelheid", which
   broke in the middle of the word. Both also apply to the page of a shared link.
+- The owner also asked that the page of the activity opens after stopping a recording. Tests that expected the list there were changed.
 - The app screens were viewed in a browser at 360 × 640, not on Android.
 
 Not checked: the app on a phone, with the real map, GPS, keyboard, large text and screen reader, and an Android build.

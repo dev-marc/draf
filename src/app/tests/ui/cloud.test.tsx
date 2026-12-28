@@ -302,7 +302,7 @@ it('asks for the password again when the phone cannot read it any more', async (
   await app.go();
   await app.run(2);
   await app.tap('Pause');
-  await app.hold();
+  await app.finish();
   await app.wait(100);
   await app.tap(en.settings.title);
   expect(app.row(text.lockedRow)).toBe(true);

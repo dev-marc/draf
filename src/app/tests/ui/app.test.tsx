@@ -41,7 +41,7 @@ async function paused(options?: { reducedMotion?: boolean }) {
 
 async function finished() {
   const { app, phone } = await paused();
-  await app.hold();
+  await app.finish();
   expect(app.mode()).toBe('idle');
   return { app, phone };
 }
@@ -111,7 +111,7 @@ it('buttons are large enough: 72 dp for the main ones, 48 dp for the others', as
   expect(height(app.button('Pause'))).toBeGreaterThanOrEqual(72);
   await app.tap('Pause');
   for (const name of ['Resume', 'Stop']) expect(height(app.button(name))).toBeGreaterThanOrEqual(72);
-  await app.hold();
+  await app.finish();
   expect(height(app.button(ACTIVITY))).toBeGreaterThanOrEqual(48);
   await app.openActivity();
   for (const name of ['Edit activity', 'Share activity', 'More']) {
@@ -162,10 +162,9 @@ describe('hold to stop', () => {
     await app.wait(1999);
     expect(app.mode()).toBe('paused');
     await app.wait(1);
-    expect(app.mode()).toBe('idle');
+    expect(app.mode()).toBe('activity');
     expect(app.vibrate).toHaveBeenCalledTimes(2);
     expect(phone.notification).toBeNull();
-    app.button(ACTIVITY);
   });
 
   it('starts over after an early release', async () => {
@@ -179,7 +178,7 @@ describe('hold to stop', () => {
     await app.wait(1900);
     expect(app.mode()).toBe('paused');
     await app.wait(100);
-    expect(app.mode()).toBe('idle');
+    expect(app.mode()).toBe('activity');
   });
 
   it('starts over when the finger slides off the button', async () => {
@@ -222,7 +221,38 @@ describe('hold to stop', () => {
       app.screen.getByText(count);
       await app.wait(1000);
     }
+    expect(app.mode()).toBe('activity');
+  });
+});
+
+describe('after stopping', () => {
+  it('shows the page of that activity, and then the list', async () => {
+    const { app } = await finished();
+    await app.wait(3_600_000);
+    await app.go();
+    await app.run(20);
+    await app.tap('Pause');
+    await app.hold();
+    expect(app.mode()).toBe('activity');
+    app.screen.getByText(/, 19:35$/);
+    app.screen.getByLabelText('Total time 0:20');
+    await app.back();
+    expect([app.mode(), app.screen.getAllByRole('button', { name: ACTIVITY }).length]).toEqual(['idle', 2]);
+    // Only once: the next visit to the list stays there.
+    await app.tap('Statistics');
+    await app.back();
     expect(app.mode()).toBe('idle');
+  });
+
+  it('stays on the recording when it cannot be saved, and shows the page once that works', async () => {
+    const { app, phone } = await paused();
+    phone.db.execSync("CREATE TRIGGER full BEFORE UPDATE ON runs BEGIN SELECT RAISE(ABORT, 'full'); END");
+    await app.hold();
+    expect(app.mode()).toBe('paused');
+    app.screen.getByText(en.record.saveFailed);
+    phone.db.execSync('DROP TRIGGER full');
+    await app.hold();
+    expect(app.mode()).toBe('activity');
   });
 });
 
@@ -242,8 +272,7 @@ describe('stopping with TalkBack', () => {
     expect(app.screen.queryByText('Stop activity?')).toBeNull();
     await activate(app);
     await app.tap('Stop activity');
-    expect(app.mode()).toBe('idle');
-    app.button(ACTIVITY);
+    expect(app.mode()).toBe('activity');
   });
 });
 
@@ -312,7 +341,6 @@ describe('sharing', () => {
       if ('horizontalAccuracy' in over) await app.position(over);
       await app.tap('Pause');
       await app.hold();
-      await app.openActivity();
       app.screen.getByText(en.activity.noPointsText);
       expect(app.screen.queryByText('Route')).toBeNull();
       await app.fromMenu(DOWNLOAD);
@@ -327,7 +355,7 @@ describe('sharing', () => {
     await app.go();
     await app.run(20);
     await app.tap('Pause');
-    await app.hold();
+    await app.finish();
     const labels = app.screen.getAllByRole('button', { name: ACTIVITY }).map((b) => b.props.accessibilityLabel);
     expect(labels).toEqual([expect.stringContaining('19:35'), expect.stringContaining('18:35')]);
   });
@@ -416,7 +444,7 @@ describe('permissions and errors', () => {
   it('starts a new run right after stopping, while the previous session is still stopping', async () => {
     const { app, phone } = await paused();
     phone.stopTakesMs = 1000;
-    await app.hold();
+    await app.finish();
     await app.go();
     await app.wait(2000);
     expect(app.mode()).toBe('recording');
@@ -639,7 +667,6 @@ describe('after the app was killed', () => {
     app.screen.getByLabelText('Time 0:40');
     await app.tap('Pause');
     await app.hold();
-    await app.openActivity();
     await app.fromMenu(DOWNLOAD);
     const [content] = [...phone.files.values()].map((f) => f.content);
     expect(content!.match(/<trkseg>/g)).toHaveLength(2);
