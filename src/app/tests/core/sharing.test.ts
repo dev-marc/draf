@@ -17,7 +17,7 @@ const at = (seconds: number, metres: number, ele = 10) => ({ t: T0 + seconds * 1
 const straight = (metres: number, step = 1, from = 0) =>
   Array.from({ length: Math.floor((metres - from) / 3 / step) + 1 }, (_, i) => at((from / 3) + i * step, from + i * step * 3));
 const summary = (analysis: Analysis): RunSummary => ({
-  ...newRun(), name: null, status: 'finished', endedAt: T0 + 1e7, elapsedMs: analysis.elapsedS * 1000 + 400, distanceM: analysis.distanceM, movingS: analysis.movingS, pointCount: analysis.pointCount,
+  ...newRun(), name: null, description: 'Windy.\nWith Kim.', status: 'finished', endedAt: T0 + 1e7, elapsedMs: analysis.elapsedS * 1000 + 400, distanceM: analysis.distanceM, movingS: analysis.movingS, pointCount: analysis.pointCount,
 });
 const north = (p: { lat: number }) => (p.lat + 45) * M_PER_DEG;
 
@@ -127,7 +127,7 @@ describe('the shared data', () => {
   });
 
   it.each<[string, ShareChoices, string[]]>([
-    ['at first', { ...FIRST_CHOICES, map: true }, ['date', 'distanceM', 'moving', 'name', 'paces', 'route', 'splits']],
+    ['at first', { ...FIRST_CHOICES, map: true }, ['date', 'description', 'distanceM', 'moving', 'name', 'paces', 'route', 'splits']],
     ['only distance', only('distance'), ['distanceM', 'shape']],
     ['only moving time', only('moving'), ['moving', 'shape']],
     ['only total time', only('total'), ['shape', 'total']],
@@ -135,7 +135,7 @@ describe('the shared data', () => {
     ['distance and total time', only('distance', 'total'), ['distanceM', 'paces', 'shape', 'splits', 'total']],
     ['distance and elevation', only('distance', 'elevation'), ['distanceM', 'elevation', 'heights', 'shape']],
     ['the time of day', only('time', 'distance', 'map'), ['distanceM', 'route', 'time']],
-    ['everything', ALL, ['date', 'distanceM', 'elevation', 'heights', 'moving', 'name', 'paces', 'route', 'splits', 'time', 'total']],
+    ['everything', ALL, ['date', 'description', 'distanceM', 'elevation', 'heights', 'moving', 'name', 'paces', 'route', 'splits', 'time', 'total']],
   ])('has only the parts that are on: %s', (_, choices, expected) => expect(keys(choices)).toEqual(expected));
 
   it('always has the type, whatever else is off', () => {
@@ -260,7 +260,7 @@ describe('the shared data', () => {
   it('has only the agreed fields: no id or device', () => {
     const names = [...text.matchAll(/"(\w+)":/g)].map((match) => match[1]);
     expect([...new Set(names)].sort()).toEqual([
-      'date', 'distanceM', 'durationS', 'ele', 'elevation', 'elevationGainM', 'gainM', 'heights', 'index', 'km', 'lossM',
+      'date', 'description', 'distanceM', 'durationS', 'ele', 'elevation', 'elevationGainM', 'gainM', 'heights', 'index', 'km', 'lossM',
       'moving', 'name', 'pace', 'paceSPerKm', 'paces', 'route', 's', 'splits', 'time', 'total', 'type', 'version',
     ]);
     expect(text).not.toMatch(/secret-id|Kolkata|17\d{8}/);
@@ -333,7 +333,26 @@ describe('the link', () => {
 });
 
 it('leaves elevation out of a run without altitude data, but always has a figure', () => {
-  expect(choicesFor(only('elevation', 'total', 'name'), true)).toEqual(only('elevation', 'total', 'name'));
-  expect(choicesFor(only('elevation', 'total', 'name'), false)).toEqual(only('total', 'name'));
-  expect(choicesFor(only('elevation', 'name'), false)).toEqual(only('distance', 'name'));
+  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: true, hasDescription: true })).toEqual(only('elevation', 'total', 'name'));
+  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: false, hasDescription: true })).toEqual(only('total', 'name'));
+  expect(choicesFor(only('elevation', 'name'), { hasElevation: false, hasDescription: true })).toEqual(only('distance', 'name'));
+});
+
+it('leaves the description out of a run without one', () => {
+  const [on, off] = [only('description', 'distance'), only('distance')];
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true })).toEqual(on);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: false })).toEqual(off);
+});
+
+it('shares a description only when it is there and on, with its line breaks', () => {
+  const analysis = analyze([straight(3000)]);
+  const run = summary(analysis);
+  const share = (over: Partial<RunSummary>, ...parts: Parameters<typeof only>) => toSharedRun({ ...run, ...over }, analysis, [], only(...parts));
+  expect(share({}, 'description', 'distance').description).toBe('Windy.\nWith Kim.');
+  expect('description' in share({}, 'distance', 'name')).toBe(false);
+  expect(JSON.stringify(share({}, 'distance', 'name'))).not.toContain('Kim');
+  expect('description' in share({ description: null }, 'description', 'distance')).toBe(false);
+  const shared = share({ description: 'é🏃\n'.repeat(160) }, 'description', 'distance');
+  expect(parseSharedRun(JSON.stringify(shared))).toEqual(shared);
+  for (const description of [5, '', 'x'.repeat(2001)]) expect(parseSharedRun(JSON.stringify({ ...shared, description }))).toBeNull();
 });

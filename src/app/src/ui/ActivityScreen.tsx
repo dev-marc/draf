@@ -1,23 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { BackHandler, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { openActivity, type Activity } from '../core/activity';
 import { rulesOf, type ActivityType } from '../core/activityType';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
-import { gpxFileName, writeGpx } from '../core/gpx';
 import type { ActiveShare } from '../core/ports';
 import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
-import { shareGpx } from '../platform/share';
 import { sharer } from '../platform/sharing';
-import { RenameButton } from './ActivityName';
-import { ActivityTypeCard } from './ActivityTypeCard';
-import { Button } from './Button';
+import { ActivityBar } from './ActivityBar';
 import { ElevationChart, PaceChart, SpeedChart } from './Chart';
-import { DeleteActivity } from './DeleteActivity';
 import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
+import { TypeIcon } from './Icon';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
@@ -28,8 +24,8 @@ import { LinkReady } from './ShareLink';
 import { ShareScreen } from './ShareScreen';
 import { SplitsCard } from './SplitsCard';
 import { Stat } from './Stat';
-import { Body, Label } from './Text';
-import { space } from './tokens';
+import { Body } from './Text';
+import { colors, space } from './tokens';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
   const { t, i18n } = useTranslation();
@@ -65,49 +61,17 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   );
 }
 
-type DetailsProps = { type: ActivityType; analysis: Analysis; showsMap: boolean; onChangeMap: (shows: boolean) => void };
+type DetailsProps = { type: ActivityType; analysis: Analysis; showsMap: boolean; onShowOnce: () => void; onMapSettings: () => void };
 
-function Details({ type, analysis, showsMap, onChangeMap }: DetailsProps) {
+function Details({ type, analysis, ...map }: DetailsProps) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
   const { usesSpeed, paceM } = rulesOf(type);
   return (
     <>
-      <RouteCard points={analysis.points} showsMap={showsMap} onChangeMap={onChangeMap} />
+      <RouteCard points={analysis.points} {...map} />
       {usesSpeed ? <SpeedChart rows={rows} /> : <PaceChart rows={rows} paceM={paceM} />}
       {analysis.elevationGainM !== null && <ElevationChart rows={rows} />}
       <SplitsCard type={type} splits={analysis.splits} />
-    </>
-  );
-}
-
-function Download({ run }: { run: RunSummary }) {
-  const { t } = useTranslation();
-  const [sharing, setSharing] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  async function share() {
-    setSharing(true);
-    setFailed(false);
-    try {
-      const data = store.loadRun(run.id);
-      if (!data) throw new Error('run_not_found');
-      await shareGpx(
-        gpxFileName(run.startedAt, run.utcOffsetMin),
-        writeGpx(data, nameOf(run)),
-        t('activity.download'),
-      );
-    } catch {
-      setFailed(true);
-    } finally {
-      setSharing(false);
-    }
-  }
-
-  if (run.pointCount === 0) return <Button title={t('activity.noPoints')} disabled />;
-  return (
-    <>
-      <Button title={t('activity.download')} disabled={sharing} onPress={() => void share()} />
-      {failed && <Notice error texts={[t('activity.shareFailed')]} />}
     </>
   );
 }
@@ -132,16 +96,21 @@ function load(run: RunSummary): Activity {
   return { run, analysis: null, failed: true };
 }
 
-export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary; onClose: () => void; bottomInset: number }) {
+type Props = {
+  run: RunSummary;
+  onClose: () => void;
+  /** Opens the settings. With the activity as it is now, to come back to. */
+  onMapSettings: (run: RunSummary) => void;
+  bottomInset: number;
+};
+
+export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Props) {
   const { t, i18n } = useTranslation();
   const [activity, setActivity] = useState<Activity | null>(null);
-  const scroll = useRef<ScrollViewInstance>(null);
   const share = useActiveShare(run.id);
   const [sharing, setSharing] = useState(false);
-  /** Starts at the setting, does not change it, and stays when the share screen was open. */
+  /** Does not change the setting, and stays when the share screen was open. */
   const [showsMap, setShowsMap] = useState(mapSetting);
-  /** The name and the type can change here. */
-  const [name, setName] = useState(run.name);
   /** A link was made during this visit, and its window is still open. */
   const [isReady, setIsReady] = useState(false);
   const closeReady = () => setIsReady(false);
@@ -165,8 +134,8 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
     return () => subscription.remove();
   }, [onClose]);
 
-  const shown = { ...(activity?.run ?? run), name };
-  const analysis = activity?.analysis;
+  const current: Activity = activity ?? { run, analysis: null, failed: false };
+  const { run: shown, analysis } = current;
 
   function openShare(): void {
     sharer.forgetFailure(run.id);
@@ -181,41 +150,42 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
     );
   }
   return (
-    <ScrollView ref={scroll} contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <Page title={nameOf(shown)} action={<RenameButton run={shown} onRenamed={setName} />}>
-        <View>
-          <Label>{formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}</Label>
-          <Muted>{formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}</Muted>
+    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
+      <ActivityBar activity={current} canShare={analysis !== null} onEdited={setActivity} onShare={openShare} onDeleted={onClose} />
+      {analysis && !share && sharer.hasFailed(run.id) && <Notice error texts={[t('share.failed')]} />}
+      <Page
+        title={nameOf(shown)}
+        icon={
+          <View style={styles.icon} accessible accessibilityRole="image" accessibilityLabel={t(`type.${shown.type}`)}>
+            <TypeIcon type={shown.type} color={colors.limeText} size={32} />
+          </View>
+        }
+      >
+        <View style={styles.about}>
+          <Muted small>
+            {`${formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}, ${formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}`}
+          </Muted>
+          {shown.description !== null && <Body>{shown.description}</Body>}
         </View>
-        <ActivityTypeCard id={run.id} type={shown.type} onChanged={setActivity} />
         <Card>
           <View style={styles.stats}>
-            <Stats run={shown} analysis={analysis ?? null} />
+            <Stats run={shown} analysis={analysis} />
           </View>
           {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
         </Card>
         {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {analysis && <Details type={shown.type} analysis={analysis} showsMap={showsMap} onChangeMap={setShowsMap} />}
+        {analysis && (
+          <Details
+            type={shown.type} analysis={analysis} showsMap={showsMap}
+            onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
+          />
+        )}
         {share && (
           <>
             <ShareCard key={share.id} runId={run.id} share={share} />
             {isReady && <LinkReady share={share} onClose={closeReady} />}
           </>
         )}
-        {analysis && (
-          <>
-            {!share && sharer.hasFailed(run.id) && <Notice error texts={[t('share.failed')]} />}
-            <Button
-              title={t(sharer.isSharing(run.id) ? 'share.creating' : 'share.open')}
-              // The card of the link has the main button.
-              kind={share ? undefined : 'primary'}
-              disabled={sharer.isSharing(run.id)}
-              onPress={openShare}
-            />
-          </>
-        )}
-        <Download run={shown} />
-        <DeleteActivity id={run.id} onDeleted={onClose} onFailureShown={() => scroll.current?.scrollToEnd()} />
       </Page>
     </ScrollView>
   );
@@ -223,6 +193,10 @@ export function ActivityScreen({ run, onClose, bottomInset }: { run: RunSummary;
 
 const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[6] },
+  /** Beside the first line of a long name. */
+  icon: { alignSelf: 'flex-start', marginTop: space[2] },
+  // Belongs to the title.
+  about: { gap: space[2], marginTop: -space[3] },
   stats: { gap: 20 },
   // A long name can take two lines: the figures stay on one line.
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },

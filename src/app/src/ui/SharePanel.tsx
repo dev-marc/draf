@@ -50,11 +50,12 @@ type Props = {
   hasRoute: boolean;
   /** Without it, there is nothing to choose about elevation. */
   hasElevation: boolean;
+  hasDescription: boolean;
   disabled: boolean;
 };
 
 /** Everything that the runner can choose. The labels say what is shared, also while it is collapsed. */
-export function SharePanel({ type, choices, onChange, trims, onTrims, metres, onMetres, hasRoute, hasElevation, disabled }: Props) {
+export function SharePanel({ type, choices, onChange, trims, onTrims, metres, onMetres, hasRoute, hasElevation, hasDescription, disabled }: Props) {
   const { t, i18n } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const ends = trims ? t('share.hidden', { value: formatMetres(metres, i18n.language) }) : t('share.visible');
@@ -96,7 +97,7 @@ export function SharePanel({ type, choices, onChange, trims, onTrims, metres, on
             <Body style={styles.warning} accessibilityLiveRegion="polite">{t('share.untrimmed')}</Body>
           )}
           <View>
-            {SHARE_PARTS.filter((part) => part !== 'elevation' || hasElevation).map((part) => {
+            {SHARE_PARTS.filter((part) => (part !== 'elevation' || hasElevation) && (part !== 'description' || hasDescription)).map((part) => {
               const isLast = isLastFigure(choices, part);
               return (
                 <View key={part} style={styles.part}>

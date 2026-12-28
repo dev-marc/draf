@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { analyzeNext } from './core/activity';
+import type { Place } from './core/analysis/geo';
 import { FIRST_TYPE, type ActivityType } from './core/activityType';
 import { STORAGE_UNAVAILABLE } from './core/controller';
 import type { RunSummary } from './core/types';
@@ -21,6 +22,7 @@ import { ActivityList } from './ui/ActivityList';
 import { ActivityScreen } from './ui/ActivityScreen';
 import { BackupScreen } from './ui/BackupScreen';
 import { formatTime } from './ui/format';
+import { forgetMapNext } from './ui/mapSetting';
 import { Notice } from './ui/Notice';
 import { Onboarding } from './ui/Onboarding';
 import { CloudScreen } from './ui/CloudScreen';
@@ -50,6 +52,15 @@ function sharedRuns(): ReadonlySet<string> {
   }
 }
 
+function finishedRun(id: string): RunSummary | null {
+  try {
+    return store.listFinished().find((run) => run.id === id) ?? null;
+  } catch {
+    // The list shows instead, as after a start of the app.
+    return null;
+  }
+}
+
 function lastType(): ActivityType {
   try {
     return store.lastType();
@@ -70,8 +81,15 @@ function Screen() {
   const [page, setPage] = useState<OpenPage>(null);
   const [onboarding, setOnboarding] = useState(() => store.needsOnboarding());
   const [opened, setOpened] = useState<RunSummary | null>(null);
+  /** The recording that the runner stops. It opens once it is saved. */
+  const [stopping, setStopping] = useState<string | null>(null);
   const close = useCallback(() => setOpened(null), []);
   const closePage = useCallback(() => setPage(null), []);
+  /** Where the link to the settings was: before Start, or in an activity of the list or the statistics. */
+  const [settingsFrom, setSettingsFrom] = useState<OpenPage>(null);
+  /** Before Start. Here, because it must survive a visit to the settings. */
+  const [type, setType] = useState<ActivityType>(FIRST_TYPE);
+  const [startPlace, setStartPlace] = useState<Place | null>(null);
   /** Goes up when a figure in the list changed. */
   const [analyzed, setAnalyzed] = useState(0);
   /** The reminder stays away until Draf is opened again. */
@@ -79,6 +97,11 @@ function Screen() {
   /** Of the statistics. Null is the current month. */
   const [month, setMonth] = useState<number | null>(null);
   const isIdle = state.phase === 'idle';
+  // While drawing, so that the list does not show in between.
+  if (isIdle && stopping !== null) {
+    setStopping(null);
+    setOpened(finishedRun(stopping));
+  }
   const hasList = isIdle && (!page || page === 'statistics') && !onboarding;
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
@@ -127,7 +150,8 @@ function Screen() {
     }
   }
 
-  async function start(type: ActivityType) {
+  async function start(place: Place | null) {
+    setStartPlace(place);
     await controller.start(type);
     try {
       store.setLastType(type);
@@ -137,7 +161,38 @@ function Screen() {
     setPage(null);
   }
 
+  function openReady() {
+    forgetMapNext();
+    setType(lastType());
+    setPage('ready');
+  }
+
+  function openMapSettings() {
+    setSettingsFrom(page);
+    setPage('settings');
+  }
+
+  /** It stays open behind the settings. */
+  function leaveActivity(run: RunSummary) {
+    setOpened(run);
+    openMapSettings();
+  }
+
+  function leaveSettings() {
+    setPage(settingsFrom);
+    setSettingsFrom(null);
+  }
+
+  /** From the result of a restore, wherever the settings were opened. */
+  function toActivities() {
+    forgetMapNext();
+    setOpened(null);
+    setSettingsFrom(null);
+    setPage(null);
+  }
+
   function leaveReady() {
+    forgetMapNext();
     setFailed(false);
     setPage(null);
   }
@@ -159,6 +214,7 @@ function Screen() {
   function stop() {
     setConfirming(false);
     setFailed(false);
+    if (state.phase !== 'idle') setStopping(state.run.id);
     void controller.stop();
   }
 
@@ -192,13 +248,13 @@ function Screen() {
       ) : isIdle && page === 'ready' ? (
         <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
           <ReadyView
-            view={view} busy={busy} notices={notices} firstType={lastType()}
-            onStart={(type) => void record(() => start(type))} onBack={leaveReady}
+            view={view} busy={busy} notices={notices} type={type} onType={setType}
+            onStart={(place) => void record(() => start(place))} onMapSettings={openMapSettings} onBack={leaveReady}
           />
         </View>
       ) : isIdle && page === 'settings' ? (
         <SettingsScreen
-          onBack={closePage}
+          onBack={leaveSettings}
           onCloud={() => setPage('cloudFromSettings')}
           onExport={() => setPage('exportFromSettings')}
           bottomInset={insets.bottom}
@@ -206,12 +262,12 @@ function Screen() {
       ) : isIdle && (page === 'cloudFromSettings' || page === 'cloudFromList') ? (
         <CloudScreen
           onBack={() => setPage(page === 'cloudFromSettings' ? 'settings' : null)}
-          onClose={closePage}
+          onClose={toActivities}
           bottomInset={insets.bottom}
         />
       ) : isIdle && page === 'statistics' ? (
         <>
-          {opened && <ActivityScreen run={opened} onClose={close} bottomInset={insets.bottom} />}
+          {opened && <ActivityScreen run={opened} onClose={close} onMapSettings={leaveActivity} bottomInset={insets.bottom} />}
           <StatisticsScreen
             runs={runs}
             shared={shared}
@@ -226,12 +282,12 @@ function Screen() {
       ) : isIdle && page ? (
         <BackupScreen
           onBack={() => setPage(page === 'exportFromSettings' ? 'settings' : null)}
-          onClose={closePage}
+          onClose={toActivities}
           bottomInset={insets.bottom}
         />
       ) : isIdle ? (
         <>
-          {opened && <ActivityScreen run={opened} onClose={close} bottomInset={insets.bottom} />}
+          {opened && <ActivityScreen run={opened} onClose={close} onMapSettings={leaveActivity} bottomInset={insets.bottom} />}
           <ActivityList
             runs={runs}
             shared={shared}
@@ -242,7 +298,7 @@ function Screen() {
               <>
                 <TopBar
                   disabled={busy}
-                  onGo={() => void record(() => setPage('ready'))}
+                  onGo={() => void record(openReady)}
                   onStatistics={openStatistics}
                   onSettings={() => setPage('settings')}
                 />
@@ -262,6 +318,7 @@ function Screen() {
         <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
           <RecordingView
             view={view}
+            startPlace={startPlace}
             now={now}
             busy={busy}
             notices={notices}

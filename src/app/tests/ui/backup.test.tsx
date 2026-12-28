@@ -196,7 +196,7 @@ describe('making an export', () => {
     await app.back();
     await app.back();
     await app.tap(ACTIVITY);
-    await app.tap('Download GPX');
+    await app.fromMenu('Download GPX');
     expect(unpack(zip).entries['run-001.gpx']).toBe(newest(app, phone).content);
   });
 
@@ -455,6 +455,25 @@ describe('restoring', () => {
     expect(stored(phone)).toEqual([[], [], []]);
   });
 
+  it.each(['before the start', 'an activity'])('goes to the activities afterwards, also with the settings opened from %s', async (from) => {
+    const { zip, password } = await backupOf(3);
+    const app = await launch(phoneWithFile(1, zip));
+    if (from === 'an activity') await app.openActivity();
+    else await app.tap('Go');
+    await app.fireEvent.press(app.screen.getByRole('link', { name: en.route.settings }));
+    await app.wait(0);
+    await app.tap(/^Export, /);
+    await app.tap('Restore export');
+    await type(app, en.restore.password, password);
+    await app.tap('Restore');
+    await app.tap('To activities');
+    expect([app.mode(), app.screen.queryByRole('button', { name: en.edit.title })]).toEqual(['idle', null]);
+    // The settings then belong to the list again.
+    await app.tap('Settings');
+    await app.back();
+    expect(app.mode()).toBe('idle');
+  });
+
   it('keeps the own password of a phone that already has one', async () => {
     const { zip, password } = await backupOf(1);
     const phone = phoneWithFile(0, zip);
@@ -651,7 +670,7 @@ describe('the start screen', () => {
 
   it('removes readable files that were left when the app was closed halfway', async () => {
     const phone = phoneWith(0);
-    phone.files.set('file:///data/user/0/nl.draf.app/cache/backup/run-001.gpx', { content: 'x', lastModified: T0 });
+    phone.files.set('file:///data/user/0/run.draf.app/cache/backup/run-001.gpx', { content: 'x', lastModified: T0 });
     await launch(phone);
     expect(phone.files.size).toBe(0);
   });

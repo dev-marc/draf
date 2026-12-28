@@ -280,3 +280,15 @@ it('may contact only its own server and OpenStreetMap', () => {
   expect([...new Set(policy.match(/https?:[^ ;]+/g))]).toEqual(['https://tile.openstreetmap.org']);
   expect(policy).toMatch(/default-src 'none'; script-src 'self';/);
 });
+
+it('shows the description with its lines, as text, and nothing without one', async () => {
+  await open({ ...run, description: 'Windy.\n<b>With Kim</b>' });
+  await screen.findByRole('heading', { name: 'Hills with Kim' });
+  expect(document.querySelector('.description')!.textContent).toBe('Windy.\n<b>With Kim</b>');
+  expect(document.querySelector('.description b')).toBeNull();
+  expect(document.querySelector('.moment + .description')).not.toBeNull();
+  cleanup();
+  await open();
+  await screen.findByRole('heading', { name: 'Hills with Kim' });
+  expect(document.querySelector('.description')).toBeNull();
+});

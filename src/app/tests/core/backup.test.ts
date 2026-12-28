@@ -85,6 +85,16 @@ describe('the data of a run', () => {
     expect(parseRun(serializeRun(analysed)).run.movingS).toBeNull();
   });
 
+  it('has a description only when there is one, and a strange one does not cost the run', () => {
+    const described = data();
+    described.run.description = 'Windy.\nWith Kim.';
+    expect(JSON.parse(serializeRun(data())).run).not.toHaveProperty('description');
+    expect(parseRun(serializeRun(described))).toEqual(described);
+    for (const [wrong, expected] of [[5, null], [' \n ', null], [null, null], [' a\r\nb ', 'a\nb'], ['x'.repeat(999), 'x'.repeat(500)]]) {
+      expect(parseRun(change((f) => { f.run.description = wrong; })).run.description).toBe(expected);
+    }
+  });
+
   it('has a name only when the runner chose one, so that older versions read the same file as before', () => {
     const named = data();
     named.run.name = 'Hills';

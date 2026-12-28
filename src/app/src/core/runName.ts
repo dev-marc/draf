@@ -2,6 +2,7 @@ import { rulesOf } from './activityType';
 import type { RunSummary } from './types';
 
 export const MAX_NAME_LENGTH = 60;
+export const MAX_DESCRIPTION_LENGTH = 500;
 
 /** By the local hour from which they count. The last word follows the type of activity. The same in every language. Never change one: runs would get another name. */
 const NAMES: readonly (readonly [from: number, names: readonly string[]])[] = [
@@ -36,9 +37,20 @@ const UNWANTED = /[\u0000-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2
 /** Characters that nobody can see. They are fine within a name, for example in an emoji. */
 const INVISIBLE = /[\s\u00AD\u200B-\u200F\u2060\u3164\uFE00-\uFE0F\uFEFF]/gu;
 
+const isBlank = (text: string): boolean => text.replace(INVISIBLE, '') === '';
+
 /** What is stored of a name that the runner typed, or that came from a file. Null when nothing is left. */
 export function cleanName(input: string): string | null {
   const text = input.replace(UNWANTED, ' ').replace(/ {2,}/g, ' ').trim();
   const short = [...text].slice(0, MAX_NAME_LENGTH).join('').trim();
-  return short.replace(INVISIBLE, '') === '' ? null : short;
+  return isBlank(short) ? null : short;
+}
+
+/** The same for a description, which can have more than one line. */
+export function cleanDescription(input: string): string | null {
+  const lines = input.replace(/\r\n?|[\u2028\u2029]/g, '\n').split('\n').map((line) => line.replace(UNWANTED, ' ').trimEnd());
+  // More empty lines would only make the page long.
+  const text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  const short = [...text].slice(0, MAX_DESCRIPTION_LENGTH).join('').trim();
+  return isBlank(short) ? null : short;
 }

@@ -16,6 +16,7 @@ const nameOf = (name: string) => child(child(parse(data([fixAt(0, 0)]), name), '
 describe('golden file', () => {
   const golden = readFileSync(OUTPUT, 'utf8').replaceAll('\r\n', '\n');
   const input = JSON.parse(readFileSync(INPUT, 'utf8')) as RunData & { name: string };
+  input.run.description = null;
 
   it('is what the generator makes of the input', () => expect(golden).toBe(build(input)));
 
@@ -31,6 +32,14 @@ describe('structure', () => {
     expect(parseXml(text)).toMatchObject({
       name: 'gpx', attrs: { version: '1.1', creator: 'Draf', xmlns: 'http://www.topografix.com/GPX/1/1' },
     });
+  });
+
+  it('has the description after the name, with its lines, and only when there is one', () => {
+    const run = data([fixAt(0, 0)]);
+    run.run.description = 'Rain & <wind>\nWith Kim';
+    const trk = child(parse(run), 'trk');
+    expect(trk.children.map((c) => c.name)).toEqual(['name', 'desc', 'type', 'trkseg']);
+    expect(child(trk, 'desc').text).toBe('Rain & <wind>\nWith Kim');
   });
 
   it('puts elements in the order the GPX schema requires', () => {

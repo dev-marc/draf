@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ACTIVITY_TYPES, type ActivityType } from '../../src/core/activityType';
-import { cleanName, defaultName, MAX_NAME_LENGTH, nameOf } from '../../src/core/runName';
+import { cleanDescription, cleanName, defaultName, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, nameOf } from '../../src/core/runName';
 
 const run = (id: string, hour: number, utcOffsetMin = 0, type: ActivityType = 'road') => ({ id, type, startedAt: Date.UTC(2026, 11, 20, hour), utcOffsetMin });
 const NAMES: Record<string, string[]> = {
@@ -53,4 +53,13 @@ it.each([
 
 it('cuts a long name off without breaking a character', () => {
   expect(cleanName('🏃'.repeat(100))).toBe('🏃'.repeat(MAX_NAME_LENGTH));
+});
+
+it.each([
+  ['  Windy.\r\nWith Kim. ', 'Windy.\nWith Kim.'], ['a\n\n\n\nb', 'a\n\nb'], ['a\tb\u0000', 'a b'], ['x\u202Ey', 'x y'], ['a  \nb', 'a\nb'],
+  ['', null], [' \n \n', null], ['\u200B\n\uFEFF', null],
+])('cleans the description %j, and keeps its lines', (typed, text) => expect(cleanDescription(typed)).toBe(text));
+
+it('cuts a long description off without breaking a character', () => {
+  expect(cleanDescription('🏃'.repeat(600))).toBe('🏃'.repeat(MAX_DESCRIPTION_LENGTH));
 });

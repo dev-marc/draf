@@ -2,7 +2,7 @@ import type { BackupStore, RunStore, ZipReader, ZipWriter } from './ports';
 import type { Fix, RunData, RunSummary } from './types';
 import { writeGpx } from './gpx';
 import { readActivityType } from './activityType';
-import { cleanName, nameOf } from './runName';
+import { cleanDescription, cleanName, nameOf } from './runName';
 
 const FORMAT = 1;
 /** Keeps its old name, so that every version can read every file. */
@@ -80,11 +80,11 @@ export const shouldRemind = (missing: number): boolean => missing >= REMIND_FROM
 
 export function serializeRun({ run, segments }: RunData): string {
   // A restored run is analysed again.
-  const { status: _, movingS: _m, name, ...rest } = run;
+  const { status: _, movingS: _m, name, description, ...rest } = run;
   return JSON.stringify({
     format: FORMAT,
-    // The name only when it is not the one from Draf. Older versions of Draf ignore the name and the type.
-    run: { ...rest, ...(name !== null && { name }) },
+    // The name only when it is not the one from Draf. Older versions of Draf ignore the name, description and type.
+    run: { ...rest, ...(name !== null && { name }), ...(description !== null && { description }) },
     segments: segments.map(({ fixes, ...segment }) => ({
       ...segment,
       fixes: fixes.map((f) => [f.t, f.lat, f.lon, f.alt, f.mslAlt, f.acc]),
@@ -130,7 +130,7 @@ function parseFix(value: unknown): Fix {
 export function parseRun(text: string): RunData {
   const { run, segments } = parseJson(text);
   requireThat(isObject(run) && Array.isArray(segments) && segments.length > 0);
-  const { id, startedAt, endedAt, utcOffsetMin, timeZone, elapsedMs, distanceM, pointCount, name, type } = run;
+  const { id, startedAt, endedAt, utcOffsetMin, timeZone, elapsedMs, distanceM, pointCount, name, description, type } = run;
   requireThat(typeof id === 'string' && id !== '' && typeof timeZone === 'string');
   requireThat(isTime(startedAt) && isTime(endedAt));
   requireThat(Number.isSafeInteger(utcOffsetMin) && Math.abs(utcOffsetMin as number) <= 24 * 60);
@@ -139,8 +139,9 @@ export function parseRun(text: string): RunData {
   const summary: RunSummary = {
     id, status: 'finished', type: readActivityType(type), startedAt, endedAt, utcOffsetMin: utcOffsetMin as number, timeZone,
     elapsedMs, distanceM, movingS: null, pointCount,
-    // A name that is wrong must not cost the run.
+    // A name or description that is wrong must not cost the run.
     name: typeof name === 'string' ? cleanName(name) : null,
+    description: typeof description === 'string' ? cleanDescription(description) : null,
   };
   let lastSeq = -1;
   const parsed = segments.map((segment: unknown) => {

@@ -227,7 +227,7 @@ it('closes the window with the back key, and shows it again for the next link', 
   await app.wait(0);
   await app.fireEvent(app.screen.getByText(text.ready), 'requestClose');
   await app.wait(0);
-  expect([app.sees(text.ready), app.has(en.name.change)]).toEqual([false, true]);
+  expect([app.sees(text.ready), app.has(en.edit.title)]).toEqual([false, true]);
   await app.tap(text.remove);
   await app.confirmRemove();
   await app.tap(text.open);
@@ -362,9 +362,8 @@ it('removes the link at once when a shared activity is deleted', async () => {
   const app = await start(phoneWith());
   await app.open();
   await app.create();
-  await app.tap(en.deleteActivity.open);
-  const buttons = app.screen.getAllByRole('button', { name: en.deleteActivity.confirm });
-  await app.fireEvent.press(buttons[buttons.length - 1]!);
+  await app.fromMenu(en.deleteActivity.open);
+  await app.tap(en.deleteActivity.confirm);
   await app.wait(0);
   expect([app.mode(), online.size]).toEqual(['idle', 0]);
 });
@@ -406,16 +405,15 @@ it('removes a link after confirming, and keeps it when the server cannot be reac
 it('says that deleting also removes the link, and does that later when there is no connection', async () => {
   const app = await start(phoneWith());
   await app.openActivity();
-  await app.tap(en.deleteActivity.open);
+  await app.fromMenu(en.deleteActivity.open);
   expect(app.sees(new RegExp(en.deleteActivity.shared))).toBe(false);
   await app.tap(en.deleteActivity.cancel);
   await app.tap(text.open);
   await app.create();
   refuses = 'offline';
-  await app.tap(en.deleteActivity.open);
+  await app.fromMenu(en.deleteActivity.open);
   expect(app.sees(`${en.deleteActivity.notBackedUp} ${en.deleteActivity.shared}`)).toBe(true);
-  const buttons = app.screen.getAllByRole('button', { name: en.deleteActivity.confirm });
-  await app.fireEvent.press(buttons[buttons.length - 1]!);
+  await app.tap(en.deleteActivity.confirm);
   await app.wait(0);
   expect([app.mode(), online.size]).toEqual(['idle', 1]);
 
@@ -440,30 +438,30 @@ it('forgets the link after seven days', async () => {
   expect(app.has(text.open)).toBe(true);
 });
 
-it('has no button for an activity without GPS points', async () => {
+it('cannot share an activity without GPS points', async () => {
   const app = await start(phoneWith());
   await app.openActivity(1);
-  expect(app.has(en.name.change)).toBe(true);
-  expect(app.has(text.open)).toBe(false);
+  expect(app.has(en.edit.title)).toBe(true);
+  expect(app.button(text.open).props.accessibilityState).toMatchObject({ disabled: true });
+  await app.tap(text.open);
+  expect(app.sees(text.asImage)).toBe(false);
 });
 
 it('goes back to the activity with the back key', async () => {
   const app = await start(phoneWith());
   await app.open();
   await app.back();
-  expect([app.has(en.name.change), app.has(text.open)]).toEqual([true, true]);
+  expect([app.has(en.edit.title), app.has(text.open)]).toEqual([true, true]);
 });
 
-it.each([true, false])('keeps the map switch of this visit after the share screen, with the setting on: %s', async (setting) => {
-  const app = await start(phoneWith(3000, setting));
+it('keeps the map that is shown once after the share screen', async () => {
+  const app = await start(phoneWith(3000, false));
   await app.openActivity();
-  const isOn = () => app.screen.getByRole('switch', { name: en.route.show }).props.accessibilityState.checked as boolean;
-  expect(isOn()).toBe(setting);
-  await app.fireEvent.press(app.screen.getByRole('switch', { name: en.route.show }));
+  await app.tap(en.route.once);
   await app.tap(text.open);
   expect(app.sees(text.asImage)).toBe(true);
   await app.report(() => app.RN.DeviceEventEmitter.emit('hardwareBackPress'));
-  expect(isOn()).toBe(!setting);
+  expect([app.has(text.open), app.has(en.route.once)]).toEqual([true, false]);
 });
 
 describe('the map', () => {
@@ -702,7 +700,7 @@ describe('the image', () => {
       pictures: () => app.native.mapState.pictures,
       open: async () => { await app.openActivity(); await app.tap(text.open); },
       /** The map library is ready, and then the drawing has it. */
-      mapArrives: async (uri = 'file:///data/user/0/nl.draf.app/cache/BitmapUtils1.png') => {
+      mapArrives: async (uri = 'file:///data/user/0/run.draf.app/cache/BitmapUtils1.png') => {
         phone.files.set(uri, { content: 'map', lastModified: Date.now() });
         await app.report(() => app.native.mapState.pictures.at(-1)!.finish(uri));
         await drawingLoads();
@@ -717,7 +715,7 @@ describe('the image', () => {
     });
   }
 
-  it('is made on the phone, shows only what is shared, and opens the share menu once', async () => {
+  it('is made on the phone, shows only what is shared, and opens the share menu only with the button', async () => {
     const app = await making();
     await app.open();
     await app.tap(text.createImage);
@@ -736,9 +734,12 @@ describe('the image', () => {
     // From the bottom to the top of the shared part. What is hidden is not in it.
     expect([Math.max(...ys), Math.min(...ys)]).toEqual([870, 90]);
 
+    await app.wait(5000);
+    expect(app.shareAsync).not.toHaveBeenCalled();
+    await app.tap(words.share);
     expect(app.shareAsync.mock.calls).toEqual([[expect.stringMatching(/\/share\/draf-[0-9a-f]{8}\.png$/), { mimeType: 'image/png', dialogTitle: words.dialog }]]);
     expect([app.label(words.alt), app.files().some((uri) => uri.includes('BitmapUtils'))]).toEqual([true, false]);
-    await app.tap(words.again);
+    await app.tap(words.share);
     expect(app.shareAsync).toHaveBeenCalledTimes(2);
     expect(requests).toEqual([]);
     expect(app.native.mapState.listening).toBe(0);
@@ -755,7 +756,34 @@ describe('the image', () => {
     const { texts, paths } = app.drawn();
     expect(texts).toEqual(['23 December 2026, 17:35', 'ELEVATION GAIN', '0', 'M', 'TOTAL TIME', '20:00', 'AVERAGE PACE', '6:40', '/KM', 'DRAF', words.slogan, 'draf.run']);
     expect(paths.length).toBeGreaterThan(0);
-    expect(app.shareAsync).toHaveBeenCalledTimes(1);
+    expect([app.label(words.alt), app.shareAsync.mock.calls.length]).toEqual([true, 0]);
+  });
+
+  it('has at most four lines of the description, and none when it is off or not there', async () => {
+    const described = (description: string | null) => {
+      const phone = phoneWith(3000, false);
+      createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name: null, description }, null, T0);
+      return phone;
+    };
+    const between = (app: Awaited<ReturnType<typeof making>>) => app.drawn().texts.slice(1, app.drawn().texts.indexOf('DISTANCE')).filter((word) => !/2026/.test(String(word)));
+    const app = await making(described(`Windy.\nWith Kim. ${'And so on. '.repeat(40)}`));
+    await app.open();
+    await app.tap(text.createImage);
+    await app.layout();
+    expect(between(app)).toHaveLength(4);
+    expect(between(app)[0]).toMatch(/^Windy\. With Kim\. And so on\./);
+    expect(between(app)[3]).toMatch(/…$/);
+    await app.tap(words.back);
+    await app.change(text.parts.description);
+    await app.tap(text.createImage);
+    await app.layout();
+    expect(between(app)).toEqual([]);
+    // The choice is remembered, also through an activity without a description.
+    const none = await making(described(null));
+    await none.open();
+    await none.options();
+    expect(none.screen.queryByRole('switch', { name: text.parts.description })).toBeNull();
+    expect(createSqlRunStore(app.phone.db).sharesPart('description')).toBe(false);
   });
 
   it('has only white text besides the logo and the credit, and all figures in the same size', async () => {
@@ -799,7 +827,7 @@ describe('the image', () => {
   it('cuts off a long name, so that it does not run over the date', async () => {
     const phone = phoneWith(3000, false);
     const name = 'W'.repeat(60);
-    createSqlRunStore(phone.db).renameRun('run-1', name, T0);
+    createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name, description: null }, null, T0);
     const app = await making(phone);
     await app.open();
     await app.tap(text.createImage);
@@ -823,6 +851,22 @@ describe('the image', () => {
     expect(zoom - app.pictures()[1]!.zoom).toBeCloseTo(Math.log2(3), 1);
   });
 
+  it('goes back to the same choices with Back, when it is ready and when it failed', async () => {
+    const app = await making();
+    await app.open();
+    await app.change(text.parts.name);
+    const isOff = () => app.screen.getByRole('switch', { name: text.parts.name }).props.accessibilityState.checked === false;
+    for (const finish of [() => app.mapArrives(), () => app.wait(30_000)]) {
+      await app.tap(text.createImage);
+      await finish();
+      await app.tap(words.back);
+      expect([app.sees(text.asImage), app.sees(words.title)]).toEqual([true, false]);
+      if (app.screen.queryByRole('switch', { name: text.parts.name }) === null) await app.options();
+      expect(isOff()).toBe(true);
+    }
+    expect(app.shareAsync).not.toHaveBeenCalled();
+  });
+
   it('does not open the menu after going back, or after leaving Draf', async () => {
     const app = await making();
     await app.open();
@@ -835,7 +879,7 @@ describe('the image', () => {
     await app.appState('active');
     await app.mapArrives();
     expect([app.shareAsync.mock.calls.length, app.label(words.alt)]).toEqual([0, true]);
-    await app.tap(words.again);
+    await app.tap(words.share);
     expect(app.shareAsync).toHaveBeenCalledTimes(1);
   });
 
@@ -858,7 +902,7 @@ describe('the image', () => {
     await app.open();
     await app.tap(text.createImage);
     await app.appState('background');
-    const uri = 'file:///data/user/0/nl.draf.app/cache/BitmapUtils1.png';
+    const uri = 'file:///data/user/0/run.draf.app/cache/BitmapUtils1.png';
     app.phone.files.set(uri, { content: 'map', lastModified: Date.now() });
     await app.report(() => app.pictures()[0]!.finish(uri));
     // Android draws nothing now.
@@ -898,7 +942,7 @@ describe('the image', () => {
     await app.tap(words.retry);
     expect(app.sees(words.mapFailed)).toBe(false);
     await app.mapArrives();
-    expect(app.shareAsync).toHaveBeenCalledTimes(1);
+    expect(app.has(words.share)).toBe(true);
   });
 
   it('has figures and no map when the route is too short to hide its ends', async () => {
@@ -908,7 +952,7 @@ describe('the image', () => {
     await app.layout();
     expect(app.pictures()).toEqual([]);
     expect(app.drawn().texts).toEqual(['Escape Run', '23 December 2026', 'DISTANCE', '0.60', 'KM', 'MOVING TIME', '3:20', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
-    expect(app.shareAsync).toHaveBeenCalledTimes(1);
+    expect(app.has(words.share)).toBe(true);
   });
 
   it('says so when the image cannot be drawn, or the menu does not open', async () => {
@@ -922,7 +966,8 @@ describe('the image', () => {
     app.shareAsync.mockRejectedValueOnce(new Error('no menu'));
     await app.tap(words.retry);
     await app.mapArrives();
-    expect([app.sees(words.shareFailed), app.has(words.again)]).toEqual([true, true]);
+    await app.tap(words.share);
+    expect([app.sees(words.shareFailed), app.has(words.share)]).toEqual([true, true]);
   });
 
   it('is possible for a run that has a link, which stays as it is', async () => {
@@ -934,6 +979,7 @@ describe('the image', () => {
       app.has(text.create), app.has(text.copy), app.has(text.send)]).toEqual([true, false, true, true]);
     await app.tap(text.createImage);
     await app.mapArrives();
+    await app.tap(words.share);
     expect([app.shareAsync.mock.calls.length, requests.length]).toEqual([1, 1]);
   });
 });

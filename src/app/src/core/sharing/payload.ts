@@ -23,6 +23,8 @@ export type SharedRun = {
   /** Always there, except in links from before Draf 1.3. */
   type?: ActivityType;
   name?: string;
+  /** Can have more than one line. */
+  description?: string;
   /** On the clock of the place where the run was: 2026-12-20 and 09:30. */
   date?: string;
   time?: string;
@@ -101,6 +103,7 @@ export function toSharedRun(run: RunSummary, analysis: Analysis, visible: RouteP
     version: VERSION,
     type: run.type,
     ...(choices.name && { name: nameOf(run) }),
+    ...(choices.description && run.description !== null && { description: run.description }),
     ...(choices.date && { date: local.slice(0, 10) }),
     ...(choices.time && { time: local.slice(11, 16) }),
     ...(choices.distance && { distanceM: run.distanceM }),
@@ -142,6 +145,7 @@ const figures = object({ s: amount, paceSPerKm: nullable(amount) });
 const isSharedRun = object({
   version: (value) => value === VERSION,
   name: optional(text(/^.{1,200}$/su)),
+  description: optional(text(/^.{1,2000}$/su)),
   date: optional((value) => text(/^\d{4}-\d\d-\d\d$/)(value) && !Number.isNaN(Date.parse(value as string))),
   time: optional(text(/^([01]\d|2[0-3]):[0-5]\d$/)),
   distanceM: optional(amount),

@@ -5,7 +5,7 @@ import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { ACTIVITY_ICONS } from '../core/activityIcons';
 import { nameOf } from '../core/runName';
 import {
-  BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, IN_ROW, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
+  BORDER, DESCRIPTION_SIZE, FIGURE_SIZE, fitText, FOOTER, IMAGE, IN_ROW, LINE_HEIGHT, SIDE, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
 } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
@@ -13,7 +13,7 @@ import { DASH, formatDate, formatDuration, formatKm, formatMetres, formatSeconds
 import { useRate } from './rate';
 import { colors, fonts, mapColors } from './tokens';
 
-const LEFT = 60;
+const LEFT = SIDE;
 const RIGHT = IMAGE.width - LEFT;
 const COLUMN = (RIGHT - LEFT) / IN_ROW;
 const TOP_TEXT = 36;
@@ -150,6 +150,8 @@ type Props = {
   analysis: Analysis;
   choices: ShareChoices;
   layout: ImageLayout;
+  /** Of the description. None without one, or when the runner does not share it. */
+  lines: string[];
   /** Null when the route is too short to hide its ends. */
   route: ImageRoute | null;
   /** Null without a map. */
@@ -157,9 +159,9 @@ type Props = {
 };
 
 /** The image that a runner shares, at the size of the space around it. Only with what the runner chose. */
-export function ShareImage({ ref, run, analysis, choices, layout, route, background }: Props) {
+export function ShareImage({ ref, run, analysis, choices, layout, lines, route, background }: Props) {
   const figureOf = useFigure(run, analysis);
-  const { strip, map, rows } = layout;
+  const { strip, description, map, rows } = layout;
   const below = map ? map.y + map.height : 0;
   return (
     <Svg ref={ref} width="100%" height="100%" viewBox={`0 0 ${IMAGE.width} ${IMAGE.height}`}>
@@ -176,6 +178,11 @@ export function ShareImage({ ref, run, analysis, choices, layout, route, backgro
         </>
       )}
       <Strip run={run} choices={choices} height={strip.height} />
+      {lines.map((line, i) => (
+        <Text key={`line-${i}`} x={LEFT} y={description.y + 28 + i * LINE_HEIGHT} fontFamily={fonts.sans} fontSize={DESCRIPTION_SIZE} fill={colors.ink}>
+          {line}
+        </Text>
+      ))}
       {rows.map((row, i) => row.figures.map((figure, j) => {
         const { label, value, unit } = figureOf(figure);
         const x = LEFT + j * COLUMN;
