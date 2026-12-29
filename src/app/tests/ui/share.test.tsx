@@ -882,6 +882,58 @@ describe('the image', () => {
     expect([app.drawn().texts.includes('Escape Run'), app.drawn().texts.includes('23 December 2026'), app.isOld()]).toEqual([true, false, false]);
   });
 
+  it('asks for one map after several changes in a row, of the part that the runner chose last', async () => {
+    const app = await making();
+    await app.open();
+    await app.mapArrives();
+    for (const metres of ['600', '800', '1,000']) {
+      await app.choose(metres);
+      await app.wait(100);
+    }
+    expect(app.pictures()).toHaveLength(1);
+    await app.settle();
+    // Less of the route, so the map is closer. This is what hides more of the ends.
+    expect(app.pictures()).toHaveLength(2);
+    expect(app.pictures()[1]!.zoom).toBeGreaterThan(app.pictures()[0]!.zoom);
+  });
+
+  it('asks for a new map after another one failed, when the runner chooses another part', async () => {
+    const app = await making();
+    await app.open();
+    await app.wait(30_000);
+    expect([app.sees(words.mapFailed), app.pictures().length]).toEqual([true, 1]);
+    await app.choose('1,000');
+    await app.settle();
+    expect([app.sees(words.mapFailed), app.pictures().length]).toEqual([false, 2]);
+    await app.mapArrives('file:///data/user/0/run.draf.app/cache/BitmapUtils2.png');
+    expect(app.isOld()).toBe(false);
+  });
+
+  it('can be tried again when it cannot be stored', async () => {
+    const app = await making(phoneWith(3000, false));
+    await app.open();
+    const full = Promise.reject(new Error('disk full'));
+    full.catch(() => {});
+    app.phone.writing = full as never;
+    await app.layout();
+    expect([app.sees(words.failed), app.isOld()]).toEqual([true, true]);
+    app.phone.writing = undefined as never;
+    await app.tap(words.retry);
+    await app.layout();
+    expect([app.sees(words.failed), app.isOld()]).toEqual([false, false]);
+  });
+
+  it('is faded while a new one is made', async () => {
+    const app = await making(phoneWith(3000, false));
+    await app.open();
+    await app.layout();
+    const opacity = () => app.RN.StyleSheet.flatten(app.nodes().find(({ type, props }) =>
+      type === 'Image' && String((props.source as { uri?: string })?.uri).includes('/share/draf-'))!.props.style as object as { opacity?: number })?.opacity ?? 1;
+    expect(opacity()).toBe(1);
+    await app.change(text.parts.name);
+    expect(opacity()).toBeLessThan(0.5);
+  });
+
   it('never offers an image that is ready after the next change', async () => {
     const app = await making(phoneWith(3000, false));
     await app.open();
