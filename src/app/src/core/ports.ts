@@ -1,4 +1,5 @@
 import type { ActivityType } from './activityType';
+import type { Gear, GearEdit, GearInfo } from './gear';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
 import type { Fix, NewRun, RunData, RunEdit, RunSummary } from './types';
@@ -43,6 +44,20 @@ export interface ActivityStore {
   /** The setting for the map. Without it, the runner can still show the map once. */
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;
+}
+
+/** What the runner uses during activities. Synchronous; every method throws on failure. */
+export interface GearStore {
+  /** By kind and name, also what is hidden. */
+  listGear(): GearInfo[];
+  /** Of the newest finished activity of this type. Null without it, and when it is hidden. */
+  lastGear(type: ActivityType): Gear | null;
+  /** Adds or changes it. Cloud backups get its activities again, also after hiding and deleting. */
+  saveGear(gear: GearEdit, at: number): Gear;
+  /** Activities keep it. */
+  setGearHidden(id: string, isHidden: boolean, at: number): void;
+  /** Also takes it off every activity, completely or not at all. */
+  deleteGear(id: string, at: number): void;
 }
 
 /** What is hidden of a shared image. Synchronous; every method throws on failure. */

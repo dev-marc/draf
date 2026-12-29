@@ -2,11 +2,12 @@
 // copy, so when a screen of the app changes, also change it here. scripts/store-images.mjs makes the images.
 import { readFileSync } from 'node:fs';
 import { ACTIVITY_ICONS } from '../app/src/core/activityIcons.ts';
+import { GEAR_ICONS } from '../app/src/core/gearIcons.ts';
 import { formatDate, formatDay, formatKm, formatMetres, formatMonth, formatShortDay, formatSpeed, formatTime } from '../app/src/ui/format.ts';
 import { ICONS } from '../app/src/ui/icons.ts';
 import { colors, mapColors } from '../app/src/ui/tokens.ts';
 import { map, points, ROUTE } from './map.mjs';
-import { ACTIVITIES, DESCRIPTION, MONTH, TITLES } from './texts.mjs';
+import { ACTIVITIES, DESCRIPTION, GEAR, MONTH, TITLES } from './texts.mjs';
 
 /** By language of Google Play: that of the app, and that of its dates and numbers. */
 const LOCALES = { 'en-US': ['en', 'en-GB'], 'nl-NL': ['nl', 'nl-NL'] };
@@ -31,6 +32,7 @@ const stroke = (path, color, size, weight) => {
 };
 const icon = (name, color = colors.ink, size = 24, weight = 2.2) => stroke(ICONS[name], color, size, weight);
 const typeIcon = (type, color = colors.limeText, size = 24) => stroke(ACTIVITY_ICONS[type], color, size, 2);
+const gearIcon = (color = colors.limeText, size = 24) => stroke(GEAR_ICONS[GEAR.kind], color, size, 2);
 
 const display = (size, text, color = '') => `<div class="display ${color}" style="font-size:${size}px">${text}</div>`;
 const label = (text, color = '') => `<div class="label ${color}">${text}</div>`;
@@ -67,8 +69,10 @@ function sharedImage(t, locale, language) {
   return `<svg class="image" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="${colors.bg}"/>
 <g transform="translate(60 26) scale(2.5)"><path d="${ACTIVITY_ICONS[run.type]}" fill="none" stroke="${colors.limeText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
 ${text(142, 69, 36, run.name, 'font-weight="800"')}${text(1020, 69, 36, formatDate(at, 0, locale), 'text-anchor="end"')}
-${text(60, 134, 30, words.slice(0, middle).join(' '))}${text(60, 172, 30, words.slice(middle).join(' '))}
-<svg x="0" y="205" width="1080" height="865">${map([0, 0, 443, 355], `${route(ROUTE, 9, 4.1)}
+<g transform="translate(60 104) scale(2)"><path d="${GEAR_ICONS[GEAR.kind]}" fill="none" stroke="${colors.limeText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
+${text(124, 139, 30, GEAR.name, 'font-weight="800"')}
+${text(60, 202, 30, words.slice(0, middle).join(' '))}${text(60, 240, 30, words.slice(middle).join(' '))}
+<svg x="0" y="273" width="1080" height="797">${map([0, 0, 443, 355], `${route(ROUTE, 9, 4.1)}
 <rect x="${start[0] - 8.6}" y="${start[1] - 8.6}" width="17.2" height="17.2" fill="${colors.lime}" stroke="${colors.bg}" stroke-width="2.5"/><circle cx="${finish[0]}" cy="${finish[1]}" r="8.6" fill="${colors.ink}" stroke="${colors.bg}" stroke-width="2.5"/>`)}</svg>
 <rect x="690" y="1022" width="390" height="44" fill="#fff" fill-opacity=".88"/><text x="1066" y="1053" text-anchor="end" font-family="Archivo" font-size="26" fill="${mapColors.line}">${t('image.credit')}</text>
 <rect y="1066" width="1080" height="10" fill="${colors.lime}"/>
@@ -87,8 +91,9 @@ const DRAWINGS = {
 ${big(t('record.currentPace'), '5:18', t('activity.perKm'))}${big(t('record.averagePace'), '5:31', t('activity.perKm'))}</div>
 <div style="padding:16px">${button(label(t('record.pause')), 'large')}</div>`;
   },
-  '2-types': (t) => `${strip(t)}${live(t, `<circle cx="254" cy="90" r="4" fill="${colors.lime}" stroke="${colors.bg}" stroke-width="1.2"/>`, 360)}
+  '2-types': (t) => `${strip(t)}${live(t, `<circle cx="254" cy="90" r="4" fill="${colors.lime}" stroke="${colors.bg}" stroke-width="1.2"/>`, 268)}
 <div style="padding:16px;display:grid;gap:12px">${label(`${t('type.label')}: ${t('type.road')}`)}<div class="types">${Object.keys(ACTIVITY_ICONS).map((type, i) => `<div${i === 0 ? ' class="chosen"' : ''}>${typeIcon(type, i === 0 ? colors.onLime : colors.ink)}</div>`).join('')}</div>
+${label(t('gear.title'))}<div class="row choice">${gearIcon(colors.limeText, 28)}<b class="grow">${GEAR.name}</b><i class="arrow down"></i></div>
 ${button(label(t('record.begin')), 'large')}</div>`,
   '3-activity': (t, locale, language) => {
     const [run] = ACTIVITIES;
@@ -97,7 +102,7 @@ ${button(label(t('record.begin')), 'large')}</div>`,
     const share = `<span class="back">${icon('image', colors.inkMuted, 26, 1.8)}</span><span class="front">${icon('share', colors.limeText, 17, 2.6)}</span>`;
     return `<div class="page"><div class="row">${wordmark(t)}<span class="grow"></span>${square(icon('pencil'))}${square(share)}${square(icon('menu'))}</div>
 <div class="row title">${typeIcon(run.type, colors.limeText, 28)}${display(32, run.name)}</div>
-<div style="margin-top:-12px;display:grid;gap:8px"><div class="small muted">${formatDay(at, 0, locale)}, ${formatTime(at, 0, locale)}</div><div>${escape(DESCRIPTION[language])}</div></div>
+<div style="margin-top:-12px;display:grid;gap:8px"><div class="small muted">${formatDay(at, 0, locale)}, ${formatTime(at, 0, locale)}</div><div class="row" style="gap:8px">${gearIcon()}<b style="font-weight:800;font-size:14px;line-height:20px">${GEAR.name}</b></div><div>${escape(DESCRIPTION[language])}</div></div>
 <div class="card" style="display:grid;gap:20px"><div>${label(t('record.distance'), 'muted')}${display(48, t('record.km', { value: formatKm(run.km * 1000, locale) }), 'lime-text')}</div>
 <div class="figures" style="row-gap:20px">${stat(t('activity.movingTime'), run.time)}${stat(pace, figure, unit)}${stat(t('activity.totalTime'), run.time)}${stat(t('activity.averagePace'), figure, unit)}
 ${stat(t('activity.gain'), formatMetres(27, locale), t('activity.metres'))}${stat(t('activity.loss'), formatMetres(32, locale), t('activity.metres'))}</div></div>
@@ -114,7 +119,7 @@ ${display(32, t('list.title'))}${ACTIVITIES.map((run) => {
   '5-image': (t, locale, language) => `<div class="row top">${display(32, t('image.title'))}${button(icon('share', colors.ctaInk, 20) + label(t('share.send')))}</div>
 <div class="page">${sharedImage(t, locale, language)}<div class="card" style="display:grid;gap:12px">${label(t('share.what'))}<div class="small muted">${t('image.what')}</div>
 <div class="row switch"><span class="small">${t('share.trim')}</span><span class="track"><i></i></span></div><div class="small muted">${t('share.trimText')}</div></div></div>`,
-  '6-stats': (t, locale) => `<div class="page"><div class="row title">${display(32, t('statistics.title'))}</div>
+  '6-stats': (t, locale) => `<div class="page"><div class="row title">${display(32, t('statistics.distance'))}</div>
 <div class="row" style="justify-content:space-between"><div class="month">${icon('left', colors.ink, 20)}</div>${display(28, formatMonth(Date.UTC(2026, 11, 1), locale))}<div class="month">${icon('right', colors.ink, 20)}</div></div>
 ${MONTH.map((of) => {
     const [name, figure, unit] = rate(t, locale, of);

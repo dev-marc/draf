@@ -57,16 +57,19 @@ describe('the layout', () => {
     .filter(({ distance, moving, elevation, total }) => distance || moving || elevation || total);
 
   it('keeps everything apart and above the footer, whatever the runner chose', () => {
-    expect(all).toHaveLength(480);
+    expect(all).toHaveLength(960);
     for (const choices of all) {
       for (const [hasRoute, lines] of [[true, 0], [false, 0], [true, 1], [true, MAX_LINES], [false, MAX_LINES]] as const) {
-        const { strip, description, map, rows } = layoutImage(choices, hasRoute, lines);
+        const { strip, gear, description, map, rows } = layoutImage(choices, hasRoute, lines);
         const message = JSON.stringify({ choices, hasRoute, lines });
         // The icon is always there.
         expect(strip.height, message).toBeGreaterThan(100);
         expect(map !== null, message).toBe(hasRoute);
-        expect(description.y, message).toBe(strip.height);
-        let y = strip.height + (lines > 0 ? lines * LINE_HEIGHT + 20 : 0);
+        expect(gear, message).toEqual(choices.gear ? { y: strip.height } : null);
+        // The icon of 48, and the space below it.
+        const top = strip.height + (choices.gear ? 68 : 0);
+        expect(description.y, message).toBe(top);
+        let y = top + (lines > 0 ? lines * LINE_HEIGHT + 20 : 0);
         if (map) {
           expect(map.y, message).toBe(y);
           expect(map.height - BORDER, message).toBeGreaterThan(400);

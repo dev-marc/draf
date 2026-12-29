@@ -2,6 +2,7 @@ import type { BackupStore, RunStore, ZipReader, ZipWriter } from './ports';
 import type { Fix, RunData, RunSummary } from './types';
 import { writeGpx } from './gpx';
 import { readActivityType } from './activityType';
+import { readGear, type Gear } from './gear';
 import { cleanDescription, cleanName, nameOf } from './runName';
 
 const FORMAT = 1;
@@ -80,11 +81,11 @@ export const shouldRemind = (missing: number): boolean => missing >= REMIND_FROM
 
 export function serializeRun({ run, segments }: RunData): string {
   // A restored run is analysed again.
-  const { status: _, movingS: _m, name, description, ...rest } = run;
+  const { status: _, movingS: _m, name, description, gear, ...rest } = run;
   return JSON.stringify({
     format: FORMAT,
-    // The name only when it is not the one from Draf. Older versions of Draf ignore the name, description and type.
-    run: { ...rest, ...(name !== null && { name }), ...(description !== null && { description }) },
+    // The name only when it is not the one from Draf. Older versions of Draf ignore the name, description, gear and type.
+    run: { ...rest, ...(name !== null && { name }), ...(description !== null && { description }), ...(gear !== null && { gear }) },
     segments: segments.map(({ fixes, ...segment }) => ({
       ...segment,
       fixes: fixes.map((f) => [f.t, f.lat, f.lon, f.alt, f.mslAlt, f.acc]),
@@ -130,7 +131,7 @@ function parseFix(value: unknown): Fix {
 export function parseRun(text: string): RunData {
   const { run, segments } = parseJson(text);
   requireThat(isObject(run) && Array.isArray(segments) && segments.length > 0);
-  const { id, startedAt, endedAt, utcOffsetMin, timeZone, elapsedMs, distanceM, pointCount, name, description, type } = run;
+  const { id, startedAt, endedAt, utcOffsetMin, timeZone, elapsedMs, distanceM, pointCount, name, description, gear, type } = run;
   requireThat(typeof id === 'string' && id !== '' && typeof timeZone === 'string');
   requireThat(isTime(startedAt) && isTime(endedAt));
   requireThat(Number.isSafeInteger(utcOffsetMin) && Math.abs(utcOffsetMin as number) <= 24 * 60);
@@ -142,6 +143,7 @@ export function parseRun(text: string): RunData {
     // A name or description that is wrong must not cost the run.
     name: typeof name === 'string' ? cleanName(name) : null,
     description: typeof description === 'string' ? cleanDescription(description) : null,
+    gear: readGear(gear),
   };
   let lastSeq = -1;
   const parsed = segments.map((segment: unknown) => {
@@ -156,11 +158,12 @@ export function parseRun(text: string): RunData {
   return { run: summary, segments: parsed };
 }
 
-/** Writes all finished runs, oldest first, and returns their ids. Throws when anything fails. */
+/** Writes all finished runs, oldest first, and returns their ids. `gearName` gives gear as the runner sees it. Throws when anything fails. */
 export async function writeBackup(
   store: Pick<RunStore, 'listFinished' | 'loadRun'>,
   zip: ZipWriter,
   onProgress: Progress,
+  gearName: (gear: Gear) => string,
 ): Promise<string[]> {
   const runs = store.listFinished().reverse();
   await zip.add([{ name: MANIFEST, content: JSON.stringify({ format: FORMAT, runs: runs.length }) }]);
@@ -170,7 +173,7 @@ export async function writeBackup(
     if (!data) throw new Error('run_not_found');
     const name = `run-${String(i + 1).padStart(3, '0')}`;
     const files = [{ name: `${name}.json`, content: serializeRun(data) }];
-    if (run.pointCount > 0) files.push({ name: `${name}.gpx`, content: writeGpx(data, nameOf(run)) });
+    if (run.pointCount > 0) files.push({ name: `${name}.gpx`, content: writeGpx(data, nameOf(run), run.gear ? [gearName(run.gear)] : []) });
     await zip.add(files);
   }
   onProgress(runs.length, runs.length);

@@ -93,13 +93,20 @@ it('keeps at least one figure on', () => {
 });
 
 it('leaves elevation out of a run without altitude data, but always has a figure', () => {
-  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: true, hasDescription: true })).toEqual(only('elevation', 'total', 'name'));
-  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: false, hasDescription: true })).toEqual(only('total', 'name'));
-  expect(choicesFor(only('elevation', 'name'), { hasElevation: false, hasDescription: true })).toEqual(only('distance', 'name'));
+  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: true, hasDescription: true, hasGear: true })).toEqual(only('elevation', 'total', 'name'));
+  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: false, hasDescription: true, hasGear: true })).toEqual(only('total', 'name'));
+  expect(choicesFor(only('elevation', 'name'), { hasElevation: false, hasDescription: true, hasGear: true })).toEqual(only('distance', 'name'));
 });
 
 it('leaves the description out of a run without one', () => {
   const [on, off] = [only('description', 'distance'), only('distance')];
-  expect(choicesFor(on, { hasElevation: true, hasDescription: true })).toEqual(on);
-  expect(choicesFor(on, { hasElevation: true, hasDescription: false })).toEqual(off);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasGear: true })).toEqual(on);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: false, hasGear: true })).toEqual(off);
+});
+
+it('leaves gear out of a run without it', () => {
+  const [on, off] = [only('gear', 'distance'), only('distance')];
+  expect(FIRST_CHOICES.gear).toBe(true);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasGear: true })).toEqual(on);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasGear: false })).toEqual(off);
 });

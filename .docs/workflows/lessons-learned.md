@@ -60,6 +60,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   screen took its place.
 - **When a page can be opened from a new place, check every way out of it.** Settings could be opened from an activity, and a button deep
   behind it, "To activities", then went to the wrong page.
+- **Give a screen that stays open behind another one a back handler that never changes.** An inline function made it listen again after
+  the page in front, so the back button closed the wrong one.
 - **Never hold a lock while a picker or share menu is open.** If Android destroys the
   screen meanwhile, Expo's promise never settles and the lock stays forever.
 - **Mark background work as done only after its result is saved.** Runs were marked first, so closing the app halfway would have

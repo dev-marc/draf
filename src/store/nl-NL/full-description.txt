@@ -9,6 +9,7 @@ TERUGKIJKEN
 • Je route, splits, tempo en hoogtemeters per activiteit
 • Totalen per maand en per type activiteit
 • Geef een activiteit een eigen naam en beschrijving
+• Kilometers per paar schoenen, fiets of andere uitrusting
 
 DEEL WAT JIJ KIEST
 • Maak een afbeelding van je activiteit op je telefoon

@@ -108,6 +108,7 @@ function recover({ run, segments }: RunData): RecorderState {
       startedAt: run.startedAt,
       utcOffsetMin: run.utcOffsetMin,
       timeZone: run.timeZone,
+      gear: run.gear,
     }),
     phase: 'paused',
     segments: [],

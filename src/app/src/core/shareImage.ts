@@ -12,7 +12,14 @@ export const IMAGE_SPACE = IMAGE.width - 2 * SIDE;
 /** The strip with the icon, name and date, and the footer with the logo. */
 const STRIP = 104;
 export const FOOTER = 92;
-/** The description below the strip, in at most this many lines. */
+/** The gear below the strip: its icon with the name beside it. */
+export const GEAR_ICON = 48;
+export const GEAR_SIZE = 30;
+export const GEAR_NAME_LEFT = SIDE + GEAR_ICON + 16;
+export const GEAR_NAME_SPACE = IMAGE.width - SIDE - GEAR_NAME_LEFT;
+/** Between the gear and what follows. */
+const BELOW_GEAR = 20;
+/** The description below the strip and the gear, in at most this many lines. */
 export const MAX_LINES = 4;
 export const DESCRIPTION_SIZE = 32;
 export const LINE_HEIGHT = 38;
@@ -34,6 +41,8 @@ export type ImageRow = { y: number; figures: ImageFigure[] };
 export type ImageLayout = {
   /** Always there, because it has the icon of the type. */
   strip: { height: number };
+  /** Null without gear. */
+  gear: { y: number } | null;
   /** Where the first line of the description begins. */
   description: { y: number };
   /** The map or the shape, with its border. Null without a route. */
@@ -53,12 +62,14 @@ export function layoutImage(choices: ShareChoices, hasRoute: boolean, lineCount:
 
   const rowHeight = LABEL + FIGURE_SIZE;
   const height = figures.length * rowHeight + GAP * (figures.length - 1);
-  const top = STRIP + (lineCount > 0 ? lineCount * LINE_HEIGHT + BELOW_LINES : 0);
+  const textTop = STRIP + (choices.gear ? GEAR_ICON + BELOW_GEAR : 0);
+  const top = textTop + (lineCount > 0 ? lineCount * LINE_HEIGHT + BELOW_LINES : 0);
   const bottom = IMAGE.height - FOOTER;
   const start = hasRoute ? bottom - SPACE - height : top + (bottom - top - height) / 2;
   return {
     strip: { height: STRIP },
-    description: { y: STRIP },
+    gear: choices.gear ? { y: STRIP } : null,
+    description: { y: textTop },
     map: hasRoute ? { y: top, height: start - SPACE - top } : null,
     rows: figures.map((row, i) => ({ y: start + i * (rowHeight + GAP), figures: row })),
   };

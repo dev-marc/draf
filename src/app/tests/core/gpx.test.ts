@@ -8,7 +8,7 @@ import { child, childrenOf, parseXml } from '../support/xml';
 
 const data = (...segments: Fix[][]) => runData('finished', segments.map((fixes) => ({
   startedAt: T0, endedAt: T0 + 1000, fixes })));
-const parse = (d: RunData, name = 'Test') => parseXml(writeGpx(d, name));
+const parse = (d: RunData, name = 'Test', keywords: string[] = []) => parseXml(writeGpx(d, name, keywords));
 const segmentsOf = (d: RunData) => childrenOf(child(parse(d), 'trk'), 'trkseg');
 const pointOf = (over: Partial<Fix>) => child(segmentsOf(data([fixAt(0, 0, over)]))[0]!, 'trkpt');
 const nameOf = (name: string) => child(child(parse(data([fixAt(0, 0)]), name), 'trk'), 'name').text;
@@ -21,13 +21,13 @@ describe('golden file', () => {
   it('is what the generator makes of the input', () => expect(golden).toBe(build(input)));
 
   it('has the same content as writeGpx', () => {
-    expect(parseXml(writeGpx(input, input.name))).toEqual(parseXml(golden));
+    expect(parseXml(writeGpx(input, input.name, []))).toEqual(parseXml(golden));
   });
 });
 
 describe('structure', () => {
   it('is GPX 1.1 in UTF-8 by Draf', () => {
-    const text = writeGpx(data([fixAt(0, 0)]), 'Test');
+    const text = writeGpx(data([fixAt(0, 0)]), 'Test', []);
     expect(text).toMatch(/^<\?xml version="1\.0" encoding="UTF-8"\?>/i);
     expect(parseXml(text)).toMatchObject({
       name: 'gpx', attrs: { version: '1.1', creator: 'Draf', xmlns: 'http://www.topografix.com/GPX/1/1' },
@@ -70,7 +70,7 @@ describe('structure', () => {
   it('writes nothing but position, height and time for a point', () => {
     const point = pointOf({});
     expect(Object.keys(point.attrs).sort()).toEqual(['lat', 'lon']);
-    expect(writeGpx(data([fixAt(0, 0)]), 'Test')).not.toMatch(/run-1|Kolkata|52\.5/);
+    expect(writeGpx(data([fixAt(0, 0)]), 'Test', [])).not.toMatch(/run-1|Kolkata|52\.5/);
   });
 });
 
@@ -99,7 +99,7 @@ describe('name', () => {
     expect(nameOf(name)).toBe(name));
 
   it('escapes all five special characters', () =>
-    expect(writeGpx(data([]), `a"b'c`)).not.toMatch(/a"b|b'c/));
+    expect(writeGpx(data([]), `a"b'c`, [])).not.toMatch(/a"b|b'c/));
 
   it('drops control characters, U+FFFE and lone surrogates, not real pairs', () =>
     expect(nameOf('a\u0000b\u0008c\u001fd\ufffee\uffff\ud800f\udc00g\ud83c\udfc3')).toBe('abcdefg🏃'));
@@ -112,4 +112,13 @@ describe('gpxFileName', () => {
     [Date.UTC(2026, 2, 1, 2, 15, 0), -210, 'draf-2026-02-28-224500.gpx'],
   ])('uses the start time where the run was made (%d, %d)', (startedAt, offset, name) =>
     expect(gpxFileName(startedAt, offset)).toBe(name));
+});
+
+describe('keywords', () => {
+  const metadataOf = (keywords: string[]) => child(parse(data([fixAt(0, 0)]), 'Test', keywords), 'metadata');
+
+  it('come after the time, with commas, and are not there without any', () => {
+    expect(metadataOf(['Race', 'Tom & <Jerry>']).children.map(({ name, text }) => [name, text]).slice(1)).toEqual([['keywords', 'Race, Tom & <Jerry>']]);
+    expect(metadataOf([]).children.map(({ name }) => name)).toEqual(['time']);
+  });
 });

@@ -29,16 +29,18 @@ function trackPoint(fix: Fix): string {
   return `      <trkpt lat="${degrees(fix.lat)}" lon="${degrees(fix.lon)}">${ele}<time>${time(fix.t)}</time></trkpt>`;
 }
 
-export function writeGpx(data: RunData, name: string): string {
+/** `keywords` as the runner sees them, without commas. */
+export function writeGpx(data: RunData, name: string, keywords: readonly string[]): string {
   const segments = data.segments
     // GPX has no accuracy field, so inaccurate points are left out here.
     .map((segment) => segment.fixes.filter(isUsable))
     .filter((fixes) => fixes.length > 0)
     .flatMap((fixes) => ['    <trkseg>', ...fixes.map(trackPoint), '    </trkseg>']);
+  const words = keywords.length === 0 ? '' : `<keywords>${escapeXml(keywords.join(', '))}</keywords>`;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<gpx version="1.1" creator="Draf" xmlns="http://www.topografix.com/GPX/1/1">',
-    `  <metadata><time>${time(data.run.startedAt)}</time></metadata>`,
+    `  <metadata><time>${time(data.run.startedAt)}</time>${words}</metadata>`,
     '  <trk>',
     `    <name>${escapeXml(name)}</name>`,
     ...(data.run.description === null ? [] : [`    <desc>${escapeXml(data.run.description)}</desc>`]),

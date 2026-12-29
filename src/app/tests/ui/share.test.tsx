@@ -1,6 +1,7 @@
 import type * as ReactNative from 'react-native';
 import { ACTIVITY_ICONS } from '../../src/core/activityIcons';
 import type { ActivityType } from '../../src/core/activityType';
+import { GEAR_ICONS } from '../../src/core/gearIcons';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
 import { fixAt, newRun } from '../support/fixtures';
@@ -340,10 +341,27 @@ describe('the image', () => {
     expect([app.label(words.alt), app.shareAsync.mock.calls.length]).toEqual([true, 0]);
   });
 
+  it('has the gear with its icon below the strip, until it is turned off', async () => {
+    const phone = phoneWith(3000, false);
+    const store = createSqlRunStore(phone.db);
+    const gear = store.saveGear({ id: 'g', kind: 'racebike', name: 'Flash', startKm: 3200 }, T0);
+    store.editRun('run-1', { type: 'road', name: null, description: 'Windy.', gear }, null, T0);
+    const app = await making(phone);
+    await app.open();
+    await app.layout();
+    const { texts, paths } = app.drawn();
+    expect(texts.indexOf('Flash')).toBe(texts.indexOf('Windy.') - 1);
+    expect([paths.includes(GEAR_ICONS.racebike), texts.some((word) => /200/.test(String(word)))]).toEqual([true, false]);
+    await app.change(text.parts.gear);
+    await app.settle();
+    await app.layout();
+    expect([app.drawn().texts.includes('Flash'), app.drawn().paths.includes(GEAR_ICONS.racebike), app.drawn().texts.includes('Windy.')]).toEqual([false, false, true]);
+  });
+
   it('has at most four lines of the description, and none when it is off or not there', async () => {
     const described = (description: string | null) => {
       const phone = phoneWith(3000, false);
-      createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name: null, description }, null, T0);
+      createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name: null, description, gear: null }, null, T0);
       return phone;
     };
     const between = (app: Awaited<ReturnType<typeof making>>) => app.drawn().texts.slice(1, app.drawn().texts.indexOf('DISTANCE')).filter((word) => !/2026/.test(String(word)));
@@ -405,7 +423,7 @@ describe('the image', () => {
   it('cuts off a long name, so that it does not run over the date', async () => {
     const phone = phoneWith(3000, false);
     const name = 'W'.repeat(60);
-    createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name, description: null }, null, T0);
+    createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name, description: null, gear: null }, null, T0);
     const app = await making(phone);
     await app.open();
     await app.layout();

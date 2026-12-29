@@ -1,4 +1,4 @@
-Nieuw in Draf 1.4.0:
-• Meer privacy: je deelt een activiteit als afbeelding, gemaakt op je telefoon. Delen met een link kan niet meer en oude links werken niet meer.
-• De deelknop opent je afbeelding met één tik.
-• De cloudback-up heeft een nieuw adres, cloud.draf.run. Oudere versies kunnen geen back-up meer maken of terugzetten. Werk Draf dus bij op al je telefoons. Je back-up en wachtwoord blijven hetzelfde.
+Nieuw in Draf 1.4.1:
+• Voeg je uitrusting toe, zoals schoenen, fietsen of een zwemboei, en kies die voor de start of als je een activiteit bewerkt.
+• Bij Statistieken zie je hoeveel kilometer elk stuk heeft gemaakt, ook van vóór Draf.
+• Uitrusting staat op de pagina van de activiteit en, als je wilt, op de afbeelding die je deelt. Verbergen kan in de instellingen.

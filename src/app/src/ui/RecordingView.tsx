@@ -6,6 +6,7 @@ import type { ActivityType } from '../core/activityType';
 import { paceSPerKm } from '../core/analysis/analyze';
 import type { Place } from '../core/analysis/geo';
 import type { ControllerView } from '../core/controller';
+import type { Gear } from '../core/gear';
 import { isUsable } from '../core/distance';
 import { gpsStatus } from '../core/gps';
 import { begin } from '../core/live';
@@ -18,6 +19,7 @@ import { formatDuration, formatKm } from './format';
 import { TypeIcon } from './Icon';
 import { showMapNext, showMapOnce, showsMapNext, showsMapOf } from './mapSetting';
 import { useRate } from './rate';
+import { GearPicker } from './GearPicker';
 import { RecordingMap } from './RecordingMap';
 import { StopButton } from './StopButton';
 import { TypePicker } from './TypePicker';
@@ -59,13 +61,14 @@ function Strip({ type, status }: { type: ActivityType; status: string }) {
 type ReadyProps = {
   view: ControllerView; busy: boolean; notices: ReactNode;
   type: ActivityType; onType: (type: ActivityType) => void;
+  gear: Gear | null; onGear: (gear: Gear | null) => void;
   /** With the last position, so that the map does not disappear until the recording has one. */
   onStart: (place: Place | null) => void;
   onMapSettings: () => void; onBack: () => void;
 };
 
 /** After Go: GPS searches for as long as this is visible, and nothing is recorded yet. */
-export function ReadyView({ view, busy, notices, type, onType, onStart, onMapSettings, onBack }: ReadyProps) {
+export function ReadyView({ view, busy, notices, type, onType, gear, onGear, onStart, onMapSettings, onBack }: ReadyProps) {
   const { t } = useTranslation();
   const [now, setNow] = useState(Date.now);
   const [showsMap, setShowsMap] = useState(showsMapNext);
@@ -112,6 +115,7 @@ export function ReadyView({ view, busy, notices, type, onType, onStart, onMapSet
       <ScrollView style={styles.below} contentContainerStyle={styles.ready}>
         {notices}
         <TypePicker chosen={type} onChoose={onType} disabled={busy} />
+        <GearPicker gear={gear} onChoose={onGear} disabled={busy} />
       </ScrollView>
       <View style={styles.controls}>
         <Button title={t('record.begin')} kind="primary" large disabled={busy} onPress={() => onStart(place)} />

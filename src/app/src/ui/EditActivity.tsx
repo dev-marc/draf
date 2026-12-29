@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { editActivity, type Activity } from '../core/activity';
 import type { ActivityType } from '../core/activityType';
@@ -8,19 +8,13 @@ import { cloud } from '../platform/cloud';
 import { store } from '../platform/recorder';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { GearPicker } from './GearPicker';
+import { Input } from './Input';
 import { Notice } from './Notice';
 import { Muted } from './Page';
 import { Label } from './Text';
-import { colors, fonts, space } from './tokens';
+import { space } from './tokens';
 import { TypePicker } from './TypePicker';
-
-/** The label is above it, and has the same words. */
-const Input = ({ label, style, ...props }: TextInputProps & { label: string }) => (
-  <TextInput
-    accessibilityLabel={label} autoCapitalize="sentences" autoComplete="off" importantForAutofill="no" selectionColor={colors.lime}
-    placeholderTextColor={colors.inkMuted} style={[styles.input, style]} {...props}
-  />
-);
 
 type Props = { activity: Activity; onEdited: (activity: Activity) => void; onClose: () => void };
 
@@ -31,6 +25,7 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
   const [type, setType] = useState(run.type);
   const [name, setName] = useState(() => nameOf(run));
   const [description, setDescription] = useState(run.description ?? '');
+  const [gear, setGear] = useState(run.gear);
   const [failed, setFailed] = useState(false);
   const given = defaultName({ ...run, type });
 
@@ -43,8 +38,8 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
   function save(): void {
     const clean = cleanName(name);
     // The name from Draf is never stored.
-    const edit = { type, name: clean === given ? null : clean, description: cleanDescription(description) };
-    if (edit.type !== run.type || edit.name !== run.name || edit.description !== run.description) {
+    const edit = { type, name: clean === given ? null : clean, description: cleanDescription(description), gear };
+    if (edit.type !== run.type || edit.name !== run.name || edit.description !== run.description || gear?.id !== run.gear?.id) {
       try {
         onEdited(editActivity(store, activity, edit, Date.now()));
       } catch {
@@ -59,6 +54,7 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
     <Dialog visible isForm title={t('edit.title')} onCancel={onClose}>
       <TypePicker chosen={type} onChoose={chooseType} disabled={false} />
       {type !== run.type && <Muted small>{t('type.hint')}</Muted>}
+      <GearPicker gear={gear} onChoose={setGear} />
       <View style={styles.field}>
         <Label importantForAccessibility="no">{t('edit.name')}</Label>
         {/* Empty gives the name from Draf back. */}
@@ -84,10 +80,6 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
 const styles = StyleSheet.create({
   field: { gap: space[2] },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
-  input: {
-    minHeight: 56, paddingHorizontal: space[4], paddingVertical: space[3], borderWidth: 2, borderColor: colors.lineStrong,
-    backgroundColor: colors.surface, color: colors.ink, fontFamily: fonts.sans, fontSize: 16,
-  },
   // Scrolls itself when the text is longer.
   description: { minHeight: 96, maxHeight: 160, textAlignVertical: 'top' },
 });
