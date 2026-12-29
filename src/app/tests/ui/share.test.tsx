@@ -938,7 +938,7 @@ describe('the image', () => {
     expect(new Set(seen.map((uri) => uri.split('?')[0])).size).toBe(1);
   });
 
-  it('is drawn outside the part that scrolls, because Android does not draw what is out of sight', async () => {
+  it('is drawn outside the part that scrolls, because Android may not draw what is out of sight', async () => {
     const app = await making(phoneWith(3000, false));
     await app.open();
     const inScroll = (node: Node, inside = false): boolean[] => [
@@ -959,6 +959,28 @@ describe('the image', () => {
     await app.settle();
     await app.layout();
     expect([app.isOld(), app.pictures().length]).toEqual([false, 1]);
+  });
+
+  it('keeps the map, and an image that was shared just now, when the page was open for hours', async () => {
+    const app = await making();
+    await app.open();
+    await app.mapArrives();
+    const map = app.files().find((uri) => uri.includes('/map-'))!;
+    await app.wait(2 * 3_600_000);
+    await app.tap(text.send);
+    const uri = app.shareAsync.mock.calls[0]![0] as string;
+    for (const part of [text.parts.name, text.parts.date]) {
+      await app.change(part);
+      await app.settle();
+      await app.drawingLoads();
+      expect([app.isOld(), app.files().includes(map), app.files().includes(uri)]).toEqual([false, true, true]);
+    }
+    // An hour after sharing, no app needs it.
+    await app.wait(3_600_001);
+    await app.change(text.parts.name);
+    await app.settle();
+    await app.drawingLoads();
+    expect([app.files().includes(map), app.files().includes(uri)]).toEqual([true, false]);
   });
 
   it('is not made after going back, and leaves no files', async () => {

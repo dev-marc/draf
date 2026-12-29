@@ -2,12 +2,13 @@ import { uuid } from 'expo';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { Box, MapView } from '../core/shareImage';
-import { cleanUpShares, shareFolder } from './share';
+import { cleanUpShares, keepFile, releaseFile, shareFolder } from './share';
 
 /** Without a connection the map may never answer. */
 const MAP_TIMEOUT_MS = 30_000;
 
 export function deleteFile(uri: string): void {
+  releaseFile(uri);
   try {
     new File(uri).delete();
   } catch {
@@ -17,11 +18,12 @@ export function deleteFile(uri: string): void {
 
 /** Between the shared files, which are cleaned up later if Android closes the app before the runner leaves the page. */
 async function keepMap(uri: string): Promise<string> {
-  const folder = shareFolder();
-  folder.create({ intermediates: true, idempotent: true });
-  const file = new File(folder, `map-${uuid.v4().slice(0, 8)}.png`);
   try {
+    const folder = shareFolder();
+    folder.create({ intermediates: true, idempotent: true });
+    const file = new File(folder, `map-${uuid.v4().slice(0, 8)}.png`);
     await new File(uri).move(file);
+    keepFile(file.uri, true);
     return file.uri;
   } catch {
     return uri;
@@ -63,5 +65,8 @@ export async function saveImage(base64: string): Promise<string> {
   return file.uri;
 }
 
-export const shareImage = (uri: string, dialogTitle: string): Promise<void> =>
-  Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle });
+export function shareImage(uri: string, dialogTitle: string): Promise<void> {
+  // The image can have been on the screen for a long time.
+  keepFile(uri);
+  return Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle });
+}

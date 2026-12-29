@@ -152,7 +152,7 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 - **Map:** `src/core/shareImage.ts` chooses the middle and the zoom from the visible part only, so the map does not give away the hidden parts. MapLibre makes a picture of the map alone, and the app draws the route on it.
 - **Failure:** MapLibre does not report that a picture failed. The app watches the log for tiles that fail, and stops after 30 seconds. There is no image with an incomplete map.
 - **Follows the choices (since 1.3.8):** `ImageScreen.tsx` makes the image when it opens and 0.4 seconds after the last change. Each image belongs to one plan, and only the image of the plan on the screen can be shared. The picture of the map is kept while the view is open, and asked again only if another part is needed.
-- **Drawing:** outside the part that scrolls, because Android does not draw what is out of sight. `react-native-svg` does not report a picture that is still in memory, so each drawing reads the map from another address of the same file.
+- **Drawing:** outside the part that scrolls, because Android may not draw what is out of sight. `react-native-svg` does not report a picture that is still in memory, so each drawing reads the map from another address of the same file.
 - **File:** in `cache/share/`, under a name that says nothing, for an hour. The map and images that were not shared are deleted when they are replaced or the runner leaves.
 
 ### Sharing a run with a link

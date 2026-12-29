@@ -192,7 +192,7 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
   return (
     <SharePage
       title={t('image.title')} disabled={!isReady} onShare={() => { if (isReady) void share(image.uri); }} bottomInset={bottomInset}
-      // Not in the part that scrolls: Android does not draw what is out of sight there, and the image would then never be ready.
+      // Not in the part that scrolls: Android may not draw what is out of sight there, and the image would then never be ready.
       behind={isDrawing && (
         <View
           key={plan.id} style={styles.drawing} pointerEvents="none" importantForAccessibility="no-hide-descendants"
