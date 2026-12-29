@@ -1,10 +1,10 @@
 # Intent: Statistics by label, in version 1.4.1
 
 - **ID:** intent-037
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md) and
   [ADR 016](../../adr/adr-016-one-branch-per-version.md). No new ADR
 - **Builds on:** intent-034 (labels) and the statistics menu of intent-035 (gear)
