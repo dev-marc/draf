@@ -1,6 +1,6 @@
 # Draf
 
-[![Publish Android App](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml)
+[![Publish Android App to Project Website/Google Play Store (closed test)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml)
 [![Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml)
 [![Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 

@@ -49,7 +49,7 @@ Keep your own backup of `.draf-signing`: GitHub never shows a secret again. Anyo
 ### Test a pull request
 
 1. **Export your runs in Draf first**, and keep the file outside the phone. The test build replaces your normal app and works with your real runs.
-2. On the pull request, open **Checks**, then **Publish Android App**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-1.0.1-pr12.apk`. It is a zip file, kept for 14 days.
+2. On the pull request, open **Checks**, then **Publish Android App to Project Website/Google Play Store (closed test)**, then **Summary**. Sign in to GitHub. Under **Artifacts**, download for example `draf-1.0.1-pr12.apk`. It is a zip file, kept for 14 days.
 3. Open the zip on your phone and install the APK. The bottom of the settings shows the pull request number.
 
 If Android refuses the APK, it was probably built before the version on your phone. Push a new commit to the pull request; running the old build again keeps its old number.
@@ -64,7 +64,7 @@ After a release, GitHub puts the app bundle in the closed test by itself. The st
 
 | What | When | What the owner does |
 |---|---|---|
-| Closed test | After each release, as the job **Send to closed testers** of **Publish Android App** | Nothing |
+| Closed test | After each release, as the job **Send to closed testers** of **Publish Android App to Project Website/Google Play Store (closed test)** | Nothing |
 | Store page | After a merge that changes images or texts in `src/store/` | Open the run of **Publish Google Play Store Listing** under **Actions**, choose **Review deployments** and approve |
 | Production | When the owner wants | Under **Actions**, open **Publish Google Play Production**, choose **Run workflow** on `main`, type the version, such as `1.3.7`, and approve. Google must have given production access first |
 
@@ -140,7 +140,7 @@ The GitHub release and the website are not affected, and nothing changed in Goog
 The website and the earlier releases stay as they were, unless the release itself was already made. Open the failed run under **Actions**:
 
 - **Something temporary**, such as a download: choose **Re-run failed jobs**. Not **Re-run all jobs**: that refuses a commit that was already released.
-- **"Re-run failed jobs" keeps failing on the release itself**, for example because another merge changed a workflow file in the meantime: open the workflow **Publish Android App** and choose **Run workflow** on `main`. That releases the newest code.
+- **"Re-run failed jobs" keeps failing on the release itself**, for example because another merge changed a workflow file in the meantime: open the workflow **Publish Android App to Project Website/Google Play Store (closed test)** and choose **Run workflow** on `main`. That releases the newest code.
 - **A security check stopped it:** see [Security checks](#security-checks).
 - **An error in the code:** fix it in a new pull request. Merging that makes the release.
 - **The release is there but the website is not updated:** run the workflow **Publish Project Website** by hand.
@@ -180,8 +180,8 @@ For an Android library, `package` is `group:name`.
 
 **Then release:**
 
-- After an exception for a package, open the workflow **Publish Android App** and choose **Run workflow** on `main`. Running the failed job again would still use the old list.
-- After an exception for own code, first run the failed job of **Security Scan Code** again. When it passes, run the failed jobs of **Publish Android App** again.
+- After an exception for a package, open the workflow **Publish Android App to Project Website/Google Play Store (closed test)** and choose **Run workflow** on `main`. Running the failed job again would still use the old list.
+- After an exception for own code, first run the failed job of **Security Scan Code** again. When it passes, run the failed jobs of **Publish Android App to Project Website/Google Play Store (closed test)** again.
 
 GitHub stops weekly workflows after 60 days without activity in the repository. The last runs then have an old date. Turn them on again under **Actions**.
 

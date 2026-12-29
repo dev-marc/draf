@@ -14,7 +14,7 @@ const shown = (text, indent = '') => new RegExp(`^${indent}name: (.+)$`, 'm').ex
 test('workflows and jobs have the names from intent-029, and what looks them up by name finds them', () => {
   const folder = new URL('../.github/workflows/', import.meta.url);
   assert.deepEqual(Object.fromEntries(readdirSync(folder).map((file) => [file, shown(read(file))])), {
-    'publish-android-app.yml': 'Publish Android App',
+    'publish-android-app.yml': 'Publish Android App to Project Website/Google Play Store (closed test)',
     'publish-google-play-production.yml': 'Publish Google Play Production',
     'publish-google-play-store-listing.yml': 'Publish Google Play Store Listing',
     'security-scan-packages.yml': 'Security Scan Packages',
@@ -41,7 +41,8 @@ test('the build number stays above the builds from before the workflow got its f
 test('a workflow file has the name that GitHub shows, and only existing files are named', () => {
   const root = new URL('../', import.meta.url);
   const files = readdirSync(new URL('.github/workflows/', root));
-  for (const file of files) assert.equal(file, `${shown(read(file)).replace(' & ', ' ').replaceAll(' ', '-').toLowerCase()}.yml`);
+  // The name of the app workflow also says where the app goes; its file name does not.
+  for (const file of files) assert.equal(file, `${shown(read(file)).replace(/ to .*/, '').replace(' & ', ' ').replaceAll(' ', '-').toLowerCase()}.yml`);
   const texts = [
     ...files.map((file) => `.github/workflows/${file}`), 'README.md', 'docker/android-build/README.md', 'infra/README.md',
     ...readdirSync(new URL('scripts/', root)).filter((name) => name.endsWith('.mjs')).map((name) => `scripts/${name}`),

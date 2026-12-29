@@ -3,7 +3,7 @@
 # See docker/android-build/README.md, and ADR 005, 011 and 015 in .docs/adr/.
 #
 # Do not rename this file without raising the 1000 below: the build number uses its run number, which then starts again at 1.
-name: Publish Android App
+name: Publish Android App to Project Website/Google Play Store (closed test)
 
 on:
   push:

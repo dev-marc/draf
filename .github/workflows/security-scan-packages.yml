@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: '17 6 * * 1'
   workflow_run:
-    workflows: [Publish Android App] # The name in publish-android-app.yml.
+    workflows: [Publish Android App to Project Website/Google Play Store (closed test)] # The name in publish-android-app.yml.
     types: [completed]
     branches: [main]
   push:
@@ -88,5 +88,5 @@ jobs:
             --jq '[.workflow_runs[] | select(.event != "pull_request")] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$run" ]; then echo "The app has not been built yet."; exit 0; fi
           result=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "Check packages for vulnerabilities") | .conclusion')
-          echo "Check in the newest run of Publish Android App: ${result:-none}"
+          echo "Check in the newest run of Publish Android App to Project Website/Google Play Store (closed test): ${result:-none}"
           if [ "$result" = failure ]; then echo "::error::A package stops the release of the newest version. See run $run."; exit 1; fi

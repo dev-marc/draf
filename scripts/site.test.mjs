@@ -186,7 +186,7 @@ test('the badges and the security policy lead to GitHub, not to the website', ()
     + '![Google Play production](https://draf.run/badges/production.svg)\n'));
   const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts).filter(([name]) => !name.startsWith('Google Play'));
   assert.deepEqual(badges, [
-    ['Publish Android App', `${repository}/actions/workflows/publish-android-app.yml/badge.svg?branch=main`, `${repository}/actions/workflows/publish-android-app.yml`],
+    ['Publish Android App to Project Website/Google Play Store (closed test)', `${repository}/actions/workflows/publish-android-app.yml/badge.svg?branch=main`, `${repository}/actions/workflows/publish-android-app.yml`],
     ['Security Scan Code', `${repository}/actions/workflows/security-scan-code.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security-scan-code.yml`],
     ['Security Scan Packages', `${repository}/actions/workflows/security-scan-packages.yml/badge.svg?branch=main`, `${repository}/releases/latest`],
   ]);
@@ -194,7 +194,7 @@ test('the badges and the security policy lead to GitHub, not to the website', ()
   // The badge has the name of the workflow, and a release waits for the workflow of the second badge.
   for (const [name, image] of badges) {
     const file = /workflows\/([\w-]+\.yml)/.exec(image)[1];
-    assert.match(read(`.github/workflows/${file}`, root), new RegExp(`^name: ${name}$`, 'm'));
+    assert.ok(read(`.github/workflows/${file}`, root).includes(`\nname: ${name}\n`), name);
   }
   const android = read('.github/workflows/publish-android-app.yml', root);
   assert.ok(android.includes('/actions/workflows/security-scan-code.yml/runs'));
