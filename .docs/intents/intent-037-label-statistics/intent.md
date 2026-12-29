@@ -37,7 +37,7 @@ activities behind them, for the time and type that the runner chooses.
   the number of activities. There is no time or pace. The longest distance comes first. A tap opens the detail page.
 - **Distance and time** becomes a list of the types that have activities. It replaces the page with one month at a time, with its arrows and
   swiping.
-- **Gear** does not change, except that a tap opens the detail page, no longer the window to change it.
+- **Gear** does not change, except that its rows become a little smaller and a tap opens the detail page, no longer the window to change it.
 - **Labels** shows the labels that have activities. Hidden labels come last, below a heading "Hidden", in the
   same order. Labels without activities are not in the list. Without any label in use, a short text says how to add one.
 
@@ -46,21 +46,23 @@ activities behind them, for the time and type that the runner chooses.
 - From top to bottom: the choice between month and week, the filters, the total, the chart, and the months or weeks.
 - The first time it shows months. Draf then remembers the last choice, for all detail pages and after a restart. It stays on the phone and is
   not in a backup.
-- Each month or week shows the distance, moving time and number of activities. The newest comes first, and empty ones are skipped.
+- Each month or week shows the distance, moving time, pace or speed, and number of activities. The newest comes first, and empty ones are skipped.
 - All are closed at first. A tap opens or closes one, and several can be open. An open one shows its activities below it,
   newest first, in exactly the same rows as the list of activities.
 - A tap on an activity opens it. Back from there, the page is as the runner left it: the filters, what is open and the place on the page.
 - If an activity is changed or deleted meanwhile, the figures follow. If the chosen type no longer occurs, the filter goes to "All". If
   a type or label has no activities left, its list shows instead.
-- The total of every page also has the pace or speed, in the unit of the chosen activities: min/km, min/100 m or km/h. If they have different
-  units, such as running and cycling, it is the speed in km/h. The months and weeks do not have it.
+- The total, months and weeks have the pace or speed. The whole page uses one unit, that of the chosen activities: min/km, min/100 m or km/h.
+  If they have different units, such as running and cycling, it is the speed in km/h.
 - A page of gear has a button "Edit", which opens the window to change or delete it. Below the total is a line with the starting distance and
   the kilometres including it, always of all time. Gear without a starting distance does not have that line. After deleting, the list shows.
   Gear without activities has its page, with a text instead of figures.
 
 ### Filters
 
-- Both are dropdowns and apply to the total, chart, months or weeks and activities. They work together.
+- They are two small dropdowns side by side. A closed one shows a short text, such as "12 months", and an open one the full text. One alone is as
+  wide as the page.
+- Both apply to the total, chart, months or weeks and activities. They work together.
 - **Period:** "This year", "Last 12 months", "Last 5 years" and "All". The last 12 months are this month and the 11 before it, and the last 5
   years are this month and the 59 before it. A week that is partly outside the period only counts the activities inside it.
 - **Type of activity:** only there if the activities have two or more types. It has "All" and the types that occur. A page of a type never has it.
@@ -78,9 +80,9 @@ activities behind them, for the time and type that the runner chooses.
 
 ### Figures
 
-- In the total of a detail page, the distance, moving time, and pace or speed are side by side in one row, in white and equally large. In
-  the months and weeks, the distance and moving time have the same size. All are as large as the figures in the list of activities. Figures
-  that do not fit side by side, such as on a phone of 320 wide, become smaller together.
+- In the total, months and weeks, the distance, moving time, and pace or speed are side by side in the same columns, in white. Only the total
+  has names above them. Figures that do not fit, such as on a phone of 320 wide, become smaller together.
+- The pages are compact: little space between and in the parts, and a low chart. What can be tapped stays at least 48 high.
 - The rows of activities stay as they are in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash.
 - An activity with several labels counts fully for each of them.
