@@ -30,7 +30,9 @@ Runners choose one of four styles for their image. The name stands out in the le
 ### All styles
 
 - The name is small, slanted, in capitals and in the green of Draf, after the icon of the type. A name that does not fit ends with dots.
-- The order is: name, date and time, gear, labels, description. The date and time are always below the name, no longer at the right.
+- The order is: name, date and time, gear and labels, description. The date and time are always below the name, no longer at the right.
+- Gear and labels share one line of their own in the header: first the gear, then the labels. What does not fit goes to a second row. If
+  two rows are not enough, the names are cut, with dots at the end. In Race number, this line is in the black part at the top.
 - The description has letters of 38 pixels instead of 32, on at most four lines.
 - Each part follows its own switch. What is off is not in the image and leaves no gap. The icon of the type is always there.
 - "Hide start and finish" applies to every style, also to the lines of Echo.
