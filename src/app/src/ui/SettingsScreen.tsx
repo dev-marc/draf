@@ -7,8 +7,10 @@ import { store } from '../platform/recorder';
 import { BUILD, PULL_REQUEST, VERSION } from '../version';
 import { formatDate } from './format';
 import { mapSetting, saveMapSetting } from './mapSetting';
+import { loadGear } from './gear';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
+import { Row } from './Row';
 import { Switch } from './Switch';
 import { Body, Label } from './Text';
 import { colors, space } from './tokens';
@@ -44,30 +46,39 @@ function Languages({ onChoose }: { onChoose: (language: Language) => void }) {
   );
 }
 
-function Row({ title, status, onOpen }: { title: string; status: string; onOpen: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}, ${status}`}
-      onPress={onOpen}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <View style={styles.text}>
-        <Label>{title}</Label>
-        <Muted>{status}</Muted>
-      </View>
-      <View style={styles.arrow} />
-    </Pressable>
-  );
+const dateOf = (at: number, language: string) => formatDate(at, -new Date(at).getTimezoneOffset(), language);
+
+function GearRow({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  const gear = loadGear() ?? [];
+  const hidden = gear.filter(({ isHidden }) => isHidden).length;
+  const shown = t('gear.shown', { count: gear.length - hidden });
+  const status = gear.length === 0 ? t('gear.nothing') : hidden === 0 ? shown : t('gear.shownHidden', { shown, hidden });
+  return <Row title={t('gear.title')} status={status} onOpen={onOpen} />;
 }
 
-const dateOf = (at: number, language: string) => formatDate(at, -new Date(at).getTimezoneOffset(), language);
+/** Null when they cannot be read. */
+function readLabels() {
+  try {
+    return store.listLabels();
+  } catch {
+    return null;
+  }
+}
 
 function ExportRow({ onOpen }: { onOpen: () => void }) {
   const { t, i18n } = useTranslation();
   const { lastBackupAt: at } = store.backupState();
   const last = at === null ? t('settings.noExport') : t('settings.lastExport', { date: dateOf(at, i18n.language) });
   return <Row title={t('backup.title')} status={last} onOpen={onOpen} />;
+}
+
+function LabelsRow({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  const labels = readLabels();
+  const hidden = labels?.filter((info) => info.isHidden).length ?? 0;
+  const count = labels === null ? '' : labels.length === 1 ? t('labels.totalOne') : t('labels.total', { count: labels.length });
+  return <Row title={t('labels.title')} status={hidden === 0 ? count : t('labels.totalHidden', { labels: count, count: hidden })} onOpen={onOpen} />;
 }
 
 function CloudRow({ onOpen }: { onOpen: () => void }) {
@@ -107,9 +118,9 @@ function MapSwitch() {
   );
 }
 
-type Props = { onBack: () => void; onCloud: () => void; onExport: () => void; bottomInset: number };
+type Props = { onBack: () => void; onLabels: () => void; onGear: () => void; onCloud: () => void; onExport: () => void; bottomInset: number };
 
-export function SettingsScreen({ onBack, onCloud, onExport, bottomInset }: Props) {
+export function SettingsScreen({ onBack, onLabels, onGear, onCloud, onExport, bottomInset }: Props) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
 
@@ -128,6 +139,8 @@ export function SettingsScreen({ onBack, onCloud, onExport, bottomInset }: Props
         <Languages onChoose={(language) => setFailed(!chooseLanguage(language))} />
         <MapSwitch />
         <View style={styles.rows}>
+          <LabelsRow onOpen={onLabels} />
+          <GearRow onOpen={onGear} />
           <CloudRow onOpen={onCloud} />
           <ExportRow onOpen={onExport} />
         </View>
@@ -151,25 +164,4 @@ const styles = StyleSheet.create({
   dot: { width: 20, height: 20, borderWidth: 2, borderColor: colors.lineStrong, borderRadius: 10 },
   dotOn: { borderWidth: 6, borderColor: colors.lime },
   chosen: { fontWeight: '800' },
-  row: {
-    minHeight: 72,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[3],
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  pressed: { borderColor: colors.ink },
-  text: { flex: 1, gap: space[1] },
-  arrow: {
-    width: 10,
-    height: 10,
-    borderTopWidth: 2,
-    borderRightWidth: 2,
-    borderColor: colors.inkMuted,
-    transform: [{ rotate: '45deg' }],
-  },
 });

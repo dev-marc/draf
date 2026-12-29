@@ -26,16 +26,19 @@ export const TITLES = {
   },
 };
 
+/** Of the first activity. A name is the same in both languages. */
+export const GEAR = { kind: 'shoes', name: 'Comet' };
+
 export const DESCRIPTION = {
   'en-US': 'Easy lap around the park with Sam. The last kilometres felt great.',
   'nl-NL': 'Rustig rondje om het park met Sam. Laatste kilometers gingen lekker.',
 };
 
-/** Kilometres, moving time, and pace or speed. */
+/** Kilometres, moving time, and pace or speed. Labels are those that Draf comes with: see `labels.standard` in the texts of the app. */
 export const ACTIVITIES = [
-  { type: 'road', name: 'Dawn Run', at: '2026-12-27T08:12', km: 3.31, time: '18:12', rate: '5:30' },
+  { type: 'road', name: 'Dawn Run', at: '2026-12-27T08:12', km: 3.31, time: '18:12', rate: '5:30', labels: ['race'] },
   { type: 'cycling', name: 'Daylight Ride', at: '2026-12-25T14:05', km: 31.42, time: '1:13:50', rate: 25.5 },
-  { type: 'walking', name: 'Recharge Walk', at: '2026-12-23T12:31', km: 4.86, time: '53:37', rate: '11:02' },
+  { type: 'walking', name: 'Recharge Walk', at: '2026-12-23T12:31', km: 4.86, time: '53:37', rate: '11:02', labels: ['recovery'] },
   { type: 'trail', name: 'Kickstart Run', at: '2026-12-20T09:40', km: 11.07, time: '1:08:38', rate: '6:12' },
   { type: 'swimming', name: 'Daylight Swim', at: '2026-12-18T17:15', km: 1.25, time: '25:38', rate: '2:03' },
 ];

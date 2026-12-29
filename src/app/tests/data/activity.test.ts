@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyzeNext, openActivity } from '../../src/core/activity';
 import * as runAnalysis from '../../src/core/runAnalysis';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
-import { fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
+import { DROP_GEAR, DROP_LABELS, fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
 import { openDb, type TestDb } from '../support/nodeSqlite';
 
 const HOUR = 3_600_000;
@@ -165,7 +165,8 @@ it('updates a database of version 1.1 and keeps its runs, points and settings', 
   addRun('run-1');
   store.setAlwaysShowsMap(true);
   const before = [store.loadRun('run-1'), fixes()];
-  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2');
+  db.execSync(DROP_GEAR);
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2; ' + DROP_LABELS);
   store = createSqlRunStore(db);
   expect([store.loadRun('run-1'), fixes()]).toEqual(before);
   expect(store.alwaysShowsMap()).toBe(true);
@@ -181,7 +182,8 @@ it('updates a database of version 1.2.0: every run gets its moving time, and not
   store.noteWaiting('cloud-1', T0);
   const others = () => ['settings', 'segments', 'cloud_backups', 'cloud_files'].map((table) => db.getAllSync(`SELECT * FROM ${table}`, []));
   const [before, points, rest] = [store.listFinished(), fixes(), others()];
-  db.execSync(`${SHARES_TABLE}; ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; PRAGMA user_version = 6`);
+  db.execSync(DROP_GEAR);
+  db.execSync(`${SHARES_TABLE}; ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; PRAGMA user_version = 6; ${DROP_LABELS}`);
   store = createSqlRunStore(db);
   expect(store.listFinished()).toEqual(before.map((run) => ({ ...run, movingS: null })));
   while (analyzeNext(store));
@@ -204,7 +206,8 @@ it('updates a database of version 1.3.8: the links are gone, and nothing else ch
   const now = names();
   const all = () => now.map((table) => db.getAllSync(`SELECT * FROM ${table}`, []));
   const before = all();
-  db.execSync(`${SHARES_TABLE}; INSERT INTO shares VALUES ('share-1', 'run-1', 'active', 'key', 'code', ${T0}, ${T0 + 1}); PRAGMA user_version = 9`);
+  db.execSync(DROP_GEAR);
+  db.execSync(`${SHARES_TABLE}; INSERT INTO shares VALUES ('share-1', 'run-1', 'active', 'key', 'code', ${T0}, ${T0 + 1}); PRAGMA user_version = 9; ${DROP_LABELS}`);
   store = createSqlRunStore(db);
   expect(names()).toEqual(now);
   expect(now).not.toContain('shares');

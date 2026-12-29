@@ -1,4 +1,6 @@
 import type { ActivityType } from './activityType';
+import type { Gear, GearEdit, GearInfo } from './gear';
+import type { LabelInfo } from './labels';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
 import type { Fix, NewRun, RunData, RunEdit, RunSummary } from './types';
@@ -37,12 +39,41 @@ export interface ActivityStore {
   deleteRun(id: string): void;
   /**
    * Saves everything that the runner can change, completely or not at all. `figures` belong to a new type, and are null when
-   * they stay the same. Every cloud backup that has the run gets it again. Throws when the run does not exist.
+   * they stay the same. `made` are the labels that the runner typed: from now on they can be chosen, also when they were hidden.
+   * Every cloud backup that has the run gets it again. Throws when the run does not exist.
    */
-  editRun(id: string, edit: RunEdit, figures: { distanceM: number; movingS: number | null } | null, at: number): void;
+  editRun(
+    id: string, edit: RunEdit, figures: { distanceM: number; movingS: number | null } | null, at: number, made?: readonly string[],
+  ): void;
   /** The setting for the map. Without it, the runner can still show the map once. */
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;
+}
+
+/** The labels that the runner can choose from. Synchronous; every method throws on failure. */
+export interface LabelStore {
+  /** In the order of the screen. */
+  listLabels(): LabelInfo[];
+  /** Also shows one that was hidden. */
+  addLabel(label: string): void;
+  /** Activities keep a hidden label. */
+  setLabelHidden(label: string, isHidden: boolean): void;
+  /** Also takes it off every activity, completely or not at all. Cloud backups get those activities again. */
+  deleteLabel(label: string, at: number): void;
+}
+
+/** What the runner uses during activities. Synchronous; every method throws on failure. */
+export interface GearStore {
+  /** By kind and name, also what is hidden. */
+  listGear(): GearInfo[];
+  /** Of the newest finished activity of this type. Null without it, and when it is hidden. */
+  lastGear(type: ActivityType): Gear | null;
+  /** Adds or changes it. Cloud backups get its activities again, also after hiding and deleting. */
+  saveGear(gear: GearEdit, at: number): Gear;
+  /** Activities keep it. */
+  setGearHidden(id: string, isHidden: boolean, at: number): void;
+  /** Also takes it off every activity, completely or not at all. */
+  deleteGear(id: string, at: number): void;
 }
 
 /** What is hidden of a shared image. Synchronous; every method throws on failure. */

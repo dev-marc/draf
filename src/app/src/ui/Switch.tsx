@@ -4,6 +4,13 @@ import { colors, space } from './tokens';
 
 type Props = { title: string; on: boolean; onChange: (on: boolean) => void; strong?: boolean; disabled?: boolean };
 
+/** Only the drawing: what is around it can be pressed. */
+export const SwitchTrack = ({ on }: { on: boolean }) => (
+  <View style={[styles.track, on && styles.trackOn]}>
+    <View style={[styles.thumb, on && styles.thumbOn]} />
+  </View>
+);
+
 /** Looks small, but is as easy to press as a button. */
 export function Switch({ title, on, onChange, strong = false, disabled = false }: Props) {
   return (
@@ -16,9 +23,7 @@ export function Switch({ title, on, onChange, strong = false, disabled = false }
       style={styles.switch}
     >
       {strong ? <Label style={styles.strong}>{title}</Label> : <Body style={styles.title}>{title}</Body>}
-      <View style={[styles.track, on && styles.trackOn]}>
-        <View style={[styles.thumb, on && styles.thumbOn]} />
-      </View>
+      <SwitchTrack on={on} />
     </Pressable>
   );
 }

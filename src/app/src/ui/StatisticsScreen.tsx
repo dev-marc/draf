@@ -119,7 +119,7 @@ export function StatisticsScreen({ runs, month, onMonth, onOpen, onBack, hidden,
         renderItem={({ item }) => <ActivityRow run={item} onOpen={onOpen} />}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Page title={t('statistics.title')}>
+            <Page title={t('statistics.distance')}>
               <View style={styles.months}>
                 <Arrow name="left" label={t('statistics.previous')} disabled={shown <= first} onPress={() => show(shown - 1)} />
                 <Display size={28} style={styles.month} accessibilityLiveRegion="polite">{formatMonth(momentIn(shown), i18n.language)}</Display>

@@ -123,6 +123,6 @@ describe('a slow swim', () => {
 it('has the type in the GPX file', () => {
   const data = (type: (typeof all)[number]) => runData('finished', [{ startedAt: T0, endedAt: T0 + 1000, fixes: [fixAt(0, 0)] }], { type });
   const typeOf = (gpx: string) => /<type>(.*)<\/type>/.exec(gpx)?.[1];
-  expect(all.map((type) => typeOf(writeGpx(data(type), 'x')))).toEqual(all.map((type) => rulesOf(type).gpx));
-  expect(typeOf(writeGpx(data('road'), 'x'))).toBe('running');
+  expect(all.map((type) => typeOf(writeGpx(data(type), 'x', [])))).toEqual(all.map((type) => rulesOf(type).gpx));
+  expect(typeOf(writeGpx(data('road'), 'x', []))).toBe('running');
 });
