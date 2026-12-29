@@ -42,12 +42,29 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-    environment: google-play # Waits for the owner.
+    environment:
+      name: google-play # Waits for the owner.
+      url: ${{ steps.play.outputs.version && format('https://github.com/{0}/releases/tag/v{1}', github.repository, steps.play.outputs.version) }} # The badge in the README reads this.
+    outputs:
+      version: ${{ steps.play.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - env:
+      - id: play
+        env:
           GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
           VERSION: ${{ inputs.version }}
         run: node scripts/google-play.mjs production "$VERSION"
+
+  website:
+    name: Update the badge in the README
+    needs: production
+    permissions:
+      contents: read
+      deployments: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/site.yml # The website hosts the badge.
+    with:
+      production: ${{ needs.production.outputs.version }}

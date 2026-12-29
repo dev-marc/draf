@@ -253,7 +253,8 @@ async function command(t, play, ...args) {
 test('the commands send the real store page and release to Google', async (t) => {
   const { pages: real } = readStore(join(root, 'src/store'));
   const play = google();
-  await command(t, play, 'test', 'AAB', '9', '1.3.9');
+  assert.equal((await command(t, play, 'test', 'AAB', '9', '1.3.9')).output, 'version=1.3.9\n');
+  assert.equal((await command(t, play, 'test', 'AAB', '9', '1.3.9')).output, 'version=1.3.9\n', 'also when it is already there');
   assert.deepEqual(play.live().tracks.alpha, [release(9, '1.3.9', { releaseNotes: Object.entries(real).map(([language, { releaseNotes: text }]) => ({ language, text })) })]);
 
   const { output, summary } = await command(t, play, 'store-changes');
@@ -270,7 +271,7 @@ test('the commands send the real store page and release to Google', async (t) =>
   }
   assert.equal((await command(t, play, 'store-changes')).output, 'changed=false\n');
 
-  await command(t, play, 'production', '1.3.9');
+  assert.equal((await command(t, play, 'production', '1.3.9')).output, 'version=1.3.9\n');
   assert.deepEqual(play.live().tracks.production, play.live().tracks.alpha);
 });
 
@@ -378,7 +379,7 @@ const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, impo
 const jobs = (name) => Object.fromEntries(read(name).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).map((text) => [/^\s*([\w-]+):/.exec(text)?.[1], text]));
 
 test('only workflows on main can get the key, and the owner approves what is public', () => {
-  const environment = (job) => /^    environment: ([\w-]+)/m.exec(job)?.[1];
+  const environment = (job) => /^    environment:(?:\n      name:)? ([\w-]+)/m.exec(job)?.[1];
   const play = jobs('google-play.yml');
   const production = jobs('google-play-production.yml');
   const android = jobs('android.yml');

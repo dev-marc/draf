@@ -132,6 +132,7 @@ The GitHub release and the website are not affected, and nothing changed in Goog
 - **"With the status halted" or "inProgress":** that release was stopped or given to a part of the users in the Play Console. Finish it there.
 - **The release was made, but the job for the closed test was skipped** because the last step of the release failed: upload the app bundle of the release by hand.
 - **The store page must be compared again**, for example after you rejected a change: run **Publish Google Play Store Listing** by hand.
+- **The badge in the README shows an older version:** GitHub keeps images for a while. If it stays, run **Publish Project Website** by hand. The badge shows what was sent, also while Google is still reviewing it. After a release in the Play Console by hand, it does not change.
 - **Another error:** often something is not filled in yet in the Play Console, or the account misses a right.
 
 ### If a release fails

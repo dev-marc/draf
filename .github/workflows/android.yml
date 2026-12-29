@@ -271,7 +271,11 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-    environment: google-play-test
+    environment:
+      name: google-play-test
+      url: ${{ steps.play.outputs.version && format('https://github.com/{0}/releases/tag/v{1}', github.repository, steps.play.outputs.version) }} # The badge in the README reads this.
+    outputs:
+      version: ${{ steps.play.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -281,6 +285,7 @@ jobs:
           name: ${{ needs.build.outputs.name }}
           path: ${{ runner.temp }}/apk
       - name: Put the app bundle in the closed test
+        id: play
         env:
           GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
           VERSION: ${{ needs.build.outputs.version }}
@@ -292,12 +297,16 @@ jobs:
 
   website:
     name: Update the website
-    needs: release
+    needs: [release, google-play-test]
+    if: ${{ !cancelled() && needs.release.result == 'success' }} # Also when Google Play refuses the version.
     permissions:
       contents: read
+      deployments: read
       pages: write
       id-token: write
     uses: ./.github/workflows/site.yml
+    with:
+      closed-test: ${{ needs.google-play-test.outputs.version }}
 
   clean-up:
     name: Delete old releases

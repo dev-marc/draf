@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { fill, releaseValues } from './build-site.mjs';
+import { PACKAGE } from './google-play.mjs';
 
 const root = new URL('../', import.meta.url);
 const site = new URL('src/site/', root);
@@ -180,7 +181,10 @@ test('has no results of security checks', () => {
 test('the badges and the security policy lead to GitHub, not to the website', () => {
   const readme = read('README.md', root);
   const repository = 'https://github.com/dev-marc/draf';
-  const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts);
+  // The pipeline makes these two, for the versions in Google Play. The page of a tester only works after an invitation.
+  assert.ok(readme.includes(`\n[![Google Play closed test](https://draf.run/badges/closed-test.svg)](https://play.google.com/apps/testing/${PACKAGE})\n`
+    + '![Google Play production](https://draf.run/badges/production.svg)\n'));
+  const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts).filter(([name]) => !name.startsWith('Google Play'));
   assert.deepEqual(badges, [
     ['Publish Android App', `${repository}/actions/workflows/android.yml/badge.svg?branch=main`, `${repository}/actions/workflows/android.yml`],
     ['Security Scan Code', `${repository}/actions/workflows/security.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security.yml`],

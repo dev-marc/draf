@@ -1,10 +1,10 @@
 # Intent: Badges in the README for the versions in Google Play
 
 - **ID:** intent-031
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29
 - **Relevant ADRs:** [ADR 004](../../adr/adr-004-github-pages-project-site.md) and
   [ADR 015](../../adr/adr-015-github-uploads-to-google-play.md)
 

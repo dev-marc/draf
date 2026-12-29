@@ -36,3 +36,20 @@ test('a pull request that changes any workflow runs these tests', () => {
   assert.match(scan, /^  pull_request:\n    paths:.*\n      - \.github\/\*\*$/m);
   assert.match(jobs('packages.yml').test, /run: node --test .*scripts\/workflows\.test\.mjs/);
 });
+
+test('the badges get the version after Google accepted it, and a refused version does not stop the website', () => {
+  const site = read('site.yml');
+  for (const [file, job, input] of [['android.yml', 'google-play-test', 'closed-test'], ['google-play-production.yml', 'production', 'production']]) {
+    const { [job]: send, website } = jobs(file);
+    // The deployment links to the release, only if the step wrote a version.
+    assert.match(send, /^      url: \$\{\{ steps\.play\.outputs\.version && format\('https:\/\/github\.com\/\{0\}\/releases\/tag\/v\{1\}', github\.repository, steps\.play\.outputs\.version\) \}\}/m);
+    assert.match(send, /^    outputs:\n      version: \$\{\{ steps\.play\.outputs\.version \}\}\n[^]*^        id: play$|^      - id: play$/m);
+    assert.match(website, new RegExp(`^      ${input}: \\$\\{\\{ needs\\.${job}\\.outputs\\.version \\}\\}$`, 'm'));
+    // Without this right, GitHub refuses to start the whole workflow.
+    assert.match(website, /^      deployments: read$/m);
+    assert.match(site, new RegExp(`^      ${input}:\n        type: string$`, 'm'));
+  }
+  assert.match(jobs('android.yml').website, /^    needs: \[release, google-play-test\]\n    if: \$\{\{ !cancelled\(\) && needs\.release\.result == 'success' \}\}/m);
+  assert.match(jobs('site.yml').check, /build-site\.mjs[^]*run: node scripts\/badges\.mjs "\$RUNNER_TEMP\/site"\n[^]*upload-pages-artifact/);
+  assert.doesNotMatch(jobs('google-play.yml').store, /url:/);
+});
