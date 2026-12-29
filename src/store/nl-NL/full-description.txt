@@ -8,7 +8,7 @@ OPNEMEN
 TERUGKIJKEN
 • Je route, splits, tempo en hoogtemeters per activiteit
 • Totalen per maand en per type activiteit
-• Geef een activiteit een eigen naam en beschrijving
+• Geef een activiteit een eigen naam, beschrijving en labels, zoals wedstrijd of herstel
 
 DEEL WAT JIJ KIEST
 • Maak een afbeelding van je activiteit op je telefoon

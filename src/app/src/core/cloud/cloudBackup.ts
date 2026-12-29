@@ -366,8 +366,8 @@ export function createCloudBackup({ store, server, crypto, passwords, now, isRec
         for (const run of store.listFinished()) {
           if (before.has(run.id) || files.has(await fileNameOf(crypto.sha256, keys, run.id))) {
             store.saveCloudFile(keys.id, run.id, 'uploaded', now());
-            // The backup can have the run without the name, description or type that it has on this phone.
-            if (before.has(run.id) && (run.name !== null || run.description !== null || run.type !== FIRST_TYPE)) {
+            // The backup can have the run without the name, description, labels or type that it has on this phone.
+            if (before.has(run.id) && (run.name !== null || run.description !== null || run.labels.length > 0 || run.type !== FIRST_TYPE)) {
               store.replaceCloudFile(keys.id, run.id, now());
             }
           }

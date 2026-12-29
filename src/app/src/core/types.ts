@@ -32,10 +32,12 @@ export type RunSummary = {
   name: string | null;
   /** Written by the runner. Null without one. */
   description: string | null;
+  /** At most three, in the order of the screen; see labels.ts. */
+  labels: string[];
 };
 
 /** What the runner can change. A null name is the one from Draf. */
-export type RunEdit = Pick<RunSummary, 'type' | 'name' | 'description'>;
+export type RunEdit = Pick<RunSummary, 'type' | 'name' | 'description' | 'labels'>;
 
 export type NewRun = Pick<RunSummary, 'id' | 'type' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
 

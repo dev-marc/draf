@@ -12,7 +12,15 @@ export const IMAGE_SPACE = IMAGE.width - 2 * SIDE;
 /** The strip with the icon, name and date, and the footer with the logo. */
 const STRIP = 104;
 export const FOOTER = 92;
-/** The description below the strip, in at most this many lines. */
+/** The labels below the strip. */
+export const LABEL_SIZE = 28;
+export const LABEL_HEIGHT = 48;
+export const LABEL_GAP = 12;
+/** At the left and right of the text in a label. */
+const LABEL_SIDE = 20;
+/** Between the last row of labels and what follows. */
+const BELOW_LABELS = 20;
+/** The description below the strip and the labels, in at most this many lines. */
 export const MAX_LINES = 4;
 export const DESCRIPTION_SIZE = 32;
 export const LINE_HEIGHT = 38;
@@ -41,8 +49,28 @@ export type ImageLayout = {
   rows: ImageRow[];
 };
 
+export type ImageLabel = { text: string; x: number; y: number; width: number };
+
+/** Side by side, on at most two rows. Labels that are too wide for that are cut. */
+export function placeLabels(names: readonly string[]): { labels: ImageLabel[]; rows: number } {
+  const place = (space: number) => {
+    const labels: ImageLabel[] = [];
+    let [x, row] = [0, 0];
+    for (const name of names) {
+      const text = fitText(name, LABEL_SIZE, space - 2 * LABEL_SIDE);
+      const width = Math.ceil(textWidth(text) * LABEL_SIZE) + 2 * LABEL_SIDE;
+      if (x > 0 && x + width > IMAGE_SPACE) [x, row] = [0, row + 1];
+      labels.push({ text, x: SIDE + x, y: STRIP + row * (LABEL_HEIGHT + LABEL_GAP), width });
+      x += width + LABEL_GAP;
+    }
+    return { labels, rows: names.length === 0 ? 0 : row + 1 };
+  };
+  const placed = place(IMAGE_SPACE);
+  return placed.rows <= 2 ? placed : place((IMAGE_SPACE - LABEL_GAP) / 2);
+}
+
 /** What is off leaves no gap: the map takes the space that is left, or the figures go to the middle. */
-export function layoutImage(choices: ShareChoices, hasRoute: boolean, lineCount: number): ImageLayout {
+export function layoutImage(choices: ShareChoices, hasRoute: boolean, lineCount: number, labelRows: number): ImageLayout {
   const all: ImageFigure[] = [];
   if (choices.distance) all.push('distance');
   if (choices.moving) all.push('movingTime', 'movingPace');
@@ -53,12 +81,14 @@ export function layoutImage(choices: ShareChoices, hasRoute: boolean, lineCount:
 
   const rowHeight = LABEL + FIGURE_SIZE;
   const height = figures.length * rowHeight + GAP * (figures.length - 1);
-  const top = STRIP + (lineCount > 0 ? lineCount * LINE_HEIGHT + BELOW_LINES : 0);
+  const labelsHeight = labelRows > 0 ? labelRows * (LABEL_HEIGHT + LABEL_GAP) - LABEL_GAP + BELOW_LABELS : 0;
+  const textTop = STRIP + labelsHeight;
+  const top = textTop + (lineCount > 0 ? lineCount * LINE_HEIGHT + BELOW_LINES : 0);
   const bottom = IMAGE.height - FOOTER;
   const start = hasRoute ? bottom - SPACE - height : top + (bottom - top - height) / 2;
   return {
     strip: { height: STRIP },
-    description: { y: STRIP },
+    description: { y: textTop },
     map: hasRoute ? { y: top, height: start - SPACE - top } : null,
     rows: figures.map((row, i) => ({ y: start + i * (rowHeight + GAP), figures: row })),
   };

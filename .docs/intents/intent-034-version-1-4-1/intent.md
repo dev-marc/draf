@@ -1,11 +1,11 @@
 # Intent: Version 1.4.1, labels for activities
 
 - **ID:** intent-034
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** open
-- **Approval date:** open
-- **Relevant ADRs:** new: [ADR 018](../../adr/adr-018-labels-are-shared-by-choice.md) (proposed). Also
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29
+- **Relevant ADRs:** new: [ADR 018](../../adr/adr-018-labels-are-shared-by-choice.md). Also
   [ADR 003](../../adr/adr-003-phone-first-storage.md), [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md),
   [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md), [ADR 014](../../adr/adr-014-description-is-shared-by-choice.md) and
   [ADR 016](../../adr/adr-016-one-branch-per-version.md)

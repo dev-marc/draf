@@ -11,6 +11,7 @@ import { shareGpx } from '../platform/share';
 import { DeleteActivity } from './DeleteActivity';
 import { EditActivity } from './EditActivity';
 import { Icon } from './Icon';
+import { useLabelName } from './labels';
 import { Notice } from './Notice';
 import { Body } from './Text';
 import { colors, space } from './tokens';
@@ -43,6 +44,7 @@ type Props = {
 /** Everything that the runner can do with an activity. The messages are below the bar. */
 export function ActivityBar({ activity, canShare, onEdited, onShare, onDeleted }: Props) {
   const { t } = useTranslation();
+  const labelName = useLabelName();
   const insets = useSafeAreaInsets();
   const { run } = activity;
   const buttons = useRef<ViewInstance>(null);
@@ -70,7 +72,7 @@ export function ActivityBar({ activity, canShare, onEdited, onShare, onDeleted }
     try {
       const data = store.loadRun(id);
       if (!data) throw new Error('run_not_found');
-      await shareGpx(gpxFileName(startedAt, utcOffsetMin), writeGpx(data, nameOf(data.run)), t('activity.download'));
+      await shareGpx(gpxFileName(startedAt, utcOffsetMin), writeGpx(data, nameOf(data.run), data.run.labels.map(labelName)), t('activity.download'));
     } catch {
       setFailed('download');
     } finally {

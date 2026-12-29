@@ -343,7 +343,7 @@ describe('the image', () => {
   it('has at most four lines of the description, and none when it is off or not there', async () => {
     const described = (description: string | null) => {
       const phone = phoneWith(3000, false);
-      createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name: null, description }, null, T0);
+      createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name: null, description, labels: [] }, null, T0);
       return phone;
     };
     const between = (app: Awaited<ReturnType<typeof making>>) => app.drawn().texts.slice(1, app.drawn().texts.indexOf('DISTANCE')).filter((word) => !/2026/.test(String(word)));
@@ -362,6 +362,26 @@ describe('the image', () => {
     await none.open();
       expect(none.screen.queryByRole('switch', { name: text.parts.description })).toBeNull();
     expect(createSqlRunStore(app.phone.db).sharesPart('description')).toBe(false);
+  });
+
+  it('has the labels between the name and the description, and nothing of them when they are off or not there', async () => {
+    const labelled = (labels: string[]) => {
+      const phone = phoneWith(3000, false);
+      createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name: 'Hills', description: 'Windy', labels }, null, T0, labels);
+      return phone;
+    };
+    const app = await making(labelled(['draf:race', 'Long run']));
+    await app.open();
+    await app.layout();
+    expect(app.drawn().texts.slice(0, 5)).toEqual(['Hills', '23 December 2026', 'Race', 'Long run', 'Windy']);
+    await app.change(text.parts.labels);
+    await app.settle();
+    await app.layout();
+    expect(app.drawn().texts.slice(0, 3)).toEqual(['Hills', '23 December 2026', 'Windy']);
+    expect(createSqlRunStore(app.phone.db).sharesPart('labels')).toBe(false);
+    const none = await making(labelled([]));
+    await none.open();
+    expect(none.screen.queryByRole('switch', { name: text.parts.labels })).toBeNull();
   });
 
   it('has only white text besides the logo and the credit, and all figures in the same size', async () => {
@@ -405,7 +425,7 @@ describe('the image', () => {
   it('cuts off a long name, so that it does not run over the date', async () => {
     const phone = phoneWith(3000, false);
     const name = 'W'.repeat(60);
-    createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name, description: null }, null, T0);
+    createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name, description: null, labels: [] }, null, T0);
     const app = await making(phone);
     await app.open();
     await app.layout();

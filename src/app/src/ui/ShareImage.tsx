@@ -5,7 +5,8 @@ import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { ACTIVITY_ICONS } from '../core/activityIcons';
 import { nameOf } from '../core/runName';
 import {
-  BORDER, DESCRIPTION_SIZE, FIGURE_SIZE, fitText, FOOTER, IMAGE, IN_ROW, LINE_HEIGHT, SIDE, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
+  BORDER, DESCRIPTION_SIZE, FIGURE_SIZE, fitText, FOOTER, IMAGE, IN_ROW, LABEL_HEIGHT, LABEL_SIZE, LINE_HEIGHT, SIDE, textWidth, type Box, type ImageFigure, type ImageLabel,
+  type ImageLayout, type ImageRoute,
 } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
@@ -150,6 +151,8 @@ type Props = {
   analysis: Analysis;
   choices: ShareChoices;
   layout: ImageLayout;
+  /** None without them, or when the runner does not share them. */
+  labels: ImageLabel[];
   /** Of the description. None without one, or when the runner does not share it. */
   lines: string[];
   /** Null when the route is too short to hide its ends. */
@@ -159,7 +162,7 @@ type Props = {
 };
 
 /** The image that a runner shares, at the size of the space around it. Only with what the runner chose. */
-export function ShareImage({ ref, run, analysis, choices, layout, lines, route, background }: Props) {
+export function ShareImage({ ref, run, analysis, choices, layout, labels, lines, route, background }: Props) {
   const figureOf = useFigure(run, analysis);
   const { strip, description, map, rows } = layout;
   const below = map ? map.y + map.height : 0;
@@ -178,6 +181,14 @@ export function ShareImage({ ref, run, analysis, choices, layout, lines, route, 
         </>
       )}
       <Strip run={run} choices={choices} height={strip.height} />
+      {labels.map(({ text, x, y, width }) => (
+        <G key={`label-${text}-${y}-${x}`}>
+          <Rect x={x} y={y} width={width} height={LABEL_HEIGHT} fill={colors.limeSoft} />
+          <Text x={x + width / 2} y={y + 34} textAnchor="middle" fontFamily={fonts.sans} fontWeight="800" fontSize={LABEL_SIZE} fill={colors.limeText}>
+            {text}
+          </Text>
+        </G>
+      ))}
       {lines.map((line, i) => (
         <Text key={`line-${i}`} x={LEFT} y={description.y + 28 + i * LINE_HEIGHT} fontFamily={fonts.sans} fontSize={DESCRIPTION_SIZE} fill={colors.ink}>
           {line}

@@ -1,4 +1,4 @@
-Nieuw in Draf 1.4.0:
-• Meer privacy: je deelt een activiteit als afbeelding, gemaakt op je telefoon. Delen met een link kan niet meer en oude links werken niet meer.
-• De deelknop opent je afbeelding met één tik.
-• De cloudback-up heeft een nieuw adres, cloud.draf.run. Oudere versies kunnen geen back-up meer maken of terugzetten. Werk Draf dus bij op al je telefoons. Je back-up en wachtwoord blijven hetzelfde.
+Nieuw in Draf 1.4.1:
+• Geef een activiteit tot drie labels, zoals Wedstrijd of Herstel, of maak er zelf een. Je kiest ze als je een activiteit bewerkt.
+• Labels staan in je lijst, op de pagina van de activiteit en, als je wilt, op de afbeelding die je deelt.
+• Labels verbergen of verwijderen doe je in de instellingen.

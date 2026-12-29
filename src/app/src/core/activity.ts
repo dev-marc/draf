@@ -40,15 +40,15 @@ export function openActivity(store: Store, id: string): Activity | null {
 }
 
 /**
- * Changes the type, name and description. With another type, everything is calculated again with the limits of that type; the
+ * Changes the type, name, description and labels. `made` are labels that the runner typed. With another type, everything is calculated again with the limits of that type; the
  * recorded points stay as they are. Throws when the run cannot be read or saved; nothing is changed then.
  */
 export function editActivity(
-  store: Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'editRun'>, activity: Activity, edit: RunEdit, now: number,
+  store: Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'editRun'>, activity: Activity, edit: RunEdit, now: number, made: readonly string[] = [],
 ): Activity {
   const { id, type } = activity.run;
   if (edit.type === type) {
-    store.editRun(id, edit, null, now);
+    store.editRun(id, edit, null, now, made);
     return { ...activity, run: { ...activity.run, ...edit } };
   }
   const data = store.loadRun(id);
@@ -57,7 +57,7 @@ export function editActivity(
   const { analysis, failed } = tryAnalysis({ ...data, run });
   const figures = analysis ? { distanceM: analysis.distanceM, movingS: analysis.movingS }
     : failed ? { distanceM: run.distanceM, movingS: null } : null;
-  store.editRun(id, edit, figures, now);
+  store.editRun(id, edit, figures, now, made);
   return { run: { ...run, ...figures }, analysis, failed };
 }
 

@@ -47,13 +47,16 @@ export type PanelOptions = {
   /** Without it, there is nothing to choose about elevation. */
   hasElevation: boolean;
   hasDescription: boolean;
+  hasLabels: boolean;
 };
 
 /** Everything that the runner can choose. */
 export function SharePanel({
-  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription,
+  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription, hasLabels,
 }: PanelOptions) {
   const { t } = useTranslation();
+  const isThere = (part: SharePart) =>
+    (part !== 'elevation' || hasElevation) && (part !== 'description' || hasDescription) && (part !== 'labels' || hasLabels);
   const nameOfPart = (part: SharePart) =>
     t(rulesOf(type).usesSpeed && (part === 'moving' || part === 'total') ? `share.speedParts.${part}` : `share.parts.${part}`);
   return (
@@ -70,7 +73,7 @@ export function SharePanel({
         <Body style={styles.warning} accessibilityLiveRegion="polite">{t('share.untrimmed')}</Body>
       )}
       <View>
-        {SHARE_PARTS.filter((part) => (part !== 'elevation' || hasElevation) && (part !== 'description' || hasDescription)).map((part) => {
+        {SHARE_PARTS.filter(isThere).map((part) => {
           const isLast = isLastFigure(choices, part);
           return (
             <View key={part} style={styles.part}>

@@ -1,7 +1,7 @@
 # ADR 018: The runner chooses whether labels are shared
 
-- **Status:** Proposed
-- **Decision date:** open
+- **Status:** Accepted
+- **Decision date:** 2026-12-29
 - **Record date:** 2026-12-29
 
 ## Context
