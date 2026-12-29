@@ -48,7 +48,12 @@ describe('interface text', () => {
 
   it('calls nothing a run, in both languages', () => {
     const wrong = [en, nl].flatMap((texts) => flatten(texts))
-      .filter(([, text]) => /\bruns?\b|\brunners?\b|loper/i.test(text.replaceAll('draf.run', '')));
+      .filter(([, text]) => /\bruns?\b|\brunners?\b|(?<!deve)loper/i.test(text.replaceAll('draf.run', '')));
+    expect(wrong).toEqual([]);
+  });
+
+  it('names the Draf developers instead of "we", in both languages', () => {
+    const wrong = [en, nl].flatMap((texts) => flatten(texts)).filter(([, text]) => /\b(we|us|our|ours|wij|ons|onze)\b/i.test(text));
     expect(wrong).toEqual([]);
   });
 
