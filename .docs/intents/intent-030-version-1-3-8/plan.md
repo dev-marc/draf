@@ -38,3 +38,8 @@ Intent: [intent.md](intent.md)
 `reviewer` and `tester`: sharing decides what others see.
 
 ## Result
+
+- 532 unit tests and 341 screen tests pass. The views were compared with the mockups in a browser at 360 px wide, in both languages.
+- `reviewer` approved, and `tester` after one fix: the map was deleted after an hour in the view, and tests were missing for the wait before a new
+  map, trying again after a failure and the distance.
+- Not tried on a real phone. The steps are in the pull request.

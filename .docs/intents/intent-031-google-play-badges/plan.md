@@ -37,3 +37,7 @@ Intent: [intent.md](intent.md)
 
 ## Result
 
+- 90 script tests pass, and reading the versions works with the real data of GitHub.
+- `reviewer` approved, and `tester` after one fix: GitHub would probably have skipped the website after a refused upload. Tests now also cover the
+  steps in the workflows and the command.
+- Whether GitHub behaves like this can only be seen in a real release. The steps are in the pull request.
