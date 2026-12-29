@@ -47,8 +47,8 @@ Runners see the total of each label, and for one label the distance and time by 
   types that occur, one of which is chosen.
   It applies to everything on the page. It is on "All" each time a label is opened from the list.
 - Each month or week shows the distance, moving time and number of activities. The newest comes first, and empty ones are skipped.
-- All are closed at first. A tap opens or closes one, and several can be open. An open one shows its activities, newest first, as in the
-  list of activities.
+- All are closed at first. A tap opens or closes one, and several can be open. An open one shows its activities below it,
+  newest first, in exactly the same rows as the list of activities.
 - A tap on an activity opens it. Back from there, the page is as the runner left it: the filter, what is open and the place on the page.
 - If an activity is changed or deleted meanwhile, the figures follow. If the chosen type no longer occurs, the filter goes to "All". If the
   label has no activities left, the list of labels shows instead.
