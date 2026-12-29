@@ -57,6 +57,8 @@ Runners see the total of each label, and for one label the distance and time by 
 
 - In the totals of labels, months and weeks, the distance and moving time are side by side, both in white and equally large. Figures that
   do not fit side by side become smaller together.
+- Labels, months and weeks have the same cards as "Distance and time": the name and number of activities at the top, and below that
+  "Distance" and "Moving time" above their figures. A label also has an icon. There is no pace or speed, because types can be mixed.
 - The rows of activities stay as they are in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash, as in
   "Distance and time".
