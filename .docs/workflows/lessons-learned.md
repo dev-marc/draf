@@ -73,8 +73,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   started with a capital, and no test looked at that text in Dutch.
 - **Test the line where a screen passes data to a rule.** The rules for labels in GPX files and in the image were tested, but the screens
   could pass nothing or the wrong names without a failing test.
-- **After a change in `src/app/src/core/`, also test `src/web`.** The test dashboard uses that code. The plan for labels called it
-  unchanged, so only GitHub found that its tests failed.
+- **After a change in `src/app/src/core/`, also test `src/web`.** The test dashboard uses that code. The plan for labels did not
+  mention it, so only GitHub found that a test failed.
 
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.
