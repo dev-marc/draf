@@ -12,15 +12,16 @@
 
 ## Problem
 
-Runners can label activities from 1.4.1, but cannot see how far and how long they went with a label.
+Runners can label activities from 1.4.1, but cannot see how far and how long they went with a label. The totals on the other pages of
+Statistics put the distance above the time, or have no time.
 
 ## Desired outcome
 
-Runners see the total of each label, and for one label the distance and time by month or calendar week, with the activities behind them.
+Runners see the total of each label, and for one label the distance and time by month or calendar week, with the activities behind them. All totals in Statistics look the same.
 
 ## Affected users and systems
 
-- Everyone who uses labels.
+- Everyone who uses Statistics.
 - Statistics, the choices that the app remembers, store images if they show Statistics, release notes and documentation.
 - Stored activities, exports, the cloud backup, GPX files, shared images, the API and the way activities are recorded do not change.
 
@@ -54,13 +55,23 @@ Runners see the total of each label, and for one label the distance and time by 
 
 ### Figures
 
-- The distance and time of a label, month or week are side by side, both in white and equally large. The rows of activities stay as they are
-  in the list of activities, with the distance in green.
+- In every total in Statistics, the distance and moving time are side by side, both in white and equally large. This applies to labels,
+  months, weeks and gear. Figures that do not fit side by side become smaller together.
+- The rows of activities stay as they are in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash, as in
   "Distance and time".
 - An activity with several labels counts fully for each of them.
 - An activity belongs to the month or week in which it started, on the clock of that place, as in "Distance and time".
 - Weeks are ISO weeks: from Monday to Sunday, in both languages. A week around New Year is one week. A week shows its number and dates.
+
+### The other pages of Statistics
+
+- "Distance and time": the total of a month for each type gets this layout. The pace or speed goes below it. Nothing else changes.
+- "Gear": each piece also shows the moving time, in this layout. It counts only the activities in Draf, because a starting distance has no
+  time. Without activities there is a dash. The distance, the order and the rest of the page stay as in intent-035.
+- On these two points, this intent replaces intent-035, which says that "Distance and time" only gets another title and that gear shows only
+  the kilometres.
+- If gear is not in `v1.4.1/main` when this is built, that page is adapted as soon as it is.
 
 ### In general
 
@@ -90,6 +101,8 @@ Runners see the total of each label, and for one label the distance and time by 
 11. Without a known moving time, there is a dash. With some known, only those are added.
 12. The screens look like the mockups, also with a label of 20 characters on a phone of 320 wide.
 13. All controls work with a screen reader, which says what is chosen and whether a month or week is open.
+14. In "Distance and time" and "Gear", the distance and moving time are side by side, white and equally large, also on a phone of 320 wide.
+15. The moving time of gear is the sum of its activities, without anything for the starting distance. Without activities there is a dash.
 
 ## Open questions
 
