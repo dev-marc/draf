@@ -6,9 +6,9 @@ import { Row } from './Row';
 import { colors, space } from './tokens';
 import { useBack } from './useBack';
 
-type Props = { onDistance: () => void; onGear: () => void; onBack: () => void; bottomInset: number };
+type Props = { onDistance: () => void; onGear: () => void; onLabels: () => void; onBack: () => void; bottomInset: number };
 
-export function StatisticsMenu({ onDistance, onGear, onBack, bottomInset }: Props) {
+export function StatisticsMenu({ onDistance, onGear, onLabels, onBack, bottomInset }: Props) {
   const { t } = useTranslation();
   useBack(onBack);
   return (
@@ -16,12 +16,16 @@ export function StatisticsMenu({ onDistance, onGear, onBack, bottomInset }: Prop
       <Page title={t('statistics.title')}>
         <View style={styles.rows}>
           <Row
-            title={t('statistics.distance')} status={t('statistics.distanceHint')} onOpen={onDistance}
+            compact title={t('statistics.distance')} status={t('statistics.distanceHint')} onOpen={onDistance}
             icon={<Icon name="chart" color={colors.limeText} size={32} weight={2} />}
           />
           <Row
-            title={t('gear.title')} status={t('statistics.gearHint')} onOpen={onGear}
+            compact title={t('gear.title')} status={t('statistics.gearHint')} onOpen={onGear}
             icon={<GearIcon kind="shoes" color={colors.limeText} size={32} />}
+          />
+          <Row
+            compact title={t('labels.title')} status={t('statistics.labelsHint')} onOpen={onLabels}
+            icon={<Icon name="tag" color={colors.limeText} size={32} weight={2} />}
           />
         </View>
       </Page>
@@ -30,6 +34,6 @@ export function StatisticsMenu({ onDistance, onGear, onBack, bottomInset }: Prop
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space[4], gap: space[6] },
+  content: { padding: space[4], gap: space[4] },
   rows: { gap: space[2] },
 });

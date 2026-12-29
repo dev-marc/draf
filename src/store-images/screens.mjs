@@ -3,11 +3,11 @@
 import { readFileSync } from 'node:fs';
 import { ACTIVITY_ICONS } from '../app/src/core/activityIcons.ts';
 import { GEAR_ICONS } from '../app/src/core/gearIcons.ts';
-import { formatDate, formatDay, formatKm, formatMetres, formatMonth, formatShortDay, formatSpeed, formatTime } from '../app/src/ui/format.ts';
+import { formatDate, formatDay, formatKm, formatMetres, formatMonth, formatMonthName, formatScale, formatSeconds, formatShortDay, formatSpeed, formatTime } from '../app/src/ui/format.ts';
 import { ICONS } from '../app/src/ui/icons.ts';
 import { colors, mapColors } from '../app/src/ui/tokens.ts';
 import { map, points, ROUTE } from './map.mjs';
-import { ACTIVITIES, DESCRIPTION, GEAR, MONTH, TITLES } from './texts.mjs';
+import { ACTIVITIES, DESCRIPTION, GEAR, MONTHS, TITLES } from './texts.mjs';
 
 /** By language of Google Play: that of the app, and that of its dates and numbers. */
 const LOCALES = { 'en-US': ['en', 'en-GB'], 'nl-NL': ['nl', 'nl-NL'] };
@@ -91,6 +91,32 @@ ${figures.map(([name, figure, of, right], i) => { const x = 60 + i * 320; return
 ${text(152, 1306, 22, t('image.slogan'))}${text(1020, 1306, 22, t('image.site'), 'text-anchor="end"')}</svg>`;
 }
 
+/** Like src/app/src/ui/TotalsChart.tsx. */
+function totalsChart(t, locale, start) {
+  const months = MONTHS.toReversed();
+  const x = (i) => 42 + (218 * i) / (months.length - 1);
+  const y = (part) => 110 - part * 100;
+  const text = (at, top, anchor, content) => `<text x="${at}" y="${top}" text-anchor="${anchor}" font-family="Archivo" font-size="12" fill="${colors.inkMuted}">${content}</text>`;
+  const km = months.map((of) => of.km);
+  const hours = months.map((of) => of.minutes / 60);
+  // What the app would choose for these figures.
+  const [kmStep, hourStep] = [20, 2];
+  const line = (all, step, color, dash = '') => {
+    const at = all.map((of, i) => [x(i).toFixed(1), y(of / step / 3).toFixed(1)]);
+    return `<polyline points="${at.map((of) => of.join()).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" ${dash}/>
+${at.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="3" fill="${color}" stroke="${colors.surface}" stroke-width="1.5"/>`).join('')}`;
+  };
+  const dash = 'stroke-dasharray="5 3"';
+  const key = (color, name, more = '') => `<div class="row"><svg width="22" height="4"><line x2="22" y1="2" y2="2" stroke="${color}" stroke-width="3" ${more}/></svg><span class="small">${name}</span></div>`;
+  const tick = (i, anchor) => {
+    const at = start(months.length - 1 - i);
+    return text(x(i), 130, anchor, t('statistics.chart.monthTick', { month: formatMonthName(at, locale), year: String(new Date(at).getUTCFullYear() % 100) }));
+  };
+  return `<div class="card chart">${label(t('statistics.chart.month'))}<div class="row keys">${key(colors.limeText, t('statistics.chart.distance'))}${key(colors.ink, t('statistics.chart.time'), dash)}</div>
+<svg viewBox="0 0 300 138">${[0, 1, 2, 3].map((i) => `<line x1="34" x2="268" y1="${y(i / 3)}" y2="${y(i / 3)}" stroke="${colors.line}"/>${text(28, y(i / 3) + 4, 'end', formatScale(i * kmStep, locale))}${text(274, y(i / 3) + 4, 'start', formatScale(i * hourStep, locale))}`).join('')}
+${tick(0, 'start')}${tick(5, 'middle')}${tick(11, 'end')}${line(km, kmStep, colors.limeText)}${line(hours, hourStep, colors.ink, dash)}</svg></div>`;
+}
+
 const DRAWINGS = {
   '1-record': (t, locale) => {
     const big = (name, figure, unit) => `<div>${label(name)}<div class="value">${display(44, figure)}${unit ? display(20, unit) : ''}</div></div>`;
@@ -129,13 +155,18 @@ ${display(32, t('list.title'))}${ACTIVITIES.map((run) => {
   '5-image': (t, locale, language) => `<div class="row top">${display(32, t('image.title'))}${button(icon('share', colors.ctaInk, 20) + label(t('share.send')))}</div>
 <div class="page">${sharedImage(t, locale, language)}<div class="card" style="display:grid;gap:12px">${label(t('share.what'))}<div class="small muted">${t('image.what')}</div>
 <div class="row switch"><span class="small">${t('share.trim')}</span><span class="track"><i></i></span></div><div class="small muted">${t('share.trimText')}</div></div></div>`,
-  '6-stats': (t, locale) => `<div class="page"><div class="row title">${display(32, t('statistics.distance'))}</div>
-<div class="row" style="justify-content:space-between"><div class="month">${icon('left', colors.ink, 20)}</div>${display(28, formatMonth(Date.UTC(2026, 11, 1), locale))}<div class="month">${icon('right', colors.ink, 20)}</div></div>
-${MONTH.map((of) => {
-    const [name, figure, unit] = rate(t, locale, of);
-    return `<div class="card" style="display:grid;gap:12px"><div class="row" style="gap:10px">${typeIcon(of.type)}<div class="grow">${label(t(`type.${of.type}`))}</div><span class="small muted">${of.count === 1 ? t('statistics.countOne') : t('statistics.count', { count: of.count })}</span></div>
-<div>${label(t('record.distance'), 'muted')}${display(48, t('record.km', { value: formatKm(of.km * 1000, locale) }), 'lime-text')}</div><div class="figures">${stat(t('activity.movingTime'), of.time)}${stat(name, figure, unit)}</div></div>`;
-  }).join('')}</div>`,
+  '6-stats': (t, locale) => {
+    const figures = (name, { km, minutes, count }, more = '') => `<div class="card total"><div class="row">${label(name)}<span class="grow"></span><span class="small muted">${t('statistics.count', { count })}</span>${more}</div>
+<div class="three">${display(20, t('record.km', { value: formatKm(km * 1000, locale) }))}${display(20, formatSeconds(minutes * 60))}${value(20, formatSeconds((minutes * 60) / km), t('activity.perKm'))}</div></div>`;
+    const sum = (key) => MONTHS.reduce((total, of) => total + of[key], 0);
+    const start = (ago) => Date.UTC(2026, 11 - ago, 1);
+    return `<div class="page compact"><div class="row title">${display(32, t('type.road'))}</div>
+<div class="units">${label(t('statistics.units.month'))}${label(t('statistics.units.week'))}</div>
+<div>${label(t('statistics.period'), 'muted caption')}<div class="row pick"><b class="grow">${t('statistics.spansShort.months12')}</b><i class="arrow down"></i></div></div>
+${figures(t('statistics.total'), { km: sum('km'), minutes: sum('minutes'), count: sum('count') })}
+${totalsChart(t, locale, start)}
+<div class="groups">${MONTHS.map((of, ago) => figures(formatMonth(start(ago), locale), of, '<i class="arrow down"></i>')).join('')}</div></div>`;
+  },
 };
 
 /** The page of one image. `css` is the address of style.css. */

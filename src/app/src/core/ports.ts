@@ -3,6 +3,7 @@ import type { Gear, GearEdit, GearInfo } from './gear';
 import type { LabelInfo } from './labels';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
+import type { Unit } from './statistics';
 import type { Fix, NewRun, RunData, RunEdit, RunSummary } from './types';
 
 /** Synchronous; every method throws on failure. */
@@ -180,6 +181,9 @@ export interface SettingsStore {
   /** Whether the last shared image had this part. Null until the runner changes it. */
   sharesPart(part: KeptPart): boolean | null;
   setSharesPart(part: KeptPart, on: boolean): void;
+  /** How the runner divided the statistics the last time. */
+  statisticsUnit(): Unit;
+  setStatisticsUnit(unit: Unit): void;
 }
 
 /** What the notification shows about the run. */

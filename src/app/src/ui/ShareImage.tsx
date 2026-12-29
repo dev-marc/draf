@@ -7,7 +7,7 @@ import { GEAR_ICONS } from '../core/gearIcons';
 import { nameOf } from '../core/runName';
 import {
   BORDER, DESCRIPTION_SIZE, FIGURE_SIZE, fitText, FOOTER, GEAR_ICON, GEAR_NAME_LEFT, GEAR_NAME_SPACE, GEAR_SIZE, IMAGE, IN_ROW, LABEL_HEIGHT,
-  LABEL_SIZE, LINE_HEIGHT, SIDE, textWidth, type Box, type ImageFigure, type ImageLabel, type ImageLayout, type ImageRoute,
+  LABEL_SIZE, LINE_HEIGHT, SIDE, displayWidth, textWidth, type Box, type ImageFigure, type ImageLabel, type ImageLayout, type ImageRoute,
 } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
@@ -24,10 +24,6 @@ const ICON = 60;
 /** Of the name, right of the icon. */
 const NAME_LEFT = LEFT + ICON + 22;
 const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
-
-/** About the width of a figure in Anton, as a part of the font size. SVG cannot measure it. */
-const displayWidth = (value: string): number =>
-  [...value].reduce((width, character) => width + (/[:.,]/.test(character) ? 0.24 : character === '1' ? 0.33 : 0.49), 0);
 
 type DisplayProps = { x: number; y: number; size: number; color?: string; children: string };
 

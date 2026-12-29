@@ -171,7 +171,6 @@
     "deleteText": "“{{name}}” is removed from {{count}} activities. The activities themselves stay.",
     "deleteHint": "Do you only want to stop seeing it? Hide it in the settings.",
     "noActivities": "No activities yet",
-    "withStart": "{{activities}}, starting distance {{km}} km",
     "intro": "Turn off what you do not use. You can then no longer choose it, and it is not in the statistics. Activities that have it keep it.",
     "show": "Show {{name}}",
     "shown": "{{count}} shown",
@@ -372,14 +371,53 @@
   },
   "statistics": {
     "title": "Statistics",
-    "previous": "Previous month",
-    "next": "Next month",
     "countOne": "1 activity",
     "count": "{{count}} activities",
-    "none": "No activities in this month.",
     "distance": "Distance and time",
-    "distanceHint": "By month and type of activity",
-    "gearHint": "Kilometres of each piece"
+    "distanceHint": "By type of activity",
+    "gearHint": "Kilometres of each piece",
+    "labelsHint": "By label",
+    "hidden": "Hidden",
+    "noTypes": "No activities yet.",
+    "noLabels": "No activities with a label yet. You add labels with “Edit activity”.",
+    "none": "No activities in this period.",
+    "noGear": "No activities with this gear yet.",
+    "edit": "Edit",
+    "total": "Total",
+    "withStart": "With starting distance of {{start}} km: {{total}} km",
+    "unit": "Show by",
+    "units": {
+      "month": "Month",
+      "week": "Week"
+    },
+    "chosen": "{{label}}: {{value}}",
+    "period": "Period",
+    "spans": {
+      "year": "This year",
+      "months12": "Last 12 months",
+      "years5": "Last 5 years",
+      "all": "All"
+    },
+    "spansShort": {
+      "year": "This year",
+      "months12": "12 months",
+      "years5": "5 years",
+      "all": "All"
+    },
+    "type": "Type of activity",
+    "allTypes": "All",
+    "week": "Week {{week}}",
+    "weekOfYear": "Week {{week}}, {{year}}",
+    "chart": {
+      "month": "By month",
+      "week": "By week",
+      "distance": "Distance (km)",
+      "time": "Moving time (hours)",
+      "monthTick": "{{month}} ’{{year}}",
+      "weekTick": "wk {{week}} ’{{year}}",
+      "altMonth": "Chart of the distance and moving time by month. The figures are in the months below.",
+      "altWeek": "Chart of the distance and moving time by week. The figures are in the weeks below."
+    }
   },
   "cloud": {
     "title": "Encrypted cloud backup",
