@@ -1,5 +1,5 @@
 # Checks the packages in the latest release again, every week and after each release, and opens an issue for a new
-# serious finding. It also fails while the check in android.yml stops the next release. See .docs/adr/adr-006-security-checks-gate-releases.md.
+# serious finding. It also fails while the check in publish-android-app.yml stops the next release. See .docs/adr/adr-006-security-checks-gate-releases.md.
 #
 # The README shows a badge of this workflow, so it must be red whenever a package stops a release.
 name: Security Scan Packages
@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: '17 6 * * 1'
   workflow_run:
-    workflows: [Publish Android App] # The name in android.yml.
+    workflows: [Publish Android App] # The name in publish-android-app.yml.
     types: [completed]
     branches: [main]
   push:
@@ -16,7 +16,7 @@ on:
     paths:
       - .github/security-exceptions.json
   pull_request:
-    paths: # Tests only: these files are not covered by the tests in android.yml.
+    paths: # Tests only: these files are not covered by the tests in publish-android-app.yml.
       - .github/**
       - docker/android-build/**
       - scripts/**
@@ -84,7 +84,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           api="repos/$GITHUB_REPOSITORY/actions"
-          run=$(gh api "$api/workflows/android.yml/runs?branch=main&status=completed&per_page=50" \
+          run=$(gh api "$api/workflows/publish-android-app.yml/runs?branch=main&status=completed&per_page=50" \
             --jq '[.workflow_runs[] | select(.event != "pull_request")] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$run" ]; then echo "The app has not been built yet."; exit 0; fi
           result=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "Check packages for vulnerabilities") | .conclusion')

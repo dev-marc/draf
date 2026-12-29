@@ -26,7 +26,10 @@ Intent: [intent.md](intent.md)
   the scan finds the job for the packages by its name. A test compares both.
 - **Production gets easier to start by accident:** the new workflow only starts by hand and requires a version. `main`, the environment with
   approval and the check before it stay.
-- **The build number starts again:** the file name `android.yml` stays.
+- **The build number starts again,** because `android.yml` gets another name: 1000 is added to the run number instead of 3. A test guards
+  this number.
+- **A file is looked up by its old name:** a test compares the file names with the names of the workflows, and checks the links to workflows
+  in the workflows, scripts and guides.
 
 ## Choices during the build
 
@@ -44,5 +47,8 @@ Intent: [intent.md](intent.md)
   one fix.
 - `tester`: found the same in the first version and approved the fixed one.
 - Known limits: no test compares the concurrency groups of the store listing and production, or searches guides and messages for old names.
+
+**File names, added later:** all 92 script tests pass, two of them new: the build number, and the file names with the links to them. `reviewer` and
+`tester` check this again.
 
 Pull request: [dev-marc/draf#30](https://github.com/dev-marc/draf/pull/30)

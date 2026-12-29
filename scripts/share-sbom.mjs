@@ -1,4 +1,4 @@
-// Makes the list of packages (SBOM, CycloneDX 1.5) of the shared page and its API, for the check in share.yml.
+// Makes the list of packages (SBOM, CycloneDX 1.5) of the shared page and its API, for the check in publish-web-api.yml.
 //   node scripts/share-sbom.mjs <package-lock.json> <packages.lock.json>
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';

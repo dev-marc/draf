@@ -56,7 +56,11 @@ The owner chose these names.
 ### In general
 
 - **Production** moves to its own workflow. It still needs a version, runs only from `main` and waits for the owner's approval.
-- **File names stay.** The build number and other workflows depend on them.
+- **File names** match the names (approved by @dev-marc on 2026-12-29, after the first approval; before that they would stay):
+  `publish-android-app.yml`, `publish-google-play-store-listing.yml`, `publish-google-play-production.yml`, `publish-web-api.yml`,
+  `publish-project-website.yml`, `security-scan-packages.yml` and `security-scan-code.yml`.
+- **Build number:** it uses the run number of the app workflow, which starts again at 1 for a renamed file. It therefore continues from 1001
+  instead of about 75. This cannot be undone, because Android and Google Play refuse lower numbers. The version stays 1.3.8.
 - **The environments** `google-play-test` and `google-play` stay. Renaming them means adding the key again.
 - Everything that refers to a workflow by name changes too: the trigger of the package scan, the badges in the README, messages, tests and
   guides. Earlier intents and plans stay as they are.

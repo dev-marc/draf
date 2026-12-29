@@ -1,5 +1,5 @@
 # Moves the version in the closed test to production in Google Play. Only the owner starts this, and approves it.
-# See docker/android-build/README.md, and .docs/adr/adr-015-github-uploads-to-google-play.md. google-play.yml tells where the key is.
+# See docker/android-build/README.md, and .docs/adr/adr-015-github-uploads-to-google-play.md. publish-google-play-store-listing.yml tells where the key is.
 name: Publish Google Play Production
 
 on:
@@ -65,6 +65,6 @@ jobs:
       deployments: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/site.yml # The website hosts the badge.
+    uses: ./.github/workflows/publish-project-website.yml # The website hosts the badge.
     with:
       production: ${{ needs.production.outputs.version }}

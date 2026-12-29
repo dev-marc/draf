@@ -1,5 +1,5 @@
-# Publishes src/site/ with the latest release to GitHub Pages. android.yml also calls this after a release,
-# and google-play-production.yml after a version went to production. It also has the badges with the versions in Google Play.
+# Publishes src/site/ with the latest release to GitHub Pages. publish-android-app.yml also calls this after a release,
+# and publish-google-play-production.yml after a version went to production. It also has the badges with the versions in Google Play.
 # See .docs/adr/adr-004-github-pages-project-site.md.
 name: Publish Project Website
 
@@ -13,7 +13,7 @@ on:
       - scripts/badges.mjs
       - .github/ISSUE_TEMPLATE/tester-report.yml
       - docker/android-build/signing-certificate.sha256
-      - .github/workflows/site.yml
+      - .github/workflows/publish-project-website.yml
   workflow_dispatch:
   workflow_call:
     inputs: # The version that the same run just sent to Google Play. Empty if it sent none.

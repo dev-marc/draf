@@ -1,4 +1,4 @@
-# The store page of Google Play. The closed test is a job in android.yml, and production is google-play-production.yml.
+# The store page of Google Play. The closed test is a job in publish-android-app.yml, and production is publish-google-play-production.yml.
 # See docker/android-build/README.md, and .docs/adr/adr-015-github-uploads-to-google-play.md.
 #
 # The key is a secret of two GitHub environments that accept only main: google-play-test, and google-play, which also
@@ -13,8 +13,8 @@ on:
       - scripts/store.test.mjs
       - scripts/google-play.mjs
       - scripts/google-play.test.mjs
-      - .github/workflows/google-play.yml
-      - .github/workflows/google-play-production.yml
+      - .github/workflows/publish-google-play-store-listing.yml
+      - .github/workflows/publish-google-play-production.yml
   push:
     branches: [main]
     paths:

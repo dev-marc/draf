@@ -13,7 +13,7 @@ on:
       - scripts/check-share.mjs
       - docker-compose.yml
       - scripts/share-sbom*.mjs
-      - .github/workflows/share.yml
+      - .github/workflows/publish-web-api.yml
   pull_request:
     types: [opened, synchronize, reopened, closed]
     paths: *paths

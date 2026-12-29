@@ -19,7 +19,7 @@ If this run stops halfway, run the script again and follow its message. An exist
 
 ## Releases
 
-GitHub Actions builds, signs and publishes the app with [`android.yml`](../../.github/workflows/android.yml). Merging a pull request that changes the app is enough:
+GitHub Actions builds, signs and publishes the app with [`publish-android-app.yml`](../../.github/workflows/publish-android-app.yml). Merging a pull request that changes the app is enough:
 
 1. The tests run, then the APK and the app bundle (AAB) are built, signed and checked. The [security checks](#security-checks) must pass too.
 2. `draf-<version>.apk`, its checksum, `draf-<version>.aab` for [Google Play](#google-play) and the list of packages (`draf-<version>.cdx.json`) become a [GitHub release](https://github.com/dev-marc/draf/releases).
@@ -30,7 +30,7 @@ Changes to only documentation, tests or the website release nothing.
 
 **Version:** the last number goes up by itself: 1.0.0, 1.0.1, and after 1.0.9 comes 1.0.10. To make the next release 1.3.0, change `SERIES` in `scripts/version.mjs`. `LOWEST` in the same file skips numbers: after 1.3.0 comes 1.3.5.
 
-**Build number:** counts test builds and releases together. Android uses it to refuse older versions. It is the run number of the workflow plus 3, so never rename `android.yml`.
+**Build number:** counts test builds and releases together. Android uses it to refuse older versions. It is the run number of the workflow plus 1000. Renaming `publish-android-app.yml` starts the run number again at 1, so then raise the 1000 above the last build number. Builds up to about 75 are from before the file got this name.
 
 ### Set up the signing secrets
 
@@ -152,8 +152,8 @@ A high or critical finding stops a release. [ADR 006](../../.docs/adr/adr-006-se
 
 | Check | Workflow | Where you see the findings |
 |---|---|---|
-| Packages in the app, with OSV-Scanner | `android.yml` before a release; `packages.yml` every week for the latest release | In the log of the workflow, and in an issue if a new serious one appears later |
-| Draf's own code, with CodeQL | `security.yml` | Only you, on GitHub under **Security**, **Code scanning**. Logs show only a number, and issues give no details |
+| Packages in the app, with OSV-Scanner | `publish-android-app.yml` before a release; `security-scan-packages.yml` every week for the latest release | In the log of the workflow, and in an issue if a new serious one appears later |
+| Draf's own code, with CodeQL | `security-scan-code.yml` | Only you, on GitHub under **Security**, **Code scanning**. Logs show only a number, and issues give no details |
 
 CodeQL can also place a comment on a pull request that adds a new problem. Everyone can read that, but the code is not in the app yet.
 

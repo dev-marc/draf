@@ -2,7 +2,7 @@
 # Both also get an app bundle (AAB). That of a release goes to the closed test in Google Play.
 # See docker/android-build/README.md, and ADR 005, 011 and 015 in .docs/adr/.
 #
-# Do not rename this file: the build number is its run number, which would start again at 1.
+# Do not rename this file without raising the 1000 below: the build number uses its run number, which then starts again at 1.
 name: Publish Android App
 
 on:
@@ -19,7 +19,7 @@ on:
       - scripts/version.mjs
       - scripts/security.mjs
       - .github/actions/security-report/**
-      - .github/workflows/android.yml
+      - .github/workflows/publish-android-app.yml
   pull_request:
     paths: *paths
   workflow_dispatch: # Releases the newest main if an earlier release failed. See the build guide.
@@ -83,7 +83,7 @@ jobs:
           version=$(node scripts/version.mjs "$command")
           {
             echo "version=$version"
-            echo "build=$((GITHUB_RUN_NUMBER + 3))" # 3 was the last number before this workflow.
+            echo "build=$((GITHUB_RUN_NUMBER + 1000))" # As android.yml, this workflow had builds up to about 75.
             echo "name=draf-$version${PR:+-pr$PR}.apk"
           } >> "$GITHUB_OUTPUT"
       - name: Check that the signing secrets exist
@@ -179,7 +179,7 @@ jobs:
           FOLDER: ${{ steps.security.outputs.folder }}
         run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"
 
-  # A release needs a successful run of security.yml for exactly this commit. That run starts at the same merge.
+  # A release needs a successful run of security-scan-code.yml for exactly this commit. That run starts at the same merge.
   security:
     name: Wait for the code scan
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -192,7 +192,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/security.yml/runs?branch=main&head_sha=$GITHUB_SHA"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/security-scan-code.yml/runs?branch=main&head_sha=$GITHUB_SHA"
           for _ in {1..80}; do
             # A pull request can have the same commit, but is not a check of main.
             result=$(gh api "$runs" --jq '[.workflow_runs[] | select(.event != "pull_request")]
@@ -304,7 +304,7 @@ jobs:
       deployments: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/site.yml
+    uses: ./.github/workflows/publish-project-website.yml
     with:
       closed-test: ${{ needs.google-play-test.outputs.version }}
 

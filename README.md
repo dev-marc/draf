@@ -1,8 +1,8 @@
 # Draf
 
-[![Publish Android App](https://github.com/dev-marc/draf/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/android.yml)
-[![Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security.yml)
-[![Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
+[![Publish Android App](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml)
+[![Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml)
+[![Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
 [![Google Play closed test](https://draf.run/badges/closed-test.svg)](https://play.google.com/apps/testing/run.draf.app)
 ![Google Play production](https://draf.run/badges/production.svg)
@@ -54,8 +54,8 @@ debugging activities that people choose to send. It never gives access to other 
   has the full list (SBOM), and a signed statement that GitHub built the APK from this code.
 
 A serious finding stops a new release, and the badge of that check at the top turns red. The runs of
-[Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security.yml) and
-[Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml) show the latest
+[Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml) and
+[Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml) show the latest
 results; sign in to GitHub to read their logs. The checks find known problems; they cannot
 prove that there are none.
 [ADR 006](.docs/adr/adr-006-security-checks-gate-releases.md) has the exact rules.
