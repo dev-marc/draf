@@ -1,11 +1,10 @@
 # Intent: Statistics by type, gear and label, in version 1.4.1
 
 - **ID:** intent-037
-- **Status:** draft. A first version, only for labels, was approved on 2026-12-29. The owner then asked for the same page for types and gear,
-  a chart and a filter on time
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29. This replaces an earlier approval on the same day, of a version with only labels
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md) and
   [ADR 016](../../adr/adr-016-one-branch-per-version.md). No new ADR
 - **Builds on:** [intent-034](../intent-034-version-1-4-1/intent.md) (labels) and [intent-035](../intent-035-gear/intent.md) (gear and the
