@@ -1,10 +1,10 @@
 # Intent: Styles for the shared image, in version 1.4.1
 
 - **ID:** intent-036
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** open
-- **Approval date:** open
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29
 - **Relevant ADRs:** [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md),
   [ADR 013](../../adr/adr-013-type-of-activity-is-always-shared.md), [ADR 014](../../adr/adr-014-description-is-shared-by-choice.md) and
   [ADR 016](../../adr/adr-016-one-branch-per-version.md). Also ADR 018 (labels) and ADR 019 (gear), which come with intent-034 and
