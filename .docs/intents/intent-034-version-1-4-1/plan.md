@@ -41,3 +41,10 @@
 ## Verify
 
 Unit and interface tests, the scripts for the website and store images, and the real screens in a browser through `react-native-web`, at 320 and 360 wide.
+
+## Result
+
+- `reviewer` and `tester` approve, after two fix attempts. The tester found lines that no test guarded, and the reviewer a difference from mockup 5. All fixed.
+- Passed: 509 unit and 336 interface tests of the app, and 100 of the scripts.
+- Not tested on a phone. The steps for the owner are in the QA report.
+- Pull request: [dev-marc/draf#33](https://github.com/dev-marc/draf/pull/33).
