@@ -70,7 +70,7 @@ function sharedImage(t, locale, language) {
 <g transform="translate(60 26) scale(2.5)"><path d="${ACTIVITY_ICONS[run.type]}" fill="none" stroke="${colors.limeText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
 ${text(142, 69, 36, run.name, 'font-weight="800"')}${text(1020, 69, 36, formatDate(at, 0, locale), 'text-anchor="end"')}
 <g transform="translate(60 104) scale(2)"><path d="${GEAR_ICONS[GEAR.kind]}" fill="none" stroke="${colors.limeText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
-${text(124, 139, 30, GEAR.name, 'font-weight="800"')}
+${text(120, 139, 30, GEAR.name, 'font-weight="800"')}
 ${text(60, 202, 30, words.slice(0, middle).join(' '))}${text(60, 240, 30, words.slice(middle).join(' '))}
 <svg x="0" y="273" width="1080" height="797">${map([0, 0, 443, 355], `${route(ROUTE, 9, 4.1)}
 <rect x="${start[0] - 8.6}" y="${start[1] - 8.6}" width="17.2" height="17.2" fill="${colors.lime}" stroke="${colors.bg}" stroke-width="2.5"/><circle cx="${finish[0]}" cy="${finish[1]}" r="8.6" fill="${colors.ink}" stroke="${colors.bg}" stroke-width="2.5"/>`)}</svg>

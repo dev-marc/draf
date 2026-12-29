@@ -196,8 +196,7 @@ function Screen() {
   }
 
   function leaveSettings() {
-    // Gear can be changed in the settings.
-    if (opened) setOpened(finishedRun(opened.id) ?? opened);
+    // It can be changed in the settings. An open activity reads its gear again by itself.
     setGear(currentGear(gear));
     setPage(settingsFrom);
     setSettingsFrom(null);

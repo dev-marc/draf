@@ -15,7 +15,8 @@ export const FOOTER = 92;
 /** The gear below the strip: its icon with the name beside it. */
 export const GEAR_ICON = 48;
 export const GEAR_SIZE = 30;
-export const GEAR_NAME_LEFT = SIDE + GEAR_ICON + 16;
+/** Leaves enough for the widest name in Latin letters. */
+export const GEAR_NAME_LEFT = SIDE + GEAR_ICON + 12;
 export const GEAR_NAME_SPACE = IMAGE.width - SIDE - GEAR_NAME_LEFT;
 /** Between the gear and what follows. */
 const BELOW_GEAR = 20;

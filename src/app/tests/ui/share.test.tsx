@@ -358,6 +358,28 @@ describe('the image', () => {
     expect([app.drawn().texts.includes('Flash'), app.drawn().paths.includes(GEAR_ICONS.racebike), app.drawn().texts.includes('Windy.')]).toEqual([false, false, true]);
   });
 
+  it('has hidden gear too, by its kind without a name, and cuts a name that is too wide', async () => {
+    const withGear = (name: string | null) => {
+      const phone = phoneWith(3000, false);
+      const store = createSqlRunStore(phone.db);
+      const gear = store.saveGear({ id: 'g', kind: 'racebike', name, startKm: 0 }, T0);
+      store.editRun('run-1', { type: 'road', name: null, description: null, gear }, null, T0);
+      store.setGearHidden('g', true, T0 + 1);
+      return phone;
+    };
+    const texts = async (name: string | null) => {
+      const app = await making(withGear(name));
+      await app.open();
+      await app.layout();
+      const drawn = app.drawn().texts as string[];
+      await closeApp();
+      return drawn;
+    };
+    expect(await texts(null)).toContain('Road bike');
+    const cut = (await texts('🐴'.repeat(30))).find((word) => word.startsWith('🐴'))!;
+    expect([cut.endsWith('…'), [...cut].length < 30]).toEqual([true, true]);
+  });
+
   it('has at most four lines of the description, and none when it is off or not there', async () => {
     const described = (description: string | null) => {
       const phone = phoneWith(3000, false);

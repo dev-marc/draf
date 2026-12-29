@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../src/core/analysis/route';
-import { backgroundSize, BORDER, FIGURE_SIZE, fitText, FOOTER, IMAGE, IMAGE_SPACE, layoutImage, LINE_HEIGHT, MAX_LINES, placeRoute, textWidth, wrapText } from '../../src/core/shareImage';
+import { backgroundSize, BORDER, FIGURE_SIZE, fitText, FOOTER, GEAR_NAME_SPACE, GEAR_SIZE, IMAGE, IMAGE_SPACE, layoutImage, LINE_HEIGHT, MAX_LINES, placeRoute, textWidth, wrapText } from '../../src/core/shareImage';
 import { FIRST_CHOICES, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
 
 const BOX = { width: 1080, height: 700 };
@@ -48,6 +48,10 @@ it('never draws a line across a pause', () =>
 it('has no map without a line', () => {
   expect(placeRoute([], 3, BOX)).toBeNull();
   expect(placeRoute([point(52, 4), point(52, 4)], 3, BOX)).toBeNull();
+});
+
+it('has room for a name of gear of 30 characters, also the widest', () => {
+  for (const name of ['W'.repeat(30), 'Snelle blauwe hardloopschoenen']) expect(fitText(name, GEAR_SIZE, GEAR_NAME_SPACE)).toBe(name);
 });
 
 describe('the layout', () => {

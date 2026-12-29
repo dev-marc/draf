@@ -163,6 +163,7 @@ describe('editing an activity', () => {
     });
     const app = await start(phone);
     await app.openActivity();
+    expect(app.screen.queryByLabelText('Gear: Old')).not.toBeNull();
     await app.tap(en.edit.title);
     expect(app.chosen()).toBe('Old');
     await app.type(en.edit.name, 'Hills');
@@ -173,6 +174,15 @@ describe('editing an activity', () => {
     await app.tap(en.edit.save);
     expect(store.listFinished()[0]!.gear).toBeNull();
   });
+});
+
+it('shows a long name completely in the row with what is chosen', async () => {
+  const name = 'Snelle blauwe hardloopschoenen';
+  const { phone } = phoneWith((store, add) => add(1, 'road', save(store, 's', 'shoes', name)));
+  const app = await start(phone);
+  await app.tap('Go');
+  // On a small phone it needs three lines, so the number of lines has no limit.
+  expect(app.screen.getByText(name).props.numberOfLines).toBeUndefined();
 });
 
 describe('statistics', () => {
@@ -244,6 +254,60 @@ describe('statistics', () => {
   });
 });
 
+it('changes only the kind, and nothing after Cancel', async () => {
+  const { phone, store } = phoneWith((of) => { save(of, 'b', 'bike', 'Blue', 5); });
+  const app = await start(phone);
+  await app.openTotals();
+  await app.tap(/^Blue, /);
+  await app.press('radio', 'Horse');
+  await app.type(text.name, 'Bella');
+  await app.tap(text.cancel);
+  expect(store.listGear()[0]).toMatchObject({ kind: 'bike', name: 'Blue' });
+  await app.tap(/^Blue, /);
+  await app.press('radio', 'Horse');
+  await app.tap(text.save);
+  expect(store.listGear()[0]).toMatchObject({ kind: 'horse', name: 'Blue', startKm: 5 });
+});
+
+it('says what is chosen and shown for a screen reader', async () => {
+  const { phone } = phoneWith((store, add) => {
+    add(1, 'road', save(store, 'b', 'bike'));
+    save(store, 's', 'shoes');
+    store.setGearHidden('s', true, 2);
+  });
+  const app = await start(phone);
+  const checked = (role: 'radio' | 'switch', name: string) => app.screen.getByRole(role, { name }).props.accessibilityState.checked as boolean;
+  await app.tap('Go');
+  await app.tap(/^Gear: /);
+  expect([checked('radio', 'None'), checked('radio', 'Bike')]).toEqual([false, true]);
+  await app.tap(text.cancel);
+  await app.back();
+  await app.openSettings();
+  expect([checked('switch', 'Show Bike'), checked('switch', 'Show Shoes')]).toEqual([true, false]);
+});
+
+describe('files', () => {
+  it.each([['Blue', 'en_US', 'Blue'], [null, 'en_US', 'Bike'], [null, 'nl_NL', 'Fiets']])('have the gear %s on a phone in %s as %s, in one GPX file and in an export', async (name, language, words) => {
+    const phone = phoneWithRoute(name);
+    phone.language = language;
+    const { activity, backup } = language === 'nl_NL' ? nl : en;
+    const app = await start(phone);
+    const shared = () => phone.files.get(app.native.expoSharing.shareAsync.mock.calls.at(-1)![0])!.content;
+    const keywords = `<keywords>${words}</keywords>`;
+    await app.fireEvent.press(app.screen.getAllByRole('button', { name: / 2026 \d\d:\d\d, / })[0]!);
+    await app.wait(0);
+    await app.fromMenu(activity.download);
+    expect(shared()).toContain(keywords);
+    await app.back();
+    await app.tap((language === 'nl_NL' ? nl : en).settings.title);
+    await app.tap(/^Export, /);
+    await app.fireEvent.press(app.screen.getByRole('switch', { name: backup.protect }));
+    await app.tap(backup.make);
+    await app.tap(/^(Share|Delen)$/);
+    expect((JSON.parse(shared().slice(2)) as { entries: Record<string, string> }).entries['run-001.gpx']).toContain(keywords);
+  });
+});
+
 describe('the settings', () => {
   it('hides and shows each piece, and counts them', async () => {
     const { phone, store } = phoneWith((of) => {
@@ -282,9 +346,9 @@ describe('the settings', () => {
 });
 
 /** With a route, so that the activity has a link to the settings. */
-function phoneWithRoute() {
+function phoneWithRoute(name: string | null = 'Blue') {
   const { phone, store } = phoneWith(() => {});
-  store.createRun(newRun({ id: 'r', gear: save(store, 'b', 'bike', 'Blue') }));
+  store.createRun(newRun({ id: 'r', gear: save(store, 'b', 'bike', name) }));
   for (let i = 0; i < 1200; i++) store.appendFix('r', 0, fixAt(i * 1000, i * 3));
   store.finish('r', newRun().startedAt + 1_200_000, { elapsedMs: 1_200_000, distanceM: 3600, pointCount: 1200 });
   return phone;

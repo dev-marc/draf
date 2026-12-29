@@ -95,7 +95,7 @@ export function GearForm({ gear, onSaved, onDeleted, onClose }: Props) {
       </View>
       {problem && <Notice error texts={[t(problem)]} />}
       <Button title={t('gear.save')} kind="primary" onPress={save} />
-      {gear && <Button title={t('gear.delete')} onPress={() => setIsDeleting(true)} />}
+      {gear && <Button title={t('gear.delete')} kind="danger" onPress={() => setIsDeleting(true)} />}
       <Button title={t('gear.cancel')} onPress={onClose} />
     </Dialog>
   );

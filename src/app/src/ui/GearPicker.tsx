@@ -60,7 +60,7 @@ export function GearPicker({ gear, onChoose, disabled = false }: Props) {
         onPress={() => setOpen('list')} style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
         {gear && <GearIcon kind={gear.kind} color={colors.limeText} size={28} />}
-        <Body style={[styles.text, styles.strong]} numberOfLines={2}>{name}</Body>
+        <Body style={[styles.text, styles.strong]}>{name}</Body>
         <Arrow down />
       </Pressable>
       {open === 'list' && (
