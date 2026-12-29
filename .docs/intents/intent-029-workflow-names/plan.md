@@ -49,6 +49,6 @@ Intent: [intent.md](intent.md)
 - Known limits: no test compares the concurrency groups of the store listing and production, or searches guides and messages for old names.
 
 **File names, added later:** all 92 script tests pass, two of them new: the build number, and the file names with the links to them. `reviewer` and
-`tester` check this again.
+`tester` approve. The tests find an old file name in a link or a lookup, but not in plain text or a message.
 
 Pull request: [dev-marc/draf#30](https://github.com/dev-marc/draf/pull/30)
