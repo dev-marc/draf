@@ -1,4 +1,4 @@
-// Makes the badges in the README with the versions of Draf in Google Play. The website hosts them.
+// Makes the badge in the README with the version of Draf in the closed test of Google Play. The website hosts it.
 //   node scripts/badges.mjs <folder of the website>
 // A job that sent a version links its deployment at GitHub to that release. A failed or skipped upload has no such link.
 // So the last link tells the version, also after a release was deleted. See .docs/intents/intent-031-google-play-badges/.
@@ -8,9 +8,8 @@ import { pathToFileURL } from 'node:url';
 
 /** `sent` has the version that this same run just sent, because GitHub can record that a moment later. */
 export const BADGES = [
-  { file: 'closed-test.svg', label: 'Google Play closed test', environment: 'google-play-test', sent: 'CLOSED_TEST' },
-  // The job of the store page has the same environment, but never a link to a release.
-  { file: 'production.svg', label: 'Google Play production', environment: 'google-play', sent: 'PRODUCTION' },
+  // The jobs for signing and the store page have the same environment, but never a link to a release.
+  { file: 'closed-test.svg', label: 'Google Play closed test', environment: 'Google Play Store', sent: 'CLOSED_TEST' },
 ];
 
 const VERSION = /^\d+\.\d+\.\d+$/;
@@ -26,7 +25,7 @@ export function newest(...versions) {
 export async function lastSent(get, repository, environment) {
   const link = `https://github.com/${repository}/releases/tag/v`;
   for (let page = 1; ; page += 1) {
-    const deployments = await get(`/repos/${repository}/deployments?environment=${environment}&per_page=100&page=${page}`);
+    const deployments = await get(`/repos/${repository}/deployments?environment=${encodeURIComponent(environment)}&per_page=100&page=${page}`);
     for (const { id } of deployments) {
       // A newer deployment makes this one inactive, but its earlier status stays in the list.
       const statuses = await get(`/repos/${repository}/deployments/${id}/statuses?per_page=100`);

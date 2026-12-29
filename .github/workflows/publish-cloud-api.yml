@@ -1,0 +1,88 @@
+# Publishes the Cloud API to cloud.draf.run after a version is merged to main. The token of Azure is a secret of the GitHub environment
+# "Cloud API", which accepts only main. See infra/README.md and .docs/adr/adr-017-cloud-api-without-shared-runs.md.
+name: Publish Cloud API
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Publishes the newest main, for example after Azure had a problem.
+
+permissions: {}
+
+concurrency:
+  group: publish-cloud-api
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Find the version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: version
+        uses: ./.github/actions/merged-version
+
+  security:
+    name: Wait for the code scan
+    needs: version
+    if: needs.version.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/wait-for-code-scan
+
+  build:
+    name: Build
+    needs: version
+    if: needs.version.outputs.version != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-cloud-api.yml
+
+  publish:
+    name: Publish to Azure
+    needs: [security, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    environment:
+      name: Cloud API
+      url: https://cloud.draf.run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - env:
+          TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::error::The environment Cloud API has no AZURE_STATIC_WEB_APPS_API_TOKEN. See infra/README.md."; exit 1; fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloud
+          path: cloud
+      - uses: ./.github/actions/publish-to-azure
+        with:
+          token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+      - name: Check that the API answers, without writing anything
+        run: |
+          for _ in {1..6}; do
+            if node scripts/check-cloud.mjs https://cloud.draf.run reachable; then exit 0; fi
+            sleep 20
+          done
+          exit 1

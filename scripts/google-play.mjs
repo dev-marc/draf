@@ -1,8 +1,8 @@
-// Uploads Draf to Google Play. See .docs/adr/adr-015-github-uploads-to-google-play.md and docker/android-build/README.md.
-//   node scripts/google-play.mjs test <aab> <build> <version>  puts a release in the closed test
-//   node scripts/google-play.mjs store-changes                 tells whether the store page at Google differs from src/store/
-//   node scripts/google-play.mjs store                         puts src/store/ on the store page
-//   node scripts/google-play.mjs production <version>          moves that version from the closed test to production
+// Uploads Draf to Google Play. See .docs/adr/adr-015-github-uploads-to-google-play.md, adr-016-one-branch-per-version.md and docker/android-build/README.md.
+//   node scripts/google-play.mjs release <aab> <build> <version> <store page>  puts a release in the closed test, with what
+//                                                                              changed on the store page
+//   node scripts/google-play.mjs store <store page>                            only sends what changed on the store page
+// The store page is the folder that scripts/store-images.mjs makes. Only the owner moves a version to production, in the Play Console.
 //
 // The key of the service account is in GOOGLE_PLAY_KEY. Never print it, the access token, or a whole answer of Google.
 import { createSign } from 'node:crypto';
@@ -133,36 +133,42 @@ function isThere({ releases = [] }, build, where) {
   return false;
 }
 
-const NO_ACCESS = 'Google may not have given production access yet: see the Dashboard in the Play Console.';
-
 async function trackOf({ call }, name) {
   const { tracks = [] } = await call('the list of tracks', 'GET', '/tracks');
   const track = tracks.find((one) => one.track === name);
   if (!track) {
     throw new Error(`Google Play has no track "${name}". It has: ${oneLine(tracks.map((one) => one.track).join(', ')) || 'none'}. `
-      + (name === TEST_TRACK ? 'For another closed test, change TEST_TRACK in scripts/google-play.mjs.' : NO_ACCESS));
+      + 'For another closed test, change TEST_TRACK in scripts/google-play.mjs.');
   }
   return track;
 }
 
 const notesOf = (pages) => Object.entries(pages).map(([language, { releaseNotes }]) => ({ language, text: releaseNotes }));
 
-/** Puts the bundle of a GitHub release in the closed test. Running it again after it worked changes nothing. */
-export const uploadToTest = (edit, { aab, build, version, pages }) =>
-  edit(async (change) => {
-    if (isThere(await trackOf(change, TEST_TRACK), build, 'The closed test')) return `Build ${build} is already in the closed test.`;
-    const { bundles = [] } = await change.call('the list of bundles', 'GET', '/bundles');
-    // Uploaded by hand before, for example to the internal test. Google refuses the same number twice.
-    if (!bundles.some(({ versionCode }) => versionCode === build)) {
-      const { versionCode } = await change.upload('the app bundle', '/bundles', aab, 'application/octet-stream');
-      if (versionCode !== build) throw new Error(`Google read build ${versionCode} from the app bundle, not ${build}.`);
-    }
-    await change.call('the release in the closed test', 'PUT', `/tracks/${TEST_TRACK}`, {
-      json: { track: TEST_TRACK, releases: [{ name: version, status: 'completed', versionCodes: [String(build)], releaseNotes: notesOf(pages) }] },
-    });
-    await change.commit();
-    return `Draf ${version}, build ${build}, is sent to the closed test. Google may review it first.`;
+/** Puts the bundle in the closed test, and tells whether anything changed. */
+async function putInTest(change, { aab, build, version, pages }) {
+  if (isThere(await trackOf(change, TEST_TRACK), build, 'The closed test')) return false;
+  const { bundles = [] } = await change.call('the list of bundles', 'GET', '/bundles');
+  // Uploaded by hand before, for example to the internal test. Google refuses the same number twice.
+  if (!bundles.some(({ versionCode }) => versionCode === build)) {
+    const { versionCode } = await change.upload('the app bundle', '/bundles', aab, 'application/octet-stream');
+    if (versionCode !== build) throw new Error(`Google read build ${versionCode} from the app bundle, not ${build}.`);
+  }
+  await change.call('the release in the closed test', 'PUT', `/tracks/${TEST_TRACK}`, {
+    json: { track: TEST_TRACK, releases: [{ name: version, status: 'completed', versionCodes: [String(build)], releaseNotes: notesOf(pages) }] },
   });
+  return true;
+}
+
+const testText = (isNew, { build, version }) => (isNew
+  ? `Draf ${version}, build ${build}, is sent to the closed test. Google may review it first.` : `Build ${build} is already in the closed test.`);
+
+/** Running it again after it worked changes nothing. */
+export const uploadToTest = (edit, app) => edit(async (change) => {
+  const isNew = await putInTest(change, app);
+  if (isNew) await change.commit();
+  return testText(isNew, app);
+});
 
 const FIELDS = { title: 'title', shortDescription: 'short description', fullDescription: 'full description' };
 const sameText = (a = '', b = '') => a.replaceAll('\r\n', '\n').trim() === b;
@@ -187,64 +193,60 @@ async function compare({ call }, pages) {
 const linesOf = (differences) => differences.flatMap(({ language, fields, types }) =>
   [...fields.map((field) => FIELDS[field]), ...types].map((what) => `${LANGUAGES[language]}: ${what}`));
 
-export const storeChanges = (edit, { pages }) => edit(async (change) => linesOf(await compare(change, pages)));
-
-export const updateStore = (edit, { pages }) =>
-  edit(async (change) => {
-    const differences = await compare(change, pages);
-    const lines = linesOf(differences);
-    if (lines.length === 0) return 'The store page is already up to date.';
-    let isOther = false;
-    for (const { language, isNew, fields, types } of differences) {
-      const page = pages[language];
-      if (fields.length > 0) {
-        // PATCH leaves the video alone, which is not in src/store/.
-        await change.call(`the texts in ${LANGUAGES[language]}`, isNew ? 'PUT' : 'PATCH', `/listings/${language}`, {
-          json: { language, ...Object.fromEntries(fields.map((field) => [field, page[field]])) },
-        });
-      }
-      for (const type of types) {
-        await change.call('to replace the images', 'DELETE', `/listings/${language}/${type}`);
-        // One at a time: Google shows them in the order in which they arrive.
-        for (const { path, bytes, sha256 } of page.images[type]) {
-          const { image } = await change.upload(path, `/listings/${language}/${type}`, bytes, 'image/png');
-          if (image?.sha256 !== sha256) isOther = true;
-        }
-      }
-    }
-    await change.commit();
-    return `These are sent to the store page. Google may review them first.\n${lines.map((line) => `- ${line}`).join('\n')}${isOther
-      ? '\n\nGoogle gives an image another fingerprint than the file has, so the next check will see all images as changed.' : ''}`;
-  });
-
-/** By this script a release is called "1.3.7", and by the Play Console "50 (1.3.7)". */
-const isVersion = ({ name, versionCodes = [] }, version) =>
-  name === version || versionCodes.some((code) => name === `${code} (${version})`);
-
-export const moveToProduction = (edit, { version }) =>
-  edit(async (change) => {
-    const { releases = [] } = await trackOf(change, TEST_TRACK);
-    const release = releases.find((one) => one.status === 'completed' && isVersion(one, version));
-    if (!release) {
-      const names = oneLine(releases.map(({ name, status }) => `${name} (${status})`).join(', '));
-      throw new Error(`Draf ${version} is not in the closed test. It has: ${names || 'nothing'}.`);
-    }
-    try {
-      const build = buildOf(release);
-      if (isThere(await trackOf(change, 'production'), build, 'Production')) return `Draf ${version} is already in production.`;
-      const { name, versionCodes, releaseNotes } = release;
-      await change.call('the release in production', 'PUT', '/tracks/production', {
-        json: { track: 'production', releases: [{ name, status: 'completed', versionCodes, releaseNotes }] },
+/** Puts what differs on the store page. Returns nothing if it is up to date, or else what was changed. */
+async function putStore(change, pages) {
+  const differences = await compare(change, pages);
+  const lines = linesOf(differences);
+  if (lines.length === 0) return null;
+  let isOther = false;
+  for (const { language, isNew, fields, types } of differences) {
+    const page = pages[language];
+    if (fields.length > 0) {
+      // PATCH leaves the video alone, which is not in src/store/.
+      await change.call(`the texts in ${LANGUAGES[language]}`, isNew ? 'PUT' : 'PATCH', `/listings/${language}`, {
+        json: { language, ...Object.fromEntries(fields.map((field) => [field, page[field]])) },
       });
-      await change.commit();
-      return `Draf ${version}, build ${build}, is sent to production. Google may review it first.`;
-    } catch (error) {
-      if (error instanceof PlayError && [400, 403].includes(error.status) && !/review/i.test(error.message)) {
-        error.message = `${error.message.replace(/\.$/, '')}. ${NO_ACCESS}`;
-      }
-      throw error;
     }
-  });
+    for (const type of types) {
+      await change.call('to replace the images', 'DELETE', `/listings/${language}/${type}`);
+      // One at a time: Google shows them in the order in which they arrive.
+      for (const { path, bytes, sha256 } of page.images[type]) {
+        const { image } = await change.upload(path, `/listings/${language}/${type}`, bytes, 'image/png');
+        if (image?.sha256 !== sha256) isOther = true;
+      }
+    }
+  }
+  return `These are sent to the store page. Google may review them first.\n${lines.map((line) => `- ${line}`).join('\n')}${isOther
+    ? '\n\nGoogle gives an image another fingerprint than the file has, so the next check will see all images as changed.' : ''}`;
+}
+
+const UP_TO_DATE = 'The store page is already up to date.';
+
+export const updateStore = (edit, { pages }) => edit(async (change) => {
+  const text = await putStore(change, pages);
+  if (text) await change.commit();
+  return text ?? UP_TO_DATE;
+});
+
+/**
+ * The app and the store page go in one change, because Google refuses a second one while it reviews the first. If the store page
+ * fails, the testers still get the app. `storeError` then tells why.
+ */
+export async function sendRelease(edit, { problems, ...app }) {
+  let storeError;
+  try {
+    mustBeRight(problems);
+    return { text: await edit(async (change) => {
+      const isNew = await putInTest(change, app);
+      const store = await putStore(change, app.pages);
+      if (isNew || store) await change.commit();
+      return `${testText(isNew, app)}\n\n${store ?? UP_TO_DATE}`;
+    }) };
+  } catch (error) {
+    storeError = error.message;
+  }
+  return { text: await uploadToTest(edit, app), storeError };
+}
 
 /** In the log, and on the page of the workflow. */
 function reportTo(summary, text) {
@@ -256,34 +258,22 @@ function reportTo(summary, text) {
 export async function main([command, ...args], env = process.env, google = {}) {
   const { GOOGLE_PLAY_KEY: key, GITHUB_OUTPUT: output } = env;
   const report = (text) => reportTo(env.GITHUB_STEP_SUMMARY, text);
-  const [first, build, version] = args;
-  /** For the badge in the README. Only written after Google accepted it. */
-  const sent = (name) => output && appendFileSync(output, `version=${name}\n`);
-  const isRight = { test: args.length === 3 && /^[1-9]\d*$/.test(build), 'store-changes': true, store: true, production: /^\d+\.\d+\.\d+$/.test(first) };
-  if (!isRight[command]) throw new Error('Use: test <aab> <build> <version>, store-changes, store or production <version>, such as 1.3.7.');
-  if (!key) {
-    const text = 'GOOGLE_PLAY_KEY is not set, so nothing goes to Google Play. See docker/android-build/README.md.';
-    // What the owner started by hand must not look as if it worked.
-    if (command === 'store' || command === 'production') throw new Error(text);
-    console.log(`::notice::${text}`);
+  const isRight = { release: args.length === 4 && /^[1-9]\d*$/.test(args[1]) && /^\d+\.\d+\.\d+$/.test(args[2]), store: args.length === 1 };
+  if (!isRight[command]) throw new Error('Use: release <aab> <build> <version> <store page>, or store <store page>.');
+  if (!key) throw new Error('GOOGLE_PLAY_KEY is not set, so nothing goes to Google Play. See docker/android-build/README.md.');
+  const { pages, problems } = readStore(args.at(-1));
+  const edit = await connect({ key, ...google });
+  if (command === 'store') {
+    mustBeRight(problems);
+    report(await updateStore(edit, { pages }));
     return;
   }
-  const { pages, problems } = readStore();
-  if (command !== 'production') mustBeRight(problems);
-  const edit = await connect({ key, ...google });
-  if (command === 'test') {
-    report(await uploadToTest(edit, { aab: readFileSync(first), build: Number(build), version, pages }));
-    sent(version);
-  } else if (command === 'store') report(await updateStore(edit, { pages }));
-  else if (command === 'production') {
-    report(await moveToProduction(edit, { version: first }));
-    sent(first);
-  } else {
-    const lines = await storeChanges(edit, { pages });
-    report(lines.length ? `The store page changes after your approval:\n${lines.map((line) => `- ${line}`).join('\n')}`
-      : 'The store page at Google is up to date.');
-    if (output) appendFileSync(output, `changed=${lines.length > 0}\n`);
-  }
+  const [aab, build, version] = args;
+  const { text, storeError } = await sendRelease(edit, { aab: readFileSync(aab), build: Number(build), version, pages, problems });
+  report(text);
+  if (storeError) report(`The store page was not sent. The next job tries it again. ${storeError}`);
+  // The version is for the badge in the README. Only written after Google accepted it.
+  if (output) appendFileSync(output, `version=${version}\nstore=${storeError ? 'failed' : 'sent'}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

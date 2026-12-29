@@ -1,14 +1,14 @@
 // Checks the manifest of the built app against .docs/designs/android-app-v1.md (sections 2, 8 and 9).
-// Usage: node check-manifest.mjs <aapt2> <apk>. Permissions are checked in sign.sh.
+// Usage: node check-manifest.mjs <aapt2> <apk> <package>. Permissions are checked in sign.sh.
 import { execFileSync } from 'node:child_process';
 
-const [aapt2, apk] = process.argv.slice(2);
+const [aapt2, apk, app] = process.argv.slice(2);
 const ANDROID = 'http://schemas.android.com/apk/res/android:';
 const COMPONENTS = ['activity', 'activity-alias', 'service', 'receiver', 'provider'];
 const LOCATION_SERVICE = 'expo.modules.location.next.locationForegroundService.LocationForegroundService';
 // ProfileInstallReceiver comes from androidx and only accepts callers with the system permission DUMP.
 const MAY_BE_EXPORTED = [
-  'activity run.draf.app.MainActivity',
+  `activity ${app}.MainActivity`,
   'receiver androidx.profileinstaller.ProfileInstallReceiver',
 ];
 const DOMAINS = [

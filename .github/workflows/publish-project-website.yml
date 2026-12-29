@@ -1,5 +1,5 @@
-# Publishes src/site/ with the latest release to GitHub Pages. publish-android-app.yml also calls this after a release,
-# and publish-google-play-production.yml after a version went to production. It also has the badges with the versions in Google Play.
+# Publishes src/site/ with the latest release to draf.run, with GitHub Pages. publish-play-store-alpha.yml calls this after the release
+# of a version. A merge of only website changes publishes the website by itself. It also hosts the badge with the version in Google Play.
 # See .docs/adr/adr-004-github-pages-project-site.md.
 name: Publish Project Website
 
@@ -16,11 +16,11 @@ on:
       - .github/workflows/publish-project-website.yml
   workflow_dispatch:
   workflow_call:
-    inputs: # The version that the same run just sent to Google Play. Empty if it sent none.
-      closed-test:
-        type: string
-        default: ''
-      production:
+    inputs:
+      is-release:
+        type: boolean
+        default: false
+      closed-test: # The version that the same run just sent to Google Play. Empty if it sent none.
         type: string
         default: ''
 
@@ -39,6 +39,7 @@ jobs:
     permissions:
       contents: read
       deployments: read
+      pull-requests: read
     outputs:
       ready: ${{ steps.release.outputs.ready }}
     steps:
@@ -47,7 +48,12 @@ jobs:
           persist-credentials: false
           ref: main # Not the commit of a slow app build, which could bring back an older page.
       - run: node --test scripts/site.test.mjs scripts/badges.test.mjs
+      # The page of a version waits for its release: publish-play-store-alpha.yml then calls this workflow.
+      - id: merged
+        if: github.event_name == 'push' && !inputs.is-release
+        uses: ./.github/actions/merged-version
       - id: release
+        if: steps.merged.outputs.version == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -65,7 +71,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CLOSED_TEST: ${{ inputs.closed-test }}
-          PRODUCTION: ${{ inputs.production }}
         run: node scripts/badges.mjs "$RUNNER_TEMP/site"
       - if: steps.release.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
@@ -81,7 +86,7 @@ jobs:
       pages: write
       id-token: write
     environment:
-      name: github-pages
+      name: Project Website
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy

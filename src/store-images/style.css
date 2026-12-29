@@ -1,0 +1,56 @@
+/* Sizes on the phone are those of the app, in src/app/src/ui/. */
+@font-face { font-family: Anton; src: url(../site/fonts/anton-400.woff2); }
+@font-face { font-family: Archivo; font-weight: 400; src: url(../site/fonts/archivo-400.woff2); }
+@font-face { font-family: Archivo; font-weight: 800; src: url(../site/fonts/archivo-800.woff2); }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); color: var(--ink); font: 400 16px/24px Archivo; font-synthesis: none; }
+body.lime { background: var(--lime); color: var(--onLime); }
+h1 { width: max-content; margin: 80px 0 0 82px; font: 400 104px/112px Anton; text-transform: uppercase; transform: skewX(-8deg); transform-origin: left bottom; white-space: nowrap; }
+h1 span { display: block; color: var(--limeText); }
+.lime h1 span { color: inherit; }
+.sub { width: max-content; margin: 32px 0 0 82px; font-size: 38px; line-height: 46px; white-space: nowrap; }
+.phone { position: absolute; left: 130px; top: 446px; width: 820px; height: 1600px; border: 14px solid var(--line); border-radius: 80px; background: var(--bg); color: var(--ink); overflow: hidden; }
+.lime .phone { border-color: var(--bg); }
+.screen { zoom: 2.2; padding-top: 14px; }
+.page { padding: 16px; display: grid; gap: 24px; }
+svg { display: block; }
+.display { font-family: Anton; line-height: 1.05; text-transform: uppercase; transform: skewX(-8deg); transform-origin: left bottom; white-space: nowrap; }
+.label { font-weight: 800; font-size: 13px; line-height: 16px; letter-spacing: .52px; text-transform: uppercase; }
+.lime-text { color: var(--limeText); }
+.muted { color: var(--inkMuted); }
+.small { font-size: 13px; line-height: 18px; }
+.row { display: flex; align-items: center; }
+.title { min-height: 48px; gap: 12px; }
+.grow { flex: 1; min-width: 0; }
+.card { padding: 16px; background: var(--surface); border: 1px solid var(--line); }
+.square { position: relative; width: 41px; height: 41px; margin-left: 8px; display: grid; place-items: center; border: 2px solid var(--lineStrong); }
+.square .back { position: absolute; left: 3px; top: 3px; }
+.square .front { position: absolute; right: 1px; bottom: 1px; padding: 1px; background: var(--bg); }
+.go { height: 41px; margin-left: 20px; margin-right: auto; padding: 0 16px; gap: 6px; background: var(--ctaBg); color: var(--ctaInk); }
+.go .label { font-size: 16px; }
+.wordmark i { display: block; height: 3px; margin-top: 4px; background: var(--limeText); transform: skewX(-30deg); }
+.button { min-height: 48px; padding: 8px 24px; justify-content: center; gap: 8px; background: var(--ctaBg); color: var(--ctaInk); }
+.button.large { min-height: 80px; }
+.button.large .label { font-size: 20px; line-height: 24px; }
+.strip { gap: 12px; min-height: 60px; padding: 8px 16px; }
+.strip b { display: block; font-size: 15px; line-height: 20px; }
+.strip b + b { font-size: 13px; line-height: 18px; }
+.live { position: relative; border-bottom: 4px solid var(--lime); }
+.map { width: 100%; height: 100%; }
+.credit { position: absolute; right: 0; bottom: 0; padding: 0 6px; background: #ffffffe0; color: #0b0b0c; font-size: 12px; line-height: 18px; }
+.figures { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; align-items: end; }
+.value { display: flex; align-items: flex-end; gap: 4px; }
+.muted + .value, .muted + .display { margin-top: 4px; }
+.types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.types div { height: 56px; display: grid; place-items: center; border: 2px solid var(--lineStrong); }
+.types .chosen { background: var(--lime); border-color: var(--lime); }
+.item { gap: 10px; padding: 12px 16px; }
+.item > svg { align-self: flex-start; }
+.item + .item { margin-top: -16px; }
+.arrow { width: 10px; height: 10px; border: solid var(--inkMuted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.month { width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid var(--lineStrong); opacity: .4; }
+.top { justify-content: space-between; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+.image { width: 281px; margin: 0 auto; border: 1px solid var(--lineStrong); }
+.switch { justify-content: space-between; gap: 16px; }
+.track { width: 36px; height: 20px; padding: 2px; border-radius: 10px; background: var(--lime); border: 2px solid var(--lime); }
+.track i { display: block; width: 12px; height: 12px; margin-left: 16px; border-radius: 6px; background: var(--onLime); }

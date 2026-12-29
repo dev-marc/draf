@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { connect, main, moveToProduction, PACKAGE, storeChanges, updateStore, uploadToTest } from './google-play.mjs';
+import { connect, main, PACKAGE, sendRelease, updateStore, uploadToTest } from './google-play.mjs';
 import { readStore } from './store.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -120,7 +120,7 @@ async function refuses(play, work, pattern) {
 
 test('uses the package name of the app', () => {
   const config = readFileSync(new URL('../src/app/app.config.ts', import.meta.url), 'utf8');
-  assert.equal(/^\s*package: '([^']+)'/m.exec(config)[1], PACKAGE);
+  assert.equal(/PULL_REQUEST === null \? \{ name: 'Draf', id: '([^']+)' \}/.exec(config)[1], PACKAGE);
 });
 
 test('puts a release in the closed test, with its notes in both languages', async () => {
@@ -154,7 +154,7 @@ test('refuses a bundle with another build number, and an unknown track', async (
 test('publishes nothing when any step fails', async () => {
   const listings = { 'en-US': { title: 'Old', images: { phoneScreenshots: [image('old')] } } };
   const setup = { listings, tracks: { alpha: [release(8, '1.3.8')], production: [] } };
-  const works = [(edit) => uploadToTest(edit, bundle(9)), (edit) => updateStore(edit, { pages }), (edit) => moveToProduction(edit, { version: '1.3.8' })];
+  const works = [(edit) => uploadToTest(edit, bundle(9)), (edit) => updateStore(edit, { pages })];
   for (const work of works) {
     const good = google(setup);
     await work(await good.connect());
@@ -169,11 +169,11 @@ test('publishes nothing when any step fails', async () => {
 test('leaves a running review alone, and says what to do', async () => {
   const refuse = (call) => (call.includes(':commit') ? error(400, 'In review', 'CHANGES_ALREADY_IN_REVIEW') : null);
   const setup = { refuse, tracks: { alpha: [release(8, '1.3.8')], production: [] } };
-  const pattern = /^(?!.*production access).*still reviewing an earlier change, so nothing was changed\. Run this job again/;
+  const pattern = /still reviewing an earlier change, so nothing was changed\. Run this job again/;
   const message = ({ message: text }) => pattern.test(text);
   await refuses(google(setup), (edit) => uploadToTest(edit, bundle(9)), message);
   await refuses(google(setup), (edit) => updateStore(edit, { pages }), message);
-  await refuses(google(setup), (edit) => moveToProduction(edit, { version: '1.3.8' }), message);
+  await refuses(google(setup), (edit) => sendRelease(edit, { ...bundle(9), problems: [] }), message);
 });
 
 test('sends only what differs to the store page, and keeps the order and the rest', async () => {
@@ -183,13 +183,8 @@ test('sends only what differs to the store page, and keeps the order and the res
     'de-DE': { title: 'Titel', images: {} },
   };
   const play = google({ listings });
-  assert.deepEqual(await storeChanges(await play.connect(), { pages }), ['English: short description', 'English: phoneScreenshots',
-    'Dutch: title', 'Dutch: short description', 'Dutch: full description', 'Dutch: icon', 'Dutch: phoneScreenshots']);
-  assert.ok(play.calls.every((call) => call.startsWith('GET') || call === 'POST /' || call === 'DELETE /'), 'looking changes nothing');
-  assert.equal(play.isOpen(), false);
-
-  play.calls.length = 0;
-  assert.match(await updateStore(await play.connect(), { pages }), /- English: short description\n- English: phoneScreenshots\n- Dutch: title/);
+  assert.deepEqual((await updateStore(await play.connect(), { pages })).split('\n').slice(1), ['- English: short description', '- English: phoneScreenshots',
+    '- Dutch: title', '- Dutch: short description', '- Dutch: full description', '- Dutch: icon', '- Dutch: phoneScreenshots']);
   assert.deepEqual(play.calls.filter((call) => /en-US/.test(call) && !call.startsWith('GET')), ['PATCH /listings/en-US', 'DELETE /listings/en-US/phoneScreenshots',
     'POST upload /listings/en-US/phoneScreenshots?uploadType=media', 'POST upload /listings/en-US/phoneScreenshots?uploadType=media']);
   const { listings: after } = play.live();
@@ -202,7 +197,6 @@ test('sends only what differs to the store page, and keeps the order and the res
   assert.deepEqual(after['de-DE'], listings['de-DE']);
 
   play.calls.length = 0;
-  assert.deepEqual(await storeChanges(await play.connect(), { pages }), []);
   assert.match(await updateStore(await play.connect(), { pages }), /already up to date/);
   assert.ok(!play.calls.some((call) => call.includes(':commit')));
 });
@@ -221,74 +215,97 @@ test('removes images at Google that are no longer on the store page', async () =
   const listings = Object.fromEntries(Object.entries(pages).map(([language, { releaseNotes: __, images, ...texts }]) =>
     [language, { ...texts, images: { ...images, sevenInchScreenshots: language === 'en-US' ? [image('tablet')] : [] } }]));
   const play = google({ listings });
-  assert.deepEqual(await storeChanges(await play.connect(), { pages }), ['English: sevenInchScreenshots']);
-  await updateStore(await play.connect(), { pages });
+  assert.match(await updateStore(await play.connect(), { pages }), /\n- English: sevenInchScreenshots$/);
   assert.equal(play.live().listings['en-US'].images.sevenInchScreenshots, undefined);
   assert.equal(play.live().listings['en-US'].images.phoneScreenshots.length, 2);
 });
 
+test('sends the app and the store page in one change, because Google reviews one at a time', async () => {
+  const play = google({ tracks: { alpha: [release(8, '1.3.8')], production: [release(5, '1.3.5')] } });
+  const { text, storeError } = await sendRelease(await play.connect(), { ...bundle(9), problems: [] });
+  assert.equal(storeError, undefined);
+  assert.match(text, /build 9, is sent to the closed test[^]*sent to the store page[^]*- Dutch: phoneScreenshots/);
+  assert.equal(play.calls.filter((call) => call.includes(':commit')).length, 1);
+  assert.deepEqual(play.live().tracks, { alpha: [release(9, '1.3.9', { releaseNotes: notes })], production: [release(5, '1.3.5')] });
+  assert.equal(play.live().listings['nl-NL'].title, 'Title nl-NL');
+
+  play.calls.length = 0;
+  assert.match((await sendRelease(await play.connect(), { ...bundle(9), problems: [] })).text, /already in the closed test[^]*already up to date/);
+  assert.ok(!play.calls.some((call) => call.includes(':commit') || call.startsWith('PUT')), 'running it again changes nothing');
+});
+
+test('the testers get the app when the store page fails', async () => {
+  const setup = { tracks: { alpha: [release(8, '1.3.8')] } };
+  const cases = [
+    [google({ ...setup, refuse: (call) => (call.includes('phoneScreenshots') ? error(400, 'Bad image') : null) }), [], /Bad image/],
+    [google(setup), ['en-US/phone has 0 screenshots.'], /has 0 screenshots/],
+  ];
+  for (const [play, problems, pattern] of cases) {
+    const { text, storeError } = await sendRelease(await play.connect(), { ...bundle(9), problems });
+    assert.match(text, /build 9, is sent to the closed test/);
+    assert.match(storeError, pattern);
+    assert.deepEqual([play.live().tracks.alpha[0].name, play.live().listings], ['1.3.9', {}]);
+  }
+  await refuses(google({ ...setup, refuse: (call) => (call.includes('/bundles') ? error(400, 'Bad bundle') : null) }),
+    (edit) => sendRelease(edit, { ...bundle(9), problems: [] }), /Bad bundle/);
+});
+
+/** The real store page, with the start of a PNG in place of the screenshots, which are not in the repository. */
+function storeFolder(folder) {
+  const store = join(folder, 'store');
+  cpSync(join(root, 'src/store'), store, { recursive: true });
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]), Buffer.from('IHDR'), Buffer.from([0, 0, 4, 56, 0, 0, 7, 128])]);
+  for (const language of ['en-US', 'nl-NL']) {
+    mkdirSync(join(store, language, 'phone'));
+    for (const name of ['1', '2']) writeFileSync(join(store, language, 'phone', `${name}.png`), png);
+  }
+  return store;
+}
+
 /** Runs the command as the workflows do, but with the imitation. Returns what it wrote for GitHub. */
-async function command(t, play, ...args) {
+async function command(t, play, name, change = () => {}) {
   const folder = mkdtempSync(join(tmpdir(), 'draf-play-'));
   const log = t.mock.method(console, 'log', () => {});
-  const before = process.cwd();
   try {
-    const [output, summary, aab] = ['output', 'summary', 'draf.aab'].map((name) => join(folder, name));
+    const [output, summary, aab] = ['output', 'summary', 'draf.aab'].map((file) => join(folder, file));
     writeFileSync(output, '');
     writeFileSync(summary, '');
     writeFileSync(aab, '9');
-    process.chdir(root);
-    await main(args.map((arg) => (arg === 'AAB' ? aab : arg)), { GOOGLE_PLAY_KEY: key, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary }, play.google);
+    const store = storeFolder(folder);
+    change(store);
+    await main(name === 'release' ? [name, aab, '9', '1.3.9', store] : [name, store],
+      { GOOGLE_PLAY_KEY: key, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary }, play.google);
     const written = { output: readFileSync(output, 'utf8'), summary: readFileSync(summary, 'utf8') };
     const all = JSON.stringify([written, log.mock.calls.map((call) => call.arguments)]);
     for (const secret of ['token-1', 'PRIVATE KEY']) assert.ok(!all.includes(secret));
     return written;
   } finally {
-    process.chdir(before);
     log.mock.restore();
     rmSync(folder, { recursive: true, force: true });
   }
 }
 
 test('the commands send the real store page and release to Google', async (t) => {
-  const { pages: real } = readStore(join(root, 'src/store'));
+  const { pages: real } = readStore(join(root, 'src/store'), false);
   const play = google();
-  assert.equal((await command(t, play, 'test', 'AAB', '9', '1.3.9')).output, 'version=1.3.9\n');
-  assert.equal((await command(t, play, 'test', 'AAB', '9', '1.3.9')).output, 'version=1.3.9\n', 'also when it is already there');
+  assert.equal((await command(t, play, 'release')).output, 'version=1.3.9\nstore=sent\n');
+  assert.equal((await command(t, play, 'release')).output, 'version=1.3.9\nstore=sent\n', 'also when it is already there');
   assert.deepEqual(play.live().tracks.alpha, [release(9, '1.3.9', { releaseNotes: Object.entries(real).map(([language, { releaseNotes: text }]) => ({ language, text })) })]);
-
-  const { output, summary } = await command(t, play, 'store-changes');
-  assert.equal(output, 'changed=true\n');
-  assert.match(summary, /after your approval:\n- English: title/);
-  assert.deepEqual(play.live().listings, {}, 'nothing is sent before the approval');
-
-  assert.match((await command(t, play, 'store')).summary, /sent to the store page/);
-  for (const [language, { title, images }] of Object.entries(real)) {
+  for (const [language, { title }] of Object.entries(real)) {
     assert.equal(play.live().listings[language].title, title);
-    for (const [type, files] of Object.entries(images)) {
-      assert.deepEqual((play.live().listings[language].images[type] ?? []).map(({ sha256 }) => sha256), files.map(({ sha256 }) => sha256));
-    }
+    assert.equal(play.live().listings[language].images.phoneScreenshots.length, 2);
   }
-  assert.equal((await command(t, play, 'store-changes')).output, 'changed=false\n');
-
-  assert.equal((await command(t, play, 'production', '1.3.9')).output, 'version=1.3.9\n');
-  assert.deepEqual(play.live().tracks.production, play.live().tracks.alpha);
+  assert.match((await command(t, play, 'store')).summary, /already up to date/);
 });
 
-test('the commands do not send a store page that breaks a rule', async () => {
-  const folder = mkdtempSync(join(tmpdir(), 'draf-play-'));
-  const before = process.cwd();
-  try {
-    cpSync(join(root, 'src/store'), join(folder, 'src/store'), { recursive: true });
-    writeFileSync(join(folder, 'src/store/nl-NL/title.txt'), 'x'.repeat(31));
-    process.chdir(folder);
-    for (const args of [['test', 'draf.aab', '9', '1.3.9'], ['store-changes'], ['store']]) {
-      await assert.rejects(main(args, { GOOGLE_PLAY_KEY: key }, { fetch: () => assert.fail('no request') }), /title\.txt has 31 characters/);
-    }
-  } finally {
-    process.chdir(before);
-    rmSync(folder, { recursive: true, force: true });
-  }
+test('a store page that breaks a rule is not sent, and the next job says so', async (t) => {
+  const tooLong = (store) => writeFileSync(join(store, 'nl-NL/title.txt'), 'x'.repeat(31));
+  const play = google();
+  const { output, summary } = await command(t, play, 'release', tooLong);
+  assert.equal(output, 'version=1.3.9\nstore=failed\n');
+  assert.match(summary, /The store page was not sent\. The next job tries it again\.[^]*title\.txt has 31 characters/);
+  assert.deepEqual(play.live().listings, {});
+  await assert.rejects(command(t, play, 'store', tooLong), /title\.txt has 31 characters/);
 });
 
 test('tells when Google gives images another fingerprint', async () => {
@@ -296,44 +313,9 @@ test('tells when Google gives images another fingerprint', async () => {
   assert.doesNotMatch(await updateStore(await google().connect(), { pages }), /another fingerprint/);
 });
 
-test('moves exactly the asked version to production, with its notes', async () => {
-  for (const name of ['1.3.9', '9 (1.3.9)']) {
-    const tested = { ...release(9, name), releaseNotes: notes };
-    const play = google({ tracks: { alpha: [tested], production: [release(5, '1.3.5')] } });
-    assert.match(await moveToProduction(await play.connect(), { version: '1.3.9' }), /build 9, is sent to production/);
-    assert.deepEqual(play.live().tracks, { alpha: [tested], production: [tested] });
-    assert.deepEqual(play.calls, ['POST /', 'GET /tracks', 'GET /tracks', 'PUT /tracks/production',
-      'POST :commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW'], 'no new build');
-  }
-});
-
-test('refuses production for a version that is not tested, or older', async () => {
-  const setup = (alpha, production = []) => google({ tracks: { alpha: [alpha], production } });
-  const work = (edit) => moveToProduction(edit, { version: '1.3.9' });
-  await refuses(setup(release(10, '1.3.10')), work, /Draf 1\.3\.9 is not in the closed test\. It has: 1\.3\.10 \(completed\)/);
-  await refuses(setup(release(9, '1.3.9', { status: 'draft' })), work, /not in the closed test/);
-  await refuses(setup(release(9, '1.3.9'), [release(10, '1.3.10')]), work, /already has build 10/);
-  const same = setup(release(9, '1.3.9'), [release(9, '1.3.9')]);
-  assert.match(await work(await same.connect()), /already in production/);
-});
-
-test('says that production access may be missing', async () => {
-  const refuse = (call) => (call === 'PUT /tracks/production' ? error(403, 'Not allowed') : null);
-  await refuses(google({ refuse, tracks: { alpha: [release(9, '1.3.9')], production: [] } }), (edit) => moveToProduction(edit, { version: '1.3.9' }),
-    /Not allowed\. Google may not have given production access yet/);
-  await refuses(google({ tracks: { alpha: [release(9, '1.3.9')] } }), (edit) => moveToProduction(edit, { version: '1.3.9' }),
-    /no track "production"\. It has: alpha\. Google may not have given production access yet/);
-  const inReview = (call) => (call.includes(':commit') ? error(400, 'Changes are in review') : null);
-  await refuses(google({ refuse: inReview, tracks: { alpha: [release(9, '1.3.9')], production: [] } }), (edit) => moveToProduction(edit, { version: '1.3.9' }),
-    ({ message }) => message.endsWith('Changes are in review'));
-});
-
 test('only a completed release counts as already there', async () => {
   const older = release(8, '1.3.8');
-  const works = {
-    alpha: (edit) => uploadToTest(edit, bundle(9)),
-    production: (edit) => moveToProduction(edit, { version: '1.3.9' }),
-  };
+  const works = { alpha: (edit) => uploadToTest(edit, bundle(9)) };
   for (const [track, work] of Object.entries(works)) {
     const setup = (status) => google({ bundles: [{ versionCode: 9 }],
       tracks: { alpha: [release(9, '1.3.9')], production: [], [track]: [older, release(9, '1.3.9', { status })] } });
@@ -357,93 +339,15 @@ test('never shows the key, and keeps an error of Google on one line', async () =
   }
 });
 
-test('without a key the automatic steps are skipped, and what the owner starts fails', () => {
+test('without a key it fails, and no command reaches production', () => {
   const script = fileURLToPath(new URL('google-play.mjs', import.meta.url));
   const run = (...args) => spawnSync(process.execPath, [script, ...args],
     { encoding: 'utf8', cwd: root, env: { PATH: process.env.PATH, GOOGLE_PLAY_KEY: '' } });
-  for (const args of [['test', 'draf.aab', '9', '1.3.9'], ['store-changes']]) {
-    const { status, stdout } = run(...args);
-    assert.equal(status, 0);
-    assert.match(stdout, /^::notice::GOOGLE_PLAY_KEY is not set/);
-  }
-  for (const args of [['store'], ['production', '1.3.9']]) {
+  for (const args of [['release', 'draf.aab', '9', '1.3.9', 'src/store'], ['store', 'src/store']]) {
     const { status, stderr } = run(...args);
     assert.equal(status, 1);
     assert.match(stderr, /GOOGLE_PLAY_KEY is not set/);
   }
-  for (const args of [[], ['production', 'latest'], ['production'], ['test', 'draf.aab', 'x', '1.3.9'], ['other']]) assert.match(run(...args).stderr, /ERROR: Use:/);
-});
-
-const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
-/** The jobs of a workflow by their name. */
-const jobs = (name) => Object.fromEntries(read(name).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).map((text) => [/^\s*([\w-]+):/.exec(text)?.[1], text]));
-
-test('only workflows on main can get the key, and the owner approves what is public', () => {
-  const environment = (job) => /^    environment:(?:\n      name:)? ([\w-]+)/m.exec(job)?.[1];
-  const play = jobs('publish-google-play-store-listing.yml');
-  const production = jobs('publish-google-play-production.yml');
-  const android = jobs('publish-android-app.yml');
-  for (const [name, job] of [play, production, android].flatMap(Object.entries)) {
-    assert.equal(job.includes('secrets.GOOGLE_PLAY_KEY'), ['store-changes', 'store', 'production', 'google-play-test'].includes(name), name);
-  }
-  assert.equal(environment(play['store-changes']), 'google-play-test');
-  assert.equal(environment(play.store), 'google-play');
-  assert.equal(environment(production.production), 'google-play');
-  assert.equal(environment(android['google-play-test']), 'google-play-test');
-  for (const job of [play['store-changes'], production.production]) assert.match(job, /^    if: github\.ref == 'refs\/heads\/main'( && |$)/m);
-  // Production has its own workflow, which only starts by hand, with a version, and is not cancelled by a newer run.
-  assert.deepEqual(Object.keys(play), ['check', 'comment', 'store-changes', 'store']);
-  const start = read('publish-google-play-production.yml').split(/^jobs:/m)[0];
-  assert.deepEqual([...start.split(/^on:\n/m)[1].split(/^permissions:/m)[0].matchAll(/^  (\w+):/gm)].map(([, event]) => event), ['workflow_dispatch']);
-  assert.match(start, /^      version:\n(        .*\n)*        required: true$/m);
-  assert.match(start, /^  cancel-in-progress: false$/m);
-  assert.match(production.production, /needs: check\n[^]*run: node scripts\/google-play\.mjs production "\$VERSION"$/m);
-  assert.match(play.store, /needs: store-changes/);
-  assert.match(android['google-play-test'], /needs: \[build, release\]/);
-  assert.match(play['store-changes'], /run: node scripts\/google-play\.mjs store-changes$/m);
-  assert.match(play.store, /run: node scripts\/google-play\.mjs store$/m);
-});
-
-test('the workflows run the checks at the right moment', () => {
-  const play = jobs('publish-google-play-store-listing.yml');
-  const android = jobs('publish-android-app.yml');
-  // The store page is only asked for when it changed, and the closed test only after a release that worked.
-  assert.match(play.store, /^    if: needs\.store-changes\.outputs\.changed == 'true'$/m);
-  assert.match(play['store-changes'], /changed: \$\{\{ steps\.compare\.outputs\.changed \}\}[^]*- id: compare/);
-  assert.doesNotMatch(android['google-play-test'], /^    if:/m);
-  // Running an old run again must not bring back an older page.
-  for (const job of [play['store-changes'], play.store]) assert.match(job, /^          ref: main\b/m);
-  // All tags, because the notes are compared with those of the newest one.
-  assert.match(android.test, /fetch-depth: 0 [^]*run: node scripts\/store\.mjs check-release$/m);
-  assert.match(play.check, /run: node scripts\/store\.mjs check$/m);
-  const events = read('publish-google-play-store-listing.yml').split(/^permissions:/m)[0];
-  assert.match(events, /pull_request:\n    paths:\n      - src\/store\/\*\*\n/);
-  assert.match(events, /push:\n    branches: \[main\]\n    paths:\n      - src\/store\/\*\*\n/);
-});
-
-test('a pull request keeps one comment, and none is added when GitHub fails', { skip: process.platform === 'win32' }, () => {
-  const step = /^        run: \|\n((?: {10}.*\n)+)/m.exec(jobs('publish-google-play-store-listing.yml').comment)[1].replace(/^ {10}/gm, '');
-  const folder = mkdtempSync(join(tmpdir(), 'draf-comment-'));
-  try {
-    const bin = join(folder, 'bin');
-    mkdirSync(bin);
-    const stub = (name, text) => {
-      writeFileSync(join(bin, name), `#!/bin/bash\n${text}\n`);
-      chmodSync(join(bin, name), 0o755);
-    };
-    stub('git', 'echo base');
-    stub('node', 'echo "$@"');
-    stub('gh', 'if [ "$2" = --paginate ]; then printf "%b" "$IDS"; exit "$LIST_STATUS"; fi; echo "$3 $4"');
-    // Like GitHub runs a step.
-    const run = (IDS, LIST_STATUS = '0') => spawnSync('/bin/bash', ['-e', '-c', step], { encoding: 'utf8',
-      env: { PATH: `${bin}:/usr/bin:/bin`, RUNNER_TEMP: folder, GITHUB_REPOSITORY: 'o/r', PR: '5', IDS, LIST_STATUS } });
-    assert.equal(run('').stdout, 'POST repos/o/r/issues/5/comments\n');
-    assert.equal(readFileSync(join(folder, 'comment.md'), 'utf8'), 'scripts/store.mjs comment base\n');
-    assert.equal(run('11\\n12\\n').stdout, 'PATCH repos/o/r/issues/comments/11\n');
-    const failed = run('', '1');
-    assert.equal(failed.stdout, '');
-    assert.notEqual(failed.status, 0);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
-  }
+  for (const args of [[], ['production', '1.3.9'], ['release'], ['release', 'draf.aab', 'x', '1.3.9', 'src/store'], ['store']]) assert.match(run(...args).stderr, /ERROR: Use:/);
+  assert.doesNotMatch(readFileSync(script, 'utf8'), /tracks\/production|track: 'production'/);
 });

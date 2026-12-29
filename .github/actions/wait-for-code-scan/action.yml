@@ -1,0 +1,25 @@
+# Publishing needs a successful run of security-scan-code.yml for exactly this commit. That run starts at the same merge.
+# Needs the right actions: read. See .docs/adr/adr-006-security-checks-gate-releases.md.
+name: Wait for the code scan
+description: Stops unless Security Scan Code passed for this commit
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        runs="repos/$GITHUB_REPOSITORY/actions/workflows/security-scan-code.yml/runs?branch=main&head_sha=$GITHUB_SHA"
+        for _ in {1..80}; do
+          # A pull request can have the same commit, but is not a check of main.
+          result=$(gh api "$runs" --jq '[.workflow_runs[] | select(.event != "pull_request")]
+            | sort_by(.created_at) | last | if . == null then "missing" else .conclusion // "running" end')
+          case "$result" in
+            success) exit 0 ;;
+            missing | running) sleep 30 ;;
+            *) echo "::error::The workflow Security Scan Code ended with $result for this commit, so nothing is published."; exit 1 ;;
+          esac
+        done
+        echo "::error::The workflow Security Scan Code has no result for this commit, so nothing is published."
+        exit 1

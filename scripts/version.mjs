@@ -1,15 +1,14 @@
-// Works out version numbers from the Git tags v1.0.0, v1.0.1 and so on. Before 1.0 they had two parts: v0.7. See docker/android-build/README.md.
-//   node scripts/version.mjs next      prints the version of the next release
-//   node scripts/version.mjs expected  the same for a pull request, without checking the commit
-//   node scripts/version.mjs expired   reads release tags from stdin and prints those to delete
+// Works out the version of a release from the name of its branch, such as v1.4.0/main, and checks it with the Git tags.
+// Before 1.0 versions had two parts: v0.7. See docker/android-build/README.md.
+//   node scripts/version.mjs branch <base> <head>  prints the version of a pull request from its branches
+//   node scripts/version.mjs merged [commit]       reads pull requests of GitHub from stdin, and prints the version that this
+//                                                  commit merged. Without a commit: the version that was merged last
+//   node scripts/version.mjs release <version>     refuses a version that this commit cannot release
+//   node scripts/version.mjs expired               reads release tags from stdin and prints those to delete
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** The first two parts of the version. Change it to 1.3 to make the next release 1.3.0. */
-export const SERIES = '1.3';
-/** No release of its series gets a lower number: the owner chose 1.3.5 after 1.3.0. Has no effect on another series. */
-export const LOWEST = '1.3.5';
 export const KEEP = 5;
 
 function parse(tags) {
@@ -20,42 +19,67 @@ function parse(tags) {
     .sort((a, b) => b.main - a.main || b.minor - a.minor || b.patch - a.patch);
 }
 
+/** "1.4.0" for v1.4.0/main, and null for any other branch. */
+export const versionOf = (branch) => /^v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))\/main$/.exec(branch ?? '')?.[1] ?? null;
+
 /** Tags of deleted releases stay, so a number is never used twice. */
-export function nextVersion(tags, series = SERIES, lowest = LOWEST) {
+export function mustBeNew(version, tags) {
   const [newest] = parse(tags);
-  const [main, minor] = series.split('.').map(Number);
-  if (newest && (newest.main - main || newest.minor - minor) > 0) {
-    throw new Error(`Version ${newest.tag} exists, so the version cannot go back to ${series}.`);
-  }
-  const isSame = newest?.main === main && newest.minor === minor;
-  const patch = isSame ? newest.patch + 1 : 0;
-  return `${series}.${lowest.startsWith(`${series}.`) ? Math.max(patch, Number(lowest.split('.')[2])) : patch}`;
+  if (!newest || parse([newest.tag, `v${version}`])[0].tag !== newest.tag) return version;
+  throw new Error(newest.tag === `v${version}` ? `Version ${version} is already released. Make a branch for the next version.`
+    : `Version ${newest.tag} is already released, which is newer than ${version}.`);
+}
+
+/** Of a pull request to a version branch, or from one to main. Only documentation and the website may go to main without a version. */
+export function pullRequestVersion(base, head, tags) {
+  const version = base === 'main' ? versionOf(head) : versionOf(base);
+  if (version) return mustBeNew(version, tags);
+  throw new Error(base === 'main'
+    ? `Only a version branch, such as v1.4.0/main, can change more than documentation and the Project Website on main. This is ${head}.`
+    : `${base} is not a version branch, such as v1.4.0/main.`);
+}
+
+/** The pull request that merged a version with this commit, or the last one that did. Null for documentation or the website. */
+export function mergedVersion(pulls, repository, commit) {
+  const [pull] = pulls
+    // A branch of a fork can have any name.
+    .filter(({ merged_at: at, base, head }) => at && base.ref === 'main' && head.repo?.full_name === repository && versionOf(head.ref))
+    .filter(({ merge_commit_sha: sha }) => !commit || sha === commit)
+    .sort((a, b) => (a.merged_at < b.merged_at ? 1 : -1));
+  return pull ? { version: versionOf(pull.head.ref), head: pull.head.sha } : null;
 }
 
 /** Everything but the newest releases. Tags that are not a version are left alone. */
 export const expired = (tags, keep = KEEP) => parse(tags).slice(keep).map(({ tag }) => tag);
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).split('\n').filter(Boolean);
+const allTags = (cwd) => git(cwd, 'tag', '--list', 'v*');
 
 /** Refuses a commit that is already released or older than a release: running an old build again must not publish it. */
-export function nextRelease(cwd = process.cwd(), series = SERIES) {
-  const all = git(cwd, 'tag', '--list', 'v*');
+export function mustBeReleasable(version, cwd = process.cwd()) {
+  if (!versionOf(`v${version}/main`)) throw new Error(`"${version}" is not a version, such as 1.4.0.`);
+  const all = allTags(cwd);
   const included = parse(git(cwd, 'tag', '--list', 'v*', '--merged', 'HEAD')).map(({ tag }) => tag);
   const missing = parse(all).find(({ tag }) => !included.includes(tag));
   if (missing) throw new Error(`This commit does not contain release ${missing.tag}, which is newer.`);
-  const [here] = parse(git(cwd, 'tag', '--points-at', 'HEAD'));
-  if (here) throw new Error(`This commit was already released as ${here.tag}. Run the workflow "Publish Project Website" if the website does not show it.`);
-  return nextVersion(all, series);
+  return mustBeNew(version, all);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const command = process.argv[2];
+  const [command, ...args] = process.argv.slice(2);
+  const input = () => readFileSync(0, 'utf8');
   try {
-    if (command === 'next') console.log(nextRelease());
-    // A pull request may be behind main; its number is only an expectation.
-    else if (command === 'expected') console.log(nextVersion(git(process.cwd(), 'tag', '--list', 'v*')));
-    else if (command === 'expired') for (const tag of expired(readFileSync(0, 'utf8').split(/\s+/))) console.log(tag);
-    else throw new Error('Use: next, expected or expired.');
+    if (command === 'branch' && args.length === 2) console.log(pullRequestVersion(...args, allTags(process.cwd())));
+    else if (command === 'merged' && args.length <= 1) {
+      const pulls = JSON.parse(input());
+      // Every change of main comes from a pull request, so without one GitHub has not recorded the merge yet.
+      if (pulls.length === 0) throw new Error('GitHub knows no pull request for this commit.');
+      const merged = mergedVersion(pulls, process.env.GITHUB_REPOSITORY, args[0]);
+      // For GITHUB_OUTPUT.
+      console.log(`version=${merged?.version ?? ''}\nhead=${merged?.head ?? ''}`);
+    } else if (command === 'release' && args.length === 1) console.log(mustBeReleasable(args[0]));
+    else if (command === 'expired') for (const tag of expired(input().split(/\s+/))) console.log(tag);
+    else throw new Error('Use: branch <base> <head>, merged [commit], release <version> or expired.');
   } catch (error) {
     console.error(`ERROR: ${error.message}`);
     process.exitCode = 1;

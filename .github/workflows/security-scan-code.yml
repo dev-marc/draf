@@ -1,8 +1,9 @@
-# Checks Draf's own code with CodeQL. A release needs a successful run for its commit: see publish-android-app.yml.
+# Checks Draf's own code with CodeQL. A release needs a successful run for its commit: see wait-for-code-scan in
+# .github/actions/.
 # The log has only a number. The owner sees the findings under Security, Code scanning.
 # See .docs/adr/adr-006-security-checks-gate-releases.md.
 #
-# The README shows a badge of this workflow, and publish-android-app.yml looks it up by its file name.
+# The README shows a badge of this workflow, and that action looks it up by its file name.
 name: Security Scan Code
 
 on:
