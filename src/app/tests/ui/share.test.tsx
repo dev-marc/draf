@@ -120,12 +120,12 @@ it('hides the same part the next time, so that two images do not show more than 
 });
 
 it('hides the most when the extra part cannot be stored', async () => {
-  const phone = phoneWith(1700, false);
+  const phone = phoneWith(1770, false);
   const app = await start(phone);
   phone.db.execSync("CREATE TRIGGER full BEFORE INSERT ON trim_extras BEGIN SELECT RAISE(ABORT, 'disk full'); END");
   await app.open();
   expect(app.sees(text.tooShort)).toBe(false);
-  // The most is 900 metres at each end, so nothing is left. Without the extra part, 100 metres would still be visible.
+  // The most is 900 metres at each end, so nothing is left. With less at either end, 70 metres would still be visible.
   await app.choose('800');
   expect(app.sees(text.tooShort)).toBe(true);
 });

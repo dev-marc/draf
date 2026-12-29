@@ -84,7 +84,7 @@ test('no workflow, action or script can move a version to production', () => {
     assert.ok(texts.some((path) => path.endsWith(text)), text);
   }
   // Only comments may say who does it.
-  for (const text of texts) assert.doesNotMatch(readFileSync(text, 'utf8').replace(/^\s*(#|\/\/|\/?\*).*$/gm, ''), /\bproduction\b|\bpromote/i, text);
+  for (const text of texts) assert.doesNotMatch(readFileSync(text, 'utf8').replace(/^\s*(#|\/\/|\/?\*).*$/gm, ''), /\bproduction\b|promote/i, text);
 });
 
 test('documentation and the website skip the same workflows, and never another file', () => {
@@ -172,7 +172,14 @@ test('a merge of only documentation cannot replace a version that waits to be pu
   assert.match(store, /^    concurrency: \*google$/m);
   const { publish } = jobs('publish-cloud-api.yml');
   assert.match(publish, /^    concurrency:\n      group: publish-cloud-api\n      cancel-in-progress: false$/m);
-  assert.ok(publish.indexOf('Check that no newer version was merged') < publish.indexOf('publish-to-azure'));
+  // An older API never comes back. The whole step, before anything is published.
+  const check = stepWith(publish, 'Check that no newer version was merged');
+  assert.ok(check.includes(`
+          newest=$(node scripts/version.mjs merged < "$RUNNER_TEMP/pulls.json" | sed -n 's/^version=//p')
+          if [ "$newest" != "$VERSION" ]; then echo "::error::Version $newest was merged after $VERSION, so $VERSION is not published."; exit 1; fi
+`));
+  assert.doesNotMatch(check, /^        (if|continue-on-error):/m);
+  assert.ok(publish.indexOf(check) < publish.indexOf(stepWith(publish, 'uses: ./.github/actions/publish-to-azure')));
 });
 
 test('every pull request runs the tests of all scripts', () => {
