@@ -1,11 +1,11 @@
 # Intent: Gear for activities, in version 1.4.1
 
 - **ID:** intent-035
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** open
-- **Approval date:** open
-- **Relevant ADRs:** new: [ADR 019](../../adr/adr-019-gear-is-shared-by-choice.md) (proposed). Also
+- **Approved by:** the owner
+- **Approval date:** 2026-12-29
+- **Relevant ADRs:** new: [ADR 019](../../adr/adr-019-gear-is-shared-by-choice.md) (accepted). Also
   [ADR 003](../../adr/adr-003-phone-first-storage.md), [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md),
   [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md) and [ADR 016](../../adr/adr-016-one-branch-per-version.md)
 - **Mockups:** [app and image](designs/app.html)

@@ -1,7 +1,7 @@
 # ADR 019: The runner chooses whether gear is shared
 
-- **Status:** Proposed
-- **Decision date:** open
+- **Status:** Accepted
+- **Decision date:** 2026-12-29
 - **Record date:** 2026-12-29
 
 ## Context
