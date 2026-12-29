@@ -31,7 +31,7 @@ Runners keep a list of their gear, link gear to an activity and see the total ki
 
 - The list is empty at first. The runner adds gear, as many pieces as they want, also several of the same kind.
 - Each piece has a kind, a name and a starting distance. All three can be changed later.
-- There are seven kinds, each with an icon: shoes (a running shoe, tilted, just before it lands), bike, road bike, mountain bike, horse,
+- There are seven kinds, each with an icon: shoes (a running shoe, tilted, just before it lands on the forefoot), bike, road bike, mountain bike, horse,
   swim buoy and other. In Dutch: Schoenen, Fiets, Racefiets, Mountainbike, Paard, Zwemboei and Overig.
 - The name can be empty: Draf then shows the kind, in the language of the app. A name has at most 30 characters, without line breaks or
   commas, because GPX separates keywords with commas. Two pieces may have the same name.
@@ -52,8 +52,10 @@ Runners keep a list of their gear, link gear to an activity and see the total ki
 
 ### Kilometres
 
-- Statistics gets a row "Gear" at the top, which opens a page with gear. The statistics by month do not change.
-- The page shows for each piece the total of all time: the starting distance plus the distance of all finished activities with it, with
+- Statistics becomes a menu with two pages: "Distance and time" ("Afstand en duur") and "Gear" ("Uitrusting"). Back on either page returns
+  to the menu.
+- "Distance and time" is the page that Statistics is now: by month, with the activities of that month. Only its title changes.
+- The page with gear shows for each piece the total of all time: the starting distance plus the distance of all finished activities with it, with
   one decimal. The most kilometres come first. There is no total of all gear together.
 - Gear is added there, and changed or deleted by tapping it.
 - A deleted activity no longer counts. A restored one does.
@@ -120,7 +122,9 @@ Runners keep a list of their gear, link gear to an activity and see the total ki
 13. A GPX file has the gear in `keywords`, with special characters intact, and stays valid GPX 1.1. Without gear and labels there is no
     `keywords`.
 14. The screens look like the mockups, and Start is visible without scrolling on a phone of 320 wide.
-15. All controls work with a screen reader, which says which gear is chosen and whether a switch is on.
+15. Statistics opens the menu, also without activities or gear. "Distance and time" works as Statistics did in 1.4.0: an activity opened
+    from it returns to the same month.
+16. All controls work with a screen reader, which says which gear is chosen and whether a switch is on.
 
 The real cloud backup and sharing to other apps can only be checked by the owner on a phone.
 
