@@ -149,6 +149,45 @@
     "bootcamp": "Bootcamp",
     "swimming": "Buitenzwemmen"
   },
+  "gear": {
+    "title": "Uitrusting",
+    "none": "Geen",
+    "label": "Uitrusting: {{name}}",
+    "add": "Uitrusting toevoegen",
+    "change": "Uitrusting wijzigen",
+    "empty": "Voeg je schoenen, fiets of andere uitrusting toe, en koppel die aan je activiteiten. Je ziet hier dan hoeveel kilometer elk stuk heeft gemaakt.",
+    "allHidden": "Al je uitrusting is verborgen. Je kunt die weer tonen bij de instellingen.",
+    "kind": "Soort",
+    "name": "Naam",
+    "start": "Beginstand in km",
+    "startHint": "Hoeveel kilometer had deze uitrusting al vóór Draf?",
+    "startWrong": "Vul hele kilometers in, van 0 tot 999999, zonder punten of komma’s.",
+    "save": "Opslaan",
+    "cancel": "Annuleren",
+    "delete": "Verwijderen",
+    "deleteTitle": "Verwijderen?",
+    "deleteNone": "“{{name}}” heeft geen activiteiten.",
+    "deleteOne": "“{{name}}” verdwijnt bij 1 activiteit. De activiteit zelf blijft staan.",
+    "deleteText": "“{{name}}” verdwijnt bij {{count}} activiteiten. De activiteiten zelf blijven staan.",
+    "deleteHint": "Wil je de uitrusting alleen niet meer zien? Verberg die dan bij de instellingen.",
+    "noActivities": "Nog geen activiteiten",
+    "withStart": "{{activities}}, beginstand {{km}} km",
+    "intro": "Zet uit wat je niet gebruikt. Je kunt het dan niet meer kiezen en het staat niet bij de statistieken. Activiteiten die het al hebben, houden het.",
+    "show": "{{name}} tonen",
+    "shown": "{{count}} zichtbaar",
+    "shownHidden": "{{shown}}, {{hidden}} verborgen",
+    "nothing": "Nog geen uitrusting",
+    "readFailed": "Je uitrusting kon niet worden gelezen. Sluit Draf en open het opnieuw.",
+    "kinds": {
+      "shoes": "Schoenen",
+      "bike": "Fiets",
+      "racebike": "Racefiets",
+      "mountainbike": "Mountainbike",
+      "horse": "Paard",
+      "buoy": "Zwemboei",
+      "other": "Overig"
+    }
+  },
   "share": {
     "open": "Delen als afbeelding",
     "trim": "Start en finish verbergen",
@@ -170,7 +209,8 @@
       "moving": "Beweegtijd en beweegtempo",
       "time": "Tijdstip",
       "elevation": "Hoogtemeters",
-      "total": "Totale tijd en gemiddeld tempo"
+      "total": "Totale tijd en gemiddeld tempo",
+      "gear": "Uitrusting"
     },
     "speedParts": {
       "moving": "Beweegtijd en snelheid",
@@ -336,7 +376,10 @@
     "next": "Volgende maand",
     "countOne": "1 activiteit",
     "count": "{{count}} activiteiten",
-    "none": "Geen activiteiten in deze maand."
+    "none": "Geen activiteiten in deze maand.",
+    "distance": "Afstand en duur",
+    "distanceHint": "Per maand en type activiteit",
+    "gearHint": "Kilometers per uitrusting"
   },
   "cloud": {
     "title": "Versleutelde cloudback-up",

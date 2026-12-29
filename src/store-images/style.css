@@ -46,10 +46,13 @@ svg { display: block; }
 .types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .types div { height: 56px; display: grid; place-items: center; border: 2px solid var(--lineStrong); }
 .types .chosen { background: var(--lime); border-color: var(--lime); }
+.choice { min-height: 56px; margin-top: -4px; gap: 12px; padding: 8px 16px; border: 2px solid var(--lineStrong); background: var(--surface); }
+.choice b { font-weight: 800; }
 .item { gap: 10px; padding: 12px 16px; }
 .item > svg { align-self: flex-start; }
 .item + .item { margin-top: -16px; }
 .arrow { width: 10px; height: 10px; border: solid var(--inkMuted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.arrow.down { margin: -6px 4px 0 0; transform: rotate(135deg); }
 .month { width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid var(--lineStrong); opacity: .4; }
 .top { justify-content: space-between; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
 .image { width: 281px; margin: 0 auto; border: 1px solid var(--lineStrong); }

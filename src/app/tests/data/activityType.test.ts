@@ -3,7 +3,7 @@ import { analyzeNext, editActivity, openActivity } from '../../src/core/activity
 import { ACTIVITY_TYPES, type ActivityType } from '../../src/core/activityType';
 import type { RunEdit } from '../../src/core/types';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
-import { DROP_LABELS, fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
+import { DROP_GEAR, DROP_LABELS, fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
 import { openDb, type TestDb } from '../support/nodeSqlite';
 
 let db: TestDb;
@@ -32,8 +32,8 @@ const rows = () => db.getAllSync('SELECT * FROM runs', []);
 const edit = (id: string, change: Partial<RunEdit>, now = NOW) => {
   const activity = openActivity(store, id);
   if (!activity) throw new Error('not there');
-  const { type, name, description, labels } = activity.run;
-  return editActivity(store, activity, { type, name, description, labels, ...change }, now);
+  const { type, name, description, labels, gear } = activity.run;
+  return editActivity(store, activity, { type, name, description, labels, gear, ...change }, now);
 };
 const changeType = (id: string, type: ActivityType, now = NOW) => edit(id, { type }, now);
 
@@ -71,7 +71,7 @@ describe('changing the type', () => {
 
   it('changes the type, name, description and labels together, or none of them', () => {
     addRide();
-    const change: RunEdit = { type: 'cycling', name: 'Hills', description: 'With Kim.\nWindy.', labels: ['draf:race'] };
+    const change: RunEdit = { type: 'cycling', name: 'Hills', description: 'With Kim.\nWindy.', labels: ['draf:race'], gear: null };
     const before = [rows(), openActivity(store, 'ride')];
     // The last thing that is written.
     db.execSync("CREATE TRIGGER full BEFORE UPDATE OF distance_m ON runs BEGIN SELECT RAISE(ABORT, 'disk full'); END");
@@ -120,6 +120,7 @@ it('updates a database of version 1.2: everything is road running, with the same
   store.createRun(newRun({ id: 'open', startedAt: T0 + 700_000 }));
   store.appendFix('open', 0, fixAt(701_000, 0));
   const [list, data, unfinished] = [store.listFinished(), points(), store.loadUnfinished()];
+  db.execSync(DROP_GEAR);
   db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ' + `${SHARES_TABLE}; PRAGMA user_version = 7; ${DROP_LABELS}`);
   store = createSqlRunStore(db);
   expect(list[0]!.type).toBe('road');
@@ -131,6 +132,7 @@ it('updates a database of version 1.3.5: no description yet, and everything else
   addRide();
   edit('ride', { type: 'cycling', name: 'Hills' });
   const [list, data] = [store.listFinished(), points()];
+  db.execSync(DROP_GEAR);
   db.execSync(`ALTER TABLE runs DROP COLUMN description; ${SHARES_TABLE}; PRAGMA user_version = 8; ${DROP_LABELS}`);
   store = createSqlRunStore(db);
   expect([store.listFinished(), points()]).toEqual([list, data]);

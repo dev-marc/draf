@@ -26,6 +26,9 @@ export const TITLES = {
   },
 };
 
+/** Of the first activity. A name is the same in both languages. */
+export const GEAR = { kind: 'shoes', name: 'Comet' };
+
 export const DESCRIPTION = {
   'en-US': 'Easy lap around the park with Sam. The last kilometres felt great.',
   'nl-NL': 'Rustig rondje om het park met Sam. Laatste kilometers gingen lekker.',

@@ -48,15 +48,17 @@ export type PanelOptions = {
   hasElevation: boolean;
   hasDescription: boolean;
   hasLabels: boolean;
+  hasGear: boolean;
 };
 
 /** Everything that the runner can choose. */
 export function SharePanel({
-  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription, hasLabels,
+  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription, hasLabels, hasGear,
 }: PanelOptions) {
   const { t } = useTranslation();
   const isThere = (part: SharePart) =>
-    (part !== 'elevation' || hasElevation) && (part !== 'description' || hasDescription) && (part !== 'labels' || hasLabels);
+    (part !== 'elevation' || hasElevation) && (part !== 'description' || hasDescription) && (part !== 'labels' || hasLabels)
+    && (part !== 'gear' || hasGear);
   const nameOfPart = (part: SharePart) =>
     t(rulesOf(type).usesSpeed && (part === 'moving' || part === 'total') ? `share.speedParts.${part}` : `share.parts.${part}`);
   return (

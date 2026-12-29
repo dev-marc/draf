@@ -8,7 +8,7 @@ import { child, childrenOf, parseXml } from '../support/xml';
 
 const data = (...segments: Fix[][]) => runData('finished', segments.map((fixes) => ({
   startedAt: T0, endedAt: T0 + 1000, fixes })));
-const parse = (d: RunData, name = 'Test', labels: string[] = []) => parseXml(writeGpx(d, name, labels));
+const parse = (d: RunData, name = 'Test', keywords: string[] = []) => parseXml(writeGpx(d, name, keywords));
 const segmentsOf = (d: RunData) => childrenOf(child(parse(d), 'trk'), 'trkseg');
 const pointOf = (over: Partial<Fix>) => child(segmentsOf(data([fixAt(0, 0, over)]))[0]!, 'trkpt');
 const nameOf = (name: string) => child(child(parse(data([fixAt(0, 0)]), name), 'trk'), 'name').text;
@@ -119,4 +119,13 @@ describe('gpxFileName', () => {
     [Date.UTC(2026, 2, 1, 2, 15, 0), -210, 'draf-2026-02-28-224500.gpx'],
   ])('uses the start time where the run was made (%d, %d)', (startedAt, offset, name) =>
     expect(gpxFileName(startedAt, offset)).toBe(name));
+});
+
+describe('keywords', () => {
+  const metadataOf = (keywords: string[]) => child(parse(data([fixAt(0, 0)]), 'Test', keywords), 'metadata');
+
+  it('come after the time, with commas, and are not there without any', () => {
+    expect(metadataOf(['Race', 'Tom & <Jerry>']).children.map(({ name, text }) => [name, text]).slice(1)).toEqual([['keywords', 'Race, Tom & <Jerry>']]);
+    expect(metadataOf([]).children.map(({ name }) => name)).toEqual(['time']);
+  });
 });

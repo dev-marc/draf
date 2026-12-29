@@ -3,7 +3,7 @@ import { editActivity, openActivity } from '../../src/core/activity';
 import { openBackup, parseRun, restoreBackup, serializeRun, writeBackup } from '../../src/core/backup';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import { FakeZip } from '../support/fakeZip';
-import { DROP_LABELS, fixAt, newRun, T0 } from '../support/fixtures';
+import { DROP_GEAR, DROP_LABELS, fixAt, newRun, T0 } from '../support/fixtures';
 import { openDb, type TestDb } from '../support/nodeSqlite';
 
 const open: TestDb[] = [];
@@ -21,8 +21,8 @@ function phone(...ids: string[]) {
 type Store = ReturnType<typeof phone>['store'];
 const label = (store: Store, id: string, labels: string[], made: string[] = []) => {
   const activity = openActivity(store, id)!;
-  const { type, name, description } = activity.run;
-  return editActivity(store, activity, { type, name, description, labels }, T0, made);
+  const { type, name, description, gear } = activity.run;
+  return editActivity(store, activity, { type, name, description, labels, gear }, T0, made);
 };
 const names = (store: Store) => store.listLabels().map((info) => info.label);
 const labelsOf = (store: Store, id: string) => store.loadRun(id)!.run.labels;
@@ -37,7 +37,7 @@ describe('the labels to choose from', () => {
   it('are race and recovery at first, on a new phone and after an update, which keeps the runs', () => {
     expect(store.listLabels()).toEqual(['draf:race', 'draf:recovery'].map((of) => ({ label: of, isHidden: false, count: 0 })));
     const before = store.listFinished();
-    db.execSync(`${DROP_LABELS}; PRAGMA user_version = 10`);
+    db.execSync(`${DROP_GEAR}; ${DROP_LABELS}; PRAGMA user_version = 10`);
     const updated = createSqlRunStore(db);
     expect([names(updated), updated.listFinished()]).toEqual([['draf:race', 'draf:recovery'], before]);
   });
@@ -109,7 +109,7 @@ it('saves the labels of a run together with the rest, or nothing', () => {
   label(store, 'run-1', ['draf:race']);
   const activity = openActivity(store, 'run-1')!;
   db.execSync("CREATE TRIGGER full BEFORE INSERT ON run_labels BEGIN SELECT RAISE(ABORT, 'disk full'); END");
-  const edit = { type: 'road', name: 'Other', description: null, labels: ['Long run'] } as const;
+  const edit = { type: 'road', name: 'Other', description: null, labels: ['Long run'], gear: null } as const;
   expect(() => editActivity(store, activity, { ...edit, labels: [...edit.labels] }, T0, ['Long run'])).toThrow('disk full');
   expect([openActivity(store, 'run-1'), names(store)]).toEqual([activity, ['draf:race', 'draf:recovery']]);
 });
@@ -118,7 +118,7 @@ describe('a backup', () => {
   const restore = async (to: Store, zip: FakeZip) => restoreBackup(to, (await openBackup(zip, 'right'))!, () => {});
   const backup = async (from: Store) => {
     const zip = new FakeZip();
-    await writeBackup(from, zip, () => {}, (of) => (of === 'draf:race' ? 'Wedstrijd' : of));
+    await writeBackup(from, zip, () => {}, ({ labels }) => labels.map((of) => (of === 'draf:race' ? 'Wedstrijd' : of)));
     return zip;
   };
 

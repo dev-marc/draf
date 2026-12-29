@@ -6,12 +6,14 @@ import { rulesOf, type ActivityType } from '../core/activityType';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { nameOf } from '../core/runName';
+import type { Gear } from '../core/gear';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { ActivityBar } from './ActivityBar';
 import { ElevationChart, PaceChart, SpeedChart } from './Chart';
 import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
-import { TypeIcon } from './Icon';
+import { useGearName } from './gear';
+import { GearIcon, TypeIcon } from './Icon';
 import { ImageScreen } from './ImageScreen';
 import { LabelTags } from './LabelTags';
 import { mapSetting } from './mapSetting';
@@ -70,6 +72,17 @@ function Details({ type, analysis, ...map }: DetailsProps) {
       {analysis.elevationGainM !== null && <ElevationChart rows={rows} />}
       <SplitsCard type={type} splits={analysis.splits} />
     </>
+  );
+}
+
+function GearOf({ gear }: { gear: Gear }) {
+  const { t } = useTranslation();
+  const name = useGearName()(gear);
+  return (
+    <View style={styles.gear} accessible accessibilityLabel={t('gear.label', { name })}>
+      <GearIcon kind={gear.kind} color={colors.limeText} />
+      <Body style={styles.gearName}>{name}</Body>
+    </View>
   );
 }
 
@@ -132,6 +145,7 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
           <Muted small>
             {`${formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}, ${formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}`}
           </Muted>
+          {shown.gear && <GearOf gear={shown.gear} />}
           <LabelTags labels={shown.labels} />
           {shown.description !== null && <Body>{shown.description}</Body>}
         </View>
@@ -159,6 +173,8 @@ const styles = StyleSheet.create({
   icon: { alignSelf: 'flex-start', marginTop: space[2] },
   // Belongs to the title.
   about: { gap: space[2], marginTop: -space[3] },
+  gear: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  gearName: { flexShrink: 1, fontWeight: '800', fontSize: 14, lineHeight: 20 },
   stats: { gap: 20 },
   // A long name can take two lines: the figures stay on one line.
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },

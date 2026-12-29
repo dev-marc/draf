@@ -205,7 +205,7 @@ describe('making an export', () => {
     const phone = { ...phoneWith(1), language: 'nl_NL' };
     const labels = ['draf:race', 'Rock & roll'];
     const store = createSqlRunStore(phone.db);
-    store.editRun('run-1', { type: 'road', name: null, description: null, labels }, null, T0, labels);
+    store.editRun('run-1', { type: 'road', name: null, description: null, labels, gear: null }, null, T0, labels);
     store.setProtectsExport(false);
     const app = await launch(phone);
     const words = '<keywords>Wedstrijd, Rock &amp; roll</keywords>';

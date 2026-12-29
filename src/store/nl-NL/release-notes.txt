@@ -1,4 +1,4 @@
 Nieuw in Draf 1.4.1:
-• Geef een activiteit tot drie labels, zoals Wedstrijd of Herstel, of maak er zelf een. Je kiest ze als je een activiteit bewerkt.
-• Labels staan in je lijst, op de pagina van de activiteit en, als je wilt, op de afbeelding die je deelt.
-• Labels verbergen of verwijderen doe je in de instellingen.
+• Geef een activiteit tot drie labels, zoals Wedstrijd of Herstel, of maak er zelf een.
+• Voeg je uitrusting toe, zoals schoenen of fietsen, en kies die voor de start of later. Bij Statistieken zie je de kilometers per stuk, ook van vóór Draf.
+• Labels en uitrusting staan bij de activiteit en, als je wilt, op de afbeelding die je deelt. Verberg of verwijder ze in de instellingen.

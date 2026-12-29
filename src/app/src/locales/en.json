@@ -149,6 +149,45 @@
     "bootcamp": "Bootcamp",
     "swimming": "Outdoor swimming"
   },
+  "gear": {
+    "title": "Gear",
+    "none": "None",
+    "label": "Gear: {{name}}",
+    "add": "Add gear",
+    "change": "Change gear",
+    "empty": "Add your shoes, bike or other gear, and link it to your activities. You then see here how many kilometres each piece has made.",
+    "allHidden": "All your gear is hidden. You can show it again in the settings.",
+    "kind": "Kind",
+    "name": "Name",
+    "start": "Starting distance in km",
+    "startHint": "How many kilometres had this gear made before Draf?",
+    "startWrong": "Fill in whole kilometres, from 0 to 999999, without points or commas.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteTitle": "Delete gear?",
+    "deleteNone": "“{{name}}” has no activities.",
+    "deleteOne": "“{{name}}” is removed from 1 activity. The activity itself stays.",
+    "deleteText": "“{{name}}” is removed from {{count}} activities. The activities themselves stay.",
+    "deleteHint": "Do you only want to stop seeing it? Hide it in the settings.",
+    "noActivities": "No activities yet",
+    "withStart": "{{activities}}, starting distance {{km}} km",
+    "intro": "Turn off what you do not use. You can then no longer choose it, and it is not in the statistics. Activities that have it keep it.",
+    "show": "Show {{name}}",
+    "shown": "{{count}} shown",
+    "shownHidden": "{{shown}}, {{hidden}} hidden",
+    "nothing": "No gear yet",
+    "readFailed": "Your gear could not be read. Close Draf and open it again.",
+    "kinds": {
+      "shoes": "Shoes",
+      "bike": "Bike",
+      "racebike": "Road bike",
+      "mountainbike": "Mountain bike",
+      "horse": "Horse",
+      "buoy": "Swim buoy",
+      "other": "Other"
+    }
+  },
   "share": {
     "open": "Share as an image",
     "trim": "Hide start and finish",
@@ -170,7 +209,8 @@
       "moving": "Moving time and pace",
       "time": "Time of day",
       "elevation": "Elevation",
-      "total": "Total time and average pace"
+      "total": "Total time and average pace",
+      "gear": "Gear"
     },
     "speedParts": {
       "moving": "Moving time and speed",
@@ -336,7 +376,10 @@
     "next": "Next month",
     "countOne": "1 activity",
     "count": "{{count}} activities",
-    "none": "No activities in this month."
+    "none": "No activities in this month.",
+    "distance": "Distance and time",
+    "distanceHint": "By month and type of activity",
+    "gearHint": "Kilometres of each piece"
   },
   "cloud": {
     "title": "Encrypted cloud backup",

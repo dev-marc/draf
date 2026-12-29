@@ -55,6 +55,10 @@ async function start(phone: Phone) {
   const touch = (pageX: number, pageY: number) => ({ nativeEvent: { pageX, pageY } });
   return Object.assign(app, {
     label,
+    openMonths: async () => {
+      await app.tap(text.title);
+      await app.tap(`${text.distance}, ${text.distanceHint}`);
+    },
     within: (require('@testing-library/react-native/pure') as typeof Rntl).within,
     sees: (words: string) => app.screen.queryByText(words) !== null,
     /** In the block of a type, and above the list. */
@@ -75,7 +79,7 @@ async function start(phone: Phone) {
 
 it('opens on the current month, with its totals and activities', async () => {
   const app = await start(phoneWith(RUNS));
-  await app.tap(text.title);
+  await app.openMonths();
   expect([app.sees('December 2026'), app.count('2 activities')]).toEqual([true, 2]);
   // 64 minutes for 12 km.
   expect([app.label('Distance 12.00 km'), app.label('Moving time 1:04:00'), app.label('Moving pace 5:20 /km')]).toEqual([true, true, true]);
@@ -87,13 +91,13 @@ it('shows a dash when the moving time is not known, and still counts the distanc
   const phone = phoneWith([[Date.UTC(2026, 11, 2, 8), 10, 50]]);
   phone.db.execSync('UPDATE runs SET moving_s = NULL');
   const app = await start(phone);
-  await app.tap(text.title);
+  await app.openMonths();
   expect([app.label('Distance 10.00 km'), app.label('Moving time –'), app.label('Moving pace –')]).toEqual([true, true, true]);
 });
 
 it('goes through the months with the arrows, also through one without activities', async () => {
   const app = await start(phoneWith(RUNS));
-  await app.tap(text.title);
+  await app.openMonths();
   await app.tap(text.previous);
   expect([app.sees('November 2026'), app.sees(text.none), app.screen.queryByLabelText(/^Distance /)]).toEqual([true, true, null]);
   await app.tap(text.previous);
@@ -105,7 +109,7 @@ it('goes through the months with the arrows, also through one without activities
 
 it('goes through the months by swiping, but not while scrolling or past the ends', async () => {
   const app = await start(phoneWith(RUNS));
-  await app.tap(text.title);
+  await app.openMonths();
   expect(await app.swipe(-120)).toBe(true);
   expect(app.sees('December 2026')).toBe(true);
   expect([await app.swipe(30, 200), await app.swipe(10)]).toEqual([false, false]);
@@ -122,7 +126,7 @@ it('goes through the months by swiping, but not while scrolling or past the ends
 
 it('returns to the same month from an activity, and forgets it after leaving', async () => {
   const app = await start(phoneWith(RUNS));
-  await app.tap(text.title);
+  await app.openMonths();
   await app.tap(text.previous);
   await app.tap(text.previous);
   await app.fireEvent.press(app.rows()[0]!);
@@ -131,14 +135,16 @@ it('returns to the same month from an activity, and forgets it after leaving', a
   await app.pressBack();
   expect(app.sees('October 2026')).toBe(true);
   await app.pressBack();
+  expect(app.sees(text.title)).toBe(true);
+  await app.pressBack();
   expect(app.mode()).toBe('idle');
-  await app.tap(text.title);
+  await app.openMonths();
   expect(app.sees('December 2026')).toBe(true);
 });
 
 it('counts again after an activity was deleted, also when it was the only one in the first month', async () => {
   const app = await start(phoneWith(RUNS));
-  await app.tap(text.title);
+  await app.openMonths();
   await app.tap(text.previous);
   await app.tap(text.previous);
   await app.fireEvent.press(app.rows()[0]!);
@@ -151,8 +157,9 @@ it('counts again after an activity was deleted, also when it was the only one in
 
 it('works without any activity', async () => {
   const app = await start(phoneWith([]));
-  await app.tap(text.title);
+  await app.openMonths();
   expect([app.sees('December 2026'), app.sees(text.none), app.disabled()]).toEqual([true, true, [true, true]]);
+  await app.back();
   await app.back();
   expect(app.mode()).toBe('idle');
 });
@@ -162,6 +169,7 @@ it('is in Dutch too', async () => {
   phone.language = 'nl_NL';
   const app = await start(phone);
   await app.tap(nl.statistics.title);
+  await app.tap(`${nl.statistics.distance}, ${nl.statistics.distanceHint}`);
   expect([app.sees('december 2026'), app.count('2 activiteiten'), app.label('Beweegtempo 5:20 /km')]).toEqual([true, 2, true]);
 });
 
@@ -170,7 +178,7 @@ it('has a block for each type in the month, the longest distance first, and no t
   const app = await start(phoneWith([
     [at, 10, 50], [at + 1, 30, 75, 'cycling'], [at + 2, 2, 14], [at + 3, 6, 72, 'walking'], [Date.UTC(2026, 10, 2, 8), 8, 60, 'mountainbiking'],
   ]));
-  await app.tap(text.title);
+  await app.openMonths();
   const names = Object.values(en.type);
   const blocks = () => app.screen.getAllByRole('header').map((header) => app.within(header).queryAllByText(/./).map((node) => String(node.props.children)))
     .filter(([name]) => names.includes(name!));

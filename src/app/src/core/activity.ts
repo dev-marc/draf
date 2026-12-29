@@ -40,7 +40,7 @@ export function openActivity(store: Store, id: string): Activity | null {
 }
 
 /**
- * Changes the type, name, description and labels. `made` are labels that the runner typed. With another type, everything is calculated again with the limits of that type; the
+ * Changes the type, name, description, labels and gear. `made` are labels that the runner typed. With another type, everything is calculated again with the limits of that type; the
  * recorded points stay as they are. Throws when the run cannot be read or saved; nothing is changed then.
  */
 export function editActivity(

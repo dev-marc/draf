@@ -39,7 +39,7 @@ function phoneWith(...labels: string[][]): Phone {
     store.createRun(newRun({ id, startedAt: at }));
     for (let i = 0; i <= 100; i++) store.appendFix(id, 0, { ...fixAt(0, i * 3), t: at + i * 1000 });
     store.finish(id, at + 100_000, { elapsedMs: 100_000, distanceM: 300, pointCount: 101 });
-    store.editRun(id, { type: 'road', name: `Name ${n + 1}`, description: null, labels: of }, null, T0, of);
+    store.editRun(id, { type: 'road', name: `Name ${n + 1}`, description: null, labels: of, gear: null }, null, T0, of);
   });
   return phone;
 }

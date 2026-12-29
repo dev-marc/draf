@@ -281,8 +281,8 @@ describe('deleting', () => {
 
 const edit = ({ store }: Pick<typeof a, 'store'>, change: Partial<RunEdit>, id = 'run-1') => {
   const activity = openActivity(store, id)!;
-  const { type, name, description, labels } = activity.run;
-  editActivity(store, activity, { type, name, description, labels, ...change }, clock);
+  const { type, name, description, labels, gear } = activity.run;
+  editActivity(store, activity, { type, name, description, labels, gear, ...change }, clock);
 };
 
 describe('a changed name', () => {

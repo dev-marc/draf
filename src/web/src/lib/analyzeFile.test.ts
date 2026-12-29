@@ -148,7 +148,7 @@ describe('a run in the app', () => {
   const data: RunData = {
     run: {
       id: 'a', type: 'road', status: 'finished', startedAt: T0, endedAt: T0 + 2_000_000, utcOffsetMin: 60, timeZone: 'Europe/Amsterdam',
-      elapsedMs: 1_400_000, distanceM: 0, movingS: null, name: null, description: null, labels: [], pointCount: 0,
+      elapsedMs: 1_400_000, distanceM: 0, movingS: null, name: null, description: null, labels: [], gear: null, pointCount: 0,
     },
     segments: [
       { seq: 0, startedAt: T0, endedAt: T0 + 800_000, fixes: Array.from({ length: 800 }, (_, s) =>

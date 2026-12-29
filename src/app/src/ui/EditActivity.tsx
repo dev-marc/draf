@@ -9,6 +9,7 @@ import { cloud } from '../platform/cloud';
 import { store } from '../platform/recorder';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { GearPicker } from './GearPicker';
 import { Input } from './Input';
 import { LabelPicker } from './LabelPicker';
 import { labelFrom } from './labels';
@@ -37,6 +38,7 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
   const [type, setType] = useState(run.type);
   const [name, setName] = useState(() => nameOf(run));
   const [description, setDescription] = useState(run.description ?? '');
+  const [gear, setGear] = useState(run.gear);
   const [known] = useState(loadLabels);
   const [labels, setLabels] = useState(run.labels);
   /** Typed in this window. Saved together with the rest. */
@@ -75,10 +77,10 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
     const typed = withTyped();
     const clean = cleanName(name);
     // The name from Draf is never stored.
-    const edit = { type, name: clean === given ? null : clean, description: cleanDescription(description), labels: typed.labels };
+    const edit = { type, name: clean === given ? null : clean, description: cleanDescription(description), labels: typed.labels, gear };
     if (
       edit.type !== run.type || edit.name !== run.name || edit.description !== run.description || typed.made.length > 0
-      || edit.labels.join() !== run.labels.join()
+      || edit.labels.join() !== run.labels.join() || gear?.id !== run.gear?.id
     ) {
       try {
         onEdited(editActivity(store, activity, edit, Date.now(), typed.made));
@@ -94,6 +96,7 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
     <Dialog visible isForm title={t('edit.title')} onCancel={onClose}>
       <TypePicker chosen={type} onChoose={chooseType} disabled={false} />
       {type !== run.type && <Muted small>{t('type.hint')}</Muted>}
+      <GearPicker gear={gear} onChoose={setGear} />
       <View style={styles.field}>
         <Label importantForAccessibility="no">{t('edit.name')}</Label>
         {/* Empty gives the name from Draf back. */}

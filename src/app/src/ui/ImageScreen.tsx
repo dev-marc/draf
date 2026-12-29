@@ -31,7 +31,7 @@ let planCount = 0;
 /** What the image must look like. A new one for every change, so that an image always belongs to one set of choices. */
 function planImage(run: RunSummary, labelNames: string[], choices: ShareChoices, visible: RoutePoint[], density: number) {
   const lines = wrapText(choices.description ? run.description ?? '' : '', DESCRIPTION_SIZE, IMAGE_SPACE, MAX_LINES);
-  const { labels, rows } = placeLabels(choices.labels ? labelNames : []);
+  const { labels, rows } = placeLabels(choices.labels ? labelNames : [], choices.gear);
   const layout = layoutImage(choices, hasLine(visible), lines.length, rows);
   const box = { width: IMAGE.width, height: (layout.map?.height ?? 0) - BORDER };
   const route = layout.map && placeRoute(visible, density, box);

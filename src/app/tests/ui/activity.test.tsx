@@ -215,6 +215,7 @@ describe('the map', () => {
     const open = async () => {
       if (from === 'list') return app.openActivity(1);
       await app.tap(en.statistics.title);
+      await app.tap(`${en.statistics.distance}, ${en.statistics.distanceHint}`);
       const rows = app.screen.getAllByRole('button', { name: /^Road running, / });
       await app.fireEvent.press(rows.at(-1)!);
       await app.wait(0);
@@ -238,7 +239,10 @@ describe('the map', () => {
     expect([title(), isOn(app), app.native.mapState.opened]).toEqual([true, true, 1]);
     // And then to where the activity was opened.
     await app.back();
-    if (from === 'statistics') await app.back();
+    if (from === 'statistics') {
+      await app.back();
+      await app.back();
+    }
     expect(app.mode()).toBe('idle');
     await app.tap(en.settings.title);
     await app.back();
