@@ -78,8 +78,9 @@ activities behind them, for the time and type that the runner chooses.
 
 ### Figures
 
-- On a detail page, the distance and moving time are side by side, both in white and equally large. Figures that do not fit side by side
-  become smaller together.
+- In the total of a detail page, the distance, moving time, and pace or speed are side by side in one row, in white and equally large. In
+  the months and weeks, the distance and moving time have the same size. All are as large as the figures in the list of activities. Figures
+  that do not fit side by side, such as on a phone of 320 wide, become smaller together.
 - The rows of activities stay as they are in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash.
 - An activity with several labels counts fully for each of them.
