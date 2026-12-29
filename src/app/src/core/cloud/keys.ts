@@ -1,5 +1,3 @@
-import { toBase64Url } from '../sharing/link';
-
 export type Sha256 = (bytes: Uint8Array) => Promise<Uint8Array>;
 
 /** What the phone derives from the backup password. Only `id`, `accessKey` and the names of files reach the server. */
@@ -12,7 +10,8 @@ export type CloudKeys = {
 
 const BLOCK = 64;
 const bytesOf = (text: string): Uint8Array => new TextEncoder().encode(text);
-const base64Url = (bytes: Uint8Array): string => toBase64Url(btoa(String.fromCharCode(...bytes)));
+const base64Url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 function join(a: Uint8Array, b: Uint8Array): Uint8Array {
   const joined = new Uint8Array(a.length + b.length);

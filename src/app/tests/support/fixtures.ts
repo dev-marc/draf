@@ -7,6 +7,11 @@ export const newRun = (over: Partial<NewRun> = {}): NewRun => ({
   id: 'run-1', type: 'road', startedAt: T0, utcOffsetMin: 330, timeZone: 'Asia/Kolkata', ...over,
 });
 
+/** From before version 1.4, for tests of the update. */
+export const SHARES_TABLE = `CREATE TABLE shares(
+  id TEXT PRIMARY KEY, run_id TEXT NOT NULL, status TEXT NOT NULL, secret TEXT NOT NULL,
+  delete_code TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER)`;
+
 const M_PER_DEG = 111195;
 
 /** A fix `metres` north of a synthetic point in the South Atlantic, `ms` after T0. */

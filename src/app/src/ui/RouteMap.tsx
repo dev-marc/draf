@@ -10,19 +10,15 @@ import { mapColors } from './tokens';
 
 const PADDING = { top: 32, right: 32, bottom: 32, left: 32 };
 const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
-const NOTHING: RoutePoint[][] = [];
 
-/** The map fits `points`. `hidden` parts are dashed, and the marks are at the ends of `visible`. */
 type Props = {
   points: RoutePoint[];
-  visible: RoutePoint[];
-  hidden?: RoutePoint[][];
   label: string;
   onShown: () => void;
   onFailed: () => void;
 };
 
-export default function RouteMap({ points, visible, hidden = NOTHING, label, onShown, onFailed }: Props) {
+export default function RouteMap({ points, label, onShown, onFailed }: Props) {
   const failed = useRef(onFailed);
   failed.current = onFailed;
 
@@ -31,15 +27,10 @@ export default function RouteMap({ points, visible, hidden = NOTHING, label, onS
   }, []);
 
   const bounds = useMemo(() => routeBounds(points), [points]);
-  // Separate from the style, so that the map itself stays when the visible part changes.
-  const route = useMemo((): GeoJSON.FeatureCollection => {
-    const part = (points: RoutePoint[], isHidden: boolean): GeoJSON.Feature => ({
-      type: 'Feature', properties: { isHidden }, geometry: { type: 'MultiLineString', coordinates: routeLines(points) },
-    });
-    const cut = hidden.filter((points) => routeLines(points).length > 0);
-    return { type: 'FeatureCollection', features: [...cut.map((points) => part(points, true)), part(visible, false)] };
-  }, [visible, hidden]);
-  const [start, finish] = [visible[0]!, visible.at(-1)!];
+  const route = useMemo((): GeoJSON.Feature => ({
+    type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: routeLines(points) },
+  }), [points]);
+  const [start, finish] = [points[0]!, points.at(-1)!];
 
   return (
     <>
@@ -59,15 +50,11 @@ export default function RouteMap({ points, visible, hidden = NOTHING, label, onS
           <Camera initialViewState={{ bounds, padding: PADDING }} maxZoom={MAX_ZOOM} />
           <GeoJSONSource id="route" data={route}>
             <Layer
-              id="route-hidden" type="line" filter={['==', ['get', 'isHidden'], true]} layout={ROUND}
-              paint={{ 'line-color': mapColors.line, 'line-width': 3, 'line-dasharray': [0.7, 1.7] }}
-            />
-            <Layer
-              id="route-casing" type="line" filter={['==', ['get', 'isHidden'], false]} layout={ROUND}
+              id="route-casing" type="line" layout={ROUND}
               paint={{ 'line-color': mapColors.casing, 'line-width': 7 }}
             />
             <Layer
-              id="route-line" type="line" filter={['==', ['get', 'isHidden'], false]} layout={ROUND}
+              id="route-line" type="line" layout={ROUND}
               paint={{ 'line-color': mapColors.line, 'line-width': 3 }}
             />
           </GeoJSONSource>

@@ -33,7 +33,7 @@ export interface ActivityStore {
   saveAnalysis(id: string, figures: { distanceM: number; movingS: number }): void;
   /** Whether a finished run was ever in a confirmed backup. */
   isBackedUp(id: string): boolean;
-  /** Deletes a finished run with its segments and points, completely or not at all. Its links are retired. */
+  /** Deletes a finished run with its segments and points, completely or not at all. */
   deleteRun(id: string): void;
   /**
    * Saves everything that the runner can change, completely or not at all. `figures` belong to a new type, and are null when
@@ -45,23 +45,8 @@ export interface ActivityStore {
   setAlwaysShowsMap(on: boolean): void;
 }
 
-export type ActiveShare = { id: string; key: string; deleteCode: string; expiresAt: number };
-
-/** Links to runs on the server. Synchronous; every method throws on failure. */
+/** What is hidden of a shared run. Synchronous; every method throws on failure. */
 export interface ShareStore {
-  /** Known, but not visible until activateShare. */
-  addShare(share: { id: string; runId: string; key: string; deleteCode: string; createdAt: number }): void;
-  /** Does nothing when the share was retired in the meantime. */
-  activateShare(id: string, expiresAt: number): void;
-  /** Hides it. It must be removed from the server. */
-  retireShare(id: string): void;
-  /** Retires the shares that never became active, and forgets active ones that expired before the given time. */
-  retireUploads(expiredBefore: number): void;
-  retiredShares(): { id: string; deleteCode: string; createdAt: number }[];
-  forgetShare(id: string): void;
-  activeShare(runId: string, now: number): ActiveShare | null;
-  /** Ids of the runs with an active share. */
-  sharedRuns(now: number): string[];
   trimExtra(runId: string): TrimExtra | null;
   saveTrimExtra(runId: string, extra: TrimExtra): void;
 }
@@ -139,21 +124,6 @@ export interface CloudPasswords {
   save(id: string, password: string): Promise<void>;
   /** Never fails. */
   remove(id: string): Promise<void>;
-}
-
-/** Every method rejects when the server did not confirm it. */
-export interface ShareServer {
-  upload(id: string, deleteCode: string, content: string): Promise<void>;
-  remove(id: string, deleteCode: string): Promise<'removed' | 'missing'>;
-}
-
-export interface ShareCrypto {
-  id(): string;
-  deleteCode(): string;
-  /** From 0 up to 1, and not predictable. */
-  random(): number;
-  /** With a new key each time. The key is in base64url, the content in base64. */
-  encrypt(text: string): Promise<{ key: string; content: string }>;
 }
 
 /** Synchronous; every method throws on failure. */

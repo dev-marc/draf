@@ -2,7 +2,7 @@ import { AESEncryptionKey, AESSealedData, aesDecryptAsync, aesEncryptAsync, Cryp
 import { createCloudBackup } from '../core/cloud/cloudBackup';
 import { CloudError, cloudErrorOf } from '../core/cloud/errors';
 import type { CloudCrypto, CloudServer } from '../core/ports';
-import { SHARE_SITE } from '../core/sharing/link';
+import { CLOUD_SITE } from '../core/sites';
 import { cloudPasswords } from './password';
 import { controller, store } from './recorder';
 
@@ -41,7 +41,7 @@ async function send<T>(
   const timer = setTimeout(() => abort.abort(), name === null ? REQUEST_MS : FILE_MS);
   requests.add(abort);
   try {
-    const response = await fetch(`${SHARE_SITE}/api/backups/${id}${name === null ? '' : `/files/${name}`}`, {
+    const response = await fetch(`${CLOUD_SITE}/api/backups/${id}${name === null ? '' : `/files/${name}`}`, {
       method,
       headers: { 'X-Draf-Access-Key': accessKey, ...(body !== undefined && { 'Content-Type': 'text/plain' }) },
       body,

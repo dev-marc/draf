@@ -1,13 +1,15 @@
 import type { ExpoConfig } from 'expo/config';
-import { BUILD, VERSION } from './src/version.ts';
+import { BUILD, PULL_REQUEST, VERSION } from './src/version.ts';
 
+/** The test build of a pull request is another app for Android, so it can be installed next to Draf. */
+const APP = PULL_REQUEST === null ? { name: 'Draf', id: 'run.draf.app' } : { name: 'Draf PR', id: 'run.draf.app.pr' };
 const BACKGROUND = '#0B0B0C';
 
 const font = (family: string, face: string) =>
   `node_modules/@expo-google-fonts/${family.toLowerCase()}/${face}/${family}_${face}.ttf`;
 
 const config: ExpoConfig = {
-  name: 'Draf',
+  name: APP.name,
   slug: 'draf',
   version: VERSION,
   platforms: ['android'],
@@ -15,7 +17,7 @@ const config: ExpoConfig = {
   backgroundColor: BACKGROUND,
   icon: './assets/icon.png',
   android: {
-    package: 'run.draf.app',
+    package: APP.id,
     versionCode: BUILD,
     allowBackup: false,
     adaptiveIcon: {

@@ -229,7 +229,7 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
       )}
       {shareFailed && <Notice error texts={[t('image.shareFailed')]} />}
       {problem && <Muted small>{t(problem)}</Muted>}
-      <SharePanel {...options.panel} text={t('image.what')} />
+      <SharePanel {...options.panel} />
     </SharePage>
   );
 }

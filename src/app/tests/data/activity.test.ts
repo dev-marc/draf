@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyzeNext, openActivity } from '../../src/core/activity';
 import * as runAnalysis from '../../src/core/runAnalysis';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
-import { fixAt, newRun, T0 } from '../support/fixtures';
+import { fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
 import { openDb, type TestDb } from '../support/nodeSqlite';
 
 const HOUR = 3_600_000;
@@ -165,7 +165,7 @@ it('updates a database of version 1.1 and keeps its runs, points and settings', 
   addRun('run-1');
   store.setAlwaysShowsMap(true);
   const before = [store.loadRun('run-1'), fixes()];
-  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN analyzed; PRAGMA user_version = 2');
   store = createSqlRunStore(db);
   expect([store.loadRun('run-1'), fixes()]).toEqual(before);
   expect(store.alwaysShowsMap()).toBe(true);
@@ -177,13 +177,11 @@ it('updates a database of version 1.2.0: every run gets its moving time, and not
   addRun('empty', 1, 0);
   while (analyzeNext(store));
   store.setAlwaysShowsMap(true);
-  store.addShare({ id: 'share-1', runId: 'run-1', key: 'key', deleteCode: 'code', createdAt: T0 });
-  store.activateShare('share-1', T0 + 1);
   store.addCloudBackup({ id: 'cloud-1', accessKey: 'access', role: 'current' });
   store.noteWaiting('cloud-1', T0);
-  const others = () => ['settings', 'segments', 'shares', 'cloud_backups', 'cloud_files'].map((table) => db.getAllSync(`SELECT * FROM ${table}`, []));
+  const others = () => ['settings', 'segments', 'cloud_backups', 'cloud_files'].map((table) => db.getAllSync(`SELECT * FROM ${table}`, []));
   const [before, points, rest] = [store.listFinished(), fixes(), others()];
-  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; PRAGMA user_version = 6');
+  db.execSync(`${SHARES_TABLE}; ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; PRAGMA user_version = 6`);
   store = createSqlRunStore(db);
   expect(store.listFinished()).toEqual(before.map((run) => ({ ...run, movingS: null })));
   while (analyzeNext(store));
@@ -192,6 +190,25 @@ it('updates a database of version 1.2.0: every run gets its moving time, and not
   expect(fixes()).toEqual(points);
   expect(rest.every((rows) => rows.length > 0)).toBe(true);
   expect(others()).toEqual(rest);
+});
+
+it('updates a database of version 1.3.8: the links are gone, and nothing else changes', () => {
+  addRun('run-1');
+  addRun('run-2', 1);
+  while (analyzeNext(store));
+  store.saveTrimExtra('run-1', { start: 0.25, finish: 0.75 });
+  store.setSharesPart('name', false);
+  store.addCloudBackup({ id: 'cloud-1', accessKey: 'access', role: 'current' });
+  store.noteWaiting('cloud-1', T0);
+  const names = () => db.getAllSync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name", []).map(({ name }) => name);
+  const now = names();
+  const all = () => now.map((table) => db.getAllSync(`SELECT * FROM ${table}`, []));
+  const before = all();
+  db.execSync(`${SHARES_TABLE}; INSERT INTO shares VALUES ('share-1', 'run-1', 'active', 'key', 'code', ${T0}, ${T0 + 1}); PRAGMA user_version = 9`);
+  store = createSqlRunStore(db);
+  expect(names()).toEqual(now);
+  expect(now).not.toContain('shares');
+  expect(all()).toEqual(before);
 });
 
 it('shows the map only after the runner chose that', () => {

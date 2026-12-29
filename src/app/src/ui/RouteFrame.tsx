@@ -42,17 +42,13 @@ export function useMapProgress(wantsMap: boolean): MapProgress {
 
 type Props = {
   map: MapProgress;
-  /** The whole route, which the map fits. */
   points: RoutePoint[];
-  /** The part between the marks. */
-  visible: RoutePoint[];
-  hidden?: RoutePoint[][];
   mapLabel: string;
   /** The line, for as long as there is no map. */
   children: ReactNode;
 };
 
-export function RouteFrame({ map, points, visible, hidden, mapLabel, children }: Props) {
+export function RouteFrame({ map, points, mapLabel, children }: Props) {
   const isShown = map.status === 'shown';
   return (
     <View style={styles.frame}>
@@ -64,7 +60,7 @@ export function RouteFrame({ map, points, visible, hidden, mapLabel, children }:
         >
           <Suspense fallback={null}>
             <RouteMap
-              points={points} visible={visible} hidden={hidden} label={mapLabel}
+              points={points} label={mapLabel}
               onShown={() => map.settle('shown')} onFailed={() => map.settle('failed')}
             />
           </Suspense>

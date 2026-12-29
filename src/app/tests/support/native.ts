@@ -322,8 +322,7 @@ export const expoSharing = {
   shareAsync: jest.fn(async (_uri: string, _options?: object) => {}),
 };
 
-type MapFeature = { properties: { isHidden: boolean }; geometry: { coordinates: [lon: number, lat: number][][] } };
-type MapLayer = { id: string; filter: unknown; paint: Record<string, unknown> };
+type MapFeature = { geometry: { coordinates: [lon: number, lat: number][][] } };
 type MapProps = {
   mapStyle: object; onDidFinishRenderingMapFully: () => void; children?: unknown;
   onRegionWillChange: (event: { nativeEvent: { userInteraction: boolean } }) => void;
@@ -334,11 +333,8 @@ type MapProps = {
 export const mapState: {
   loaded: boolean;
   map: MapProps | null;
-  /** The route on it, and the places of the start and finish marks. */
-  route: MapFeature[];
+  /** The places of the start and finish marks. */
   marks: [lon: number, lat: number][];
-  /** How the route is drawn, from bottom to top. */
-  layers: MapLayer[];
   opened: number;
   /** Everything on it by name: lines, and marks with what is drawn there. */
   sources: Record<string, MapFeature[]>;
@@ -352,7 +348,7 @@ export const mapState: {
   listening: number;
   /** Pictures of the map that were asked for, and how each of them ends. */
   pictures: { mapStyle: object; center: [number, number]; zoom: number; width: number; height: number; output: string; finish: (uri: string) => void }[];
-} = { loaded: false, map: null, route: [], marks: [], layers: [], opened: 0, sources: {}, markers: {}, view: null, jumps: [], headers: [], log: null, listening: 0, pictures: [] };
+} = { loaded: false, map: null, marks: [], opened: 0, sources: {}, markers: {}, view: null, jumps: [], headers: [], log: null, listening: 0, pictures: [] };
 
 const createMapLibre = () => {
   mapState.loaded = true;
@@ -384,16 +380,11 @@ const createMapLibre = () => {
       mapState.view ??= initialViewState;
       return null;
     },
-    GeoJSONSource: ({ id, data, children }: { id: string; data: { features: MapFeature[] }; children: never }) => {
-      mapState.route = data.features;
-      mapState.sources[id] = data.features;
-      mapState.layers = [];
+    GeoJSONSource: ({ id, data, children }: { id: string; data: { features: MapFeature[] } | MapFeature; children: never }) => {
+      mapState.sources[id] = 'features' in data ? data.features : [data];
       return children;
     },
-    Layer: ({ id, filter, paint }: MapLayer) => {
-      mapState.layers.push({ id, filter, paint });
-      return React.createElement(View, { testID: `layer-${id}` });
-    },
+    Layer: ({ id }: { id: string }) => React.createElement(View, { testID: `layer-${id}` }),
     Marker: ({ id, lngLat, children }: { id?: string; lngLat: [number, number]; children: never }) => {
       mapState.marks.push(lngLat);
       if (id === undefined) return null;

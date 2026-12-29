@@ -76,8 +76,6 @@ function useSwipe(onSwipe: (toRight: boolean) => void) {
 
 type Props = {
   runs: RunSummary[];
-  /** Ids of the runs with an active link. */
-  shared: ReadonlySet<string>;
   /** Null for the current month. */
   month: Month | null;
   onMonth: (month: Month) => void;
@@ -88,7 +86,7 @@ type Props = {
   bottomInset: number;
 };
 
-export function StatisticsScreen({ runs, shared, month, onMonth, onOpen, onBack, hidden, bottomInset }: Props) {
+export function StatisticsScreen({ runs, month, onMonth, onOpen, onBack, hidden, bottomInset }: Props) {
   const { t, i18n } = useTranslation();
   const now = Date.now();
   const current = monthOf(now, -new Date(now).getTimezoneOffset());
@@ -118,8 +116,7 @@ export function StatisticsScreen({ runs, shared, month, onMonth, onOpen, onBack,
         key={shown}
         data={totals.runs}
         keyExtractor={(run) => run.id}
-        extraData={shared}
-        renderItem={({ item }) => <ActivityRow run={item} isShared={shared.has(item.id)} onOpen={onOpen} />}
+        renderItem={({ item }) => <ActivityRow run={item} onOpen={onOpen} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <Page title={t('statistics.title')}>

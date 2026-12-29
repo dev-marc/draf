@@ -3,7 +3,7 @@ import { analyzeNext, editActivity, openActivity } from '../../src/core/activity
 import { ACTIVITY_TYPES, type ActivityType } from '../../src/core/activityType';
 import type { RunEdit } from '../../src/core/types';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
-import { fixAt, newRun, T0 } from '../support/fixtures';
+import { fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
 import { openDb, type TestDb } from '../support/nodeSqlite';
 
 let db: TestDb;
@@ -120,7 +120,7 @@ it('updates a database of version 1.2: everything is road running, with the same
   store.createRun(newRun({ id: 'open', startedAt: T0 + 700_000 }));
   store.appendFix('open', 0, fixAt(701_000, 0));
   const [list, data, unfinished] = [store.listFinished(), points(), store.loadUnfinished()];
-  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; PRAGMA user_version = 7');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ' + `${SHARES_TABLE}; PRAGMA user_version = 7`);
   store = createSqlRunStore(db);
   expect(list[0]!.type).toBe('road');
   expect([store.listFinished(), points(), store.loadUnfinished()]).toEqual([list, data, unfinished]);
@@ -131,7 +131,7 @@ it('updates a database of version 1.3.5: no description yet, and everything else
   addRide();
   edit('ride', { type: 'cycling', name: 'Hills' });
   const [list, data] = [store.listFinished(), points()];
-  db.execSync('ALTER TABLE runs DROP COLUMN description; PRAGMA user_version = 8');
+  db.execSync(`ALTER TABLE runs DROP COLUMN description; ${SHARES_TABLE}; PRAGMA user_version = 8`);
   store = createSqlRunStore(db);
   expect([store.listFinished(), points()]).toEqual([list, data]);
   expect(list[0]).toMatchObject({ type: 'cycling', name: 'Hills', description: null });

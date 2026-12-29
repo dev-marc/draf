@@ -3,7 +3,6 @@ import { ToastAndroid } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { cloud } from '../platform/cloud';
 import { store } from '../platform/recorder';
-import { sharer } from '../platform/sharing';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Body } from './Text';
@@ -17,7 +16,6 @@ function look(id: string) {
     return {
       backedUp: store.isBackedUp(id),
       isInCloud: state === 'on' || state === 'locked',
-      isShared: sharer.isSharing(id) || store.activeShare(id, Date.now()) !== null,
     };
   } catch {
     return null;
@@ -39,21 +37,19 @@ export function DeleteActivity({ id, onClose, onFailed, onDeleted }: Props) {
     } catch {
       return onFailed();
     }
-    sharer.refresh();
     cloud.refresh();
     ToastAndroid.show(t('deleteActivity.done'), ToastAndroid.SHORT);
     onDeleted();
   }
 
   if (!found) return null;
-  const { backedUp, isInCloud, isShared } = found;
+  const { backedUp, isInCloud } = found;
   return (
     <Dialog visible title={t('deleteActivity.title')} onCancel={onClose}>
       <Body>
         {isInCloud
           ? `${t('deleteActivity.cloud')} ${t(backedUp ? 'deleteActivity.cloudExport' : 'deleteActivity.cloudGone')}`
           : t(backedUp ? 'deleteActivity.backedUp' : 'deleteActivity.notBackedUp')}
-        {isShared && ` ${t('deleteActivity.shared')}`}
       </Body>
       <Button title={t('deleteActivity.confirm')} kind="primary" onPress={remove} />
       <Button title={t('deleteActivity.cancel')} onPress={onClose} />

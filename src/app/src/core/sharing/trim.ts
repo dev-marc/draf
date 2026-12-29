@@ -12,7 +12,7 @@ const MAX_CUT_M = 1000;
 export type TrimExtra = { start: number; finish: number };
 
 export type TrimmedRoute = {
-  /** Cut off, and never uploaded. */
+  /** Cut off, and never shared. */
   start: RoutePoint[];
   visible: RoutePoint[];
   finish: RoutePoint[];

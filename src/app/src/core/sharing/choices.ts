@@ -1,4 +1,4 @@
-/** What a runner can put in a shared image or link, in the order of the screen. */
+/** What a runner can put in a shared image, in the order of the screen. */
 export const SHARE_PARTS = ['date', 'name', 'description', 'map', 'distance', 'moving', 'time', 'elevation', 'total'] as const;
 export type SharePart = (typeof SHARE_PARTS)[number];
 export type ShareChoices = Record<SharePart, boolean>;
@@ -23,7 +23,3 @@ export function choicesFor(all: ShareChoices, { hasElevation, hasDescription }: 
   const others = { ...choices, elevation: false };
   return FIGURES.some((figure) => others[figure]) ? others : { ...others, distance: true };
 }
-
-/** Without the distance or a time, splits and charts would still show what the runner turned off. */
-export const showsPace = ({ distance, moving, total }: ShareChoices): boolean => distance && (moving || total);
-export const showsHeights = ({ distance, elevation }: ShareChoices): boolean => distance && elevation;
