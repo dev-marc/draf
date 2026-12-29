@@ -29,7 +29,7 @@ Each workflow and job has a name that says what it does. An approval request sho
 
 The owner chose these names.
 
-| File | Now | New |
+| Old file | Old name | New name |
 |------|-----|-----|
 | `android.yml` | Android app | Publish Android App to Project Website/Google Play Store (closed test) |
 | `google-play.yml` | Google Play | Publish Google Play Store Listing |
