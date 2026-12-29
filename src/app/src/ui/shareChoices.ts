@@ -1,3 +1,4 @@
+import { FIRST_STYLE, type ImageStyle } from '../core/imageStyle';
 import { FIRST_CHOICES, type KeptPart, type ShareChoices, type SharePart } from '../core/sharing/choices';
 import { store } from '../platform/recorder';
 import { mapSetting } from './mapSetting';
@@ -11,6 +12,22 @@ export function loadChoices(): ShareChoices {
     return { ...FIRST_CHOICES, map: mapSetting() };
   }
   return { ...kept, map: mapSetting() };
+}
+
+export function loadStyle(): ImageStyle {
+  try {
+    return store.imageStyle();
+  } catch {
+    return FIRST_STYLE;
+  }
+}
+
+export function keepStyle(style: ImageStyle): void {
+  try {
+    store.setImageStyle(style);
+  } catch {
+    // Storage is full: the style then lasts for this visit.
+  }
 }
 
 export function keepChoice(part: SharePart, on: boolean): void {

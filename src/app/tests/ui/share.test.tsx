@@ -5,6 +5,7 @@ import { GEAR_ICONS } from '../../src/core/gearIcons';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
 import { fixAt, newRun } from '../support/fixtures';
+import { placeList } from '../../src/ui/StylePicker';
 import { closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
 
@@ -314,10 +315,10 @@ describe('the image', () => {
     // The test renderer has no handles of native views.
     expect(app.toDataURL.mock.calls[0]).toMatchObject([null, { width: 1080, height: 1350 }, expect.any(Function)]);
     const { texts, paths } = app.drawn();
-    expect(texts).toEqual([en.route.attribution, 'Escape Run', '23 December 2026', 'DISTANCE', '3.00', 'KM', 'MOVING TIME', '16:40', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
+    expect(texts).toEqual([en.route.attribution, 'ESCAPE RUN', '23 December 2026', 'DISTANCE', '3.00', 'KM', 'MOVING TIME', '16:40', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
     const ys = paths[0]!.match(/-?[\d.]+/g)!.map(Number).filter((_, i) => i % 2 === 1);
     // From the bottom to the top of the shared part. What is hidden is not in it.
-    expect([Math.max(...ys), Math.min(...ys)]).toEqual([870, 90]);
+    expect([Math.max(...ys), Math.min(...ys)]).toEqual([844, 90]);
 
     await app.wait(5000);
     expect(app.shareAsync).not.toHaveBeenCalled();
@@ -421,12 +422,12 @@ describe('the image', () => {
     const app = await making(labelled(['draf:race', 'Long run']));
     await app.open();
     await app.layout();
-    expect(app.drawn().texts.slice(0, 5)).toEqual(['Hills', '23 December 2026', 'Race', 'Long run', 'Windy']);
+    expect(app.drawn().texts.slice(0, 5)).toEqual(['HILLS', '23 December 2026', 'Race', 'Long run', 'Windy']);
     const height = app.drawn().mapHeight;
     await app.change(text.parts.labels);
     await app.settle();
     await app.layout();
-    expect(app.drawn().texts.slice(0, 3)).toEqual(['Hills', '23 December 2026', 'Windy']);
+    expect(app.drawn().texts.slice(0, 3)).toEqual(['HILLS', '23 December 2026', 'Windy']);
     // Room for a row of labels, only when they are there.
     expect(app.drawn().mapHeight - height).toBeGreaterThanOrEqual(48);
     expect(createSqlRunStore(app.phone.db).sharesPart('labels')).toBe(false);
@@ -435,7 +436,7 @@ describe('the image', () => {
     expect(none.screen.queryByRole('switch', { name: text.parts.labels })).toBeNull();
   });
 
-  it('has the labels below the gear, and in its place when the gear is off', async () => {
+  it('has the labels beside the gear on one line, and in its place when the gear is off', async () => {
     const phone = phoneWith(3000, false);
     const store = createSqlRunStore(phone.db);
     const gear = store.saveGear({ id: 'g', kind: 'racebike', name: 'Flash', startKm: 0 }, T0);
@@ -443,23 +444,27 @@ describe('the image', () => {
     const app = await making(phone);
     await app.open();
     await app.layout();
-    expect(app.drawn().texts.slice(0, 5)).toEqual(['Hills', '23 December 2026', 'Flash', 'Race', 'Windy']);
+    expect(app.drawn().texts.slice(0, 5)).toEqual(['HILLS', '23 December 2026', 'Flash', 'Race', 'Windy']);
     const [flash, race, windy] = ['Flash', 'Race', 'Windy'].map(app.drawn().yOf) as [number, number, number];
-    expect([race - flash, windy - race].every((space) => space >= 48)).toBe(true);
+    expect([Math.abs(race - flash) < 5, windy - race >= 48]).toEqual([true, true]);
     await app.change(text.parts.gear);
     await app.settle();
     await app.layout();
-    expect([race - app.drawn().yOf('Race'), windy - app.drawn().yOf('Windy')]).toEqual([68, 68]);
+    expect([race - app.drawn().yOf('Race'), windy - app.drawn().yOf('Windy')]).toEqual([0, 0]);
+    await app.change(text.parts.labels);
+    await app.settle();
+    await app.layout();
+    expect(windy - app.drawn().yOf('Windy')).toBe(68);
   });
 
-  it('has only white text besides the logo and the credit, and all figures in the same size', async () => {
+  it('has only white text besides the name, the logo and the credit, and all figures in the same size', async () => {
     const app = await making();
     await app.open();
     for (const part of [text.parts.total, text.parts.elevation]) await app.change(part);
     await app.settle();
     await app.mapArrives();
     const { styles } = app.drawn();
-    expect(styles.filter(([, color]) => color !== 'ffffffff').map(([word]) => word)).toEqual([en.route.attribution, 'DRAF']);
+    expect(styles.filter(([, color]) => color !== 'ffffffff').map(([word]) => word)).toEqual([en.route.attribution, 'ESCAPE RUN', 'DRAF']);
     const sizes = ['3.00', '16:40', '5:33', '0', '20:00', '6:40'].map((value) => styles.find(([word]) => word === value)?.[2]);
     expect(sizes).toEqual(Array(6).fill(64));
   });
@@ -490,7 +495,7 @@ describe('the image', () => {
     expect(texts).not.toContain('23 December 2026');
   });
 
-  it('cuts off a long name, so that it does not run over the date', async () => {
+  it('cuts off a long name, so that it stays within the image', async () => {
     const phone = phoneWith(3000, false);
     const name = 'W'.repeat(60);
     createSqlRunStore(phone.db).editRun('run-1', { type: 'road', name, description: null, labels: [], gear: null }, null, T0);
@@ -498,7 +503,7 @@ describe('the image', () => {
     await app.open();
     await app.layout();
     const [shown] = app.drawn().texts as string[];
-    expect(shown).toMatch(/^W{5,20}…$/);
+    expect(shown).toMatch(/^W{20,25}…$/);
   });
 
   it('follows a change by itself, and the old image cannot be shared from that moment', async () => {
@@ -513,7 +518,7 @@ describe('the image', () => {
     expect(app.shareAsync).not.toHaveBeenCalled();
     await app.settle();
     await app.layout();
-    expect([app.isOld(), app.label(words.alt), app.drawn().texts.includes('Escape Run')]).toEqual([false, true, false]);
+    expect([app.isOld(), app.label(words.alt), app.drawn().texts.includes('ESCAPE RUN')]).toEqual([false, true, false]);
     // The first one was never shared, so nothing needs it.
     expect(app.files()).not.toContain(first);
     await app.tap(text.send);
@@ -532,7 +537,7 @@ describe('the image', () => {
     await app.settle();
     await app.layout();
     expect(app.toDataURL).toHaveBeenCalledTimes(2);
-    expect([app.drawn().texts.includes('Escape Run'), app.drawn().texts.includes('23 December 2026'), app.isOld()]).toEqual([true, false, false]);
+    expect([app.drawn().texts.includes('ESCAPE RUN'), app.drawn().texts.includes('23 December 2026'), app.isOld()]).toEqual([true, false, false]);
   });
 
   it('asks for one map after several changes in a row, of the part that the runner chose last', async () => {
@@ -599,7 +604,7 @@ describe('the image', () => {
     expect([app.isOld(), app.files().some((uri) => uri.includes('/draf-'))]).toEqual([true, false]);
     await app.settle();
     await app.layout();
-    expect([app.isOld(), app.drawn().texts.includes('Escape Run')]).toEqual([false, false]);
+    expect([app.isOld(), app.drawn().texts.includes('ESCAPE RUN')]).toEqual([false, false]);
   });
 
   it('asks for the map again only when another part of it is needed', async () => {
@@ -756,7 +761,7 @@ describe('the image', () => {
     await app.layout();
     expect(app.pictures()).toEqual([]);
     expect(app.sees(text.tooShort)).toBe(true);
-    expect(app.drawn().texts).toEqual(['Escape Run', '23 December 2026', 'DISTANCE', '0.60', 'KM', 'MOVING TIME', '3:20', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
+    expect(app.drawn().texts).toEqual(['ESCAPE RUN', '23 December 2026', 'DISTANCE', '0.60', 'KM', 'MOVING TIME', '3:20', 'MOVING PACE', '5:33', '/KM', 'DRAF', words.slogan, 'draf.run']);
     expect(!app.isOld()).toBe(true);
   });
 
@@ -772,5 +777,182 @@ describe('the image', () => {
     await app.mapArrives();
     await app.tap(text.send);
     expect([app.sees(words.shareFailed), !app.isOld()]).toEqual([true, true]);
+  });
+
+  describe('its style', () => {
+    const { styles } = words;
+    type App = Awaited<ReturnType<typeof making>>;
+    const label = (style: keyof typeof styles) => words.styleLabel.replace('{{name}}', styles[style]);
+    const options = (app: App) => app.screen.queryAllByRole('radio').filter(({ props }) => Object.values(styles).includes(props.accessibilityLabel));
+    const pick = async (app: App, from: keyof typeof styles, to: keyof typeof styles) => {
+      await app.tap(label(from));
+      await app.fireEvent.press(app.screen.getByRole('radio', { name: styles[to] }));
+      await app.settle();
+    };
+    const inStyle = async (style: keyof typeof styles, phone = phoneWith(3000, false)) => {
+      createSqlRunStore(phone.db).setImageStyle(style);
+      const app = await making(phone);
+      await app.open();
+      return app;
+    };
+    const ALL = ['map', 'poster', 'raceNumber', 'echo'] as const;
+    /** The line of the route and those of the rings: the only paths of straight lines with many points. */
+    const routes = (app: App) => app.drawn().paths.filter((d) => /^[ML\d\s.,-]+$/.test(d)).map((d) => d.match(/-?[\d.]+/g)!.map(Number)).filter((numbers) => numbers.length > 40)
+      .map((numbers) => ({ count: numbers.length / 2, ys: numbers.filter((_, i) => i % 2 === 1) }));
+
+    it('is chosen in a list that says which one is on, and that closes without a choice', async () => {
+      const app = await making(phoneWith(3000, false));
+      await app.open();
+      expect([app.has(label('map')), options(app).length]).toEqual([true, 0]);
+      await app.tap(label('map'));
+      expect(options(app).map(({ props }) => [props.accessibilityLabel, props.accessibilityState.checked]))
+        .toEqual([['Map', true], ['Poster', false], ['Race number', false], ['Echo', false]]);
+      await app.tap(words.closeStyles);
+      expect([app.has(label('map')), options(app).length, app.sees(words.title)]).toEqual([true, 0, true]);
+    });
+
+    it('makes the image again, and the old one cannot be shared from that moment', async () => {
+      const app = await making(phoneWith(3000, false));
+      await app.open();
+      await app.layout();
+      await app.tap(label('map'));
+      await app.fireEvent.press(app.screen.getByRole('radio', { name: styles.poster }));
+      expect([app.isOld(), options(app).length, app.has(label('poster'))]).toEqual([true, 0, true]);
+      await app.tap(label('poster'));
+      await app.fireEvent.press(app.screen.getByRole('radio', { name: styles.echo }));
+      await app.settle();
+      await app.layout();
+      // The first image and the last choice. The poster in between was never made.
+      expect([app.isOld(), app.toDataURL.mock.calls.length, routes(app).length]).toEqual([false, 2, 23]);
+    });
+
+    it('is the same for another visit and after a restart', async () => {
+      const phone = phoneWith(3000, false);
+      const app = await making(phone);
+      await app.open();
+      await pick(app, 'map', 'raceNumber');
+      await app.back();
+      await app.tap(text.open);
+      expect(app.has(label('raceNumber'))).toBe(true);
+      const again = await making(phone);
+      await again.open();
+      expect(again.has(label('raceNumber'))).toBe(true);
+    });
+
+    it('can still be chosen when it cannot be stored', async () => {
+      const app = await making(phoneWith(3000, false));
+      app.phone.db.execSync("CREATE TRIGGER full BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+      await app.open();
+      await pick(app, 'map', 'echo');
+      await app.layout();
+      expect([app.has(label('echo')), app.isOld()]).toEqual([true, false]);
+    });
+
+    it('asks for no map in Poster and Echo, and brings back the choice for the map in the others', async () => {
+      const app = await inStyle('poster', phoneWith());
+      const mapSwitch = () => app.screen.queryByRole('switch', { name: text.parts.map })?.props.accessibilityState.checked ?? null;
+      await app.layout();
+      expect([app.isOld(), app.pictures().length, mapSwitch()]).toEqual([false, 0, null]);
+      await pick(app, 'poster', 'echo');
+      await app.layout();
+      expect([app.isOld(), app.pictures().length, mapSwitch()]).toEqual([false, 0, null]);
+      expect(app.drawn().texts).not.toContain(en.route.attribution);
+      await pick(app, 'echo', 'raceNumber');
+      expect([app.pictures().length, mapSwitch()]).toEqual([1, true]);
+      await app.mapArrives();
+      expect([app.isOld(), app.drawn().texts.includes(en.route.attribution)]).toEqual([false, true]);
+      await app.change(text.parts.map);
+      await pick(app, 'raceNumber', 'poster');
+      await pick(app, 'poster', 'map');
+      expect([app.pictures().length, mapSwitch()]).toEqual([1, false]);
+    });
+
+    it('asks for a map of its own size, so not that of another style', async () => {
+      const app = await making();
+      await app.open();
+      await app.mapArrives();
+      await pick(app, 'map', 'raceNumber');
+      const [wide, small] = app.pictures();
+      expect([app.pictures().length, small!.width < wide!.width / 2, small!.zoom < wide!.zoom]).toEqual([2, true, true]);
+    });
+
+    it('can become one without a map after the map failed', async () => {
+      const app = await making();
+      await app.open();
+      await app.wait(30_000);
+      expect(app.sees(words.mapFailed)).toBe(true);
+      await pick(app, 'map', 'echo');
+      await app.layout();
+      expect([app.sees(words.mapFailed), app.isOld()]).toEqual([false, false]);
+    });
+
+    it.each(ALL)('%s has nothing of a hidden part of the route, also not in the rings', async (style) => {
+      const app = await inStyle(style);
+      await app.layout();
+      const shared = routes(app);
+      // Of 1001 points on 3000 metres, at least 800 metres are hidden.
+      expect([shared.length > 0, shared.every(({ count }) => count <= 734)]).toEqual([true, true]);
+      const ends = shared.map(({ ys }) => [Math.max(...ys), Math.min(...ys)].join());
+      expect(new Set(ends).size).toBe(1);
+      await app.change(text.trim);
+      await app.settle();
+      await app.layout();
+      expect(Math.max(...routes(app).map(({ count }) => count))).toBe(1001);
+    });
+
+    const WORDS = {
+      name: ['HILLS'], date: ['23 December 2026, 17:35'], time: ['23 December 2026, 17:35'], gear: ['Flash'], labels: ['Race'], description: ['Windy'],
+      distance: ['3.00'], moving: ['16:40', '5:33'], elevation: ['0'], total: ['20:00', '6:40'],
+    };
+
+    it.each(ALL)('%s has each part once, and not when it is off', async (style) => {
+      const phone = phoneWith(3000, false);
+      const store = createSqlRunStore(phone.db);
+      const gear = store.saveGear({ id: 'g', kind: 'racebike', name: 'Flash', startKm: 0 }, T0);
+      store.editRun('run-1', { type: 'road', name: 'Hills', description: 'Windy', labels: ['draf:race'], gear }, null, T0);
+      for (const part of ['time', 'elevation', 'total'] as const) store.setSharesPart(part, true);
+      const app = await inStyle(style, phone);
+      await app.layout();
+      const count = (word: string) => app.drawn().texts.filter((of) => of === word).length;
+      expect(Object.values(WORDS).flat().map(count)).toEqual(Object.values(WORDS).flat().map(() => 1));
+      for (const part of Object.keys(WORDS) as (keyof typeof WORDS)[]) {
+        await app.change(text.parts[part]);
+        await app.settle();
+        await app.layout();
+        expect([part, WORDS[part].map(count)]).toEqual([part, WORDS[part].map(() => 0)]);
+        const others = Object.entries(WORDS).filter(([name]) => name !== part && !(['date', 'time'].includes(part) && ['date', 'time'].includes(name)));
+        expect(others.flatMap(([, all]) => all).every((word) => count(word) === 1)).toBe(true);
+        await app.change(text.parts[part]);
+        await app.settle();
+      }
+    });
+
+    it.each(['poster', 'raceNumber'] as const)('%s has the first figure that is on in large letters', async (style) => {
+      const app = await inStyle(style);
+      await app.layout();
+      const sizeOf = (word: string) => app.drawn().styles.find(([of]) => of === word)?.[2] ?? 0;
+      expect([sizeOf('3.00') > 200, sizeOf('16:40') < 100, app.drawn().texts.includes('DISTANCE')]).toEqual([true, true, false]);
+      await app.change(text.parts.distance);
+      await app.settle();
+      await app.layout();
+      expect([sizeOf('3.00'), sizeOf('16:40') > 200, sizeOf('5:33') < 100]).toEqual([0, true, true]);
+    });
+
+    it.each(ALL)('%s has the name in green, and no route when it is too short to hide its ends', async (style) => {
+      const app = await inStyle(style, phoneWith(600));
+      await app.layout();
+      expect([app.pictures().length, app.sees(text.tooShort), app.isOld(), routes(app)]).toEqual([0, true, false, []]);
+      expect(app.drawn().styles.find(([word]) => word === 'ESCAPE RUN')).toEqual(['ESCAPE RUN', 'ffc8ff00', 44]);
+      for (const word of ['0.60', '3:20', '5:33']) expect(app.drawn().texts.filter((of) => of === word)).toHaveLength(1);
+    });
+
+    it('opens its list below the row, or above it when only that has room', () => {
+      const row = { x: 16, y: 300, width: 328, height: 56 };
+      expect(placeList(row, 640, 1)).toEqual({ left: 16, width: 328, top: 356 });
+      expect(placeList({ ...row, y: 500 }, 640, 1)).toEqual({ left: 16, width: 328, bottom: 140 });
+      expect(placeList(row, 640, 1.5)).toEqual({ left: 16, width: 328, bottom: 340 });
+      // No room at all: the end of the list is then nearer than its beginning.
+      expect(placeList({ ...row, y: 100 }, 200, 1)).toEqual({ left: 16, width: 328, top: 156 });
+    });
   });
 });

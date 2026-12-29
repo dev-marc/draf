@@ -356,6 +356,15 @@
     "noSpace": "There is too little storage space on your phone. Nothing has changed."
   },
   "image": {
+    "style": "Style",
+    "styleLabel": "Style: {{name}}",
+    "closeStyles": "Close list",
+    "styles": {
+      "map": "Map",
+      "poster": "Poster",
+      "raceNumber": "Race number",
+      "echo": "Echo"
+    },
     "credit": "© OpenStreetMap contributors",
     "title": "Image",
     "making": "Making image…",

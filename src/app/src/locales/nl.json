@@ -356,6 +356,15 @@
     "noSpace": "Er is te weinig opslagruimte op je telefoon. Er is niets veranderd."
   },
   "image": {
+    "style": "Stijl",
+    "styleLabel": "Stijl: {{name}}",
+    "closeStyles": "Lijst sluiten",
+    "styles": {
+      "map": "Kaart",
+      "poster": "Poster",
+      "raceNumber": "Startnummer",
+      "echo": "Echo"
+    },
     "credit": "© OpenStreetMap contributors",
     "title": "Afbeelding",
     "making": "Afbeelding maken…",
