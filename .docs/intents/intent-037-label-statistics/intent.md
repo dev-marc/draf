@@ -12,12 +12,12 @@
 
 ## Problem
 
-Runners can label activities from 1.4.1, but cannot see how far and how long they went with a label. The totals on the other pages of
-Statistics look different: the distance is green and above the time.
+Runners can label activities from 1.4.1, but cannot see how far and how long they went with a label. In "Distance and
+time", the distance is green and above the time.
 
 ## Desired outcome
 
-Runners see the total of each label, and for one label the distance and time by month or calendar week, with the activities behind them. The totals in Statistics have one style.
+Runners see the total of each label, and for one label the distance and time by month or calendar week, with the activities behind them. The totals in "Distance and time" get the same style.
 
 ## Affected users and systems
 
@@ -64,12 +64,10 @@ Runners see the total of each label, and for one label the distance and time by 
 - An activity belongs to the month or week in which it started, on the clock of that place, as in "Distance and time".
 - Weeks are ISO weeks: from Monday to Sunday, in both languages. A week around New Year is one week. A week shows its number and dates.
 
-### The other pages of Statistics
+### "Distance and time"
 
-- "Distance and time": the total of a month for each type gets this layout. The pace or speed goes below it. Nothing else changes.
-- "Gear": the kilometres are white instead of green. There is no moving time. The rest of the page stays as in intent-035.
-- On these two points, this intent replaces intent-035 and its mockups.
-- If gear is not in `v1.4.1/main` when this is built, that page is adapted as soon as it is.
+- The total of a month for each type gets this layout too. The pace or speed goes below it. Nothing else changes.
+- On this point, this intent replaces intent-035, which says that this page only gets another title.
 
 ### In general
 
@@ -83,6 +81,7 @@ Runners see the total of each label, and for one label the distance and time by 
 - Statistics of activities without a label.
 - Weeks in "Distance and time".
 - Managing labels in Statistics.
+- The page "Gear", which stays as in intent-035.
 
 ## Acceptance criteria
 
@@ -100,7 +99,6 @@ Runners see the total of each label, and for one label the distance and time by 
 12. The screens look like the mockups, also with a label of 20 characters on a phone of 320 wide.
 13. All controls work with a screen reader, which says what is chosen and whether a month or week is open.
 14. In "Distance and time", the distance and moving time are side by side, white and equally large, also on a phone of 320 wide.
-15. In "Gear", the kilometres are white, and there is no time.
 
 ## Open questions
 
