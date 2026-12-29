@@ -40,3 +40,10 @@ Unit, storage and interface tests, tests of the scripts, store images, and the s
 ## Check
 
 `reviewer` and `tester`: this is a new feature that changes stored activities and what is shared.
+
+## Result
+
+- `reviewer` and `tester` approve, after one fix attempt. They found that a long name was cut off on a phone of 320 wide, that the button to delete was not red, and
+  behaviour that no test covered. All fixed.
+- Passed: 519 unit and 339 interface tests of the app, and 100 of the scripts. The 12 store images are drawn.
+- Not tested on a phone. The steps are in the pull request.
