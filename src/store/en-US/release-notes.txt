@@ -1,4 +1,4 @@
-New in Draf 1.4.0:
-• More private: you share an activity as an image, made on your phone. Sharing with a link is gone, and old links no longer work.
-• The share button opens your image with one tap.
-• The cloud backup has a new address, cloud.draf.run. Older versions can no longer back up or restore, so update Draf on all your phones. Your backup and password stay the same.
+New in Draf 1.4.1:
+• Put up to three labels on an activity, such as Race or Recovery, or make your own. You choose them when you edit an activity.
+• Labels are in your list, on the page of the activity and, if you want, on the image that you share.
+• Hide or delete labels in the settings.

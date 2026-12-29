@@ -4,13 +4,14 @@ import type Svg from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
 import type { RoutePoint } from '../core/analysis/route';
-import { backgroundSize, BORDER, DESCRIPTION_SIZE, IMAGE, IMAGE_SPACE, layoutImage, MAX_LINES, placeRoute, wrapText } from '../core/shareImage';
+import { backgroundSize, BORDER, DESCRIPTION_SIZE, IMAGE, IMAGE_SPACE, layoutImage, MAX_LINES, placeLabels, placeRoute, wrapText } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import { hasLine } from '../core/sharing/trim';
 import type { RunSummary } from '../core/types';
 import { onAppVisible } from '../platform/appState';
 import { deleteFile, loadBackground, saveImage, shareImage } from '../platform/shareImage';
 import { Button } from './Button';
+import { useLabelName } from './labels';
 import { Notice } from './Notice';
 import { Muted } from './Page';
 import { ShareImage } from './ShareImage';
@@ -28,14 +29,15 @@ const SETTLE_MS = 400;
 let planCount = 0;
 
 /** What the image must look like. A new one for every change, so that an image always belongs to one set of choices. */
-function planImage(run: RunSummary, choices: ShareChoices, visible: RoutePoint[], density: number) {
+function planImage(run: RunSummary, labelNames: string[], choices: ShareChoices, visible: RoutePoint[], density: number) {
   const lines = wrapText(choices.description ? run.description ?? '' : '', DESCRIPTION_SIZE, IMAGE_SPACE, MAX_LINES);
-  const layout = layoutImage(choices, hasLine(visible), lines.length);
+  const { labels, rows } = placeLabels(choices.labels ? labelNames : []);
+  const layout = layoutImage(choices, hasLine(visible), lines.length, rows);
   const box = { width: IMAGE.width, height: (layout.map?.height ?? 0) - BORDER };
   const route = layout.map && placeRoute(visible, density, box);
   const size = backgroundSize(density, box);
   return {
-    id: ++planCount, choices, lines, layout, route, size,
+    id: ++planCount, choices, labels, lines, layout, route, size,
     /** The same for every image with the same part of the map. Null without a map: then nothing contacts OpenStreetMap. */
     mapKey: route && choices.map ? JSON.stringify([route.center, route.zoom, size.units]) : null,
   };
@@ -48,9 +50,10 @@ type Props = { run: RunSummary; analysis: Analysis; onClose: () => void; bottomI
 export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
   const { t } = useTranslation();
   const density = PixelRatio.get();
+  const labelName = useLabelName();
   const options = useShareOptions(run, analysis);
   const { choices, parts: { visible } } = options;
-  const plan = useMemo(() => planImage(run, choices, visible, density), [run, choices, visible, density]);
+  const plan = useMemo(() => planImage(run, run.labels.map(labelName), choices, visible, density), [run, choices, visible, density]);
   /** The plan that is being made. Follows a moment after the last change. */
   const [work, setWork] = useState(plan);
   const [map, setMap] = useState<{ key: string; uri: string } | null>(null);
@@ -199,7 +202,7 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
           onLayout={plan.mapKey === null ? draw : undefined}
         >
           <ShareImage
-            ref={drawing} run={run} analysis={analysis} choices={plan.choices} layout={plan.layout} lines={plan.lines} route={plan.route}
+            ref={drawing} run={run} analysis={analysis} choices={plan.choices} layout={plan.layout} labels={plan.labels} lines={plan.lines} route={plan.route}
             // The library does not report a file that it still has in memory. With another address, it reads the file again.
             background={map && plan.mapKey !== null ? { uri: `${map.uri}?${plan.id}`, pixels: plan.size.pixels, onLoad: draw } : null}
           />

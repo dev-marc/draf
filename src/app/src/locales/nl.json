@@ -163,6 +163,7 @@
     "parts": {
       "date": "Datum",
       "name": "Naam",
+      "labels": "Labels",
       "description": "Omschrijving",
       "map": "Kaart",
       "distance": "Afstand",
@@ -418,5 +419,34 @@
     "save": "Opslaan",
     "cancel": "Annuleren",
     "failed": "Je wijzigingen konden niet worden opgeslagen. Controleer je opslagruimte en probeer het opnieuw."
+  },
+  "labels": {
+    "title": "Labels",
+    "of": "labels: {{labels}}",
+    "standard": {
+      "race": "Wedstrijd",
+      "recovery": "Herstel"
+    },
+    "new": "Nieuw label",
+    "add": "Toevoegen",
+    "maxLength": "Maximaal {{count}} tekens.",
+    "max": "Je kunt maximaal {{count}} labels kiezen.",
+    "intro": "Zet een label uit om het te verbergen als je een activiteit bewerkt. Activiteiten die het al hebben, houden het.",
+    "show": "{{name}} tonen",
+    "delete": "{{name}} verwijderen",
+    "countNone": "Bij geen activiteit",
+    "countOne": "Bij 1 activiteit",
+    "count": "Bij {{count}} activiteiten",
+    "countHidden": "{{activities}}, verborgen",
+    "total": "{{count}} labels",
+    "totalOne": "1 label",
+    "totalHidden": "{{labels}}, {{count}} verborgen",
+    "deleteTitle": "Label verwijderen?",
+    "deleteNone": "“{{name}}” staat bij geen enkele activiteit.",
+    "deleteOne": "“{{name}}” verdwijnt bij 1 activiteit. De activiteit zelf blijft staan.",
+    "deleteText": "“{{name}}” verdwijnt bij {{count}} activiteiten. De activiteiten zelf blijven staan.",
+    "deleteConfirm": "Label verwijderen",
+    "cancel": "Annuleren",
+    "readFailed": "Je labels konden niet worden gelezen. Sluit Draf en probeer het opnieuw."
   }
 }

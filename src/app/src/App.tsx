@@ -25,6 +25,7 @@ import { forgetMapNext } from './ui/mapSetting';
 import { Notice } from './ui/Notice';
 import { Onboarding } from './ui/Onboarding';
 import { CloudScreen } from './ui/CloudScreen';
+import { LabelsScreen } from './ui/LabelsScreen';
 import { ReadyView, RecordingView } from './ui/RecordingView';
 import { Reminder } from './ui/Reminder';
 import { SettingsScreen } from './ui/SettingsScreen';
@@ -40,7 +41,7 @@ startLanguage();
 
 /** Where the runner is, apart from the activities. A reminder opens its page directly. `ready` is after Go and before Start. */
 type OpenPage =
-  | 'ready' | 'statistics' | 'settings' | 'exportFromSettings' | 'exportFromList' | 'cloudFromSettings' | 'cloudFromList' | null;
+  | 'ready' | 'statistics' | 'settings' | 'labels' | 'exportFromSettings' | 'exportFromList' | 'cloudFromSettings' | 'cloudFromList' | null;
 
 function finishedRun(id: string): RunSummary | null {
   try {
@@ -240,10 +241,13 @@ function Screen() {
       ) : isIdle && page === 'settings' ? (
         <SettingsScreen
           onBack={leaveSettings}
+          onLabels={() => setPage('labels')}
           onCloud={() => setPage('cloudFromSettings')}
           onExport={() => setPage('exportFromSettings')}
           bottomInset={insets.bottom}
         />
+      ) : isIdle && page === 'labels' ? (
+        <LabelsScreen onBack={() => setPage('settings')} bottomInset={insets.bottom} />
       ) : isIdle && (page === 'cloudFromSettings' || page === 'cloudFromList') ? (
         <CloudScreen
           onBack={() => setPage(page === 'cloudFromSettings' ? 'settings' : null)}

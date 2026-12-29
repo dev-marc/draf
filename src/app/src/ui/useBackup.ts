@@ -9,6 +9,7 @@ import {
 import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, releaseZip, shareZip, takeBackZip, type PickedBackup } from '../platform/backupFiles';
 import { copyPassword, loadPassword, newPassword, savePassword } from '../platform/password';
 import { store } from '../platform/recorder';
+import { useLabelName } from './labels';
 
 type Made = {
   zip: File;
@@ -40,6 +41,7 @@ function storedProtection(): boolean {
 /** The steps of making and restoring an export. `onBack` leaves the page. */
 export function useBackup(onBack: () => void) {
   const { t } = useTranslation();
+  const labelName = useLabelName();
   const [step, setStep] = useState<BackupStep>({ name: 'home', hasPassword: false, failed: false });
   /** Whether an export gets a password. */
   const [isProtected, setIsProtected] = useState(storedProtection);
@@ -78,7 +80,7 @@ export function useBackup(onBack: () => void) {
       const now = Date.now();
       const name = backupFileName(now, -new Date(now).getTimezoneOffset());
       const { zip, result } = await inTurn(() => createZip(password, (writer) =>
-        writeBackup(store, writer, progress)));
+        writeBackup(store, writer, progress, labelName)));
       setStep({ name: 'save', made: { zip, name, ids: result, shared: false }, asking: false, failed: false });
     } catch {
       await goHome(true);

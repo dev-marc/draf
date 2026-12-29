@@ -13,6 +13,7 @@ import { ElevationChart, PaceChart, SpeedChart } from './Chart';
 import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
 import { TypeIcon } from './Icon';
 import { ImageScreen } from './ImageScreen';
+import { LabelTags } from './LabelTags';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
@@ -131,6 +132,7 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
           <Muted small>
             {`${formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}, ${formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}`}
           </Muted>
+          <LabelTags labels={shown.labels} />
           {shown.description !== null && <Body>{shown.description}</Body>}
         </View>
         <Card>

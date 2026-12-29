@@ -163,6 +163,7 @@
     "parts": {
       "date": "Date",
       "name": "Name",
+      "labels": "Labels",
       "description": "Description",
       "map": "Map",
       "distance": "Distance",
@@ -418,5 +419,34 @@
     "save": "Save",
     "cancel": "Cancel",
     "failed": "Your changes could not be saved. Check your storage space and try again."
+  },
+  "labels": {
+    "title": "Labels",
+    "of": "labels: {{labels}}",
+    "standard": {
+      "race": "Race",
+      "recovery": "Recovery"
+    },
+    "new": "New label",
+    "add": "Add",
+    "maxLength": "At most {{count}} characters.",
+    "max": "You can choose at most {{count}} labels.",
+    "intro": "Turn a label off to hide it when you edit an activity. Activities that already have it keep it.",
+    "show": "Show {{name}}",
+    "delete": "Delete {{name}}",
+    "countNone": "On no activity",
+    "countOne": "On 1 activity",
+    "count": "On {{count}} activities",
+    "countHidden": "{{activities}}, hidden",
+    "total": "{{count}} labels",
+    "totalOne": "1 label",
+    "totalHidden": "{{labels}}, {{count}} hidden",
+    "deleteTitle": "Delete label?",
+    "deleteNone": "“{{name}}” is not on any activity.",
+    "deleteOne": "“{{name}}” is removed from 1 activity. The activity itself stays.",
+    "deleteText": "“{{name}}” is removed from {{count}} activities. The activities themselves stay.",
+    "deleteConfirm": "Delete label",
+    "cancel": "Cancel",
+    "readFailed": "Your labels could not be read. Close Draf and try again."
   }
 }
