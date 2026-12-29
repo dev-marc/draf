@@ -61,7 +61,8 @@
     "location": {
       "title": "Precieze locatie",
       "why": "Draf gebruikt GPS om je route en afstand op te nemen.",
-      "how": "Kies “Exact” en “Bij gebruik van de app”.",
+      "how": "Kies “Exact” en “Tijdens gebruik van de app”.",
+      "trust": "Draf gebruikt je locatie alleen als je een activiteit start en opneemt. Je locatie gaat naar geen enkele server, tenzij je zelf kiest voor de kaart, een link of een cloudback-up.",
       "change": "Locatie toestaan",
       "wrong": "Draf heeft je precieze locatie nog niet. Zonder die locatie kun je geen activiteit opnemen.",
       "fix": "In de instellingen: Rechten, Locatie, “Exacte locatie gebruiken”.",
@@ -70,6 +71,7 @@
     "notifications": {
       "title": "Meldingen",
       "why": "Een melding laat zien dat je opname loopt, ook als je scherm uit is.",
+      "trust": "Draf gebruikt meldingen alleen om je afstand en tijd te laten zien tijdens een opname.",
       "change": "Meldingen toestaan",
       "wrong": "Meldingen staan nog uit. Je kunt opnemen, maar je ziet niet dat de opname loopt.",
       "fix": "In de instellingen: Meldingen, en sta ze toe.",
@@ -77,12 +79,13 @@
     },
     "battery": {
       "title": "Batterijgebruik",
-      "why": "Android kan Draf tijdens een activiteit stoppen om batterij te sparen.",
+      "why": "Android kan Draf tijdens een activiteit stoppen om batterij te sparen. Met de juiste instelling blijft Draf opnemen als je telefoon in je zak zit.",
       "how": "Kies in de instellingen Batterij en daarna “Onbeperkt”.",
+      "trust": "Draf heeft geen achtergronddienst die ongemerkt je batterij verbruikt.",
       "change": "Instellingen openen",
       "wrong": "Het batterijgebruik is nog beperkt. Android kan je opname onderbreken.",
       "fix": "In de instellingen: Batterij, daarna “Onbeperkt”.",
-      "right": "Het batterijgebruik is onbeperkt."
+      "right": "De batterij-instellingen staan goed."
     },
     "export": {
       "title": "Je activiteiten staan alleen hier",

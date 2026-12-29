@@ -3,3 +3,4 @@ Nieuw in Draf 1.3.8:
 • Je afbeelding wordt direct gemaakt en verandert mee met wat je wilt delen.
 • Alle keuzes zijn altijd zichtbaar.
 • Eén tik op Delen maakt de link en opent het deelmenu van je telefoon.
+• De start legt beter uit waarvoor Draf je locatie, meldingen en batterij gebruikt.

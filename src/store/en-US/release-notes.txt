@@ -3,3 +3,4 @@ New in Draf 1.3.8:
 • Your image is made at once, and changes along with what you choose to share.
 • All choices are always visible.
 • One tap on Share makes the link and opens the share menu of your phone.
+• The start explains better what Draf uses your location, notifications and battery for.
