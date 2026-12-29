@@ -130,6 +130,7 @@ Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md), [in
 
 Decisions are in [intent-022](../intents/intent-022-version-1-1/intent.md) and [ADR 010](../adr/adr-010-cloud-backup-with-one-password.md).
 
+- **Risks (since 1.3.8):** setting up and restoring first show the risks, with a box that has to be ticked. Not for a backup that is on or locked. Nothing about the tick is stored. See [intent-032](../intents/intent-032-risks-of-the-cloud-backup/intent.md).
 - **Code:** the rules are in `src/core/cloud/`, and `src/platform/cloud.ts` has the encryption and the requests.
 - **Keys:** the backup password has 125 random bits. HMAC-SHA256 with a fixed label derives from it the id of the backup, the access key, the encryption key and the key for file names. Only the id, the access key and the names reach the server.
 - **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes: after a run gets another name, type or description (`renamed`), its file is deleted and uploaded again.

@@ -9,6 +9,7 @@ import { copyPassword, newPassword } from '../platform/password';
 import { store } from '../platform/recorder';
 import { NewPassword, PasswordCheck, Progress, Restored } from './BackupParts';
 import { Button } from './Button';
+import { Checkbox } from './Checkbox';
 import { Dialog } from './Dialog';
 import { formatDate } from './format';
 import { Notice } from './Notice';
@@ -23,6 +24,7 @@ type RestoreFailure = 'notFound' | 'wasClosed' | 'offline' | 'unavailable' | 'to
 
 type Step =
   | { name: 'home'; offFailed: boolean }
+  | { name: 'risks'; next: 'setUp' | 'restore' }
   | { name: 'password' | 'check'; password: string; copied: boolean; failed: boolean }
   | { name: 'restore'; failure: RestoreFailure | null }
   | { name: 'busy'; done: number; total: number }
@@ -139,6 +141,27 @@ function Home({ status, offFailed, turningOff, onSetUp, onRestore, onTurnOff }: 
   );
 }
 
+const RISKS = ['hacking', 'loss', 'password'] as const;
+
+/** Before a backup is turned on. The box is off each time this opens. */
+function Risks({ onAccepted }: { onAccepted: () => void }) {
+  const { t } = useTranslation();
+  const [accepted, setAccepted] = useState(false);
+  return (
+    <>
+      {RISKS.map((risk) => (
+        <View key={risk} style={styles.risk}>
+          <Label accessibilityRole="header">{t(`cloud.risks.${risk}Title`)}</Label>
+          <Muted small>{t(`cloud.risks.${risk}`)}</Muted>
+        </View>
+      ))}
+      <Checkbox title={t('cloud.accept')} checked={accepted} onChange={setAccepted} />
+      <PrivacyLink />
+      <Button title={t('password.continue')} kind="primary" large disabled={!accepted} onPress={onAccepted} />
+    </>
+  );
+}
+
 type RestoreProps = { failure: RestoreFailure | null; input: string; onChange: (input: string) => void; onSubmit: () => void };
 
 function Restore({ failure, input, onChange, onSubmit }: RestoreProps) {
@@ -206,6 +229,11 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
     return () => subscription.remove();
   }, []);
 
+  const start = (next: 'setUp' | 'restore') => (next === 'setUp' ? showPassword() : setStep({ name: 'restore', failure: null }));
+  /** A backup that is on already, also when this phone lost the password, needs no answer again. */
+  const open = (next: 'setUp' | 'restore') =>
+    (status.state === 'off' || status.state === 'closed' ? setStep({ name: 'risks', next }) : start(next));
+
   const showPassword = () => setStep({ name: 'password', password: newPassword(), copied: false, failed: false });
 
   const copy = (password: string) => run(async () => {
@@ -249,9 +277,10 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
       case 'home': return [t('cloud.title'), (
         <Home
           status={status} offFailed={step.offFailed} turningOff={waiting}
-          onSetUp={showPassword} onRestore={() => setStep({ name: 'restore', failure: null })} onTurnOff={() => void turnOff()}
+          onSetUp={() => open('setUp')} onRestore={() => open('restore')} onTurnOff={() => void turnOff()}
         />
       )];
+      case 'risks': return [t('cloud.risksTitle'), <Risks onAccepted={() => start(step.next)} />];
       case 'password': return [t('cloud.passwordTitle'), (
         <NewPassword
           password={step.password} explanation={t('cloud.passwordText')} once={t('cloud.passwordOnce')} copied={step.copied}
@@ -297,6 +326,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: space[4], gap: space[6] },
   section: { gap: space[3] },
+  risk: { gap: space[1] },
   muted: { color: colors.inkMuted },
   card: { gap: space[3], padding: space[4], backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   complete: { borderColor: colors.lime },

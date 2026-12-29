@@ -1,10 +1,10 @@
 # Intent: Accept the risks before the cloud backup starts
 
 - **ID:** intent-032
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29
 - **Relevant ADRs:** [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md)
 
 ## Problem

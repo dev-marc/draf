@@ -67,14 +67,19 @@ async function start(phone: Phone) {
     await app.wait(100);
     return password;
   };
+  /** Past the risks, to the new password or to restoring. */
+  const accept = async () => {
+    await app.fireEvent.press(screen.getByRole('checkbox', { name: text.accept }));
+    await app.tap(en.password.continue);
+  };
   const openCloud = async () => { await app.tap(en.settings.title); await app.tap(new RegExp(`^${text.title}, `)); };
   return Object.assign(app, {
-    last, type, confirm, openCloud,
+    last, type, confirm, accept, openCloud,
     sees: (words: string | RegExp) => screen.queryByText(words) !== null,
     has: (name: string) => screen.queryByRole('button', { name }) !== null,
     row: (status: string) => screen.queryByRole('button', { name: `${text.title}, ${status}` }) !== null,
     reopen: async () => { await app.appState('background'); await app.appState('active'); await app.wait(100); },
-    setUp: async () => { await openCloud(); await app.tap(text.setUp); return confirm(); },
+    setUp: async () => { await openCloud(); await app.tap(text.setUp); await accept(); return confirm(); },
     restore: async (password: string) => { await type(text.restoreLabel, password); await app.tap(text.start); await app.wait(100); },
     pressBack: () => app.report(() => RN.DeviceEventEmitter.emit('hardwareBackPress')),
   });
@@ -97,6 +102,7 @@ it('goes online only after the runner showed to have the password, with all runs
   const app = await start(phone);
   await app.openCloud();
   await app.tap(text.setUp);
+  await app.accept();
   await app.tap(en.password.copy);
   const password = phone.clipboard!.text;
   expect(phone.clipboard!.isSensitive).toBe(true);
@@ -113,6 +119,36 @@ it('goes online only after the runner showed to have the password, with all runs
   for (const secret of [password, password.replaceAll('-', ''), 'run-1', 'segments']) expect(sent).not.toContain(secret);
   await app.back();
   expect(app.row('Last backup: 23 December 2026')).toBe(true);
+});
+
+it('says what the risks are, and goes on only after the runner accepted them', async () => {
+  const app = await start(phoneWith(1));
+  await app.openCloud();
+  const box = () => app.screen.getByRole('checkbox', { name: text.accept });
+  const isOff = () => app.button(en.password.continue).props.accessibilityState.disabled === true;
+  for (const [open, next] of [[text.setUp, () => app.sees(SHOWN)], [text.restore, () => app.screen.queryByLabelText(text.restoreLabel) !== null]] as const) {
+    await app.tap(open);
+    const { hacking, loss, password } = text.risks;
+    expect([hacking, loss, password].map(app.sees)).toEqual([true, true, true]);
+    expect([box().props.accessibilityState.checked, isOff()]).toEqual([false, true]);
+    await app.tap(en.password.continue);
+    expect([next(), app.sees(text.risksTitle)]).toEqual([false, true]);
+    await app.fireEvent.press(box());
+    expect([box().props.accessibilityState.checked, isOff()]).toEqual([true, false]);
+    await app.fireEvent.press(box());
+    expect(isOff()).toBe(true);
+
+    // Accepted, but not gone on: the next time it is asked again.
+    await app.fireEvent.press(box());
+    await app.pressBack();
+    expect(app.has(text.setUp)).toBe(true);
+    await app.tap(open);
+    expect(isOff()).toBe(true);
+    await app.accept();
+    expect(next()).toBe(true);
+    await app.pressBack();
+  }
+  expect(cloud.requests).toEqual([]);
 });
 
 it('uploads a run right after stopping, and not while running', async () => {
@@ -214,6 +250,7 @@ it('gets the runs back on a new phone, and goes on with the same backup', async 
   const app = await start(phone);
   await app.openCloud();
   await app.tap(text.restore);
+  await app.accept();
   await app.restore('AAAAA-AAAAA-AAAAA-AAAAA-AAAAA');
   expect(app.sees(text.notFound)).toBe(true);
   // Like the export, it forgives small letters and missing dashes.
@@ -235,6 +272,7 @@ it('keeps what was typed when restoring fails, and says why', async () => {
   const app = await start(phoneWith(0));
   await app.openCloud();
   await app.tap(text.restore);
+  await app.accept();
   cloud.mode = 'offline';
   await app.restore(password);
   expect(app.sees(text.offline)).toBe(true);
@@ -288,6 +326,11 @@ it('says that the backup was turned off on another phone, and uploads nothing mo
   jest.setSystemTime(Date.now() + 2 * DAY);
   await app.reopen();
   expect([app.sees(text.closed), app.has(text.setUp), app.has(text.restore)]).toEqual([true, true, true]);
+  for (const open of [text.setUp, text.restore]) {
+    await app.tap(open);
+    expect(app.screen.queryByRole('checkbox', { name: text.accept })).not.toBeNull();
+    await app.pressBack();
+  }
   await app.pressBack();
   expect([app.row(text.closedRow), backup.files.size]).toEqual([true, 0]);
 });
