@@ -42,7 +42,8 @@ Runners see the total of each label, and for one label the distance and time by 
 - The page has the choice between month and week, a filter, the total, and the months or weeks.
 - The first time it shows months. Draf then remembers the last choice, for all labels and after a restart. It stays on the phone and is not in
   a backup.
-- The filter is only there if the label has activities of two or more types. It has "All" and the types that occur, one of which is chosen.
+- The filter is a dropdown, "Type of activity". It is only there if the label has activities of two or more types. It has "All" and the
+  types that occur, one of which is chosen.
   It applies to everything on the page. It is on "All" each time a label is opened from the list.
 - Each month or week shows the distance, moving time and number of activities. The newest comes first, and empty ones are skipped.
 - All are closed at first. A tap opens or closes one, and several can be open. An open one shows its activities, newest first, as in the
@@ -53,6 +54,8 @@ Runners see the total of each label, and for one label the distance and time by 
 
 ### Figures
 
+- The distance and time of a label, month or week are side by side, both in white and equally large. The rows of activities stay as they are
+  in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash, as in
   "Distance and time".
 - An activity with several labels counts fully for each of them.
