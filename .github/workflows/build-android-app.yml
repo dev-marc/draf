@@ -139,7 +139,8 @@ jobs:
           EXPECTED_BUILD: ${{ needs.version.outputs.build }}
         run: |
           mkdir "$OUT" "$RUNNER_TEMP/apk"
-          bash docker/android-build/sign.sh
+          # In the same way as a published app, so that a pull request shows whether signing works.
+          bash docker/android-build/without-network.sh bash docker/android-build/sign.sh
           name="draf-$EXPECTED_VERSION-pr$DRAF_PR.apk"
           mv "$OUT/draf.apk" "$RUNNER_TEMP/apk/$name"
           echo "**$name**, build $EXPECTED_BUILD: installs as Draf PR, next to Draf." >> "$GITHUB_STEP_SUMMARY"
