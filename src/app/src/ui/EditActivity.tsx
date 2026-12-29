@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { editActivity, type Activity } from '../core/activity';
 import type { ActivityType } from '../core/activityType';
+import { hasLabel, MAX_LABELS, sortLabels } from '../core/labels';
 import { cleanDescription, cleanName, defaultName, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, nameOf } from '../core/runName';
 import { cloud } from '../platform/cloud';
 import { store } from '../platform/recorder';
@@ -10,11 +11,23 @@ import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { GearPicker } from './GearPicker';
 import { Input } from './Input';
+import { LabelPicker } from './LabelPicker';
+import { labelFrom } from './labels';
 import { Notice } from './Notice';
 import { Muted } from './Page';
 import { Label } from './Text';
 import { space } from './tokens';
 import { TypePicker } from './TypePicker';
+
+/** What the runner can choose from, with the hidden ones apart. */
+function loadLabels(): { shown: string[]; hidden: string[] } {
+  try {
+    const all = store.listLabels();
+    return { shown: all.filter((info) => !info.isHidden).map((info) => info.label), hidden: all.filter((info) => info.isHidden).map((info) => info.label) };
+  } catch {
+    return { shown: [], hidden: [] };
+  }
+}
 
 type Props = { activity: Activity; onEdited: (activity: Activity) => void; onClose: () => void };
 
@@ -26,6 +39,13 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
   const [name, setName] = useState(() => nameOf(run));
   const [description, setDescription] = useState(run.description ?? '');
   const [gear, setGear] = useState(run.gear);
+  const [known] = useState(loadLabels);
+  const [labels, setLabels] = useState(run.labels);
+  /** Typed in this window. Saved together with the rest. */
+  const [made, setMade] = useState<string[]>([]);
+  const [typing, setTyping] = useState<string | null>(null);
+  // A hidden one that the activity has can be turned off, and on again as long as the window is open.
+  const offered = sortLabels([...new Set([...known.shown, ...run.labels, ...made])]);
   const [failed, setFailed] = useState(false);
   const given = defaultName({ ...run, type });
 
@@ -35,13 +55,35 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
     setType(next);
   }
 
+  /** What was typed for a new label, added to the labels and to those that were made. */
+  function withTyped(): { labels: string[]; made: string[] } {
+    const label = typing === null || labels.length >= MAX_LABELS ? null : labelFrom(typing, [...offered, ...known.hidden]);
+    if (label === null) return { labels, made };
+    return {
+      labels: hasLabel(labels, label) ? labels : sortLabels([...labels, label]),
+      made: known.shown.includes(label) || made.includes(label) ? made : [...made, label],
+    };
+  }
+
+  function addLabel(): void {
+    const next = withTyped();
+    setLabels(next.labels);
+    setMade(next.made);
+    setTyping(null);
+  }
+
   function save(): void {
+    // Also a label for which the runner did not press the button to add it.
+    const typed = withTyped();
     const clean = cleanName(name);
     // The name from Draf is never stored.
-    const edit = { type, name: clean === given ? null : clean, description: cleanDescription(description), gear };
-    if (edit.type !== run.type || edit.name !== run.name || edit.description !== run.description || gear?.id !== run.gear?.id) {
+    const edit = { type, name: clean === given ? null : clean, description: cleanDescription(description), labels: typed.labels, gear };
+    if (
+      edit.type !== run.type || edit.name !== run.name || edit.description !== run.description || typed.made.length > 0
+      || edit.labels.join() !== run.labels.join() || gear?.id !== run.gear?.id
+    ) {
       try {
-        onEdited(editActivity(store, activity, edit, Date.now()));
+        onEdited(editActivity(store, activity, edit, Date.now(), typed.made));
       } catch {
         return setFailed(true);
       }
@@ -60,6 +102,10 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
         {/* Empty gives the name from Draf back. */}
         <Input label={t('edit.name')} value={name} onChangeText={setName} placeholder={given} maxLength={MAX_NAME_LENGTH} returnKeyType="done" />
       </View>
+      <LabelPicker
+        labels={offered} chosen={labels} typing={typing} onTyping={setTyping} onAdd={addLabel}
+        onToggle={(label) => setLabels((now) => (now.includes(label) ? now.filter((other) => other !== label) : sortLabels([...now, label])))}
+      />
       <View style={styles.field}>
         <View style={styles.head}>
           <Label importantForAccessibility="no">{t('edit.description')}</Label>

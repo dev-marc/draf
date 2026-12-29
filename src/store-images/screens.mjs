@@ -45,6 +45,10 @@ const button = (content, large = '') => `<div class="row button ${large}">${cont
 
 const route = (line, casing, width) => ['casing', 'line'].map((part) => `<polyline points="${points(line)}" fill="none" stroke="${mapColors[part]}" stroke-width="${part === 'casing' ? casing : width}" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
 
+/** Like src/app/src/ui/LabelTags.tsx. */
+const labelNames = (t, { labels = [] }) => labels.map((name) => t(`labels.standard.${name}`));
+const tags = (t, run) => (run.labels ? `<div class="tags">${labelNames(t, run).map((name) => `<span>${name}</span>`).join('')}</div>` : '');
+
 /** Pace of a run or a swim, or the speed of a ride. */
 const rate = (t, locale, { type, rate: of }) => {
   if (typeof of === 'number') return [t('activity.movingSpeed'), formatSpeed(of, locale), t('activity.perHour')];
@@ -66,13 +70,19 @@ function sharedImage(t, locale, language) {
   const [, pace, unit] = rate(t, locale, run);
   const figures = [[t('record.distance'), formatKm(run.km * 1000, locale), t('record.km', { value: '' }).trim(), 118], [t('activity.movingTime'), run.time, ''], [t('activity.movingPace'), pace, unit, 118]];
   const [start, finish] = [ROUTE[0], ROUTE.at(-1)];
+  let left = 60;
+  const labels = labelNames(t, run).map((name) => {
+    const [x, width] = [left, name.length * 17 + 40];
+    left += width + 12;
+    return `<rect x="${x}" y="172" width="${width}" height="48" fill="${colors.limeSoft}"/>${text(x + width / 2, 206, 28, name, `text-anchor="middle" font-weight="800" style="fill:${colors.limeText}"`)}`;
+  }).join('');
   return `<svg class="image" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="${colors.bg}"/>
 <g transform="translate(60 26) scale(2.5)"><path d="${ACTIVITY_ICONS[run.type]}" fill="none" stroke="${colors.limeText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
 ${text(142, 69, 36, run.name, 'font-weight="800"')}${text(1020, 69, 36, formatDate(at, 0, locale), 'text-anchor="end"')}
 <g transform="translate(60 104) scale(2)"><path d="${GEAR_ICONS[GEAR.kind]}" fill="none" stroke="${colors.limeText}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g>
 ${text(120, 139, 30, GEAR.name, 'font-weight="800"')}
-${text(60, 202, 30, words.slice(0, middle).join(' '))}${text(60, 240, 30, words.slice(middle).join(' '))}
-<svg x="0" y="273" width="1080" height="797">${map([0, 0, 443, 355], `${route(ROUTE, 9, 4.1)}
+${labels}${text(60, 270, 30, words.slice(0, middle).join(' '))}${text(60, 308, 30, words.slice(middle).join(' '))}
+<svg x="0" y="341" width="1080" height="729">${map([0, 0, 443, 355], `${route(ROUTE, 9, 4.1)}
 <rect x="${start[0] - 8.6}" y="${start[1] - 8.6}" width="17.2" height="17.2" fill="${colors.lime}" stroke="${colors.bg}" stroke-width="2.5"/><circle cx="${finish[0]}" cy="${finish[1]}" r="8.6" fill="${colors.ink}" stroke="${colors.bg}" stroke-width="2.5"/>`)}</svg>
 <rect x="690" y="1022" width="390" height="44" fill="#fff" fill-opacity=".88"/><text x="1066" y="1053" text-anchor="end" font-family="Archivo" font-size="26" fill="${mapColors.line}">${t('image.credit')}</text>
 <rect y="1066" width="1080" height="10" fill="${colors.lime}"/>
@@ -102,7 +112,7 @@ ${button(label(t('record.begin')), 'large')}</div>`,
     const share = `<span class="back">${icon('image', colors.inkMuted, 26, 1.8)}</span><span class="front">${icon('share', colors.limeText, 17, 2.6)}</span>`;
     return `<div class="page"><div class="row">${wordmark(t)}<span class="grow"></span>${square(icon('pencil'))}${square(share)}${square(icon('menu'))}</div>
 <div class="row title">${typeIcon(run.type, colors.limeText, 28)}${display(32, run.name)}</div>
-<div style="margin-top:-12px;display:grid;gap:8px"><div class="small muted">${formatDay(at, 0, locale)}, ${formatTime(at, 0, locale)}</div><div class="row" style="gap:8px">${gearIcon()}<b style="font-weight:800;font-size:14px;line-height:20px">${GEAR.name}</b></div><div>${escape(DESCRIPTION[language])}</div></div>
+<div style="margin-top:-12px;display:grid;gap:8px"><div class="small muted">${formatDay(at, 0, locale)}, ${formatTime(at, 0, locale)}</div><div class="row" style="gap:8px">${gearIcon()}<b style="font-weight:800;font-size:14px;line-height:20px">${GEAR.name}</b></div>${tags(t, run)}<div>${escape(DESCRIPTION[language])}</div></div>
 <div class="card" style="display:grid;gap:20px"><div>${label(t('record.distance'), 'muted')}${display(48, t('record.km', { value: formatKm(run.km * 1000, locale) }), 'lime-text')}</div>
 <div class="figures" style="row-gap:20px">${stat(t('activity.movingTime'), run.time)}${stat(pace, figure, unit)}${stat(t('activity.totalTime'), run.time)}${stat(t('activity.averagePace'), figure, unit)}
 ${stat(t('activity.gain'), formatMetres(27, locale), t('activity.metres'))}${stat(t('activity.loss'), formatMetres(32, locale), t('activity.metres'))}</div></div>
@@ -112,7 +122,7 @@ ${stat(t('activity.gain'), formatMetres(27, locale), t('activity.metres'))}${sta
 ${display(32, t('list.title'))}${ACTIVITIES.map((run) => {
     const at = Date.parse(`${run.at}Z`);
     const [, figure, unit] = rate(t, locale, run);
-    return `<div class="row card item">${typeIcon(run.type)}<div class="grow" style="display:grid;gap:6px"><b style="font-weight:800;line-height:22px">${run.name}</b>
+    return `<div class="row card item">${typeIcon(run.type)}<div class="grow" style="display:grid;gap:6px"><b style="font-weight:800;line-height:22px">${run.name}</b>${tags(t, run)}
 <div class="row" style="gap:8px">${label(formatShortDay(at, 0, locale), 'muted')}<span class="small muted">${formatTime(at, 0, locale)}</span></div>
 <div class="value" style="gap:12px">${display(22, t('record.km', { value: formatKm(run.km * 1000, locale) }), 'lime-text')}${display(22, run.time)}${value(22, figure, unit)}</div></div><i class="arrow"></i></div>`;
   }).join('')}</div>`,

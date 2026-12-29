@@ -92,7 +92,7 @@ describe('a run', () => {
 
     expect(store.loadUnfinished()).toBeNull();
     expect(store.loadRun('run-1')).toEqual({
-      run: { ...newRun(), ...totals, status: 'finished', endedAt: T0 + 20_000, movingS: null, name: null, description: null },
+      run: { ...newRun(), ...totals, status: 'finished', endedAt: T0 + 20_000, movingS: null, name: null, description: null, labels: [] },
       segments: [
         { seq: 0, startedAt: T0, endedAt: T0 + 5000, fixes: [fixAt(1000, 0)] },
         { seq: 1, startedAt: T0 + 9000, endedAt: T0 + 11_000, fixes: [fixAt(9500, 0)] },
@@ -124,7 +124,7 @@ describe('a run', () => {
     store.createRun(newRun({ id: 'open', startedAt: T0 + 99 }));
     expect(store.listFinished().map((r) => r.pointCount)).toEqual([3, 2, 1]);
     expect(store.listFinished()[0]).toEqual({
-      ...newRun({ id: "run-3'; --", startedAt: T0 + 3 }), ...totals, pointCount: 3, status: 'finished', endedAt: T0 + 9000, movingS: null, name: null, description: null });
+      ...newRun({ id: "run-3'; --", startedAt: T0 + 3 }), ...totals, pointCount: 3, status: 'finished', endedAt: T0 + 9000, movingS: null, name: null, description: null, labels: [] });
     expect(store.loadRun("run-2'; --")!.segments[0]!.fixes).toEqual([fixAt(2000, 0)]);
     expect(store.loadUnfinished()!.run.id).toBe('open');
   });
@@ -137,7 +137,7 @@ describe('the name of a run', () => {
     store.finish('run-1', T0 + 9000, totals);
   });
 
-  const rename = (name: string | null, id = 'run-1') => store.editRun(id, { type: 'road', name, description: null, gear: null }, null, T0);
+  const rename = (name: string | null, id = 'run-1') => store.editRun(id, { type: 'road', name, description: null, labels: [], gear: null }, null, T0);
 
   it('is stored, and can be taken away again', () => {
     rename("Hills'; --");

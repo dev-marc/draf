@@ -57,11 +57,28 @@ function GearRow({ onOpen }: { onOpen: () => void }) {
   return <Row title={t('gear.title')} status={status} onOpen={onOpen} />;
 }
 
+/** Null when they cannot be read. */
+function readLabels() {
+  try {
+    return store.listLabels();
+  } catch {
+    return null;
+  }
+}
+
 function ExportRow({ onOpen }: { onOpen: () => void }) {
   const { t, i18n } = useTranslation();
   const { lastBackupAt: at } = store.backupState();
   const last = at === null ? t('settings.noExport') : t('settings.lastExport', { date: dateOf(at, i18n.language) });
   return <Row title={t('backup.title')} status={last} onOpen={onOpen} />;
+}
+
+function LabelsRow({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
+  const labels = readLabels();
+  const hidden = labels?.filter((info) => info.isHidden).length ?? 0;
+  const count = labels === null ? '' : labels.length === 1 ? t('labels.totalOne') : t('labels.total', { count: labels.length });
+  return <Row title={t('labels.title')} status={hidden === 0 ? count : t('labels.totalHidden', { labels: count, count: hidden })} onOpen={onOpen} />;
 }
 
 function CloudRow({ onOpen }: { onOpen: () => void }) {
@@ -101,9 +118,9 @@ function MapSwitch() {
   );
 }
 
-type Props = { onBack: () => void; onGear: () => void; onCloud: () => void; onExport: () => void; bottomInset: number };
+type Props = { onBack: () => void; onLabels: () => void; onGear: () => void; onCloud: () => void; onExport: () => void; bottomInset: number };
 
-export function SettingsScreen({ onBack, onGear, onCloud, onExport, bottomInset }: Props) {
+export function SettingsScreen({ onBack, onLabels, onGear, onCloud, onExport, bottomInset }: Props) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
 
@@ -122,6 +139,7 @@ export function SettingsScreen({ onBack, onGear, onCloud, onExport, bottomInset 
         <Languages onChoose={(language) => setFailed(!chooseLanguage(language))} />
         <MapSwitch />
         <View style={styles.rows}>
+          <LabelsRow onOpen={onLabels} />
           <GearRow onOpen={onGear} />
           <CloudRow onOpen={onCloud} />
           <ExportRow onOpen={onExport} />

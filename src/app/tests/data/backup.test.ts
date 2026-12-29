@@ -4,11 +4,11 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { analyzeNext } from '../../src/core/activity';
 import { MANIFEST, openBackup, restoreBackup, writeBackup, type BackupErrorCode } from '../../src/core/backup';
-import type { Gear } from '../../src/core/gear';
 import { writeGpx } from '../../src/core/gpx';
+import type { RunSummary } from '../../src/core/types';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import { FakeZip } from '../support/fakeZip';
-import { DROP_GEAR, fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
+import { DROP_GEAR, DROP_LABELS, fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
 import { openDb, type TestDb } from '../support/nodeSqlite';
 
 const HOUR = 3_600_000;
@@ -42,10 +42,10 @@ function addRun(store: Store, n: number, points = 250) {
 }
 const all = (store: Store) => store.listFinished().map((run) => store.loadRun(run.id));
 const none = () => {};
-const gearName = (gear: Gear) => gear.name ?? gear.kind;
+const keywordsOf = ({ labels, gear }: RunSummary) => [...labels, ...(gear ? [gear.kind] : [])];
 
 async function backup(store: Store, zip = new FakeZip()) {
-  const ids = await writeBackup(store, zip, none, gearName);
+  const ids = await writeBackup(store, zip, none, keywordsOf);
   return { zip, ids };
 }
 async function restore(store: Store, zip: FakeZip, progress: (n: number, of: number) => void = none) {
@@ -257,7 +257,7 @@ it('updates a database of version 1.0 and keeps its runs', () => {
   addRun(store, 1);
   const before = all(store);
   db.execSync(DROP_GEAR);
-  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1; ' + DROP_LABELS);
   const updated = phone();
   expect(all(updated.store)).toEqual(before);
   expect(updated.store.backupState().missing).toBe(1);
@@ -269,7 +269,7 @@ it('updates a database of version 1.0.0 from the store, and keeps its runs and s
   store.setLanguage('nl');
   const before = all(store);
   db.execSync(DROP_GEAR);
-  db.execSync(`${SHARES_TABLE}; ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; PRAGMA user_version = 4`);
+  db.execSync(`${SHARES_TABLE}; ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; PRAGMA user_version = 4; ${DROP_LABELS}`);
   const updated = phone().store;
   expect(all(updated)).toEqual(before);
   expect([updated.language(), updated.backupState().missing, updated.cloudBackups('current')]).toEqual(['nl', 1, []]);

@@ -11,6 +11,7 @@ export const ICONS = {
   download: 'M12 4v11M7 10.5l5 5l5-5M4 20h16',
   trash: 'M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   image: 'M4 5h16v14H4zM4 16l5-5l4 4l2.5-2.5L20 17M14.5 9.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0',
   share:

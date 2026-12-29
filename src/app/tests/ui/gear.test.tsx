@@ -308,6 +308,29 @@ describe('files', () => {
   });
 });
 
+it('works together with labels: in the edit window, on the page, in a GPX file and on a switch of its own', async () => {
+  const phone = phoneWithRoute();
+  const store = createSqlRunStore(phone.db);
+  const app = await start(phone);
+  await app.openActivity();
+  await app.tap(en.edit.title);
+  await app.fireEvent.press(app.screen.getByRole('checkbox', { name: en.labels.standard.race }));
+  await app.tap(en.edit.save);
+  expect(store.listFinished()[0]).toMatchObject({ labels: ['draf:race'], gear: { id: 'b' } });
+  await app.tap(en.edit.title);
+  await app.choose('None');
+  await app.tap(en.edit.save);
+  expect(store.listFinished()[0]).toMatchObject({ labels: ['draf:race'], gear: null });
+  await app.tap(en.edit.title);
+  await app.choose('Blue, Bike');
+  await app.tap(en.edit.save);
+  await app.fromMenu(en.activity.download);
+  expect(phone.files.get(app.native.expoSharing.shareAsync.mock.calls.at(-1)![0])!.content).toContain('<keywords>Race, Blue</keywords>');
+  await app.tap(en.share.open);
+  const parts = app.screen.getAllByRole('switch').map(({ props }) => String(props.accessibilityLabel));
+  expect(parts.slice(parts.indexOf(en.share.parts.gear), parts.indexOf(en.share.parts.gear) + 2)).toEqual([en.share.parts.gear, en.share.parts.labels]);
+});
+
 describe('the settings', () => {
   it('hides and shows each piece, and counts them', async () => {
     const { phone, store } = phoneWith((of) => {

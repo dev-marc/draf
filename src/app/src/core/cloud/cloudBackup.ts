@@ -373,9 +373,9 @@ export function createCloudBackup({ store, server, crypto, passwords, now, isRec
         for (const run of store.listFinished()) {
           if (before.has(run.id) || files.has(await fileNameOf(crypto.sha256, keys, run.id))) {
             store.saveCloudFile(keys.id, run.id, 'uploaded', now());
-            // The backup can have the run without the name, description, gear or type that it has on this phone.
+            // The backup can have the run without the name, description, labels, gear or type that it has on this phone.
             const differs = before.has(run.id)
-              ? run.name !== null || run.description !== null || run.gear !== null || run.type !== FIRST_TYPE
+              ? run.name !== null || run.description !== null || run.labels.length > 0 || run.gear !== null || run.type !== FIRST_TYPE
               // The phone keeps the gear that it already had.
               : gearInFile.has(run.id) && gearInFile.get(run.id) !== run.gear?.changedAt;
             if (differs) {

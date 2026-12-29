@@ -42,6 +42,13 @@ describe('structure', () => {
     expect(child(trk, 'desc').text).toBe('Rain & <wind>\nWith Kim');
   });
 
+  it('has the labels as keywords after the time, and only when there are any', () => {
+    const run = data([fixAt(0, 0)]);
+    const metadata = (labels: string[]) => child(parse(run, 'Test', labels), 'metadata').children.map(({ name, text }) => [name, text]);
+    expect(metadata(['Wedstrijd', 'Rock & <roll>'])).toEqual([['time', '2026-12-23T13:05:01.000Z'], ['keywords', 'Wedstrijd, Rock & <roll>']]);
+    expect(metadata([])).toHaveLength(1);
+  });
+
   it('puts elements in the order the GPX schema requires', () => {
     const gpx = parse(data([fixAt(0, 0)], [fixAt(9000, 0)]));
     expect(gpx.children.map((c) => c.name)).toEqual(['metadata', 'trk']);

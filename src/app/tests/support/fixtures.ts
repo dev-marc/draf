@@ -14,6 +14,7 @@ export const SHARES_TABLE = `CREATE TABLE shares(
 
 /** Takes away what version 1.4.1 added, for tests of the update. */
 export const DROP_GEAR = 'DROP INDEX runs_by_gear; ALTER TABLE runs DROP COLUMN gear_id; DROP TABLE gear; DROP TABLE restoring_gear';
+export const DROP_LABELS = 'DROP TABLE labels; DROP TABLE run_labels';
 
 const M_PER_DEG = 111195;
 
@@ -28,7 +29,7 @@ export function runData(
   run: Partial<NewRun> = {},
 ): RunData {
   return {
-    run: { ...newRun(run), status, endedAt: null, elapsedMs: 0, distanceM: 0, movingS: null, pointCount: 0, name: null, description: null },
+    run: { ...newRun(run), status, endedAt: null, elapsedMs: 0, distanceM: 0, movingS: null, pointCount: 0, name: null, description: null, labels: [] },
     segments: segments.map((s, seq) => ({ ...s, seq })),
   };
 }

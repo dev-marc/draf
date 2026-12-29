@@ -4,6 +4,7 @@ import { editActivity, openActivity } from '../../src/core/activity';
 import { openBackup, restoreBackup, writeBackup } from '../../src/core/backup';
 import { createCloudBackup } from '../../src/core/cloud/cloudBackup';
 import type { Gear, GearEdit } from '../../src/core/gear';
+import type { RunSummary } from '../../src/core/types';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import { FakeCloud, FakePasswords, nodeCrypto } from '../support/cloud';
 import { FakeZip } from '../support/fakeZip';
@@ -38,8 +39,8 @@ function phone() {
     },
     edit: (n: number, gear: Gear | null) => {
       const activity = openActivity(store, `run-${n}`)!;
-      const { type, name, description } = activity.run;
-      return editActivity(store, activity, { type, name, description, gear }, ++clock);
+      const { type, name, description, labels } = activity.run;
+      return editActivity(store, activity, { type, name, description, labels, gear }, ++clock);
     },
     gearOf: (n: number) => store.loadRun(`run-${n}`)!.run.gear,
   };
@@ -130,10 +131,10 @@ describe('on the phone', () => {
     expect([a.gearOf(1), a.gearOf(2)?.id, a.store.listFinished().length]).toEqual([null, 's', 2]);
   });
 
-  it('is not there after the update from 1.4.0, and works from then on', () => {
+  it('is not there after the update of an older database, and works from then on', () => {
     a.add(1);
     const before = a.store.loadRun('run-1');
-    a.db.execSync(`${DROP_GEAR}; PRAGMA user_version = 10`);
+    a.db.execSync(`${DROP_GEAR}; PRAGMA user_version = 11`);
     const store = createSqlRunStore(a.db);
     expect([store.loadRun('run-1'), store.listGear()]).toEqual([before, []]);
     store.saveGear({ id: 'b', kind: 'bike', name: null, startKm: 0 }, 1);
@@ -142,10 +143,10 @@ describe('on the phone', () => {
 });
 
 describe('an export', () => {
-  const nameOf = (gear: Gear) => gear.name ?? `kind:${gear.kind}`;
+  const keywordsOf = ({ gear }: RunSummary) => (gear ? [gear.name ?? `kind:${gear.kind}`] : []);
   const exported = async () => {
     const zip = new FakeZip();
-    await writeBackup(a.store, zip, none, nameOf);
+    await writeBackup(a.store, zip, none, keywordsOf);
     return zip;
   };
   const restore = async (p: typeof a, zip: FakeZip) => restoreBackup(p.store, (await openBackup(zip, 'right'))!, none);

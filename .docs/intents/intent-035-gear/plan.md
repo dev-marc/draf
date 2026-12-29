@@ -6,7 +6,7 @@
 |---|---|
 | `src/core/gear.ts`, `gearIcons.ts` | Kinds, names, starting distance, order, reading from a file; the seven icons of the mockups |
 | `src/core/` | Gear in a run, in exports, cloud files, GPX (`keywords`), the image and the choices when sharing |
-| `src/data/sqlRunStore.ts` | Schema version 11: `gear`, `restoring_gear` and `runs.gear_id`. Suggestion, totals, hiding, deleting |
+| `src/data/sqlRunStore.ts` | Schema version 12: `gear`, `restoring_gear` and `runs.gear_id`. Suggestion, totals, hiding, deleting |
 | `src/ui/` | Choice before Start and in the edit window, statistics menu, page with gear for Statistics and the settings, window to add, change and delete |
 | `src/store/`, `src/store-images/`, `src/site/` | Release notes, description, store images, privacy page |
 
@@ -19,13 +19,11 @@
 
 ## Risks
 
-- **Stored activities:** the update only adds a column and tables. A test updates a phone with version 1.4.0.
+- **Stored activities:** the update only adds a column and tables. Tests update older databases.
 - **Files that differ about the same gear:** each piece has the time of its last change. The newest counts, and gear on the phone stays as it is.
-- **Labels ([intent-034] on `v1.4.1/labels`)** change the same screens, `keywords` and schema version 11. The one that is merged second must move its schema change to
-  version 12, put both in `keywords`, and place the labels below the gear on the image.
+- **Labels ([intent-034](../intent-034-version-1-4-1/intent.md))** changed the same screens and were merged first. Gear therefore has schema version 12. `keywords` has the
+  labels and then the gear, and the image the gear and then the labels.
 - **Privacy:** a name of gear can be in an image or GPX file. The image has its own switch. See [ADR 019](../../adr/adr-019-gear-is-shared-by-choice.md).
-
-[intent-034]: https://github.com/dev-marc/draf/tree/v1.4.1/labels/.docs/intents
 
 ## Choices during the build
 

@@ -15,6 +15,7 @@ import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, forma
 import { useGearName } from './gear';
 import { GearIcon, TypeIcon } from './Icon';
 import { ImageScreen } from './ImageScreen';
+import { LabelTags } from './LabelTags';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
@@ -145,6 +146,7 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
             {`${formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}, ${formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}`}
           </Muted>
           {shown.gear && <GearOf gear={shown.gear} />}
+          <LabelTags labels={shown.labels} />
           {shown.description !== null && <Body>{shown.description}</Body>}
         </View>
         <Card>

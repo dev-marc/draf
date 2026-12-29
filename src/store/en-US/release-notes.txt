@@ -1,4 +1,4 @@
 New in Draf 1.4.1:
-• Add your gear, such as shoes, bikes or a swim buoy, and choose it before the start or when you edit an activity.
-• Statistics shows how many kilometres each piece has made, also from before Draf.
-• Gear is on the page of the activity and, if you want, on the image that you share. Hide it in the settings.
+• Put up to three labels on an activity, such as Race or Recovery, or make your own.
+• Add your gear, such as shoes or bikes, and choose it before the start or later. Statistics shows how many kilometres each piece has made, also from before Draf.
+• Labels and gear are on the page of the activity and, if you want, on the image that you share. Hide or delete them in the settings.

@@ -1,7 +1,8 @@
 import { ACTIVITY_TYPES, FIRST_TYPE, type ActivityType } from '../core/activityType';
 import { sortGear, type Gear, type GearInfo } from '../core/gear';
+import { labelKey, sortLabels } from '../core/labels';
 import type {
-  ActivityStore, BackupStore, CloudBackup, CloudStore, GearStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
+  ActivityStore, BackupStore, CloudBackup, CloudStore, GearStore, LabelStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
 } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
@@ -59,6 +60,12 @@ const MIGRATIONS = [
   'ALTER TABLE runs ADD COLUMN description TEXT',
   // Sharing with a link is gone.
   'DROP TABLE shares',
+  // The key is the label without capitals, so that a label exists only once. A run that is being restored can have a label that is not in
+  // `labels` yet. The names of the standard labels are never changed; see core/labels.ts.
+  `CREATE TABLE labels(key TEXT PRIMARY KEY, label TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
+   INSERT INTO labels(key, label) VALUES ('draf:race', 'draf:race'), ('draf:recovery', 'draf:recovery');
+   CREATE TABLE run_labels(run_id TEXT NOT NULL, key TEXT NOT NULL, label TEXT NOT NULL, PRIMARY KEY(run_id, key));
+   CREATE INDEX run_labels_by_key ON run_labels(key);`,
   // The gear of a restore that is not complete yet waits in its own table. For the kinds, see core/gear.ts.
   `CREATE TABLE gear(
      id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT, start_km INTEGER NOT NULL, hidden INTEGER NOT NULL, changed_at INTEGER NOT NULL);
@@ -117,7 +124,7 @@ function migrate(db: SqlDriver): void {
 /** Creates or migrates the schema. */
 export function createSqlRunStore(
   db: SqlDriver,
-): RunStore & BackupStore & ActivityStore & OnboardingStore & ShareStore & SettingsStore & CloudStore & GearStore {
+): RunStore & BackupStore & ActivityStore & OnboardingStore & ShareStore & SettingsStore & CloudStore & LabelStore & GearStore {
   migrate(db);
 
   function openSegment(runId: string, seq: number, at: number): void {
@@ -125,15 +132,33 @@ export function createSqlRunStore(
   }
 
   function selectRuns(where: string, params: SqlParams): RunSummary[] {
-    const runs = db.getAllSync<Omit<RunSummary, 'gear'> & { gearId: string | null }>(`SELECT ${RUN_COLUMNS} FROM runs WHERE ${where}`, params);
-    if (runs.every(({ gearId }) => gearId === null)) return runs.map(({ gearId: _, ...run }) => ({ ...run, gear: null }));
-    const gear = new Map(db.getAllSync<GearRow>(`SELECT ${GEAR_COLUMNS} FROM gear`, []).map((row) => [row.id, toGear(row)]));
-    return runs.map(({ gearId, ...run }) => ({ ...run, gear: gear.get(gearId ?? '') ?? null }));
+    const runs = db.getAllSync<Omit<RunSummary, 'labels' | 'gear'> & { gearId: string | null }>(`SELECT ${RUN_COLUMNS} FROM runs WHERE ${where}`, params);
+    if (runs.length === 0) return [];
+    const one = runs.length === 1 ? runs[0]!.id : null;
+    // As it is written in the list of labels, also when another phone wrote it with other capitals.
+    const labels = db.getAllSync<{ runId: string; label: string }>(
+      `SELECT run_id AS runId, COALESCE(labels.label, run_labels.label) AS label
+       FROM run_labels LEFT JOIN labels ON labels.key = run_labels.key ${one === null ? '' : 'WHERE run_id = ?'}`,
+      one === null ? [] : [one],
+    );
+    const byRun = new Map<string, string[]>();
+    for (const { runId, label } of labels) byRun.set(runId, [...(byRun.get(runId) ?? []), label]);
+    const gear = new Map(runs.every(({ gearId }) => gearId === null) ? []
+      : db.getAllSync<GearRow>(`SELECT ${GEAR_COLUMNS} FROM gear`, []).map((row) => [row.id, toGear(row)]));
+    return runs.map(({ gearId, ...run }) => ({ ...run, labels: sortLabels(byRun.get(run.id) ?? []), gear: gear.get(gearId ?? '') ?? null }));
   }
 
   /** Also when it is waiting, as in editRun. */
   function replaceRunsWith(gearId: string, at: number): void {
     db.runSync(`${REPLACE} WHERE run_id IN (SELECT id FROM runs WHERE gear_id = ?) AND state <> 'removing'`, [at, gearId]);
+  }
+
+  function saveRunLabels(runId: string, labels: readonly string[]): void {
+    for (const label of labels) db.runSync('INSERT INTO run_labels(run_id, key, label) VALUES (?, ?, ?)', [runId, labelKey(label), label]);
+  }
+
+  function addLabel(label: string): void {
+    db.runSync('INSERT INTO labels(key, label) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET hidden = 0', [labelKey(label), label]);
   }
 
   function load(run: RunSummary | undefined): RunData | null {
@@ -168,6 +193,7 @@ export function createSqlRunStore(
     db.withTransactionSync(() => {
       db.execSync(`DELETE FROM fixes WHERE run_id IN (SELECT run_id FROM restoring);
         DELETE FROM segments WHERE run_id IN (SELECT run_id FROM restoring);
+        DELETE FROM run_labels WHERE run_id IN (SELECT run_id FROM restoring);
         DELETE FROM runs WHERE id IN (SELECT run_id FROM restoring);
         DELETE FROM restoring_gear;
         DELETE FROM restoring;`);
@@ -260,6 +286,7 @@ export function createSqlRunStore(
         if (!run) throw new Error('run_not_found');
         db.runSync('DELETE FROM fixes WHERE run_id = ?', [id]);
         db.runSync('DELETE FROM segments WHERE run_id = ?', [id]);
+        db.runSync('DELETE FROM run_labels WHERE run_id = ?', [id]);
         db.runSync('DELETE FROM runs WHERE id = ?', [id]);
         db.runSync('DELETE FROM trim_extras WHERE run_id = ?', [id]);
         // Also when it is still waiting: its upload can be under way.
@@ -273,15 +300,40 @@ export function createSqlRunStore(
     saveTrimExtra: (runId, { start, finish }) =>
       db.runSync('INSERT INTO trim_extras(run_id, start, finish) VALUES (?, ?, ?)', [runId, start, finish]),
 
-    editRun(id, { type, name, description, gear }, figures, at) {
+    editRun(id, { type, name, description, labels, gear }, figures, at, made = []) {
       db.withTransactionSync(() => {
         if (selectRuns(`${VISIBLE} AND id = ?`, [id]).length === 0) throw new Error('run_not_found');
         db.runSync('UPDATE runs SET type = ?, name = ?, description = ?, gear_id = ? WHERE id = ?', [type, name, description, gear?.id ?? null, id]);
+        made.forEach(addLabel);
+        db.runSync('DELETE FROM run_labels WHERE run_id = ?', [id]);
+        saveRunLabels(id, labels);
         if (figures) {
           db.runSync('UPDATE runs SET distance_m = ?, moving_s = ?, analyzed = 1 WHERE id = ?', [figures.distanceM, figures.movingS, id]);
         }
         // Also when it is waiting: its upload, with the old data, can be under way.
         db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
+      });
+    },
+
+    listLabels() {
+      const rows = db.getAllSync<{ label: string; hidden: number; count: number }>(
+        `SELECT label, hidden, (SELECT COUNT(*) FROM run_labels JOIN runs ON runs.id = run_id WHERE run_labels.key = labels.key AND ${VISIBLE}) AS count
+         FROM labels`, []);
+      return sortLabels(rows.map(({ label }) => label)).map((label) => {
+        const { hidden, count } = rows.find((row) => row.label === label)!;
+        return { label, isHidden: hidden === 1, count };
+      });
+    },
+    addLabel,
+    setLabelHidden: (label, isHidden) => db.runSync('UPDATE labels SET hidden = ? WHERE key = ?', [isHidden ? 1 : 0, labelKey(label)]),
+
+    deleteLabel(label, at) {
+      const key = labelKey(label);
+      db.withTransactionSync(() => {
+        // Also when it is waiting, as in editRun.
+        db.runSync(`${REPLACE} WHERE run_id IN (SELECT run_id FROM run_labels WHERE key = ?) AND state <> 'removing'`, [at, key]);
+        db.runSync('DELETE FROM run_labels WHERE key = ?', [key]);
+        db.runSync('DELETE FROM labels WHERE key = ?', [key]);
       });
     },
 
@@ -372,6 +424,7 @@ export function createSqlRunStore(
           [run.id, run.type, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
             run.distanceM, run.pointCount, run.name, run.description, run.gear?.id ?? null, isInExport ? 1 : 0],
         );
+        saveRunLabels(run.id, run.labels);
         if (run.gear) {
           const { id, kind, name, startKm, isHidden, changedAt } = run.gear;
           db.runSync(
@@ -399,6 +452,10 @@ export function createSqlRunStore(
 
     commitRestored() {
       db.withTransactionSync(() => {
+        // One that is hidden stays hidden.
+        db.runSync(
+          `INSERT INTO labels(key, label) SELECT key, MIN(label) FROM run_labels
+           WHERE run_id IN (SELECT run_id FROM restoring) GROUP BY key ON CONFLICT(key) DO NOTHING`, []);
         // What is on the phone stays as it is there.
         db.execSync(`INSERT OR IGNORE INTO gear SELECT * FROM restoring_gear;
           DELETE FROM restoring_gear;

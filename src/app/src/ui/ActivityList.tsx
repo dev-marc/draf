@@ -6,6 +6,8 @@ import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
 import { DASH, formatDay, formatKm, formatSeconds, formatShortDay, formatTime } from './format';
 import { TypeIcon } from './Icon';
+import { useLabelName } from './labels';
+import { LabelTags } from './LabelTags';
 import { Muted, TITLE_SIZE } from './Page';
 import { useRate } from './rate';
 import { Body, Display, Label } from './Text';
@@ -15,6 +17,7 @@ export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: Ru
   const { t, i18n } = useTranslation();
   const { type, startedAt, utcOffsetMin, movingS } = run;
   const rate = useRate(type);
+  const labelName = useLabelName();
   const time = formatTime(startedAt, utcOffsetMin, i18n.language);
   const distance = t('record.km', { value: formatKm(run.distanceM, i18n.language) });
   const duration = movingS === null ? DASH : formatSeconds(movingS);
@@ -27,7 +30,8 @@ export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: Ru
     : pace === null
     ? t('list.openLabelNoPace', { name, day, time, distance, duration })
     : t(rate.listLabel, { name, day, time, distance, duration, pace: value });
-  const label = `${t(`type.${type}`)}, ${figures}`;
+  const labels = run.labels.length === 0 ? '' : `, ${t('labels.of', { labels: run.labels.map(labelName).join(', ') })}`;
+  const label = `${t(`type.${type}`)}, ${figures}${labels}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,6 +44,7 @@ export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: Ru
       </View>
       <View style={styles.text}>
         <Body style={styles.name} numberOfLines={2}>{name}</Body>
+        <LabelTags labels={run.labels} inButton />
         <View style={styles.line}>
           <Label style={styles.muted}>{formatShortDay(startedAt, utcOffsetMin, i18n.language)}</Label>
           <Body style={styles.time}>{time}</Body>

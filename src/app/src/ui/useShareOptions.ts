@@ -33,9 +33,10 @@ export function useShareOptions(run: RunSummary, analysis: Analysis): ShareOptio
   const [extra] = useState(() => loadExtra(run.id));
   const hasElevation = analysis.elevationGainM !== null;
   const hasDescription = run.description !== null;
+  const hasLabels = run.labels.length > 0;
   const hasGear = run.gear !== null;
-  // Only a choice that the runner changes here is kept, so those for elevation, the gear and the description stay for other runs.
-  const [choices, setChoices] = useState(() => choicesFor(loadChoices(), { hasElevation, hasDescription, hasGear }));
+  // Only a choice that the runner changes here is kept, so those for elevation, the gear, the labels and the description stay for other runs.
+  const [choices, setChoices] = useState(() => choicesFor(loadChoices(), { hasElevation, hasDescription, hasLabels, hasGear }));
   const trimM = trims ? metres : null;
   const parts = useMemo(() => trimRoute(analysis.points, trimM, extra), [analysis, trimM, extra]);
 
@@ -47,7 +48,7 @@ export function useShareOptions(run: RunSummary, analysis: Analysis): ShareOptio
   return {
     choices, trimM, parts,
     panel: {
-      type: run.type, choices, onChange: choose, trims, onTrims: setTrims, metres, onMetres: setMetres, hasElevation, hasDescription, hasGear,
+      type: run.type, choices, onChange: choose, trims, onTrims: setTrims, metres, onMetres: setMetres, hasElevation, hasDescription, hasLabels, hasGear,
     },
   };
 }
