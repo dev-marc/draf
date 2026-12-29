@@ -126,17 +126,30 @@ describe('editing an activity', () => {
     expect(app.button(text.new).props.accessibilityState.disabled).toBe(false);
   });
 
-  it('counts a label that the runner types, so that none is lost', async () => {
-    const phone = phoneWith(['Alps'], ['Hills']);
+  it('makes the third label, while the others can still be chosen', async () => {
+    const phone = phoneWith(['Alps', 'Hills']);
+    const app = await launch(phone);
+    await edit(app);
+    await app.tap(text.new);
+    await type(app, 'L');
+    await type(app, 'Long run');
+    expect(boxes(app)).toEqual([race, recovery, 'Alps on', 'Hills on']);
+    await app.tap(text.add);
+    await app.tap(en.edit.save);
+    expect(labelsOf(phone)).toEqual(['Alps', 'Hills', 'Long run']);
+  });
+
+  it('keeps typed text in sight when a third label is chosen instead, and never saves four', async () => {
+    const phone = phoneWith(['Alps', 'Hills']);
     const app = await launch(phone);
     await edit(app);
     await app.tap(text.new);
     await type(app, 'Long run');
     await toggle(app, race);
-    expect(boxes(app)).toEqual([`${race} on`, `${recovery} disabled`, 'Alps on', 'Hills disabled']);
-    await toggle(app, 'Hills');
+    app.screen.getByDisplayValue('Long run');
+    expect([sees(app, 'You can choose at most 3 labels.'), app.button(text.add).props.accessibilityState.disabled]).toEqual([true, true]);
     await app.tap(en.edit.save);
-    expect(labelsOf(phone)).toEqual(['draf:race', 'Alps', 'Long run']);
+    expect([labelsOf(phone), storeOf(phone).listLabels().length]).toEqual([['draf:race', 'Alps', 'Hills'], 4]);
   });
 
   it('has no field for a new label once there are three', async () => {

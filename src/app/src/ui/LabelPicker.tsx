@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { MAX_LABELS } from '../core/labels';
+import { cleanLabel, MAX_LABELS } from '../core/labels';
 import { Icon } from './Icon';
 import { useLabelName } from './labels';
 import { NewLabel } from './NewLabel';
@@ -17,13 +17,14 @@ type Props = {
   typing: string | null;
   onTyping: (text: string) => void;
   onAdd: () => void;
-  /** There are three, with the one that the runner types. */
-  isFull: boolean;
 };
 
-export function LabelPicker({ labels, chosen, onToggle, typing, onTyping, onAdd, isFull }: Props) {
+export function LabelPicker({ labels, chosen, onToggle, typing, onTyping, onAdd }: Props) {
   const { t } = useTranslation();
   const nameOf = useLabelName();
+  const isFull = chosen.length >= MAX_LABELS;
+  // Typed text stays in sight when the runner chooses a third label instead.
+  const showsField = typing !== null && (!isFull || cleanLabel(typing) !== null);
   return (
     <View style={styles.picker}>
       <View style={styles.head}>
@@ -49,8 +50,8 @@ export function LabelPicker({ labels, chosen, onToggle, typing, onTyping, onAdd,
         </View>
       )}
       {isFull && <Muted small>{t('labels.max', { count: MAX_LABELS })}</Muted>}
-      {typing !== null && chosen.length < MAX_LABELS ? (
-        <NewLabel text={typing} onChange={onTyping} onAdd={onAdd} />
+      {showsField ? (
+        <NewLabel text={typing} onChange={onTyping} onAdd={onAdd} disabled={isFull} />
       ) : (
         <Pressable
           accessibilityRole="button" accessibilityState={{ disabled: isFull }} disabled={isFull} onPress={() => onTyping('')}

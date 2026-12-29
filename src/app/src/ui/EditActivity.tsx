@@ -55,7 +55,7 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
 
   /** What was typed for a new label, added to the labels and to those that were made. */
   function withTyped(): { labels: string[]; made: string[] } {
-    const label = typing === null ? null : labelFrom(typing, [...offered, ...known.hidden]);
+    const label = typing === null || labels.length >= MAX_LABELS ? null : labelFrom(typing, [...offered, ...known.hidden]);
     if (label === null) return { labels, made };
     return {
       labels: hasLabel(labels, label) ? labels : sortLabels([...labels, label]),
@@ -101,7 +101,6 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
       </View>
       <LabelPicker
         labels={offered} chosen={labels} typing={typing} onTyping={setTyping} onAdd={addLabel}
-        isFull={withTyped().labels.length >= MAX_LABELS}
         onToggle={(label) => setLabels((now) => (now.includes(label) ? now.filter((other) => other !== label) : sortLabels([...now, label])))}
       />
       <View style={styles.field}>

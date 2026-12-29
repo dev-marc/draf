@@ -30,7 +30,8 @@
 ## Choices during the build
 
 - The standard labels are stored and exported as `draf:race` and `draf:recovery`, so that another phone shows them in its own language.
-- A label that was typed but not yet added with "Add" is also saved with Save, so that it is not lost. It counts for the maximum of three while the runner types.
+- A label that was typed but not yet added with "Add" is also saved with Save, so that it is not lost. If the runner chooses
+  a third label instead, the text stays in sight below the message about the maximum, and is not saved.
 - Labels that are too wide for two rows on the image are cut with dots. That only happens with very wide characters.
 
 ## Check
