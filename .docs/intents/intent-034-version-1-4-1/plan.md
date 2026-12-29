@@ -8,6 +8,7 @@
 | `src/app/src/data/sqlRunStore.ts` | Schema version 11 with `labels` and `run_labels`; making, hiding, deleting and counting labels |
 | `src/app/src/core/` | Labels in `editActivity`, exports, cloud files, GPX files, share choices and the layout of the image |
 | `src/app/src/ui/` | Labels in the list, on the activity page and in the edit window; `LabelsScreen` behind the settings; the switch and the image |
+| `src/web/` | Only test data: it uses the GPX code of the app |
 | `src/store-images/`, `src/store/` | Labels on the screens, release notes and full description |
 | `src/site/` | Privacy page, in English and Dutch |
 | Documentation | App design, ADR 018 |
@@ -45,6 +46,6 @@ Unit and interface tests, the scripts for the website and store images, and the 
 ## Result
 
 - `reviewer` and `tester` approve, after two fix attempts. The tester found lines that no test guarded, and the reviewer a difference from mockup 5. All fixed.
-- Passed: 509 unit and 336 interface tests of the app, and 100 of the scripts.
+- Passed: 509 unit and 336 interface tests of the app, 95 of the test dashboard and 100 of the scripts.
 - Not tested on a phone. The steps for the owner are in the QA report.
 - Pull request: [dev-marc/draf#33](https://github.com/dev-marc/draf/pull/33).
