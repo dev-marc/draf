@@ -18,7 +18,9 @@ export function NewLabel({ text, onChange, onAdd }: Props) {
           label={t('labels.new')} value={text} onChangeText={onChange} maxLength={MAX_LABEL_LENGTH} style={styles.input} autoFocus
           returnKeyType="done" submitBehavior="submit" onSubmitEditing={() => { if (!isEmpty) onAdd(); }}
         />
-        <Button title={t('labels.add')} kind="primary" disabled={isEmpty} onPress={onAdd} />
+        <View>
+          <Button title={t('labels.add')} kind="primary" shared disabled={isEmpty} onPress={onAdd} />
+        </View>
       </View>
       <Muted small>{t('labels.maxLength', { count: MAX_LABEL_LENGTH })}</Muted>
     </View>
@@ -29,5 +31,5 @@ const styles = StyleSheet.create({
   new: { gap: space[2] },
   // With large text, the button goes below the field.
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  input: { flexGrow: 1, flexBasis: 110 },
+  input: { flexGrow: 1, flexBasis: 100 },
 });
