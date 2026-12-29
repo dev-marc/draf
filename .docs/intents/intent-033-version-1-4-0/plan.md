@@ -41,3 +41,5 @@
   could not fail. All fixed.
 - Passed: 465 unit and 314 interface tests of the app, 95 of the test dashboard, 107 of the scripts and 34 of the API.
 - Only after the merge: publishing to Google Play, Azure and the Project Website.
+- Pull request: [dev-marc/draf#31](https://github.com/dev-marc/draf/pull/31), with the QA report and the owner's steps. All checks on GitHub pass, including the backup
+  with simulated storage and the trial in Azure.
