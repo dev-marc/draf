@@ -13,11 +13,11 @@
 ## Problem
 
 Runners can label activities from 1.4.1, but cannot see how far and how long they went with a label. The totals on the other pages of
-Statistics put the distance above the time, or have no time.
+Statistics look different: the distance is green and above the time.
 
 ## Desired outcome
 
-Runners see the total of each label, and for one label the distance and time by month or calendar week, with the activities behind them. All totals in Statistics look the same.
+Runners see the total of each label, and for one label the distance and time by month or calendar week, with the activities behind them. The totals in Statistics have one style.
 
 ## Affected users and systems
 
@@ -55,8 +55,8 @@ Runners see the total of each label, and for one label the distance and time by 
 
 ### Figures
 
-- In every total in Statistics, the distance and moving time are side by side, both in white and equally large. This applies to labels,
-  months, weeks and gear. Figures that do not fit side by side become smaller together.
+- In the totals of labels, months and weeks, the distance and moving time are side by side, both in white and equally large. Figures that
+  do not fit side by side become smaller together.
 - The rows of activities stay as they are in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash, as in
   "Distance and time".
@@ -67,10 +67,8 @@ Runners see the total of each label, and for one label the distance and time by 
 ### The other pages of Statistics
 
 - "Distance and time": the total of a month for each type gets this layout. The pace or speed goes below it. Nothing else changes.
-- "Gear": each piece also shows the moving time, in this layout. It counts only the activities in Draf, because a starting distance has no
-  time. Without activities there is a dash. The distance, the order and the rest of the page stay as in intent-035.
-- On these two points, this intent replaces intent-035, which says that "Distance and time" only gets another title and that gear shows only
-  the kilometres.
+- "Gear": the kilometres are white instead of green. There is no moving time. The rest of the page stays as in intent-035.
+- On these two points, this intent replaces intent-035 and its mockups.
 - If gear is not in `v1.4.1/main` when this is built, that page is adapted as soon as it is.
 
 ### In general
@@ -101,8 +99,8 @@ Runners see the total of each label, and for one label the distance and time by 
 11. Without a known moving time, there is a dash. With some known, only those are added.
 12. The screens look like the mockups, also with a label of 20 characters on a phone of 320 wide.
 13. All controls work with a screen reader, which says what is chosen and whether a month or week is open.
-14. In "Distance and time" and "Gear", the distance and moving time are side by side, white and equally large, also on a phone of 320 wide.
-15. The moving time of gear is the sum of its activities, without anything for the starting distance. Without activities there is a dash.
+14. In "Distance and time", the distance and moving time are side by side, white and equally large, also on a phone of 320 wide.
+15. In "Gear", the kilometres are white, and there is no time.
 
 ## Open questions
 
