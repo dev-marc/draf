@@ -74,7 +74,7 @@ They accept only `main` and ask for no approval. Both tables also go into `READM
   made-up data. They get the new share button and the current image view. After the merge exactly the images from the pull request are sent, or they
   are drawn again if those are gone. The owner approves them in the pull request.
 - **If the store page fails,** the testers still get the app, the workflow turns red, and only that job has to run again.
-- **GitHub releases** with an APK stay. The README badge for production disappears.
+- **GitHub releases** with an APK stay. The README badges with the versions in Google Play disappear. Each workflow that publishes or scans has a badge.
 - **Workflow rules:** [`ai-sdlc.md`](../../workflows/ai-sdlc.md) and `AGENTS.md` describe the branches, and that a change of a screen also changes its store image.
 
 ## 2. No shared links

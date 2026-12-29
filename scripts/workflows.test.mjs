@@ -197,19 +197,18 @@ test('the store page fails without stopping the testers, and turns the workflow 
   assert.match(store, /^    if: \$\{\{ !cancelled\(\) && needs\.play\.outputs\.store == 'failed' \}\}$/m);
 });
 
-test('the badge gets the version after Google accepted it, and a refused version does not stop the website', () => {
+test('the deployment links to the release after Google accepted it, and a refused version does not stop the website', () => {
   const { play, website } = jobs('publish-play-store-alpha.yml');
   // The deployment links to the release, only if the step wrote a version.
   assert.match(play, /^      url: \$\{\{ steps\.play\.outputs\.version && format\('https:\/\/github\.com\/\{0\}\/releases\/tag\/v\{1\}', github\.repository, steps\.play\.outputs\.version\) \}\}/m);
-  assert.match(play, /^    outputs:\n      version: \$\{\{ steps\.play\.outputs\.version \}\}\n[^]*^        id: play$/m);
-  assert.match(website, /^      closed-test: \$\{\{ needs\.play\.outputs\.version \}\}$/m);
-  assert.match(website, /^    needs: \[release, play\]\n    if: \$\{\{ !cancelled\(\) && needs\.release\.result == 'success' \}\}/m);
+  assert.match(play, /^        id: play$/m);
+  assert.match(website, /^    needs: release\b(?!.*\n    if:)/m);
   const { check, publish } = jobs('publish-project-website.yml');
   // Without all rights of the called jobs, GitHub refuses to start the whole workflow.
   for (const job of [check, publish]) {
     for (const [right] of /^    permissions:\n((?:      .+\n)+)/m.exec(job)[1].matchAll(/^      .+$/gm)) assert.ok(website.includes(`${right}\n`), right);
   }
-  // Without these, GitHub skips the jobs when the upload to Google Play failed.
+  // Without these, GitHub skips the jobs when an earlier job of the release failed.
   assert.match(check, /^    if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' \}\}$/m);
   assert.match(publish, /^    if: \$\{\{ !cancelled\(\) && needs\.check\.result == 'success' && needs\.check\.outputs\.ready == 'true' \}\}$/m);
   // The merge of a version waits for its release.
@@ -219,13 +218,9 @@ test('the badge gets the version after Google accepted it, and a refused version
   // The whole step, so that nothing is swapped or lets an error pass.
   assert.ok(check.includes(`
       - if: steps.release.outputs.ready == 'true'
-        env:
-          GH_TOKEN: \${{ github.token }}
-          CLOSED_TEST: \${{ inputs.closed-test }}
-        run: node scripts/badges.mjs "$RUNNER_TEMP/site"
+        run: node scripts/build-site.mjs "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/site"
       - if: steps.release.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@`));
-  assert.match(read('publish-project-website.yml'), /^      - scripts\/badges\.mjs$/m);
   for (const job of ['sign', 'store']) assert.doesNotMatch(jobs('publish-play-store-alpha.yml')[job], /url:/);
 });
 
