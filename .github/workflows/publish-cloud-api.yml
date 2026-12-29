@@ -9,9 +9,8 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: publish-cloud-api
-  cancel-in-progress: false
+# No concurrency for the whole workflow: GitHub keeps only one waiting run, so a merge of only documentation would replace a version that
+# waits, and publish nothing.
 
 jobs:
   version:
@@ -56,11 +55,15 @@ jobs:
 
   publish:
     name: Publish to Azure
-    needs: [security, build]
+    needs: [version, security, build]
+    concurrency:
+      group: publish-cloud-api
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
+      pull-requests: read
     environment:
       name: Cloud API
       url: https://cloud.draf.run
@@ -68,6 +71,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Running an old run again, or a slow one, must not bring back an older API.
+      - name: Check that no newer version was merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100" > "$RUNNER_TEMP/pulls.json"
+          newest=$(node scripts/version.mjs merged < "$RUNNER_TEMP/pulls.json" | sed -n 's/^version=//p')
+          if [ "$newest" != "$VERSION" ]; then echo "::error::Version $newest was merged after $VERSION, so $VERSION is not published."; exit 1; fi
       - env:
           TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
         run: |

@@ -47,7 +47,7 @@ jobs:
       - name: Collect what is published
         run: |
           node --test scripts/check-cloud.test.mjs
-          cp -r src/cloud "$RUNNER_TEMP/cloud/front"
+          cp -R src/cloud "$RUNNER_TEMP/cloud/front"
           node scripts/cloud-sbom.mjs src/functions/Draf.Api/packages.lock.json > "$RUNNER_TEMP/cloud/sbom.cdx.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

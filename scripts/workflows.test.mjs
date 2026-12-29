@@ -112,7 +112,7 @@ test('a version is published only after the security checks, and only for a merg
   assert.match(app.sign, /^    needs: \[version, build, security\]$/m);
   assert.match(app.release, /^    needs: \[version, sign\]$/m);
   const cloud = jobs('publish-cloud-api.yml');
-  assert.match(cloud.publish, /^    needs: \[security, build\]$/m);
+  assert.match(cloud.publish, /^    needs: \[version, security, build\]$/m);
   for (const job of [app.sign, app.release, cloud.publish]) assert.doesNotMatch(job, /^    if:/m);
   for (const { security, build } of [app, cloud]) {
     for (const job of [security, build]) assert.match(job, /^    if: needs\.version\.outputs\.version != ''$/m);
@@ -124,6 +124,17 @@ test('a version is published only after the security checks, and only for a merg
   const scan = read('security-scan-packages.yml');
   assert.equal(/^    workflows: \[(.+?)\]/m.exec(scan)[1], shown(read('publish-play-store-alpha.yml')));
   assert.equal(/endswith\("(.+?)"\)/.exec(scan)[1], shown(jobs('build-android-app.yml').packages, '    '));
+});
+
+test('a merge of only documentation cannot replace a version that waits to be published', () => {
+  // GitHub keeps one waiting run or job for each group, and a newer one replaces it. Jobs that are skipped do not count.
+  for (const file of ['publish-play-store-alpha.yml', 'publish-cloud-api.yml']) assert.doesNotMatch(read(file), /^concurrency:/m, file);
+  const { play, store } = jobs('publish-play-store-alpha.yml');
+  assert.match(play, /^    concurrency: &google .*\n      group: google-play\n      cancel-in-progress: false$/m);
+  assert.match(store, /^    concurrency: \*google$/m);
+  const { publish } = jobs('publish-cloud-api.yml');
+  assert.match(publish, /^    concurrency:\n      group: publish-cloud-api\n      cancel-in-progress: false$/m);
+  assert.ok(publish.indexOf('Check that no newer version was merged') < publish.indexOf('publish-to-azure'));
 });
 
 test('every pull request runs the tests of all scripts', () => {

@@ -56,6 +56,8 @@ test('the command writes the merged version for GitHub, and fails when GitHub do
   assert.equal(run([pull('v1.4.0/main', 'a')], 'a').stdout, 'version=1.4.0\nhead=head-a\n');
   assert.equal(run([pull('docs', 'a')], 'a').stdout, 'version=\nhead=\n');
   assert.equal(run([], 'a').status, 1);
+  // GitHub can already list the pull request, but not yet as merged by this commit. That is not a merge of only documentation.
+  for (const more of [{ merged_at: null }, { merge_commit_sha: 'b' }]) assert.equal(run([{ ...pull('v1.4.0/main', 'a'), ...more }], 'a').status, 1);
 });
 
 test('keeps the 5 newest releases, by number and not by text', () => {

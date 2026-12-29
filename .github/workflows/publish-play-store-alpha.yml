@@ -15,10 +15,8 @@ on:
 
 permissions: {}
 
-# One version at a time.
-concurrency:
-  group: publish-play-store-alpha
-  cancel-in-progress: false
+# No concurrency for the whole workflow: GitHub keeps only one waiting run, so a merge of only documentation would replace a version that
+# waits, and publish nothing. The jobs that send something wait for each other instead.
 
 jobs:
   version:
@@ -95,7 +93,7 @@ jobs:
             [.artifacts[] | select((.expired | not) and .workflow_run.head_sha == \"$HEAD\" and .workflow_run.head_repository_id == .workflow_run.repository_id)]
             | sort_by(.created_at) | last | .id // empty")
           if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/store.zip"; then
-            cp -r src/store "$RUNNER_TEMP/store"
+            cp -R src/store "$RUNNER_TEMP/store"
             unzip -q "$RUNNER_TEMP/store.zip" '*/phone/*.png' -d "$RUNNER_TEMP/store"
           else
             echo "::notice::The images of the pull request are gone, so they are drawn again."
@@ -229,6 +227,9 @@ jobs:
     name: Send to closed testers
     needs: [version, build, release, images]
     if: ${{ !cancelled() && needs.release.result == 'success' }} # Also without images: the testers then get the app only.
+    concurrency: &google # Google accepts one change at a time.
+      group: google-play
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -269,6 +270,7 @@ jobs:
     name: Send the store page again
     needs: [play, images]
     if: ${{ !cancelled() && needs.play.outputs.store == 'failed' }}
+    concurrency: *google
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

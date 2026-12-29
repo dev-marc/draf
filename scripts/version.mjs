@@ -72,8 +72,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (command === 'branch' && args.length === 2) console.log(pullRequestVersion(...args, allTags(process.cwd())));
     else if (command === 'merged' && args.length <= 1) {
       const pulls = JSON.parse(input());
-      // Every change of main comes from a pull request, so without one GitHub has not recorded the merge yet.
-      if (pulls.length === 0) throw new Error('GitHub knows no pull request for this commit.');
+      // Every change of main comes from a pull request, so without a merged one GitHub has not recorded the merge yet. Never take that
+      // for a merge of only documentation: the version would silently not be published.
+      if (!pulls.some(({ merged_at: at, merge_commit_sha: sha }) => at && (!args[0] || sha === args[0]))) {
+        throw new Error('GitHub knows no merged pull request for this commit.');
+      }
       const merged = mergedVersion(pulls, process.env.GITHUB_REPOSITORY, args[0]);
       // For GITHUB_OUTPUT.
       console.log(`version=${merged?.version ?? ''}\nhead=${merged?.head ?? ''}`);
