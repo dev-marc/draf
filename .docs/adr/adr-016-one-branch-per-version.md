@@ -1,7 +1,7 @@
 # ADR 016: One branch per version, published when it is merged
 
-- **Status:** Proposed
-- **Decision date:**
+- **Status:** Accepted
+- **Decision date:** 2026-12-29
 - **Record date:** 2026-12-29
 
 ## Context

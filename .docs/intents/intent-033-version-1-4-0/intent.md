@@ -1,11 +1,11 @@
 # Intent: Version 1.4.0, a release per version, no shared links and a page for the QR code
 
 - **ID:** intent-033
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:**
-- **Approval date:**
-- **Relevant ADRs:** new and still proposed: [ADR 016](../../adr/adr-016-one-branch-per-version.md) and
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29
+- **Relevant ADRs:** new: [ADR 016](../../adr/adr-016-one-branch-per-version.md) and
   [ADR 017](../../adr/adr-017-cloud-api-without-shared-runs.md). Also [ADR 004](../../adr/adr-004-github-pages-project-site.md),
   [ADR 006](../../adr/adr-006-security-checks-gate-releases.md), [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md) and
   [ADR 011](../../adr/adr-011-app-bundle-and-shared-key-for-google-play.md)
@@ -90,12 +90,14 @@ They accept only `main` and ask for no approval. Both tables also go into `READM
 
 ## 3. Landing page
 
-- `https://draf.run/nl/waarom`, only in Dutch. The address is printed in a QR code, so it never changes.
+- `https://draf.run/nl/waarom`, only in Dutch. The address is printed in a QR code, so it never changes. The owner will probably change the text later.
 - Texts come from "Waarom Draf" and the [blog post](https://www.marcmathijssen.nl/2026/12/25/draf/) of the owner, with the photo of the owner. Other sports apps are not named.
 - It ends with three ways to help: become a beta tester, install the app, or contribute to the code.
 - Like the other pages: no scripts, cookies or statistics. A visit from the QR code is therefore not counted.
 
 ## Steps for the owner
+
+These also go into the pull request.
 
 ### Before merging 1.4.0 to `main`
 

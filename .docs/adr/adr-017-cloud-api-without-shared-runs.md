@@ -1,7 +1,7 @@
 # ADR 017: A Cloud API for backups only, without shared links
 
-- **Status:** Proposed
-- **Decision date:**
+- **Status:** Accepted
+- **Decision date:** 2026-12-29
 - **Record date:** 2026-12-29
 
 ## Context
