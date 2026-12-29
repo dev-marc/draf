@@ -72,6 +72,9 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
   started with a capital, and no test looked at that text in Dutch.
 
+- **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
+  Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.
+
 ## Windows
 
 - **In PowerShell 5.1, use `[IO.File]::ReadAllText` for files that may be empty.**

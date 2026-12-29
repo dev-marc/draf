@@ -272,7 +272,7 @@ export async function main([command, ...args], env = process.env, google = {}) {
   const { text, storeError } = await sendRelease(edit, { aab: readFileSync(aab), build: Number(build), version, pages, problems });
   report(text);
   if (storeError) report(`The store page was not sent. The next job tries it again. ${storeError}`);
-  // The version is for the badge in the README. Only written after Google accepted it.
+  // The version makes the deployment at GitHub link to the release. Only written after Google accepted it.
   if (output) appendFileSync(output, `version=${version}\nstore=${storeError ? 'failed' : 'sent'}\n`);
 }
 

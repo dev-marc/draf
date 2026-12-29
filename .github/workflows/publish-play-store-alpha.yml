@@ -236,9 +236,8 @@ jobs:
       contents: read
     environment:
       name: Google Play Store
-      url: ${{ steps.play.outputs.version && format('https://github.com/{0}/releases/tag/v{1}', github.repository, steps.play.outputs.version) }} # The badge in the README reads this.
+      url: ${{ steps.play.outputs.version && format('https://github.com/{0}/releases/tag/v{1}', github.repository, steps.play.outputs.version) }}
     outputs:
-      version: ${{ steps.play.outputs.version }}
       store: ${{ steps.play.outputs.store }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -290,18 +289,15 @@ jobs:
 
   website:
     name: Update the website
-    needs: [release, play]
-    if: ${{ !cancelled() && needs.release.result == 'success' }} # Also when Google Play refuses the version.
+    needs: release # Not play: also when Google Play refuses the version.
     permissions:
       contents: read
-      deployments: read
       pages: write
       pull-requests: read
       id-token: write
     uses: ./.github/workflows/publish-project-website.yml
     with:
       is-release: true
-      closed-test: ${{ needs.play.outputs.version }}
 
   clean-up:
     name: Delete old releases

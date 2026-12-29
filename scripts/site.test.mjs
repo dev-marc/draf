@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { fill, releaseValues } from './build-site.mjs';
-import { PACKAGE } from './google-play.mjs';
 
 const root = new URL('../', import.meta.url);
 const site = new URL('src/site/', root);
@@ -184,19 +183,20 @@ test('has no results of security checks', () => {
 test('the badges and the security policy lead to GitHub, not to the website', () => {
   const readme = read('README.md', root);
   const repository = 'https://github.com/dev-marc/draf';
-  // The pipeline makes the last one, for the version in Google Play. The page of a tester only works after an invitation.
+  // One for each workflow that publishes or scans.
   const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)$/gm)].map(([, ...parts]) => parts);
   const workflow = (file) => `${repository}/actions/workflows/${file}`;
   assert.deepEqual(badges, [
     ['Publish Play Store (alpha)', `${workflow('publish-play-store-alpha.yml')}/badge.svg?branch=main`, workflow('publish-play-store-alpha.yml')],
+    ['Publish Cloud API', `${workflow('publish-cloud-api.yml')}/badge.svg?branch=main`, workflow('publish-cloud-api.yml')],
+    ['Publish Project Website', `${workflow('publish-project-website.yml')}/badge.svg?branch=main`, workflow('publish-project-website.yml')],
     ['Security Scan Code', `${workflow('security-scan-code.yml')}/badge.svg?branch=main`, workflow('security-scan-code.yml')],
     ['Security Scan Packages', `${workflow('security-scan-packages.yml')}/badge.svg?branch=main`, `${repository}/releases/latest`],
-    ['Google Play closed test', 'https://draf.run/badges/closed-test.svg', `https://play.google.com/apps/testing/${PACKAGE}`],
   ]);
-  assert.doesNotMatch(readme, /production\.svg/);
+  assert.doesNotMatch(readme, /draf\.run\/badges/);
   assert.ok(readme.includes(`(${workflow('security-scan-packages.yml')})`));
   // The badge has the name of the workflow.
-  for (const [name, image] of badges.slice(0, -1)) {
+  for (const [name, image] of badges) {
     const file = /workflows\/([\w-]+\.yml)/.exec(image)[1];
     assert.ok(read(`.github/workflows/${file}`, root).includes(`\nname: ${name}\n`), name);
   }

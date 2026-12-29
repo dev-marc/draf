@@ -43,3 +43,6 @@
 - Only after the merge: publishing to Google Play, Azure and the Project Website.
 - Pull request: [dev-marc/draf#31](https://github.com/dev-marc/draf/pull/31), with the QA report and the owner's steps. All checks on GitHub pass, including the backup
   with simulated storage and the trial in Azure.
+- After merging that pull request, the Cloud API was published, but the app was not: "Sign the app" failed, because the newer `sudo` of
+  Ubuntu 26.04 does not keep the environment. The environment now goes through a file, and pull requests sign in the same way. A second pull
+  request from `v1.4.0/main` publishes 1.4.0. The `reviewer` approves this fix.

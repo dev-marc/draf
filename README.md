@@ -1,10 +1,11 @@
 # Draf
 
 [![Publish Play Store (alpha)](https://github.com/dev-marc/draf/actions/workflows/publish-play-store-alpha.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-play-store-alpha.yml)
+[![Publish Cloud API](https://github.com/dev-marc/draf/actions/workflows/publish-cloud-api.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-cloud-api.yml)
+[![Publish Project Website](https://github.com/dev-marc/draf/actions/workflows/publish-project-website.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-project-website.yml)
+
 [![Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml)
 [![Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
-
-[![Google Play closed test](https://draf.run/badges/closed-test.svg)](https://play.google.com/apps/testing/run.draf.app)
 
 Draf is a privacy-first activity tracker. It records road running, trailrunning, bootcamp, walking,
 cycling, mountainbiking and outdoor swimming with GPS on an Android phone and keeps it there. This page is about the code. What the

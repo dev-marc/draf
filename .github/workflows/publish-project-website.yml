@@ -1,5 +1,5 @@
 # Publishes src/site/ with the latest release to draf.run, with GitHub Pages. publish-play-store-alpha.yml calls this after the release
-# of a version. A merge of only website changes publishes the website by itself. It also hosts the badge with the version in Google Play.
+# of a version. A merge of only website changes publishes the website by itself.
 # See .docs/adr/adr-004-github-pages-project-site.md.
 name: Publish Project Website
 
@@ -10,7 +10,6 @@ on:
       - src/site/**
       - scripts/site.test.mjs
       - scripts/build-site.mjs
-      - scripts/badges.mjs
       - .github/ISSUE_TEMPLATE/tester-report.yml
       - docker/android-build/signing-certificate.sha256
       - .github/workflows/publish-project-website.yml
@@ -20,9 +19,6 @@ on:
       is-release:
         type: boolean
         default: false
-      closed-test: # The version that the same run just sent to Google Play. Empty if it sent none.
-        type: string
-        default: ''
 
 permissions: {}
 
@@ -38,7 +34,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      deployments: read
       pull-requests: read
     outputs:
       ready: ${{ steps.release.outputs.ready }}
@@ -47,7 +42,7 @@ jobs:
         with:
           persist-credentials: false
           ref: main # Not the commit of a slow app build, which could bring back an older page.
-      - run: node --test scripts/site.test.mjs scripts/badges.test.mjs
+      - run: node --test scripts/site.test.mjs
       # The page of a version waits for its release: publish-play-store-alpha.yml then calls this workflow.
       - id: merged
         if: github.event_name == 'push' && !inputs.is-release
@@ -67,11 +62,6 @@ jobs:
           fi
       - if: steps.release.outputs.ready == 'true'
         run: node scripts/build-site.mjs "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/site"
-      - if: steps.release.outputs.ready == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CLOSED_TEST: ${{ inputs.closed-test }}
-        run: node scripts/badges.mjs "$RUNNER_TEMP/site"
       - if: steps.release.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
