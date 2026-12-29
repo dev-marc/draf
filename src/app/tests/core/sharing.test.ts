@@ -93,13 +93,27 @@ it('keeps at least one figure on', () => {
 });
 
 it('leaves elevation out of a run without altitude data, but always has a figure', () => {
-  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: true, hasDescription: true })).toEqual(only('elevation', 'total', 'name'));
-  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: false, hasDescription: true })).toEqual(only('total', 'name'));
-  expect(choicesFor(only('elevation', 'name'), { hasElevation: false, hasDescription: true })).toEqual(only('distance', 'name'));
+  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: true, hasDescription: true, hasLabels: true, hasGear: true })).toEqual(only('elevation', 'total', 'name'));
+  expect(choicesFor(only('elevation', 'total', 'name'), { hasElevation: false, hasDescription: true, hasLabels: true, hasGear: true })).toEqual(only('total', 'name'));
+  expect(choicesFor(only('elevation', 'name'), { hasElevation: false, hasDescription: true, hasLabels: true, hasGear: true })).toEqual(only('distance', 'name'));
 });
 
 it('leaves the description out of a run without one', () => {
   const [on, off] = [only('description', 'distance'), only('distance')];
-  expect(choicesFor(on, { hasElevation: true, hasDescription: true })).toEqual(on);
-  expect(choicesFor(on, { hasElevation: true, hasDescription: false })).toEqual(off);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasLabels: true, hasGear: true })).toEqual(on);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: false, hasLabels: true, hasGear: true })).toEqual(off);
+});
+
+it('leaves the labels out of a run without them', () => {
+  const [on, off] = [only('labels', 'distance'), only('distance')];
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasLabels: true, hasGear: true })).toEqual(on);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasLabels: false, hasGear: true })).toEqual(off);
+  expect(FIRST_CHOICES.labels).toBe(true);
+});
+
+it('leaves gear out of a run without it', () => {
+  const [on, off] = [only('gear', 'distance'), only('distance')];
+  expect(FIRST_CHOICES.gear).toBe(true);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasLabels: true, hasGear: true })).toEqual(on);
+  expect(choicesFor(on, { hasElevation: true, hasDescription: true, hasLabels: true, hasGear: false })).toEqual(off);
 });

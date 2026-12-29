@@ -281,8 +281,8 @@ describe('deleting', () => {
 
 const edit = ({ store }: Pick<typeof a, 'store'>, change: Partial<RunEdit>, id = 'run-1') => {
   const activity = openActivity(store, id)!;
-  const { type, name, description } = activity.run;
-  editActivity(store, activity, { type, name, description, ...change }, clock);
+  const { type, name, description, labels, gear } = activity.run;
+  editActivity(store, activity, { type, name, description, labels, gear, ...change }, clock);
 };
 
 describe('a changed name', () => {
@@ -361,6 +361,39 @@ describe('a changed name', () => {
     const d = phone();
     await restore(d);
     expect([c, d].map(({ store }) => store.loadRun('run-1')!.run.type)).toEqual(['walking', 'walking']);
+  });
+
+  it('also goes for labels, and restoring does not replace them', async () => {
+    await a.setUp();
+    const before = online.methods().length;
+    edit(a, { labels: ['draf:race', 'Long run'] });
+    await a.sync();
+    expect(online.methods().slice(before)).toEqual(['remove', 'add']);
+    const [b, c, d] = [phone(), phone(), phone()];
+    await restore(b);
+    expect(['run-1', 'run-2'].map((id) => b.store.loadRun(id)!.run.labels)).toEqual([['draf:race', 'Long run'], []]);
+    expect(b.store.listLabels().map(({ label }) => label)).toEqual(['draf:race', 'draf:recovery', 'Long run']);
+    c.add('run-1');
+    edit(c, { labels: ['Mine'] });
+    await restore(c);
+    await c.sync();
+    await restore(d);
+    expect([c, d].map(({ store }) => store.loadRun('run-1')!.run.labels)).toEqual([['Mine'], ['Mine']]);
+  });
+
+  it('also goes for every run that loses a deleted label, and for no other', async () => {
+    edit(a, { labels: ['Long run'] }, 'run-1');
+    edit(a, { labels: ['Long run', 'draf:race'] }, 'run-2');
+    edit(a, { labels: ['draf:race'] }, 'run-3');
+    await a.setUp();
+    const before = online.methods().length;
+    a.store.deleteLabel('Long run', clock);
+    expect(a.cloud.status().waiting).toBe(2);
+    await a.sync();
+    expect(online.methods().slice(before).sort()).toEqual(['add', 'add', 'remove', 'remove']);
+    const b = phone();
+    await restore(b);
+    expect(['run-1', 'run-2', 'run-3'].map((id) => b.store.loadRun(id)!.run.labels)).toEqual([[], ['draf:race'], ['draf:race']]);
   });
 
   it('also goes for a description, and restoring does not replace one', async () => {

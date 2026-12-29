@@ -60,6 +60,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   screen took its place.
 - **When a page can be opened from a new place, check every way out of it.** Settings could be opened from an activity, and a button deep
   behind it, "To activities", then went to the wrong page.
+- **Give a screen that stays open behind another one a back handler that never changes.** An inline function made it listen again after
+  the page in front, so the back button closed the wrong one.
 - **Never hold a lock while a picker or share menu is open.** If Android destroys the
   screen meanwhile, Expo's promise never settles and the lock stays forever.
 - **Mark background work as done only after its result is saved.** Runs were marked first, so closing the app halfway would have
@@ -71,6 +73,10 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   fit in a pause, with one more button.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
   started with a capital, and no test looked at that text in Dutch.
+- **Test the line where a screen passes data to a rule.** The rules for labels in GPX files and in the image were tested, but the screens
+  could pass nothing or the wrong names without a failing test.
+- **After a change in `src/app/src/core/`, also test `src/web`.** The test dashboard uses that code. The plan for labels did not
+  mention it, so only GitHub found that a test failed.
 
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.

@@ -42,6 +42,9 @@ export const formatKm = (metres: number, locale: string): string =>
     metres / 1000,
   );
 
+export const formatGearKm = (metres: number, locale: string): string =>
+  new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(metres / 1000);
+
 export const DASH = '–';
 
 export const formatSeconds = (seconds: number): string => formatDuration(Math.round(seconds) * 1000);

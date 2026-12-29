@@ -3,12 +3,15 @@ import Svg, { Circle, G, Image, Path, Polyline, Rect, Text } from 'react-native-
 import { useTranslation } from 'react-i18next';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { ACTIVITY_ICONS } from '../core/activityIcons';
+import { GEAR_ICONS } from '../core/gearIcons';
 import { nameOf } from '../core/runName';
 import {
-  BORDER, DESCRIPTION_SIZE, FIGURE_SIZE, fitText, FOOTER, IMAGE, IN_ROW, LINE_HEIGHT, SIDE, textWidth, type Box, type ImageFigure, type ImageLayout, type ImageRoute,
+  BORDER, DESCRIPTION_SIZE, FIGURE_SIZE, fitText, FOOTER, GEAR_ICON, GEAR_NAME_LEFT, GEAR_NAME_SPACE, GEAR_SIZE, IMAGE, IN_ROW, LABEL_HEIGHT,
+  LABEL_SIZE, LINE_HEIGHT, SIDE, textWidth, type Box, type ImageFigure, type ImageLabel, type ImageLayout, type ImageRoute,
 } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
+import { useGearName } from './gear';
 import { DASH, formatDate, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
 import { useRate } from './rate';
 import { colors, fonts, mapColors } from './tokens';
@@ -150,6 +153,8 @@ type Props = {
   analysis: Analysis;
   choices: ShareChoices;
   layout: ImageLayout;
+  /** None without them, or when the runner does not share them. */
+  labels: ImageLabel[];
   /** Of the description. None without one, or when the runner does not share it. */
   lines: string[];
   /** Null when the route is too short to hide its ends. */
@@ -159,9 +164,10 @@ type Props = {
 };
 
 /** The image that a runner shares, at the size of the space around it. Only with what the runner chose. */
-export function ShareImage({ ref, run, analysis, choices, layout, lines, route, background }: Props) {
+export function ShareImage({ ref, run, analysis, choices, layout, labels, lines, route, background }: Props) {
   const figureOf = useFigure(run, analysis);
-  const { strip, description, map, rows } = layout;
+  const gearName = useGearName();
+  const { strip, gear, description, map, rows } = layout;
   const below = map ? map.y + map.height : 0;
   return (
     <Svg ref={ref} width="100%" height="100%" viewBox={`0 0 ${IMAGE.width} ${IMAGE.height}`}>
@@ -178,6 +184,24 @@ export function ShareImage({ ref, run, analysis, choices, layout, lines, route, 
         </>
       )}
       <Strip run={run} choices={choices} height={strip.height} />
+      {gear && run.gear && (
+        <>
+          <G transform={`translate(${LEFT} ${gear.y}) scale(${GEAR_ICON / 24})`}>
+            <Path d={GEAR_ICONS[run.gear.kind]} stroke={colors.limeText} strokeWidth={2} {...ROUND} />
+          </G>
+          <Text x={GEAR_NAME_LEFT} y={gear.y + 35} fontFamily={fonts.sans} fontWeight="800" fontSize={GEAR_SIZE} fill={colors.ink}>
+            {fitText(gearName(run.gear), GEAR_SIZE, GEAR_NAME_SPACE)}
+          </Text>
+        </>
+      )}
+      {labels.map(({ text, x, y, width }) => (
+        <G key={`label-${text}-${y}-${x}`}>
+          <Rect x={x} y={y} width={width} height={LABEL_HEIGHT} fill={colors.limeSoft} />
+          <Text x={x + width / 2} y={y + 34} textAnchor="middle" fontFamily={fonts.sans} fontWeight="800" fontSize={LABEL_SIZE} fill={colors.limeText}>
+            {text}
+          </Text>
+        </G>
+      ))}
       {lines.map((line, i) => (
         <Text key={`line-${i}`} x={LEFT} y={description.y + 28 + i * LINE_HEIGHT} fontFamily={fonts.sans} fontSize={DESCRIPTION_SIZE} fill={colors.ink}>
           {line}
