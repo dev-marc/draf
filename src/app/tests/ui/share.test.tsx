@@ -266,6 +266,11 @@ describe('the image', () => {
       drawn: () => ({
         texts: drawn.filter(({ type }) => type === 'RNSVGTSpan').map(({ props }) => props.content).filter(Boolean),
         paths: drawn.filter(({ type }) => type === 'RNSVGPath').map(({ props }) => String(props.d)),
+        yOf: (word: string) => {
+          const text = drawn.find(({ type, children }) => type === 'RNSVGText'
+            && children.some((child) => typeof child === 'object' && (child as unknown as Node).props.content === word));
+          return Number([(text!.children.find((child) => typeof child === 'object') as unknown as Node).props.y, text!.props.y].flat().find((y) => y !== undefined));
+        },
         /** What is above the map makes it lower. */
         mapHeight: Math.max(...drawn.filter(({ type, props }) => type === 'RNSVGRect' && Number(props.width) === 1080 && Number(props.height) < 1350)
           .map(({ props }) => Number(props.height))),
@@ -428,6 +433,23 @@ describe('the image', () => {
     const none = await making(labelled([]));
     await none.open();
     expect(none.screen.queryByRole('switch', { name: text.parts.labels })).toBeNull();
+  });
+
+  it('has the labels below the gear, and in its place when the gear is off', async () => {
+    const phone = phoneWith(3000, false);
+    const store = createSqlRunStore(phone.db);
+    const gear = store.saveGear({ id: 'g', kind: 'racebike', name: 'Flash', startKm: 0 }, T0);
+    store.editRun('run-1', { type: 'road', name: 'Hills', description: 'Windy', labels: ['draf:race'], gear }, null, T0);
+    const app = await making(phone);
+    await app.open();
+    await app.layout();
+    expect(app.drawn().texts.slice(0, 5)).toEqual(['Hills', '23 December 2026', 'Flash', 'Race', 'Windy']);
+    const [flash, race, windy] = ['Flash', 'Race', 'Windy'].map(app.drawn().yOf) as [number, number, number];
+    expect([race - flash, windy - race].every((space) => space >= 48)).toBe(true);
+    await app.change(text.parts.gear);
+    await app.settle();
+    await app.layout();
+    expect([race - app.drawn().yOf('Race'), windy - app.drawn().yOf('Windy')]).toEqual([68, 68]);
   });
 
   it('has only white text besides the logo and the credit, and all figures in the same size', async () => {

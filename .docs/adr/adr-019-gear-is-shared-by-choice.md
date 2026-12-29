@@ -33,7 +33,7 @@ and, if they want, a name. The name is free text.
 - A runner shares the gear, with a name that can say something personal, unless they turn the switch off. The privacy page says that it is on at first.
 - Anyone who gets a GPX file can read the name or kind of the gear.
 - The cloud backup is encrypted, so our server cannot read it.
-- Labels from the proposed ADR 018 use `keywords` too. If both are accepted, the field has the labels and the gear, separated by commas.
+- Labels ([ADR 018](adr-018-labels-are-shared-by-choice.md)) use `keywords` too. The field has the labels and then the gear, separated by commas.
 
 ## Supersession
 

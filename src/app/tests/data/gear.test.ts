@@ -266,3 +266,34 @@ describe('the cloud backup', () => {
     expect((await seen()).gearOf(1)?.name).toBe('Here');
   });
 });
+
+describe('an activity with gear and labels', () => {
+  const both = (p: typeof a) => {
+    const { gear, labels } = p.store.loadRun('run-1')!.run;
+    return [gear?.id ?? null, labels];
+  };
+  beforeEach(() => {
+    a.add(1, a.save('b', { name: 'Flits' }));
+    const activity = openActivity(a.store, 'run-1')!;
+    editActivity(a.store, activity, { ...activity.run, labels: ['draf:race', 'Long run'] }, ++clock, ['Long run']);
+  });
+
+  it('gets both back from an export and from the cloud', async () => {
+    const zip = new FakeZip();
+    await writeBackup(a.store, zip, none, () => []);
+    const b = phone();
+    await restoreBackup(b.store, (await openBackup(zip, 'right'))!, none);
+    await a.setUp();
+    const c = phone();
+    await c.restore();
+    expect(both(a)).toEqual(['b', ['draf:race', 'Long run']]);
+    expect([both(b), both(c)]).toEqual([both(a), both(a)]);
+  });
+
+  it('keeps the one when the other is deleted', () => {
+    a.store.deleteLabel('Long run', ++clock);
+    expect(both(a)).toEqual(['b', ['draf:race']]);
+    a.store.deleteGear('b', ++clock);
+    expect(both(a)).toEqual([null, ['draf:race']]);
+  });
+});
