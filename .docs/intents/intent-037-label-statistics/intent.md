@@ -33,11 +33,12 @@ activities behind them, for the time and type that the runner chooses.
 ### Menu and lists
 
 - The statistics menu gets a third page, "Labels". Back goes from a detail page to its list, and from there to the menu.
-- The three lists look the same, like the list of gear does now: an icon, the name, the kilometres of all time in green with one decimal, and
-  the number of activities. There is no time or pace. The longest distance comes first. A tap opens the detail page.
+- The three lists look the same: an icon and the name, and below it the kilometres of all time in green with one decimal and the number of
+  activities. There is no time or pace. The longest distance comes first. A tap opens the detail page.
 - **Distance and time** becomes a list of the types that have activities. It replaces the page with one month at a time, with its arrows and
   swiping.
-- **Gear** does not change, except that its rows become a little smaller and a tap opens the detail page, no longer the window to change it.
+- **Gear** gets these smaller rows, with the kind beside the name. The starting distance is still in the kilometres, but is only named on the
+  detail page. A tap opens that page, no longer the window to change it.
 - **Labels** shows the labels that have activities. Hidden labels come last, below a heading "Hidden", in the
   same order. Labels without activities are not in the list. Without any label in use, a short text says how to add one.
 
@@ -80,8 +81,8 @@ activities behind them, for the time and type that the runner chooses.
 
 ### Figures
 
-- In the total, months and weeks, the distance, moving time, and pace or speed are side by side in the same columns, in white. Only the total
-  has names above them. Figures that do not fit, such as on a phone of 320 wide, become smaller together.
+- In the total, months and weeks, the distance, moving time, and pace or speed are side by side in the same columns, in white and
+  equally large, without names above them. Figures that do not fit, such as on a phone of 320 wide, become smaller together.
 - The pages are compact: little space between and in the parts, and a low chart. What can be tapped stays at least 48 high.
 - The rows of activities stay as they are in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash.
