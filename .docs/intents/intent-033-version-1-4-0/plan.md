@@ -37,4 +37,7 @@
 
 ## Result
 
-To be filled in after the check.
+- `reviewer` and `tester` approve, after two fix attempts. They found that a merge of documentation could replace a version that waits, and tests that
+  could not fail. All fixed.
+- Passed: 465 unit and 314 interface tests of the app, 95 of the test dashboard, 107 of the scripts and 34 of the API.
+- Only after the merge: publishing to Google Play, Azure and the Project Website.
