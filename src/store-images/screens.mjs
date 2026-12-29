@@ -1,5 +1,5 @@
 // The phone screens on the store page of Google Play, as HTML. Texts, colours and icons come from the app itself. The layout is a
-// copy: when a screen of the app changes, change it here too. scripts/store-images.mjs makes the images.
+// copy, so when a screen of the app changes, also change it here. scripts/store-images.mjs makes the images.
 import { readFileSync } from 'node:fs';
 import { ACTIVITY_ICONS } from '../app/src/core/activityIcons.ts';
 import { formatDate, formatDay, formatKm, formatMetres, formatMonth, formatShortDay, formatSpeed, formatTime } from '../app/src/ui/format.ts';

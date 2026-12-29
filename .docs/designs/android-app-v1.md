@@ -156,18 +156,15 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 - **Drawing:** outside the part that scrolls, because Android may not draw what is out of sight. `react-native-svg` does not report a picture that is still in memory, so each drawing reads the map from another address of the same file.
 - **File:** in `cache/share/`, under a name that says nothing, for an hour. The map and images that were not shared are deleted when they are replaced or the runner leaves.
 
-### Sharing a run with a link
+### What a shared image contains
 
-Decisions are in [intent-018](../intents/intent-018-share-run/intent.md), [intent-023](../intents/intent-023-version-1-2/intent.md), [ADR 008](../adr/adr-008-shared-runs-on-azure.md), [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md) and [ADR 013](../adr/adr-013-type-of-activity-is-always-shared.md).
+Decisions are in [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md), [ADR 013](../adr/adr-013-type-of-activity-is-always-shared.md), [ADR 014](../adr/adr-014-description-is-shared-by-choice.md) and [intent-033](../intents/intent-033-version-1-4-0/intent.md). Sharing with a link existed from 1.1.0 to 1.3.8 and is gone ([ADR 017](../adr/adr-017-cloud-api-without-shared-runs.md)).
 
-- **Screens (since 1.3.8):** the share button opens a menu with the image and the link, each with its own view: [intent-030](../intents/intent-030-version-1-3-8/intent.md). One tap makes the link and opens the share menu of Android, unless the runner has left the view or Draf.
-- **Code:** the rules are in `src/core/sharing/` and also used by the page that shows the run. `src/platform/sharing.ts` has the encryption and the requests.
-- **What is shared:** the runner chooses, for the link and the image together (`choices.ts`). `payload.ts` lists every field, and leaves out what is off, except the type. The description is on at first ([ADR 014](../adr/adr-014-description-is-shared-by-choice.md)). Without the map there are no coordinates, only the shape of the route (`shape.ts`). The app remembers the choices, except the map, which follows the setting, and hiding start and finish, which is on every time. The route and the charts have points at equal distances, because those at equal times would tell a time that is off. Points have no time and no distance, because those would show how much was cut.
+- **Screen (since 1.4.0):** the share button has the image icon with a small share icon in front, and opens the image view directly.
+- **Code:** the rules are in `src/core/sharing/`. The runner chooses each part (`choices.ts`), except the type, which is always there. The app remembers the choices, except the map, which follows the setting, and hiding start and finish, which is on every time.
 - **Trimming:** cuts by distance along the route, at an interpolated place. The random extra is chosen once per run (`trim_extras`), so that sharing again does not reveal more.
-- **Schema version 4** adds `shares` and `trim_extras`. A share is stored as `uploading` before the upload, then becomes `active`. A failed or cut-off upload and the link of a deleted run become `retired`: without the key, and removed from the server as soon as that works. An upload can arrive late, so a retired share that the server does not know is kept for 10 minutes.
-- **Expiry:** the app counts 7 days on the clock of the phone, from just before the upload. With the time of the server, a wrong clock would hide a link that is still online.
+- **Schema version 4** added `shares` and `trim_extras`. Schema version 10 removes `shares`, the table of links.
 - **Limit:** deleting an activity also deletes its random extra. If it comes back from an export and is shared again, its cut can differ by up to 100 metres.
-- **Network:** for links, the app contacts `share.draf.run` only to share, to remove one, or when something retired still has to be removed.
 
 ## 5a. Analysis, charts and map (since version 1.2)
 
@@ -322,7 +319,7 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 
 ## 8. Privacy
 
-- Location stays on the phone. Nothing leaves the phone until the runner chooses it: the share buttons, an export (encrypted unless the runner turns that off), the encrypted cloud backup, or the map. A run shared with a link is encrypted first, and the server never gets the key. For the map, the app asks OpenStreetMap for the images around the route, so OpenStreetMap sees the IP address and the area. It never sends the route itself. Map images that were viewed are kept in the app's private storage.
+- Location stays on the phone. Nothing leaves the phone until the runner chooses it: an image or file that the runner shares, an export (encrypted unless the runner turns that off), the encrypted cloud backup, or the map. For the map, the app asks OpenStreetMap for the images around the route, so OpenStreetMap sees the IP address and the area. It never sends the route itself. Map images that were viewed are kept in the app's private storage.
 - `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `src/app/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
 - The export password and the password of the cloud backup are in Android's protected storage and never in a log. When copied, it is marked as sensitive for the clipboard.
 - `expo-secure-store` brings in two fingerprint permissions. They are blocked in `app.config.ts`, because Draf does not use them.

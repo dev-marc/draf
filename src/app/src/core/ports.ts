@@ -45,7 +45,7 @@ export interface ActivityStore {
   setAlwaysShowsMap(on: boolean): void;
 }
 
-/** What is hidden of a shared run. Synchronous; every method throws on failure. */
+/** What is hidden of a shared image. Synchronous; every method throws on failure. */
 export interface ShareStore {
   trimExtra(runId: string): TrimExtra | null;
   saveTrimExtra(runId: string, extra: TrimExtra): void;
@@ -146,7 +146,7 @@ export interface SettingsStore {
   /** Of the last recording. */
   lastType(): ActivityType;
   setLastType(type: ActivityType): void;
-  /** Whether the last shared run had this part. Null until the runner changes it. */
+  /** Whether the last shared image had this part. Null until the runner changes it. */
   sharesPart(part: KeptPart): boolean | null;
   setSharesPart(part: KeptPart, on: boolean): void;
 }

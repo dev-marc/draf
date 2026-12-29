@@ -1,7 +1,8 @@
 # ADR 005: Build, sign and release the APK in GitHub Actions
 
 - **Status:** Accepted, extended with an app bundle for Google Play by
-  [ADR 011](adr-011-app-bundle-and-shared-key-for-google-play.md)
+  [ADR 011](adr-011-app-bundle-and-shared-key-for-google-play.md), when a release is made and how pull
+  requests are signed changed by [ADR 016](adr-016-one-branch-per-version.md)
 - **Decision date:** 2026-12-25
 - **Record date:** 2026-12-25
 

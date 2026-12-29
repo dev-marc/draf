@@ -30,12 +30,13 @@ const htmlNl = page('nl/index.html');
 const installNl = page('nl/install.html');
 const privacy = page('privacy.html');
 const privacyNl = page('nl/privacy.html');
+const waarom = page('nl/waarom.html');
 const pages = { 'index.html': html, 'install.html': install, 'nl/index.html': htmlNl, 'nl/install.html': installNl,
-  'privacy.html': privacy, 'nl/privacy.html': privacyNl };
+  'privacy.html': privacy, 'nl/privacy.html': privacyNl, 'nl/waarom.html': waarom };
 /** Each page with its counterpart in Dutch. */
 const pairs = [['index.html', 'nl/index.html'], ['install.html', 'nl/install.html'], ['privacy.html', 'nl/privacy.html']];
 /** The address of a page on the website. */
-const address = (name) => `https://draf.run/${name.replace(/index\.html$/, '')}`;
+const address = (name) => `https://draf.run/${name.replace(/index\.html$/, '').replace('waarom.html', 'waarom')}`;
 /** The page that a link leads to, seen from the page it is on. */
 const pageOf = (path, from) => new URL(path, address(from)).href;
 const css = read('site.css');
@@ -45,8 +46,8 @@ test('contains only the expected files', () => {
   const files = readdirSync(site, { recursive: true }).map((name) => name.replaceAll('\\', '/')).filter((name) => /\.\w+$/.test(name));
   assert.deepEqual(files.map((name) => name.replace('fonts/', '')).sort(), [
     'anton-400.woff2', 'anton-OFL.txt', 'archivo-400.woff2', 'archivo-800.woff2', 'archivo-OFL.txt',
-    'icon.png', 'index.html', 'install.html', 'nl/index.html', 'nl/install.html', 'nl/privacy.html',
-    'preview-en.png', 'preview-nl.png', 'privacy.html', 'runner.png', 'site.css',
+    'icon.png', 'index.html', 'install.html', 'nl/index.html', 'nl/install.html', 'nl/privacy.html', 'nl/waarom.html',
+    'preview-en.png', 'preview-nl.png', 'privacy.html', 'runner.jpg', 'site.css',
   ]);
 });
 
@@ -72,9 +73,10 @@ test('loads files that exist', () => {
     ...[...text.matchAll(/<link rel="(?!canonical|alternate)[^>]*>/g)].flatMap(([tag]) => urls(tag, /\shref="([^"]*)"/g)),
     ...urls(text, /<img\b[^>]*\ssrc="([^"]*)"/g),
   ];
-  assert.deepEqual(loadedBy(html), ['icon.png', 'site.css', 'runner.png']);
+  assert.deepEqual(loadedBy(html), ['icon.png', 'site.css', 'runner.jpg']);
   assert.deepEqual(loadedBy(install), ['icon.png', 'site.css']);
-  assert.deepEqual(loadedBy(htmlNl), ['../icon.png', '../site.css', '../runner.png']);
+  assert.deepEqual(loadedBy(htmlNl), ['../icon.png', '../site.css', '../runner.jpg']);
+  assert.deepEqual(loadedBy(waarom), ['../icon.png', '../site.css', '../runner.jpg']);
   assert.deepEqual(loadedBy(privacy), ['icon.png', 'site.css']);
   for (const text of [installNl, privacyNl]) assert.deepEqual(loadedBy(text), ['../icon.png', '../site.css']);
   const fonts = urls(css, /url\(\s*["']?([^"')]+)/g);
@@ -132,6 +134,7 @@ test('says first that privacy comes first, and that Draf is free only in small p
 
 test('has all ways to install on the install page, first the APK and then Google Play', () => {
   for (const text of [html, htmlNl, privacy, privacyNl]) assert.doesNotMatch(text, /<ol\b/);
+  assert.equal(waarom.match(/<ol\b/g).length, 1);
   for (const text of [install, installNl]) {
     assert.deepEqual(urls(text, /<li><a href="#([\w-]+)"><b>/g), ['normal', 'google-play']);
     const sections = text.split(/<section id="/).slice(1);
@@ -181,31 +184,42 @@ test('has no results of security checks', () => {
 test('the badges and the security policy lead to GitHub, not to the website', () => {
   const readme = read('README.md', root);
   const repository = 'https://github.com/dev-marc/draf';
-  // The pipeline makes these two, for the versions in Google Play. The page of a tester only works after an invitation.
-  assert.ok(readme.includes(`\n[![Google Play closed test](https://draf.run/badges/closed-test.svg)](https://play.google.com/apps/testing/${PACKAGE})\n`
-    + '![Google Play production](https://draf.run/badges/production.svg)\n'));
-  const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts).filter(([name]) => !name.startsWith('Google Play'));
+  // The pipeline makes the last one, for the version in Google Play. The page of a tester only works after an invitation.
+  const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)$/gm)].map(([, ...parts]) => parts);
+  const workflow = (file) => `${repository}/actions/workflows/${file}`;
   assert.deepEqual(badges, [
-    ['Publish Android App to Project Website/Google Play Store (closed test)', `${repository}/actions/workflows/publish-android-app.yml/badge.svg?branch=main`, `${repository}/actions/workflows/publish-android-app.yml`],
-    ['Security Scan Code', `${repository}/actions/workflows/security-scan-code.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security-scan-code.yml`],
-    ['Security Scan Packages', `${repository}/actions/workflows/security-scan-packages.yml/badge.svg?branch=main`, `${repository}/releases/latest`],
+    ['Publish Play Store (alpha)', `${workflow('publish-play-store-alpha.yml')}/badge.svg?branch=main`, workflow('publish-play-store-alpha.yml')],
+    ['Security Scan Code', `${workflow('security-scan-code.yml')}/badge.svg?branch=main`, workflow('security-scan-code.yml')],
+    ['Security Scan Packages', `${workflow('security-scan-packages.yml')}/badge.svg?branch=main`, `${repository}/releases/latest`],
+    ['Google Play closed test', 'https://draf.run/badges/closed-test.svg', `https://play.google.com/apps/testing/${PACKAGE}`],
   ]);
-  assert.ok(readme.includes(`(${repository}/actions/workflows/security-scan-packages.yml)`));
-  // The badge has the name of the workflow, and a release waits for the workflow of the second badge.
-  for (const [name, image] of badges) {
+  assert.doesNotMatch(readme, /production\.svg/);
+  assert.ok(readme.includes(`(${workflow('security-scan-packages.yml')})`));
+  // The badge has the name of the workflow.
+  for (const [name, image] of badges.slice(0, -1)) {
     const file = /workflows\/([\w-]+\.yml)/.exec(image)[1];
     assert.ok(read(`.github/workflows/${file}`, root).includes(`\nname: ${name}\n`), name);
   }
-  const android = read('.github/workflows/publish-android-app.yml', root);
-  assert.ok(android.includes('/actions/workflows/security-scan-code.yml/runs'));
-  assert.match(android, /\n  release:\n    name: .+\n    needs: \[build, packages, security\]\n/);
   for (const text of [readme, read('SECURITY.md', root)]) assert.doesNotMatch(text, /draf\.run\/#security/);
+});
+
+test('the page of the QR code keeps its address, names no other apps, and ends with three ways to help', () => {
+  // It is printed. GitHub Pages serves nl/waarom.html as nl/waarom.
+  assert.ok(waarom.includes('<link rel="canonical" href="https://draf.run/nl/waarom">'));
+  assert.match(waarom, /<html lang="nl">/);
+  assert.doesNotMatch(waarom, /strava|polar|garmin|nike|runkeeper/i);
+  const sections = [...waarom.matchAll(/<section[^>]* id="([\w-]+)">/g)].map(([, id]) => id);
+  assert.deepEqual(sections, ['waarom', 'privacy', 'hoe', 'app', 'meedoen']);
+  const help = [...waarom.slice(waarom.indexOf('id="meedoen"')).matchAll(/<h3>([^<]+)<\/h3>[^]*?<a class="btn[^"]*" href="([^"]+)"/g)].map(([, title, url]) => [title, url]);
+  assert.deepEqual(help.map(([title]) => title), ['1. Word bètatester', '2. Installeer Draf zelf', '3. Bouw mee']);
+  assert.match(help[0][1], mail);
+  assert.deepEqual([help[1][1], help[2][1]], ['install.html', 'https://github.com/dev-marc/draf']);
 });
 
 test('says what the map gives away, and never that Draf is secure', () => {
   assert.match(privacy, /OpenStreetMap, which can then see your IP address/);
   assert.match(privacyNl, /OpenStreetMap, dat dan je IP-adres kan zien/);
-  for (const text of [htmlNl, installNl, privacyNl]) assert.doesNotMatch(text, /\b(veilig|veiliger|veiligste)\b/i);
+  for (const text of [htmlNl, installNl, privacyNl, waarom]) assert.doesNotMatch(text, /\b(veilig|veiliger|veiligste)\b/i);
   for (const text of [html, privacy, read('README.md', root), read('SECURITY.md', root)]) assert.doesNotMatch(text, /\b(secure|safe)\b/i);
   assert.doesNotMatch(install.replace('Make a backup or export first, to be safe.', ''), /\b(secure|safe)\b/i);
 });
@@ -217,7 +231,8 @@ test('the privacy page says that the runner chooses what to share, and is in the
   for (const text of Object.values(pages)) {
     assert.match(/<nav>[\s\S]*<\/nav>/.exec(text)[0], /<a href="privacy\.html">Privacy<\/a>/);
     assert.match(/<footer>[\s\S]*<\/footer>/.exec(text)[0], /<a href="privacy\.html">Privacy<\/a>/);
-    assert.doesNotMatch(text, /share\.draf\.run/);
+    // Sharing with a link is gone since 1.4.0.
+    assert.doesNotMatch(text, /share\.draf\.run|send a link that|stuur een link die|shared activit|gedeelde activiteit/i);
   }
 });
 
@@ -278,7 +293,7 @@ test('has a menu button for phones on every page, right before the menu', () => 
   for (const [name, text] of Object.entries(pages)) {
     // The style opens the menu that comes right after the button, so there is no script.
     assert.match(text, /<details class="menu"><summary aria-label="Menu"><svg [^>]*aria-hidden="true">[\s\S]*?<\/svg><\/summary><\/details>\s*<nav>/, name);
-    assert.equal(/<nav>[\s\S]*<\/nav>/.exec(text)[0].match(/<a /g).length, 7);
+    assert.equal(/<nav>[\s\S]*<\/nav>/.exec(text)[0].match(/<a /g).length, name === 'nl/waarom.html' ? 5 : 7, name);
   }
   assert.match(css, /nav\{display:none\}\.menu\[open\]\+nav\{display:flex/);
 });
@@ -310,12 +325,13 @@ test('has a roadmap without promises, and links to the story', () => {
     assert.ok(text.includes('href="https://www.marcmathijssen.nl/2026/12/25/draf/"'));
   }
   assert.match(html, /Read how Draf started \(in Dutch\)/);
-  assert.match(form, /real routes, GPX files, exports or links to shared activities/);
+  assert.match(form, /real routes, GPX files or exports/);
   assert.match(form, /SECURITY\.md/);
 });
 
 test('calls the file with all runs an export, and only the online one a backup', () => {
-  for (const text of Object.values(pages)) {
+  // The page of the QR code explains the cloud backup in plain words.
+  for (const text of Object.values(pages).filter((text) => text !== waarom)) {
     const rest = text.replace(/cloud ?back-?up|(without a|zonder|make a|eerst een) back-?up (or|of) export|put the backup back|de back-up niet kan terugzetten/gi, '');
     assert.doesNotMatch(rest, /back-?up/i);
   }

@@ -1,7 +1,4 @@
-Nieuw in Draf 1.3.8:
-• Met de deelknop kies je meteen: een afbeelding of een link.
-• Je afbeelding wordt direct gemaakt en verandert mee met wat je wilt delen.
-• Alle keuzes zijn altijd zichtbaar.
-• Eén tik op Delen maakt de link en opent het deelmenu van je telefoon.
-• De start legt beter uit waarvoor Draf je locatie, meldingen en batterij gebruikt.
-• Voordat je de cloudback-up aanzet, vertelt Draf je de risico's.
+Nieuw in Draf 1.4.0:
+• Meer privacy: je deelt een activiteit als afbeelding, gemaakt op je telefoon. Delen met een link kan niet meer en oude links werken niet meer.
+• De deelknop opent je afbeelding met één tik.
+• De cloudback-up heeft een nieuw adres, cloud.draf.run. Oudere versies kunnen geen back-up meer maken of terugzetten. Werk Draf dus bij op al je telefoons. Je back-up en wachtwoord blijven hetzelfde.

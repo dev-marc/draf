@@ -1,6 +1,6 @@
 # ADR 014: The runner chooses whether the description is shared
 
-- **Status:** Accepted
+- **Status:** Accepted, only for images since [ADR 017](adr-017-cloud-api-without-shared-runs.md)
 - **Decision date:** 2026-12-28
 - **Record date:** 2026-12-28
 

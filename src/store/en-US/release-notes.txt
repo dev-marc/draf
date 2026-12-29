@@ -1,7 +1,4 @@
-New in Draf 1.3.8:
-• The share button lets you choose right away: an image or a link.
-• Your image is made at once, and changes along with what you choose to share.
-• All choices are always visible.
-• One tap on Share makes the link and opens the share menu of your phone.
-• The start explains better what Draf uses your location, notifications and battery for.
-• Before you turn on the cloud backup, Draf tells you the risks.
+New in Draf 1.4.0:
+• More private: you share an activity as an image, made on your phone. Sharing with a link is gone, and old links no longer work.
+• The share button opens your image with one tap.
+• The cloud backup has a new address, cloud.draf.run. Older versions can no longer back up or restore, so update Draf on all your phones. Your backup and password stay the same.

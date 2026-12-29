@@ -88,6 +88,21 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 .kick{color:var(--lime);font-weight:800;font-size:18px;line-height:24px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:20px}
 .hero .btns{margin:0}
 .privacy{max-width:760px}.privacy h2{font-size:32px;margin:48px 0 16px}.privacy h3{margin-top:24px}
+/* the page of the QR code, nl/waarom.html */
+.story{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:48px;align-items:center;padding-top:24px;padding-bottom:88px}
+.story h1{font-size:clamp(48px,7.4vw,88px)}
+.story img{display:block;width:100%;border-bottom:4px solid var(--lime)}
+.plain p{font-size:21px;line-height:32px;max-width:56ch}.plain p:last-of-type{font-weight:800;margin:0}
+.why.plain .wrap{display:block;justify-items:stretch}
+.tells{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0}
+.tells div{border:1px solid var(--line-strong);background:var(--surface);padding:24px}.tells h3{color:var(--lime)}.tells p{margin:0}
+.how{list-style:none;counter-reset:n;margin:32px 0 0;padding:0;max-width:760px}
+.how li{counter-increment:n;position:relative;padding:24px 0 24px 72px;margin:0;border-top:1px solid var(--line)}
+.how li::before{content:counter(n);position:absolute;left:0;top:20px;font:400 44px/48px var(--display);color:var(--lime);transform:skewX(-8deg)}
+.how p{margin:0 0 8px}.how p:last-child{margin:0}
+.join{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.join>div{display:flex;flex-direction:column;border:1px solid var(--line-strong);background:var(--surface);padding:24px}
+.join p{flex:1}.join .btn{padding:12px 16px;font-size:16px;text-align:center}
 /* app screens, drawn at 360 units wide */
 .phone{--u:.8px;width:calc(360*var(--u) + 16px);height:calc(720*var(--u) + 16px);border:8px solid var(--raised);outline:1px solid var(--line-strong);border-radius:28px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;font:400 calc(16*var(--u))/calc(24*var(--u)) var(--sans);color:var(--ink)}
 .hero .phone{--u:.86px}
@@ -121,6 +136,8 @@ footer{border-top:1px solid var(--line);padding:48px 0 64px;color:var(--muted);f
 @media(max-width:1020px){.does{grid-template-columns:1fr}}
 @media(max-width:760px){.kick{font-size:16px;text-wrap:balance}.intro{padding-top:16px;padding-bottom:64px}.hero,.why .wrap,.facts,.facts.four{grid-template-columns:minmax(0,1fr)}.hero{padding-top:16px;padding-bottom:64px}.why .wrap{gap:32px;justify-items:center}.why-photo{width:min(280px,calc(100vw - 32px))}.why-copy{width:100%}.why p{font-size:21px;line-height:32px}section{padding:64px 0}.phones{flex-direction:column;align-items:center}.hero figure{justify-self:center}.phones+figcaption{margin-left:auto;margin-right:auto}}
 @media(max-width:360px){.wrap{padding-left:16px;padding-right:16px}.phone,.hero .phone{--u:.74px}.btn{padding:12px 20px}}
+@media(max-width:900px){.join{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.story,.tells{grid-template-columns:minmax(0,1fr)}.story{gap:32px;padding-top:8px;padding-bottom:64px}.plain p{font-size:19px;line-height:30px}.how li{padding-left:52px}}
 /* menu on phones: opens without a script */
 .menu{display:none}
 @media(max-width:760px){.top{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0}

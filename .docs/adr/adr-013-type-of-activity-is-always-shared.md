@@ -1,6 +1,6 @@
 # ADR 013: The type of activity is always shared
 
-- **Status:** Accepted
+- **Status:** Accepted, only for images since [ADR 017](adr-017-cloud-api-without-shared-runs.md)
 - **Decision date:** 2026-12-28
 - **Record date:** 2026-12-28
 

@@ -11,10 +11,9 @@ LOOK BACK
 • Give an activity its own name and description
 
 SHARE WHAT YOU CHOOSE
-• Make an image on your phone, or send a link that works for 7 days
+• Make an image of your activity on your phone
 • Choose what others see, such as the map, times or date. The type of activity is always shown
 • Your start and finish are hidden, unless you turn that off
-• A shared link is encrypted on your phone. The key is only in the link
 
 KEEP YOUR ACTIVITIES
 • Turn on the encrypted cloud backup. Only your password opens it, so keep it safe

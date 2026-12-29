@@ -32,6 +32,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   parts of a route were drawn as shared.
 - **Take texts from the translation files in checks that something is not shown.** After a change of wording, a
   check for the absence of the old text passes for the wrong reason.
+- **Expect a workflow that skips itself in checks of the newest run.** Merging only documentation also makes a run of the
+  publishing workflows, without results. A check of only the newest run would then hide an earlier failure.
 - **Use a separate worktree when another session may use the folder.** One switched the branch while an
   agent was testing.
 - **Search hidden elements too in checks that something is not shown.** React Native Testing Library skips what is hidden from
@@ -46,7 +48,7 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **Set the time and time zone in UI tests after importing React Native Testing
   Library.** The import resets Jest's fake clock. Advance time in steps of one second.
 - **Do not compare a time from a server with the phone clock.** A phone clock that ran ahead hid shared
-  links that were still online. Store times that the app compares by the clock of the phone.
+  links (removed in 1.4.0) that were still online. Store times that the app compares by the clock of the phone.
 - **List Expo config plugins written in TypeScript as `./plugins/x.ts`.** Importing
   them in `app.config.ts` fails.
 

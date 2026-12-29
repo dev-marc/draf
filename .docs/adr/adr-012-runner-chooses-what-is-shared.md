@@ -1,6 +1,6 @@
 # ADR 012: The runner chooses what a shared run contains
 
-- **Status:** Accepted
+- **Status:** Accepted, only for images since [ADR 017](adr-017-cloud-api-without-shared-runs.md)
 - **Decision date:** 2026-12-27
 - **Record date:** 2026-12-27
 

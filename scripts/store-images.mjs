@@ -14,7 +14,7 @@ const SIZE = { width: 1080, height: 1920, deviceScaleFactor: 1, mobile: false };
 
 /** Starts the browser and returns `send`, for its DevTools commands. */
 async function openBrowser(profile) {
-  const chrome = spawn(process.env.CHROME ?? 'google-chrome', ['--headless=new', '--no-first-run', '--disable-gpu', '--hide-scrollbars',
+  const chrome = spawn(process.env.CHROME ?? 'google-chrome', ['--headless=new', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-gpu', '--hide-scrollbars',
     '--force-color-profile=srgb', '--font-render-hinting=none', '--allow-file-access-from-files', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
     // Only pages of this repository are opened. Root, for example in a container, has no sandbox.
     ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
