@@ -110,6 +110,8 @@ test('a published app has no cache in it, and is signed without network by a job
   assert.doesNotMatch(sign, /npm |gradle|setup-node|actions\/cache/i);
   assert.match(sign, /without-network\.sh bash docker\/android-build\/sign\.sh/);
   assert.doesNotMatch(sign, /SIGN_AS/);
+  // The script puts the environment in a file, so the key and its password must be out of it by then.
+  assert.match(sign, /^          unset SIGNING_KEY SIGNING_PASSWORD$[^]*without-network\.sh/m);
   // A pull request signs in the same way, or a problem would only show after the merge.
   assert.match(stepWith(build, 'SIGN_AS: pr'), /^          bash docker\/android-build\/without-network\.sh bash docker\/android-build\/sign\.sh$/m);
   for (const [name, job] of Object.entries(jobs('publish-play-store-alpha.yml'))) if (name !== 'sign') assert.doesNotMatch(job, /ANDROID_SIGNING/, name);
