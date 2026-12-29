@@ -15,7 +15,7 @@ public sealed class Responder(BackupApi backups)
         // Before the response: Azure may stop the function after that. Usually this does nothing.
         await backups.CleanUpAsync();
         var response = request.CreateResponse(answer.Status);
-        // A removed run must not live on in a cache.
+        // A deleted run must not live on in a cache.
         response.Headers.Add("Cache-Control", "no-store");
         response.Headers.Add("X-Content-Type-Options", "nosniff");
         if (answer.Content is not null)

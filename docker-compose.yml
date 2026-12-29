@@ -6,29 +6,21 @@ services:
     ports:
       - "127.0.0.1:5173:80"
 
-  # Shared runs and the cloud backup: docker compose --profile share up --build. See src/web/README.md.
-  share:
-    profiles: [share]
-    build:
-      context: ./src
-      dockerfile: web/share/Dockerfile
+  # The Cloud API: docker compose --profile cloud up --build. See src/functions/README.md.
+  cloud-api:
+    profiles: [cloud]
+    build: ./src/functions
     ports:
       - "127.0.0.1:5174:80"
-    depends_on: [share-api]
-
-  share-api:
-    profiles: [share]
-    build: ./src/functions
     environment:
       AZURE_FUNCTIONS_ENVIRONMENT: Development
       # The public test key of the storage emulator, not a secret.
-      SHARE_STORAGE: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://share-storage:10000/devstoreaccount1;"
-      SHARE_ENABLED: "true"
+      CLOUD_STORAGE: "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://cloud-storage:10000/devstoreaccount1;"
       BACKUP_ENABLED: "true"
-    depends_on: [share-storage]
+    depends_on: [cloud-storage]
     restart: on-failure
 
-  share-storage:
-    profiles: [share]
+  cloud-storage:
+    profiles: [cloud]
     image: mcr.microsoft.com/azure-storage/azurite:3.38.0
     command: azurite-blob --blobHost 0.0.0.0 --inMemoryPersistence --skipApiVersionCheck

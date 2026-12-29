@@ -1,17 +1,11 @@
-// The Azure environment for shared runs and the encrypted cloud backup: share.draf.run. infra/README.md describes how
-// to use it. The choices are in .docs/adr/adr-008-shared-runs-on-azure.md and adr-010-cloud-backup-with-one-password.md.
+// The Azure environment of the Cloud API: cloud.draf.run. infra/README.md describes how to use it. The choices are in
+// .docs/adr/adr-010-cloud-backup-with-one-password.md and adr-017-cloud-api-without-shared-runs.md.
 
 @description('Receives the budget warnings.')
 param alertEmail string
 
 @description('Warn when the costs of a month reach this amount, in the currency of the subscription.')
 param monthlyBudget int = 5
-
-@description('Whether new runs can be shared. Existing links always keep working.')
-param sharingEnabled bool = true
-
-param maxUploadsPerHourPerAddress int = 20
-param maxUploadsPerDay int = 200
 
 @description('Whether the cloud backup accepts new backups and runs. Restoring and deleting always keep working.')
 param backupEnabled bool = true
@@ -45,13 +39,12 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   resource blobs 'blobServices' = {
     name: 'default'
     properties: {
-      // A removed run must really be gone.
+      // A deleted run must really be gone.
       deleteRetentionPolicy: { enabled: false }
       containerDeleteRetentionPolicy: { enabled: false }
       isVersioningEnabled: false
     }
 
-    resource runs 'containers' = { name: 'runs' }
     resource counters 'containers' = { name: 'counters' }
     // No rule deletes these by age: the API deletes backups that were not used for a year.
     resource backups 'containers' = { name: 'backups' }
@@ -64,14 +57,6 @@ resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
     properties: {
       policy: {
         rules: [
-          {
-            name: 'delete-expired-runs'
-            type: 'Lifecycle'
-            definition: {
-              filters: { blobTypes: [ 'blockBlob' ], prefixMatch: [ 'runs/' ] }
-              actions: { baseBlob: { delete: { daysAfterCreationGreaterThan: 7 } } }
-            }
-          }
           {
             name: 'delete-old-counters'
             type: 'Lifecycle'
@@ -101,11 +86,8 @@ resource site 'Microsoft.Web/staticSites@2023-12-01' = {
   resource settings 'config' = {
     name: 'appsettings'
     properties: {
-      SHARE_STORAGE: 'DefaultEndpointsProtocol=https;AccountName=${storage.name};AccountKey=${storage.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
-      SHARE_ENABLED: string(sharingEnabled)
-      SHARE_MAX_PER_HOUR: string(maxUploadsPerHourPerAddress)
-      SHARE_MAX_PER_DAY: string(maxUploadsPerDay)
-      SHARE_TRUSTED_PROXIES: string(trustedProxies)
+      CLOUD_STORAGE: 'DefaultEndpointsProtocol=https;AccountName=${storage.name};AccountKey=${storage.listKeys().keys[0].value};EndpointSuffix=${environment().suffixes.storage}'
+      CLOUD_TRUSTED_PROXIES: string(trustedProxies)
       BACKUP_ENABLED: string(backupEnabled)
       BACKUP_MAX_NEW_PER_ADDRESS: string(maxNewBackupsPerDayPerAddress)
       BACKUP_MAX_NEW_PER_DAY: string(maxNewBackupsPerDay)
@@ -115,8 +97,8 @@ resource site 'Microsoft.Web/staticSites@2023-12-01' = {
   }
 }
 
-// Runs the version of a pull request before it is merged. It has no settings on purpose: with SHARE_STORAGE here,
-// code that is not merged yet could reach the shared runs.
+// Runs the version of a pull request before it is merged. It has no settings on purpose: with CLOUD_STORAGE here,
+// code that is not merged yet could reach the backups.
 resource trial 'Microsoft.Web/staticSites@2023-12-01' = {
   name: 'draf-trial'
   location: location
@@ -154,7 +136,7 @@ resource budget 'Microsoft.Consumption/budgets@2023-11-01' = {
   }
 }
 
-@description('The CNAME record of share.draf.run points here.')
+@description('The CNAME record of cloud.draf.run points here.')
 output siteAddress string = site.properties.defaultHostname
 output siteName string = site.name
 output trialName string = trial.name

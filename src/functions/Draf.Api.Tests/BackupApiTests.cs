@@ -15,9 +15,14 @@ namespace Draf.Api.Tests;
 /// <summary>Against Azurite, the storage emulator: see src/functions/README.md.</summary>
 public sealed class BackupApiTests : IAsyncLifetime
 {
-    private static readonly BlobServiceClient Client = new(SharedRunApiTests.Azurite);
+    private const string Azurite =
+        "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;"
+        + "AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;"
+        + "BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;";
+
+    private static readonly BlobServiceClient Client = new(Azurite);
     private static readonly BlobContainerClient Container = Client.GetBlobContainerClient("backups");
-    private static readonly BackupOptions Options = new() { Storage = SharedRunApiTests.Azurite, Enabled = true };
+    private static readonly BackupOptions Options = new() { Storage = Azurite, Enabled = true };
     private static readonly string Key = new('k', 43);
     private static readonly string OtherKey = new('x', 43);
 
@@ -208,7 +213,7 @@ public sealed class BackupApiTests : IAsyncLifetime
         var contact = new BeforeMarking(id, async () => Assert.Equal(BackupStatus.Ok, (await Store().OpenAsync(id, Key)).Status));
         var settings = new BlobClientOptions();
         settings.AddPolicy(contact, HttpPipelinePosition.PerCall);
-        Assert.True(await new BackupStore(new(SharedRunApiTests.Azurite, settings), Options, time).CleanUpAsync());
+        Assert.True(await new BackupStore(new(Azurite, settings), Options, time).CleanUpAsync());
         Assert.True(contact.IsDone);
         Assert.Equal([name], FilesOf(await Api().OpenAsync(id, Key)));
     }
@@ -340,6 +345,26 @@ public sealed class BackupApiTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Counts_an_IPv6_connection_as_one_address()
+    {
+        var api = Api(Options with { MaxNewPerDayPerAddress = 1 });
+        Assert.Equal(HttpStatusCode.NoContent, (await api.CreateAsync(NewName(), Key, "[2001:db8:1:2::1]:4000")).Status);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await api.CreateAsync(NewName(), Key, "2001:db8:1:2:ffff::9")).Status);
+        Assert.Equal(HttpStatusCode.NoContent, (await api.CreateAsync(NewName(), Key, "2001:db8:1:3::1")).Status);
+    }
+
+    [Theory]
+    [InlineData("203.0.113.7", 0, "203.0.113.7")]
+    [InlineData("203.0.113.7:51234", 0, "203.0.113.7")]
+    [InlineData("1.1.1.1, 203.0.113.7:51234", 0, "203.0.113.7")] // The sender made up the first one.
+    [InlineData("1.1.1.1, 203.0.113.7, 10.0.0.1:80", 1, "203.0.113.7")]
+    [InlineData("203.0.113.7", 1, null)]
+    [InlineData("nonsense", 0, null)]
+    [InlineData(null, 0, null)]
+    public void Takes_the_address_that_the_sender_cannot_choose(string? header, int proxies, string? expected) =>
+        Assert.Equal(expected, BackupApi.SenderOf(header, proxies)?.ToString());
+
+    [Fact]
     public async Task Limits_uploads_per_backup_and_in_total()
     {
         var (first, second) = (await NewBackup(), await NewBackup());
@@ -413,11 +438,12 @@ public sealed class BackupApiTests : IAsyncLifetime
     {
         static BackupOptions? From(params (string, string)[] settings) => BackupOptions.From(new ConfigurationBuilder()
             .AddInMemoryCollection(settings.ToDictionary(setting => setting.Item1, setting => (string?)setting.Item2)).Build());
-        Assert.Null(From(("SHARE_STORAGE", "x")));
+        Assert.Null(From(("CLOUD_STORAGE", "x")));
         Assert.Null(From(("BACKUP_ENABLED", "true")));
-        Assert.False(From(("SHARE_STORAGE", "x"), ("BACKUP_ENABLED", "treu"))!.Enabled);
-        var options = From(("SHARE_STORAGE", "x"), ("BACKUP_ENABLED", "True "), ("BACKUP_MAX_NEW_PER_DAY", "7"), ("BACKUP_MAX_UPLOADS_PER_DAY", "many"))!;
-        Assert.Equal((true, 7, 5000), (options.Enabled, options.MaxNewPerDay, options.MaxUploadsPerDay));
+        Assert.False(From(("CLOUD_STORAGE", "x"), ("BACKUP_ENABLED", "treu"))!.Enabled);
+        var options = From(("CLOUD_STORAGE", "x"), ("BACKUP_ENABLED", "True "), ("BACKUP_MAX_NEW_PER_DAY", "7"), ("BACKUP_MAX_UPLOADS_PER_DAY", "many"))!;
+        Assert.Equal((true, 7, 5000, 0), (options.Enabled, options.MaxNewPerDay, options.MaxUploadsPerDay, options.TrustedProxies));
+        Assert.Equal(1, From(("CLOUD_STORAGE", "x"), ("BACKUP_ENABLED", "true"), ("CLOUD_TRUSTED_PROXIES", "1"))!.TrustedProxies);
 
         var api = new BackupApi(null);
         var id = NewName();
