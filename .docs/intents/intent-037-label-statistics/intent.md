@@ -33,11 +33,12 @@ activities behind them, for the time and type that the runner chooses.
 ### Menu and lists
 
 - The statistics menu gets a third page, "Labels". Back goes from a detail page to its list, and from there to the menu.
-- All lists show totals of all time, with the longest distance first. A tap opens the detail page.
-- **Distance and time** becomes a list of the types that have activities, with the distance, moving time, number of activities, and pace or
-  speed of each. It replaces the page with one month at a time, with its arrows and swiping.
-- **Gear** looks as it does now. A tap opens the detail page, no longer the window to change it.
-- **Labels** shows the distance, moving time and number of activities of each label. Hidden labels come last, below a heading "Hidden", in the
+- The three lists look the same, like the list of gear does now: an icon, the name, the kilometres of all time in green with one decimal, and
+  the number of activities. There is no time or pace. The longest distance comes first. A tap opens the detail page.
+- **Distance and time** becomes a list of the types that have activities. It replaces the page with one month at a time, with its arrows and
+  swiping.
+- **Gear** does not change, except that a tap opens the detail page, no longer the window to change it.
+- **Labels** shows the labels that have activities. Hidden labels come last, below a heading "Hidden", in the
   same order. Labels without activities are not in the list. Without any label in use, a short text says how to add one.
 
 ### Detail page
@@ -51,7 +52,8 @@ activities behind them, for the time and type that the runner chooses.
 - A tap on an activity opens it. Back from there, the page is as the runner left it: the filters, what is open and the place on the page.
 - If an activity is changed or deleted meanwhile, the figures follow. If the chosen type no longer occurs, the filter goes to "All". If
   a type or label has no activities left, its list shows instead.
-- A page of a type also has the pace or speed in the total.
+- The total of every page also has the pace or speed, in the unit of the chosen activities: min/km, min/100 m or km/h. If they have different
+  units, such as running and cycling, it is the speed in km/h. The months and weeks do not have it.
 - A page of gear has a button "Edit", which opens the window to change or delete it. Below the total is a line with the starting distance and
   the kilometres including it, always of all time. Gear without a starting distance does not have that line. After deleting, the list shows.
   Gear without activities has its page, with a text instead of figures.
@@ -76,8 +78,8 @@ activities behind them, for the time and type that the runner chooses.
 
 ### Figures
 
-- In the totals of types, labels, months and weeks, the distance and moving time are side by side, both in white and equally large. Figures
-  that do not fit side by side become smaller together. The list of gear keeps its green kilometres, without time.
+- On a detail page, the distance and moving time are side by side, both in white and equally large. Figures that do not fit side by side
+  become smaller together.
 - The rows of activities stay as they are in the list of activities, with the distance in green.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash.
 - An activity with several labels counts fully for each of them.
@@ -113,7 +115,8 @@ activities behind them, for the time and type that the runner chooses.
 10. Back from an activity, the filters, the open periods and the place on the page are the same.
 11. The points of the chart match the figures of the months or weeks, and empty ones are 0. One month or week, and 5 years of weeks, also work.
 12. Gear can be added, changed and deleted from Statistics. Its total with the starting distance is that of the list, whatever the filters are.
-13. Without a known moving time, there is a dash. With some known, only those are added.
+13. Without a known moving time, there is a dash. With some known, only those are added. The pace or speed only counts activities with both a
+    distance and a known moving time.
 14. The screens look like the mockups, also with a label of 20 characters on a phone of 320 wide.
 15. All controls work with a screen reader, which says what is chosen and whether a month or week is open.
 
