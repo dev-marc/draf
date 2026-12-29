@@ -335,6 +335,41 @@ it('says that the backup was turned off on another phone, and uploads nothing mo
   expect([app.row(text.closedRow), backup.files.size]).toEqual([true, 0]);
 });
 
+it('does not turn the backup on again without the risks, when another phone turned it off during a new password', async () => {
+  const app = await start(phoneWith(1));
+  await app.setUp();
+  await app.tap(text.renew);
+  const backup = cloud.backups.get(cloud.only)!;
+  backup.closed = true;
+  backup.files.clear();
+  jest.setSystemTime(Date.now() + 2 * DAY);
+  await app.reopen();
+  await app.confirm();
+  expect([cloud.backups.size, app.sees(text.closed)]).toEqual([1, true]);
+  await app.tap(text.setUp);
+  await app.accept();
+  await app.confirm();
+  expect([cloud.backups.size, app.sees(text.complete)]).toEqual([2, true]);
+});
+
+it('does not restore without the risks, when another phone turned the backup off while the password was asked again', async () => {
+  const phone = phoneWith(1);
+  let app = await start(phone);
+  await app.setUp();
+  const [backup] = cloud.backups.values();
+  phone.secrets.clear();
+  app = await start(phone);
+  await app.reopen();
+  await app.tap(en.settings.title);
+  await app.tap(new RegExp(`^${text.title}, `));
+  await app.tap(text.enter);
+  const { cloud: ofPhone } = require('../../src/platform/cloud');
+  jest.spyOn(ofPhone, 'status').mockReturnValue({ ...ofPhone.status(), state: 'closed' });
+  const before = cloud.requests.length;
+  await app.restore('ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ2');
+  expect([cloud.requests.length, app.screen.queryByLabelText(text.restoreLabel), backup!.closed]).toEqual([before, null, false]);
+});
+
 it('asks for the password again when the phone cannot read it any more', async () => {
   const phone = phoneWith(1);
   let app = await start(phone);

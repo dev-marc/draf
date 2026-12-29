@@ -230,9 +230,21 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
   }, []);
 
   const start = (next: 'setUp' | 'restore') => (next === 'setUp' ? showPassword() : setStep({ name: 'restore', failure: null }));
-  /** A backup that is on already, also when this phone lost the password, needs no answer again. */
-  const open = (next: 'setUp' | 'restore') =>
-    (status.state === 'off' || status.state === 'closed' ? setStep({ name: 'risks', next }) : start(next));
+  const hasAccepted = useRef(false);
+  /**
+   * Turning on needs an answer, but a backup that is on already does not, also when this phone lost the password.
+   * Another phone can turn it off while a page is open, so this is asked again at the end.
+   */
+  const needsAnswer = () => !hasAccepted.current && ['off', 'closed'].includes(cloud.status().state);
+  function open(next: 'setUp' | 'restore'): void {
+    hasAccepted.current = false;
+    if (needsAnswer()) setStep({ name: 'risks', next });
+    else start(next);
+  }
+  function accept(next: 'setUp' | 'restore'): void {
+    hasAccepted.current = true;
+    start(next);
+  }
 
   const showPassword = () => setStep({ name: 'password', password: newPassword(), copied: false, failed: false });
 
@@ -243,6 +255,8 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
 
   const turnOn = (password: string, input: string) => run(async () => {
     if (!isLastGroup(password, input)) return;
+    // The page then says that the backup was turned off.
+    if (needsAnswer()) return setStep(HOME);
     try {
       const { state } = cloud.status();
       await (state === 'on' || state === 'locked' ? cloud.renew(password) : cloud.setUp(password));
@@ -253,6 +267,7 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
   });
 
   const restore = () => run(async () => {
+    if (needsAnswer()) return setStep(HOME);
     setStep({ name: 'busy', done: 0, total: 0 });
     try {
       const result = await cloud.restore(normalizePassword(input), (done, total) => setStep({ name: 'busy', done, total }));
@@ -280,7 +295,7 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
           onSetUp={() => open('setUp')} onRestore={() => open('restore')} onTurnOff={() => void turnOff()}
         />
       )];
-      case 'risks': return [t('cloud.risksTitle'), <Risks onAccepted={() => start(step.next)} />];
+      case 'risks': return [t('cloud.risksTitle'), <Risks onAccepted={() => accept(step.next)} />];
       case 'password': return [t('cloud.passwordTitle'), (
         <NewPassword
           password={step.password} explanation={t('cloud.passwordText')} once={t('cloud.passwordOnce')} copied={step.copied}
