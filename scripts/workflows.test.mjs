@@ -2,6 +2,7 @@
 // Run: node --test scripts/workflows.test.mjs. This runs in security-scan-packages.yml, for every pull request.
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 
 const root = new URL('../', import.meta.url);
@@ -77,8 +78,13 @@ test('a pull request can publish nothing, and cannot reach the secrets of a depl
 });
 
 test('no workflow, action or script can move a version to production', () => {
-  const texts = [...files.map((file) => `.github/workflows/${file}`), 'scripts/google-play.mjs', 'scripts/store.mjs', 'scripts/badges.mjs'];
-  for (const text of texts) assert.doesNotMatch(readFile(text).replace(/^\s*(#|\/\/|\/?\*).*$/gm, ''), /tracks\/production|'production'|google-play-production|promote/i, text);
+  const texts = ['.github', 'docker', 'scripts', 'src/store-images'].flatMap((folder) => readdirSync(new URL(`${folder}/`, root), { recursive: true, withFileTypes: true })
+    .filter((item) => item.isFile() && !/\.(md|test\.mjs)$/.test(item.name)).map((item) => join(item.parentPath, item.name)));
+  for (const text of ['workflows/publish-play-store-alpha.yml', 'actions/merged-version/action.yml', 'android-build/sign.sh', 'scripts/google-play.mjs']) {
+    assert.ok(texts.some((path) => path.endsWith(text)), text);
+  }
+  // Only comments may say who does it.
+  for (const text of texts) assert.doesNotMatch(readFileSync(text, 'utf8').replace(/^\s*(#|\/\/|\/?\*).*$/gm, ''), /\bproduction\b|\bpromote/i, text);
 });
 
 test('documentation and the website skip the same workflows, and never another file', () => {
@@ -124,6 +130,38 @@ test('a version is published only after the security checks, and only for a merg
   const scan = read('security-scan-packages.yml');
   assert.equal(/^    workflows: \[(.+?)\]/m.exec(scan)[1], shown(read('publish-play-store-alpha.yml')));
   assert.equal(/endswith\("(.+?)"\)/.exec(scan)[1], shown(jobs('build-android-app.yml').packages, '    '));
+});
+
+/** The step of a job that has this text, as a whole. */
+const stepWith = (job, text) => job.split(/^(?=      - )/m).find((step) => step.includes(text)) ?? assert.fail(`no step with ${text}`);
+
+test('a pull request to main checks the version, the release notes, the store page and a backup', () => {
+  const { version } = jobs('build-android-app.yml');
+  assert.match(stepWith(version, 'version.mjs'), /^          if \[ -z "\$VERSION" \]; then VERSION=\$\(node scripts\/version\.mjs branch "\$BASE" "\$HEAD"\); fi$/m);
+  assert.match(stepWith(version, 'check-release'), /^        if: github\.event_name == 'pull_request' && github\.base_ref == 'main'\n        run: node scripts\/store\.mjs check-release$/m);
+  // Without the tags, every version would look new.
+  assert.match(version, /^          fetch-depth: 0/m);
+  assert.match(stepWith(jobs('build-play-store-assets.yml').images, 'store.mjs check '), /^      - run: node scripts\/store\.mjs check "\$RUNNER_TEMP\/store"$/m);
+  const { backup, trial } = jobs('integration-test-cloud-api.yml');
+  assert.match(stepWith(backup, 'check-cloud.mjs'), /^          node scripts\/check-cloud\.mjs http:\/\/127\.0\.0\.1:5174$/m);
+  assert.match(stepWith(trial, 'check-cloud.mjs'), /if node scripts\/check-cloud\.mjs "\$SITE" trial; then exit 0; fi\n.*\n          done\n          exit 1$/m);
+  for (const job of [version, backup, trial]) assert.doesNotMatch(job, /continue-on-error/);
+});
+
+test('a version is checked again before it is published', () => {
+  const { version, images, release } = jobs('publish-play-store-alpha.yml');
+  assert.match(stepWith(version, 'version.mjs release'), /^        run: node scripts\/version\.mjs release "\$VERSION"$/m);
+  const publish = stepWith(release, 'gh release create');
+  assert.match(publish, /^          node scripts\/version\.mjs release "\$VERSION"$/m);
+  assert.ok(publish.indexOf('version.mjs release') < publish.indexOf('gh release create'));
+  for (const job of [version, release]) assert.match(job, /^          fetch-depth: 0/m);
+  assert.match(images, /^    if: needs\.version\.outputs\.version != ''$/m);
+  // Only images from this repository and from the commit that was merged.
+  assert.ok(images.includes('.workflow_run.head_sha == \\"$HEAD\\" and .workflow_run.head_repository_id == .workflow_run.repository_id'));
+  // Only a successful code scan lets a version through.
+  const scan = readFile('.github/actions/wait-for-code-scan/action.yml');
+  assert.deepEqual(scan.match(/^ *[\w| ]+\) .*exit 0.*$/gm).map((line) => line.trim()), ['success) exit 0 ;;']);
+  assert.match(scan, /exit 1\s*$/);
 });
 
 test('a merge of only documentation cannot replace a version that waits to be published', () => {

@@ -120,16 +120,14 @@ it('hides the same part the next time, so that two images do not show more than 
 });
 
 it('hides the most when the extra part cannot be stored', async () => {
-  const phone = phoneWith(2100);
+  const phone = phoneWith(1700, false);
   const app = await start(phone);
   phone.db.execSync("CREATE TRIGGER full BEFORE INSERT ON trim_extras BEGIN SELECT RAISE(ABORT, 'disk full'); END");
   await app.open();
+  expect(app.sees(text.tooShort)).toBe(false);
+  // The most is 900 metres at each end, so nothing is left. Without the extra part, 100 metres would still be visible.
   await app.choose('800');
-  await app.wait(400);
-  // 900 metres at both ends: from 900 to 1200.
-  expect(north([app.native.mapState.pictures.at(-1)!.center[1], 0])).toBeCloseTo(1050, 0);
-  await app.choose('200');
-  expect(app.isOff(text.send)).toBe(true);
+  expect(app.sees(text.tooShort)).toBe(true);
 });
 
 it('cannot share an activity without GPS points', async () => {
