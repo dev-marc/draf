@@ -8,7 +8,8 @@
 
 Draf 1.4.1 lets a runner link one piece of gear to an activity, such as shoes or a road bike. The owner wants it on the shared image.
 [ADR 012](adr-012-runner-chooses-what-is-shared.md) and [ADR 014](adr-014-description-is-shared-by-choice.md) name nine switches for
-what a shared image contains, and gear is not one of them. Gear is one of seven fixed kinds. The runner can give each kind a name, which is free text.
+what a shared image contains, and gear is not one of them. The runner adds gear with a kind, a starting distance
+and, if they want, a name. The name is free text.
 
 ## Decision
 
@@ -16,8 +17,8 @@ what a shared image contains, and gear is not one of them. Gear is one of seven 
 - The switch is only shown when the activity has gear. Without gear there is no switch.
 - When the switch is on, the image has the icon and the name of the gear, or the kind if it has no name. When it is off, neither is in the image.
 - The kilometres and the starting distance of gear are never in an image or a GPX file.
-- An export and the cloud backup always contain the kind of gear, but not its name. A GPX file always contains the name, or the kind
-  without a name. That includes the GPX files in an export. The switch does not apply to any of them.
+- An export and the cloud backup always contain the gear of an activity: kind, name, starting distance and whether it is hidden. A GPX
+  file always contains the name, or the kind without a name. The switch does not apply to any of them.
 - GPX 1.1 has no field for gear. It goes in the standard field `keywords`. A kind is in the language of the app, and a name as the runner typed it.
 
 ## Alternatives

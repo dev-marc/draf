@@ -16,7 +16,7 @@ Draf shows how far you went for each type of activity, but not how many kilometr
 
 ## Desired outcome
 
-Runners link gear to an activity and see the total kilometres of each kind of gear.
+Runners keep a list of their gear, link gear to an activity and see the total kilometres of each piece.
 
 ## Affected users and systems
 
@@ -29,17 +29,20 @@ Runners link gear to an activity and see the total kilometres of each kind of ge
 
 ### Gear
 
-- There are seven fixed kinds, each with an icon: shoes (a running shoe, tilted, just before it lands), bike, road bike, mountain bike, horse, swim buoy and other.
-  In Dutch: Schoenen, Fiets, Racefiets, Mountainbike, Paard, Zwemboei and Overig.
-- There is one of each kind. The runner can give each kind one name, such as "Zwarte flits" for the road bike.
-- A name has at most 30 characters, without line breaks or commas, because GPX separates keywords with commas. It is the same in every
-  language. Without a name, Draf shows the kind in the language of the app.
-- The name belongs to the kind, not to the activity: a new name also shows with older activities.
-- An activity has one kind of gear or none. Gear is separate from the labels of intent-034.
+- The list is empty at first. The runner adds gear, as many pieces as they want, also several of the same kind.
+- Each piece has a kind, a name and a starting distance. All three can be changed later.
+- There are seven kinds, each with an icon: shoes (a running shoe, tilted, just before it lands), bike, road bike, mountain bike, horse,
+  swim buoy and other. In Dutch: Schoenen, Fiets, Racefiets, Mountainbike, Paard, Zwemboei and Overig.
+- The name can be empty: Draf then shows the kind, in the language of the app. A name has at most 30 characters, without line breaks or
+  commas, because GPX separates keywords with commas. Two pieces may have the same name.
+- The starting distance is the number of kilometres from before Draf, as a whole number from 0 to 999,999. Empty is 0.
+- Changes also show with older activities.
+- An activity has one piece of gear or none. Gear is separate from the labels of intent-034.
 
 ### Choosing
 
-- The runner chooses before Start, in one row below the types that opens a list. "None" is in the list too.
+- The runner chooses before Start, in one row below the types that opens a list with "None" and all gear that is not hidden. New gear can
+  be added from there, and is then chosen.
 - Draf suggests the gear of the most recent activity of the chosen type, including later changes and "None". Without such an activity,
   or when that gear is hidden, it suggests "None". Choosing another type changes the suggestion.
 - During a recording the gear is fixed, like the type.
@@ -50,33 +53,35 @@ Runners link gear to an activity and see the total kilometres of each kind of ge
 ### Kilometres
 
 - Statistics gets a row "Gear" at the top, which opens a page with gear. The statistics by month do not change.
-- The page shows for each kind the total of all time: the starting distance plus the distance of all finished activities with that gear,
-  with one decimal. The most kilometres come first. There is no total of all gear together.
-- Gear without activities and starting distance is below that, under "Not used yet".
-- Tapping a kind changes its name and starting distance. The starting distance is the number of kilometres from before Draf, as a whole number from 0 to 999,999. Empty is 0.
+- The page shows for each piece the total of all time: the starting distance plus the distance of all finished activities with it, with
+  one decimal. The most kilometres come first. There is no total of all gear together.
+- Gear is added there, and changed or deleted by tapping it.
 - A deleted activity no longer counts. A restored one does.
 
-### Hiding
+### Hiding and deleting
 
-- The settings get a row "Gear", which opens a page with a switch for each kind. All are on at first.
-- Hidden gear cannot be chosen before Start or in the edit window, and is not on the page with gear.
+- The settings get a row "Gear", which opens a page with all gear and a switch for each piece, on at first. Gear can be added, changed and
+  deleted there too, also when it is hidden.
+- Hidden gear cannot be chosen before Start or in the edit window, and is not on the page with gear in Statistics.
 - Activities that have it keep it. It stays visible on the activity page, on images and in files. In the edit window it stays chosen
-  until the runner chooses something else.
-- The name, kilometres and starting distance are kept, and are back when the switch is turned on again.
-- When all gear is hidden, the row before Start and in Statistics is not there. The edit window only has it for an activity with gear.
+  until the runner chooses something else. Turning the switch on brings everything back.
+- Gear can always be deleted. A confirmation says how many activities lose it. Those activities stay, without gear.
 
 ### Where it shows
 
-- On the activity page: icon and name, or the kind without a name, below the date and time. Not in the list of activities.
+- On the activity page: icon and name below the date and time. Not in the list of activities.
 - On the image: the same, below the name and date, following ADR 019. Labels, if any, come below it.
+- Where gear is chosen or managed, the kind is below the name.
 
 ### Files
 
-- Exports and the cloud backup contain the kind of gear of each activity. Older versions of Draf can still read these files and ignore it.
-- Unknown gear in a file never costs the activity: it then has no gear.
-- Changing gear updates the activity in the cloud backup.
-- Names, starting distances and hidden gear are only on the phone and in no backup. The page with gear says so for the names and
-  starting distances.
+- Exports and the cloud backup contain, with each activity, its gear: kind, name, starting distance and whether it is hidden. Older
+  versions of Draf can still read these files and ignore it.
+- Gear that no activity has is not in a backup.
+- Restoring an activity adds its gear if it is not on the phone, also when it was deleted before. Gear that is on the phone stays as it
+  is there. When files differ about the same gear, the most recent change counts.
+- Gear in a file that is wrong never costs the activity. An unknown kind becomes "other".
+- Changing, hiding or deleting gear updates all its activities in the cloud backup.
 - GPX files have the name of the gear, or the kind without a name, in `keywords`, after any labels.
 
 ### In general
@@ -87,32 +92,35 @@ Runners link gear to an activity and see the total kilometres of each kind of ge
 
 ## Out of scope
 
-- More than one of a kind, and more than one kind for an activity.
-- Starting again at 0 for new shoes: the total then goes on.
+- More than one piece of gear for an activity.
 - Reminders to replace gear.
 - Kilometres of gear by month.
+- A backup of gear that no activity has.
 - Reading gear from GPX files.
 
 ## Acceptance criteria
 
-1. After an update from 1.4.0, all activities are still there, without gear.
-2. All seven kinds and "None" can be chosen before Start, and the activity has that gear afterwards, also when the app was closed during
-   the recording.
-3. After a ride with the road bike, Draf suggests the road bike for the next ride, and still the shoes for a run if those were used last.
-4. Changing or removing gear in the edit window changes the totals. Cancelling changes nothing. If saving fails, nothing has changed and a
+1. After an update from 1.4.0, all activities are still there, without gear, and the list of gear is empty.
+2. A runner can add two mountain bikes with their own names, link them to different activities, and see separate totals.
+3. Gear chosen before Start is with the activity afterwards, also when the app was closed during the recording.
+4. After a ride with one of the bikes, Draf suggests that bike for the next ride, and still the shoes for a run if those were used last.
+5. Changing or removing gear in the edit window changes the totals. Cancelling changes nothing. If saving fails, nothing has changed and a
    message says so.
-5. A starting distance of 3,200 km and activities of 10.5 and 20 km give 3,230.5 km. Letters, negative numbers and decimals cannot be saved.
-6. A name shows everywhere instead of the kind, also with older activities and after a restart. Clearing it brings back the kind. Where
-   gear is chosen or managed, the kind is below the name. A name of 30 characters fits on a phone of 320 wide and in the image.
-7. Deleting an activity lowers the total of its gear.
-8. Hidden gear is gone from the lists and the page with gear, but not from activities that have it. Editing the name of such an activity
-   does not remove the gear. Turning the switch on brings back the same kilometres. All of this survives a restart.
-9. With the switch for sharing on, the image has the icon and name. With it off, they are not there and leave no gap. Without gear there
-   is no switch.
-10. After an export or cloud backup and a restore, the kind of gear of each activity is the same. An export from 1.4.0 can still be restored.
-11. A GPX file has the gear in `keywords` and stays valid GPX 1.1. Without gear and labels there is no `keywords`.
-12. The screens look like the mockups, and Start is visible without scrolling on a phone of 320 wide.
-13. All controls work with a screen reader, which says which gear is chosen and whether a switch is on.
+6. A starting distance of 3,200 km and activities of 10.5 and 20 km give 3,230.5 km. Letters, negative numbers and decimals cannot be saved.
+7. A changed name shows everywhere, also with older activities and after a restart. Without a name, the kind shows. A name of 30
+   characters fits on a phone of 320 wide and in the image.
+8. Deleting an activity lowers the total of its gear.
+9. Hidden gear is gone from the lists to choose from and the page in Statistics, but not from activities that have it. Editing the name of
+   such an activity does not remove the gear. Turning the switch on brings back the same kilometres. All of this survives a restart.
+10. Deleting gear shows the right number of activities and removes it from all of them. The activities stay, and other gear does not change.
+11. With the switch for sharing on, the image has the icon and name. With it off, they are not there and leave no gap. Without gear there
+    is no switch.
+12. After an export or cloud backup and a restore on an empty phone, each activity has the same gear, with the same name, starting distance,
+    total and hidden or not. Restoring twice adds nothing twice. An export from 1.4.0 can still be restored.
+13. A GPX file has the gear in `keywords`, with special characters intact, and stays valid GPX 1.1. Without gear and labels there is no
+    `keywords`.
+14. The screens look like the mockups, and Start is visible without scrolling on a phone of 320 wide.
+15. All controls work with a screen reader, which says which gear is chosen and whether a switch is on.
 
 The real cloud backup and sharing to other apps can only be checked by the owner on a phone.
 
