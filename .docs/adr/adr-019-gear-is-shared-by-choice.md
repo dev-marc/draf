@@ -8,16 +8,17 @@
 
 Draf 1.4.1 lets a runner link one piece of gear to an activity, such as shoes or a road bike. The owner wants it on the shared image.
 [ADR 012](adr-012-runner-chooses-what-is-shared.md) and [ADR 014](adr-014-description-is-shared-by-choice.md) name nine switches for
-what a shared image contains, and gear is not one of them. Gear is one of seven fixed kinds, without free text.
+what a shared image contains, and gear is not one of them. Gear is one of seven fixed kinds. The runner can give each kind a name, which is free text.
 
 ## Decision
 
 - Gear gets its own switch. It is **on at first** and is remembered for the next activity.
 - The switch is only shown when the activity has gear. Without gear there is no switch.
-- When the switch is on, the image has the icon and the name of the gear. When it is off, neither is in the image.
+- When the switch is on, the image has the icon and the name of the gear, or the kind if it has no name. When it is off, neither is in the image.
 - The kilometres and the starting distance of gear are never in an image or a GPX file.
-- An export, the cloud backup and a GPX file always contain the gear of the activity. The switch does not apply to them.
-- GPX 1.1 has no field for gear. It goes in the standard field `keywords`, in the language of the app.
+- An export and the cloud backup always contain the kind of gear, but not its name. A GPX file always contains the name, or the kind
+  without a name. That includes the GPX files in an export. The switch does not apply to any of them.
+- GPX 1.1 has no field for gear. It goes in the standard field `keywords`. A kind is in the language of the app, and a name as the runner typed it.
 
 ## Alternatives
 
@@ -28,8 +29,8 @@ what a shared image contains, and gear is not one of them. Gear is one of seven 
 
 ## Consequences
 
-- A runner shares the kind of gear unless they turn the switch off. The privacy page says that it is on at first.
-- Anyone who gets a GPX file can read the kind of gear.
+- A runner shares the gear, with a name that can say something personal, unless they turn the switch off. The privacy page says that it is on at first.
+- Anyone who gets a GPX file can read the name or kind of the gear.
 - The cloud backup is encrypted, so our server cannot read it.
 - Labels from the proposed ADR 018 use `keywords` too. If both are accepted, the field has the labels and the gear, separated by commas.
 
