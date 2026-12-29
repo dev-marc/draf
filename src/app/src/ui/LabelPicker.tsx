@@ -17,12 +17,13 @@ type Props = {
   typing: string | null;
   onTyping: (text: string) => void;
   onAdd: () => void;
+  /** There are three, with the one that the runner types. */
+  isFull: boolean;
 };
 
-export function LabelPicker({ labels, chosen, onToggle, typing, onTyping, onAdd }: Props) {
+export function LabelPicker({ labels, chosen, onToggle, typing, onTyping, onAdd, isFull }: Props) {
   const { t } = useTranslation();
   const nameOf = useLabelName();
-  const isFull = chosen.length >= MAX_LABELS;
   return (
     <View style={styles.picker}>
       <View style={styles.head}>
@@ -48,7 +49,7 @@ export function LabelPicker({ labels, chosen, onToggle, typing, onTyping, onAdd 
         </View>
       )}
       {isFull && <Muted small>{t('labels.max', { count: MAX_LABELS })}</Muted>}
-      {typing !== null && !isFull ? (
+      {typing !== null && chosen.length < MAX_LABELS ? (
         <NewLabel text={typing} onChange={onTyping} onAdd={onAdd} />
       ) : (
         <Pressable
@@ -68,7 +69,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
   labels: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   label: {
-    minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], borderWidth: 2, borderColor: colors.lineStrong,
+    maxWidth: '100%', minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], borderWidth: 2, borderColor: colors.lineStrong,
   },
   chosen: { backgroundColor: colors.limeSoft, borderColor: colors.lime },
   text: { flexShrink: 1, fontWeight: '800', fontSize: 13, lineHeight: 18 },

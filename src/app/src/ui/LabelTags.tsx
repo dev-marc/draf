@@ -4,14 +4,16 @@ import { useLabelName } from './labels';
 import { Body } from './Text';
 import { colors, space } from './tokens';
 
+type Props = { labels: readonly string[]; /** Inside a button that already reads them out. */ inButton?: boolean };
+
 /** The labels of an activity. Nothing without labels. */
-export function LabelTags({ labels }: { labels: readonly string[] }) {
+export function LabelTags({ labels, inButton = false }: Props) {
   const { t } = useTranslation();
   const nameOf = useLabelName();
   if (labels.length === 0) return null;
   const names = labels.map(nameOf);
   return (
-    <View style={styles.tags} accessible accessibilityLabel={t('labels.of', { labels: names.join(', ') })}>
+    <View style={styles.tags} accessible={!inButton} accessibilityLabel={inButton ? undefined : t('labels.of', { labels: names.join(', ') })}>
       {names.map((name) => <Body key={name} style={styles.tag}>{name}</Body>)}
     </View>
   );
@@ -20,7 +22,7 @@ export function LabelTags({ labels }: { labels: readonly string[] }) {
 const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: {
-    paddingHorizontal: space[2], paddingVertical: 3, backgroundColor: colors.limeSoft, color: colors.limeText,
+    maxWidth: '100%', paddingHorizontal: space[2], paddingVertical: 3, backgroundColor: colors.limeSoft, color: colors.limeText,
     fontWeight: '800', fontSize: 13, lineHeight: 18,
   },
 });

@@ -165,8 +165,6 @@ function Screen() {
   }
 
   function leaveSettings() {
-    // Its labels can be changed in the settings.
-    if (opened) setOpened(finishedRun(opened.id) ?? opened);
     setPage(settingsFrom);
     setSettingsFrom(null);
   }

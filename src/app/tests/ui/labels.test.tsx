@@ -71,8 +71,10 @@ describe('editing an activity', () => {
     await toggle(app, race);
     await app.tap(en.edit.save);
     expect(labelsOf(phone)).toEqual(['draf:race', 'draf:recovery']);
-    app.screen.getByLabelText('labels: Race, Recovery');
+    expect(app.screen.getByLabelText('labels: Race, Recovery').props.accessible).toBe(true);
     await app.back();
+    // The row reads them out, so they are not read out twice.
+    expect(app.screen.queryByLabelText('labels: Race, Recovery')).toBeNull();
     expect(app.button(/Name 1/).props.accessibilityLabel).toMatch(/, labels: Race, Recovery$/);
     expect(app.button(/Name 2/).props.accessibilityLabel).not.toMatch(/labels/);
   });
@@ -122,6 +124,43 @@ describe('editing an activity', () => {
     await toggle(app, 'Alps');
     expect(boxes(app)).toEqual([`${race} on`, `${recovery} on`, 'Alps', 'Hills']);
     expect(app.button(text.new).props.accessibilityState.disabled).toBe(false);
+  });
+
+  it('counts a label that the runner types, so that none is lost', async () => {
+    const phone = phoneWith(['Alps'], ['Hills']);
+    const app = await launch(phone);
+    await edit(app);
+    await app.tap(text.new);
+    await type(app, 'Long run');
+    await toggle(app, race);
+    expect(boxes(app)).toEqual([`${race} on`, `${recovery} disabled`, 'Alps on', 'Hills disabled']);
+    await toggle(app, 'Hills');
+    await app.tap(en.edit.save);
+    expect(labelsOf(phone)).toEqual(['draf:race', 'Alps', 'Long run']);
+  });
+
+  it('has no field for a new label once there are three', async () => {
+    const phone = phoneWith(['Alps', 'Hills']);
+    const app = await launch(phone);
+    await edit(app);
+    await app.tap(text.new);
+    await toggle(app, race);
+    expect(app.screen.queryByRole('button', { name: text.add })).toBeNull();
+    expect(app.button(text.new).props.accessibilityState.disabled).toBe(true);
+    await app.tap(en.edit.save);
+    expect(labelsOf(phone)).toEqual(['draf:race', 'Alps', 'Hills']);
+  });
+
+  it('keeps a label that was made and turned off again', async () => {
+    const phone = phoneWith([]);
+    const app = await launch(phone);
+    await edit(app);
+    await app.tap(text.new);
+    await type(app, 'Long run');
+    await app.tap(text.add);
+    await toggle(app, 'Long run');
+    await app.tap(en.edit.save);
+    expect([labelsOf(phone), storeOf(phone).listLabels()[2]]).toEqual([[], { label: 'Long run', isHidden: false, count: 0 }]);
   });
 
   it('saves nothing after Cancel', async () => {

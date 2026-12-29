@@ -1,6 +1,7 @@
 import type * as ReactNative from 'react-native';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
+import nl from '../../src/locales/nl.json';
 import { fixAt, newRun } from '../support/fixtures';
 import { ACTIVITY, closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
@@ -198,6 +199,25 @@ describe('making an export', () => {
     await app.tap(ACTIVITY);
     await app.fromMenu('Download GPX');
     expect(unpack(zip).entries['run-001.gpx']).toBe(newest(app, phone).content);
+  });
+
+  it('has the labels in both GPX files, in the language of the app', async () => {
+    const phone = { ...phoneWith(1), language: 'nl_NL' };
+    const labels = ['draf:race', 'Rock & roll'];
+    const store = createSqlRunStore(phone.db);
+    store.editRun('run-1', { type: 'road', name: null, description: null, labels }, null, T0, labels);
+    store.setProtectsExport(false);
+    const app = await launch(phone);
+    const words = '<keywords>Wedstrijd, Rock &amp; roll</keywords>';
+    await app.tap(/december 2026/i);
+    await app.fromMenu(nl.activity.download);
+    expect(newest(app, phone).content).toContain(words);
+    await app.back();
+    await app.tap(nl.settings.title);
+    await app.tap(new RegExp(`^${nl.backup.title}`));
+    await app.tap(nl.backup.make);
+    await app.tap('Delen');
+    expect(unpack(newest(app, phone)).entries['run-001.gpx']).toContain(words);
   });
 
   it('does not continue without the right last group, and can show the password again until then', async () => {

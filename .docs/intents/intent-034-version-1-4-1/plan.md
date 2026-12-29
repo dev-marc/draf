@@ -25,12 +25,12 @@
 - **Stored runs:** the update only adds two tables. The table `runs` does not change.
 - **Restoring that is cut off:** labels are added to the list in the same transaction that shows the restored runs, so nothing stays behind.
 - **Deleting a label while a backup is uploading:** affected runs get the same state as after another edit, so they are uploaded again.
-- **An activity that is open behind the settings** would show a deleted label. It is read again when the settings close.
+- **An activity that is open behind the settings** would show a deleted label. The page reads the activity again when it returns.
 
 ## Choices during the build
 
 - The standard labels are stored and exported as `draf:race` and `draf:recovery`, so that another phone shows them in its own language.
-- A label that was typed but not yet added with "Add" is also saved with Save, so that it is not lost.
+- A label that was typed but not yet added with "Add" is also saved with Save, so that it is not lost. It counts for the maximum of three while the runner types.
 - Labels that are too wide for two rows on the image are cut with dots. That only happens with very wide characters.
 
 ## Check

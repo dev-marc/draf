@@ -71,6 +71,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   fit in a pause, with one more button.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
   started with a capital, and no test looked at that text in Dutch.
+- **Test the line where a screen passes data to a rule.** The rules for labels in GPX files and in the image were tested, but the screens
+  could pass nothing or the wrong names without a failing test.
 
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.
