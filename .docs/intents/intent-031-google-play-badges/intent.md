@@ -50,7 +50,8 @@ The README has a badge with the version in the closed test, and one with the ver
 2. A failed or skipped upload does not change a badge, and a failed badge does not stop or undo a release.
 3. Publishing the website for another reason keeps both versions.
 4. Production shows "not yet" now, and the version after a release to production.
-5. Each badge has a text for screen readers with the same content.
+5. Each badge has its name as text for screen readers. On GitHub that is without the version (changed on 2026-12-29 with the owner's approval:
+   the README would otherwise have to change after every release).
 
 GitHub keeps images for a while, so a new version can appear in the README a little later. The real badges can only be checked after the merge.
 

@@ -28,8 +28,8 @@ Intent: [intent.md](intent.md)
 
 ## Choices during the build
 
-- **Criterion 5 is only partly possible.** The image has a text with the version, but a screen reader on GitHub reads the fixed text in the README:
-  "Google Play closed test", without the version. The three existing badges have the same limit.
+- **Screen readers on GitHub read the name of a badge without the version,** because the README has a fixed text. The image itself has the version.
+  The owner approved this on 2026-12-29. The three existing badges have the same limit.
 
 ## Check
 
