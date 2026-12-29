@@ -1,10 +1,10 @@
 # Intent: Version 1.3.8, a share menu with a view for the image and for the link
 
 - **ID:** intent-030
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-29
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-29
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md),
   [ADR 008](../../adr/adr-008-shared-runs-on-azure.md),
   [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md),
@@ -56,6 +56,8 @@ You choose image or link right away. You see the image at once, and it follows w
 
 - The route map stays, because it shows which part of the start and finish is hidden.
 - The text about who can see the activity is right below the title, before the choices.
+- Most switches are below the map, so a runner can share without having seen them. [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md)
+  has the name and date on at first because the runner sees the switches before sharing. The owner knows this and accepts it.
 - **Share** makes the link and then opens the share menu of Android. The window "Your link is ready" is gone. The activity is online from that
   tap, also if the runner closes the share menu.
 - If making the link fails, there is a message and the button works again. If the runner has left the view meanwhile, the share menu does not
