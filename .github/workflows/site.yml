@@ -33,7 +33,8 @@ concurrency:
 jobs:
   check:
     name: Check whether the website can be published
-    if: github.ref == 'refs/heads/main'
+    # Without !cancelled(), GitHub also skips these jobs when an earlier job of the calling workflow failed.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -74,7 +75,7 @@ jobs:
   publish:
     name: Publish the website
     needs: check
-    if: needs.check.outputs.ready == 'true'
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.check.outputs.ready == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       pages: write

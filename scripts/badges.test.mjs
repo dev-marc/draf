@@ -1,9 +1,11 @@
 // Checks the badges with the versions in Google Play. Run: node --test scripts/badges.test.mjs
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { badge, BADGES, main, newest } from './badges.mjs';
 
 const link = (version) => `https://github.com/o/r/releases/tag/v${version}`;
@@ -57,9 +59,24 @@ test('writes nothing when GitHub gives no answer', async (t) => {
   await assert.rejects(made(t, {}, {}, 503), /does not tell which versions were sent \(503\)/);
 });
 
+test('the command fails when it cannot make the badges, so the website is not published without them', () => {
+  const script = fileURLToPath(new URL('badges.mjs', import.meta.url));
+  const { status, stderr } = spawnSync(process.execPath, [script, 'site'], { encoding: 'utf8', env: { PATH: process.env.PATH } });
+  assert.equal(status, 1);
+  assert.match(stderr, /^ERROR: Use: /);
+});
+
+test('ignores a link to something else than a version of Draf', async (t) => {
+  const other = (url) => [{ state: 'success', environment_url: url }];
+  const environments = { 'google-play-test': [other(link('1.4.0-rc1')), other('https://github.com/a/b/releases/tag/v2.0.0'), sent('1.3.9')] };
+  assert.deepEqual(await made(t, environments), ['closed test: 1.3.9', 'production: not yet']);
+});
+
 test('an image has the same text for screen readers, and loads nothing', () => {
   const image = badge('Google Play closed test', '1.3.8');
   assert.match(image, /role="img" aria-label="Google Play closed test: 1\.3\.8">\n<title>Google Play closed test: 1\.3\.8<\/title>/);
   assert.match(image, />1\.3\.8<\/text>/);
+  assert.match(image, /#2c974b/);
+  assert.match(badge('Google Play production'), /#6a737d[^]*>not yet<\/text>/);
   assert.doesNotMatch(image.replace('http://www.w3.org/2000/svg', ''), /https?:|<script|href/);
 });

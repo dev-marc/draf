@@ -43,13 +43,30 @@ test('the badges get the version after Google accepted it, and a refused version
     const { [job]: send, website } = jobs(file);
     // The deployment links to the release, only if the step wrote a version.
     assert.match(send, /^      url: \$\{\{ steps\.play\.outputs\.version && format\('https:\/\/github\.com\/\{0\}\/releases\/tag\/v\{1\}', github\.repository, steps\.play\.outputs\.version\) \}\}/m);
-    assert.match(send, /^    outputs:\n      version: \$\{\{ steps\.play\.outputs\.version \}\}\n[^]*^        id: play$|^      - id: play$/m);
+    assert.match(send, /^    outputs:\n      version: \$\{\{ steps\.play\.outputs\.version \}\}\n[^]*^(?:        |      - )id: play$/m);
     assert.match(website, new RegExp(`^      ${input}: \\$\\{\\{ needs\\.${job}\\.outputs\\.version \\}\\}$`, 'm'));
     // Without this right, GitHub refuses to start the whole workflow.
     assert.match(website, /^      deployments: read$/m);
     assert.match(site, new RegExp(`^      ${input}:\n        type: string$`, 'm'));
   }
   assert.match(jobs('android.yml').website, /^    needs: \[release, google-play-test\]\n    if: \$\{\{ !cancelled\(\) && needs\.release\.result == 'success' \}\}/m);
-  assert.match(jobs('site.yml').check, /build-site\.mjs[^]*run: node scripts\/badges\.mjs "\$RUNNER_TEMP\/site"\n[^]*upload-pages-artifact/);
+  assert.doesNotMatch(jobs('google-play-production.yml').website, /^    if:/m);
+  const { check, publish } = jobs('site.yml');
+  // Without these, GitHub skips the jobs when the upload to Google Play failed.
+  assert.match(check, /^    if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' \}\}$/m);
+  assert.match(publish, /^    if: \$\{\{ !cancelled\(\) && needs\.check\.result == 'success' && needs\.check\.outputs\.ready == 'true' \}\}$/m);
+  assert.match(check, /^      deployments: read$/m);
+  // The whole step, so that nothing is swapped or lets an error pass.
+  assert.ok(check.includes(`
+      - if: steps.release.outputs.ready == 'true'
+        env:
+          GH_TOKEN: \${{ github.token }}
+          CLOSED_TEST: \${{ inputs.closed-test }}
+          PRODUCTION: \${{ inputs.production }}
+        run: node scripts/badges.mjs "$RUNNER_TEMP/site"
+      - if: steps.release.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@`));
+  for (const file of ['site.yml', 'packages.yml']) assert.match(read(file), /run: node --test .*scripts\/badges\.test\.mjs/);
+  assert.match(site, /^      - scripts\/badges\.mjs$/m);
   assert.doesNotMatch(jobs('google-play.yml').store, /url:/);
 });

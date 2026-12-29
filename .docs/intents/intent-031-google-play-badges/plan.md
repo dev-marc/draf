@@ -22,6 +22,7 @@ Intent: [intent.md](intent.md)
 ## Risks
 
 - **The website waits for the upload to Google Play** after a release, normally about a minute. It is also published when Google refuses the version.
+  The jobs of `site.yml` say so themselves, because GitHub otherwise skips them after a failed job in the calling workflow.
 - **GitHub gives no answer:** the website is not published and the old one stays, because a badge would otherwise wrongly say "not yet". The release stays.
 - **Until 1.3.8 is sent,** the badge of the closed test says "not yet": the deployment of 1.3.7 has no link.
 
