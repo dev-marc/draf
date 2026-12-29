@@ -257,6 +257,8 @@ export async function main([command, ...args], env = process.env, google = {}) {
   const { GOOGLE_PLAY_KEY: key, GITHUB_OUTPUT: output } = env;
   const report = (text) => reportTo(env.GITHUB_STEP_SUMMARY, text);
   const [first, build, version] = args;
+  /** For the badge in the README. Only written after Google accepted it. */
+  const sent = (name) => output && appendFileSync(output, `version=${name}\n`);
   const isRight = { test: args.length === 3 && /^[1-9]\d*$/.test(build), 'store-changes': true, store: true, production: /^\d+\.\d+\.\d+$/.test(first) };
   if (!isRight[command]) throw new Error('Use: test <aab> <build> <version>, store-changes, store or production <version>, such as 1.3.7.');
   if (!key) {
@@ -269,10 +271,14 @@ export async function main([command, ...args], env = process.env, google = {}) {
   const { pages, problems } = readStore();
   if (command !== 'production') mustBeRight(problems);
   const edit = await connect({ key, ...google });
-  if (command === 'test') report(await uploadToTest(edit, { aab: readFileSync(first), build: Number(build), version, pages }));
-  else if (command === 'store') report(await updateStore(edit, { pages }));
-  else if (command === 'production') report(await moveToProduction(edit, { version: first }));
-  else {
+  if (command === 'test') {
+    report(await uploadToTest(edit, { aab: readFileSync(first), build: Number(build), version, pages }));
+    sent(version);
+  } else if (command === 'store') report(await updateStore(edit, { pages }));
+  else if (command === 'production') {
+    report(await moveToProduction(edit, { version: first }));
+    sent(first);
+  } else {
     const lines = await storeChanges(edit, { pages });
     report(lines.length ? `The store page changes after your approval:\n${lines.map((line) => `- ${line}`).join('\n')}`
       : 'The store page at Google is up to date.');

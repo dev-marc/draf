@@ -91,11 +91,11 @@ Do not swap them, and do not put them anywhere else: anyone who has the first on
 
 ## 4. Try it before merging
 
-1. On GitHub, open **Actions**, **Shared runs**, the newest run of the pull request, and choose
+1. On GitHub, open **Actions**, **Publish Web & API**, the newest run of the pull request, and choose
    **Re-run all jobs**.
-2. The job **publish** now puts the page and API on `draf-trial` in Azure. It must turn green. This is the first real test of the API on the free plan.
+2. The job **Publish to Azure** now puts the page and API on `draf-trial` in Azure. It must turn green. This is the first real test of the API on the free plan.
 
-If **publish** fails with "Failed to deploy the Azure Functions", it has already tried three times.
+If **Publish to Azure** fails with "Failed to deploy the Azure Functions", it has already tried three times.
 Azure [sometimes refuses good files](https://github.com/Azure/static-web-apps/issues/1820): try again
 an hour later. If it keeps failing, do not merge.
 
@@ -104,7 +104,7 @@ storage. The trial disappears when the pull request is closed.
 
 ## 5. Merge and check
 
-1. Merge the pull request. Wait until **Shared runs** is green under **Actions** on GitHub.
+1. Merge the pull request. Wait until **Publish Web & API** is green under **Actions** on GitHub.
 2. In Cloud Shell, in the folder `draf`:
 
    ```sh
@@ -158,7 +158,7 @@ answers that the backup is not available; shared runs keep working.
 
 4. Check in the portal that the storage account now has a container `backups`, and that the environment variables have
    the `BACKUP_` settings.
-5. After the merge, wait until **Shared runs** is green under **Actions** on GitHub, and check it in Cloud Shell:
+5. After the merge, wait until **Publish Web & API** is green under **Actions** on GitHub, and check it in Cloud Shell:
 
    ```sh
    node scripts/check-share.mjs https://share.draf.run

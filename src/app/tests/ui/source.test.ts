@@ -48,7 +48,12 @@ describe('interface text', () => {
 
   it('calls nothing a run, in both languages', () => {
     const wrong = [en, nl].flatMap((texts) => flatten(texts))
-      .filter(([, text]) => /\bruns?\b|\brunners?\b|loper/i.test(text.replaceAll('draf.run', '')));
+      .filter(([, text]) => /\bruns?\b|\brunners?\b|(?<!deve)loper/i.test(text.replaceAll('draf.run', '')));
+    expect(wrong).toEqual([]);
+  });
+
+  it('names the Draf developers instead of "we", in both languages', () => {
+    const wrong = [en, nl].flatMap((texts) => flatten(texts)).filter(([, text]) => /\b(we|us|our|ours|wij|ons|onze)\b/i.test(text));
     expect(wrong).toEqual([]);
   });
 
@@ -68,8 +73,8 @@ describe('interface text', () => {
       'deleteActivity.confirm': 'Delete activity', 'deleteActivity.cancel': 'Cancel',
       'deleteActivity.done': 'Activity deleted', 'deleteActivity.failed': 'Deleting does not work. Try again.',
       'route.show': 'Show map', 'route.once': 'Show once', 'route.settings': 'Map settings', 'record.mapOff': 'The map is off',
-      'edit.title': 'Edit activity', 'image.share': 'Share image', 'image.back': 'Back', 'route.retry': 'Try again',
-      'share.hidden': 'Start and finish hidden: {{value}} m', 'share.visible': 'Start and finish visible', 'share.what': 'What you share',
+      'edit.title': 'Edit activity', 'share.image': 'Share image', 'share.link': 'Share link', 'share.send': 'Share', 'route.retry': 'Try again',
+      'image.title': 'Image', 'share.linkTitle': 'Link', 'share.what': 'What you share',
       'image.slogan': 'The privacy-first activity tracker',
       'route.privacy': 'The map comes from OpenStreetMap. OpenStreetMap can then see your IP address and which area you view.',
       'route.failed': 'The map could not be loaded. Check your internet connection. Your route is still shown.',

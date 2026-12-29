@@ -8,12 +8,21 @@ import { Dialog } from './Dialog';
 import { Notice } from './Notice';
 import { Card } from './Page';
 import { ShareIcon } from './ShareIcon';
-import { formatExpiry, LinkButtons } from './ShareLink';
+import { CopyButton, formatExpiry, LinkButtons } from './ShareLink';
 import { Body, Label } from './Text';
 import { space } from './tokens';
 
+type Props = {
+  runId: string;
+  share: ActiveShare;
+  /** Off on a page that has its own button for that. */
+  canSend?: boolean;
+  /** Tells that page when the link is being removed. */
+  onBusy?: (busy: boolean) => void;
+};
+
 /** The link of a run that is online now. */
-export function ShareCard({ runId, share }: { runId: string; share: ActiveShare }) {
+export function ShareCard({ runId, share, canSend = true, onBusy }: Props) {
   const { t, i18n } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -24,11 +33,14 @@ export function ShareCard({ runId, share }: { runId: string; share: ActiveShare 
     setAsking(false);
     setFailed(false);
     setBusy(true);
+    onBusy?.(true);
     try {
       await sharer.remove(runId);
     } catch {
       setFailed(true);
       setBusy(false);
+    } finally {
+      onBusy?.(false);
     }
   }
 
@@ -40,7 +52,7 @@ export function ShareCard({ runId, share }: { runId: string; share: ActiveShare 
           <ShareIcon />
         </View>
         <Body>{t('share.online', { date: formatExpiry(share, i18n.language) })}</Body>
-        <LinkButtons share={share} disabled={busy} />
+        {canSend ? <LinkButtons share={share} disabled={busy} /> : <CopyButton share={share} disabled={busy} />}
         <Button title={t('share.remove')} disabled={busy} onPress={() => setAsking(true)} />
       </Card>
       {failed && <Notice error texts={[t('share.removeFailed')]} />}

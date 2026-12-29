@@ -1,8 +1,11 @@
 # Draf
 
-[![Android app](https://github.com/dev-marc/draf/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/android.yml)
-[![Security](https://github.com/dev-marc/draf/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security.yml)
-[![Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
+[![Publish Android App to Project Website/Google Play Store (closed test)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml)
+[![Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml)
+[![Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
+
+[![Google Play closed test](https://draf.run/badges/closed-test.svg)](https://play.google.com/apps/testing/run.draf.app)
+![Google Play production](https://draf.run/badges/production.svg)
 
 Draf is a privacy-first activity tracker. It records road running, trailrunning, bootcamp, walking,
 cycling, mountainbiking and outdoor swimming with GPS on an Android phone and keeps it there. This page is about the code. What the
@@ -44,15 +47,15 @@ debugging activities that people choose to send. It never gives access to other 
 
 ## Security checks
 
-- **Security:** CodeQL checks the code of Draf for common mistakes.
-- **Packages:** OSV-Scanner checks the packages in the app for known vulnerabilities, before
+- **Security Scan Code:** CodeQL checks the code of Draf for common mistakes.
+- **Security Scan Packages:** OSV-Scanner checks the packages in the app for known vulnerabilities, before
   each release and every week.
 - **What is in the app:** every [release](https://github.com/dev-marc/draf/releases) from now on
   has the full list (SBOM), and a signed statement that GitHub built the APK from this code.
 
 A serious finding stops a new release, and the badge of that check at the top turns red. The runs of
-[Security](https://github.com/dev-marc/draf/actions/workflows/security.yml) and
-[Packages](https://github.com/dev-marc/draf/actions/workflows/packages.yml) show the latest
+[Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml) and
+[Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml) show the latest
 results; sign in to GitHub to read their logs. The checks find known problems; they cannot
 prove that there are none.
 [ADR 006](.docs/adr/adr-006-security-checks-gate-releases.md) has the exact rules.

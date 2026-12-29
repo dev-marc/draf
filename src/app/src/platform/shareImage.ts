@@ -2,16 +2,31 @@ import { uuid } from 'expo';
 import { File } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { Box, MapView } from '../core/shareImage';
-import { cleanUpShares, shareFolder } from './share';
+import { cleanUpShares, keepFile, releaseFile, shareFolder } from './share';
 
 /** Without a connection the map may never answer. */
 const MAP_TIMEOUT_MS = 30_000;
 
 export function deleteFile(uri: string): void {
+  releaseFile(uri);
   try {
     new File(uri).delete();
   } catch {
     // Only a leftover in the cache, which Android clears.
+  }
+}
+
+/** Between the shared files, which are cleaned up later if Android closes the app before the runner leaves the page. */
+async function keepMap(uri: string): Promise<string> {
+  try {
+    const folder = shareFolder();
+    folder.create({ intermediates: true, idempotent: true });
+    const file = new File(folder, `map-${uuid.v4().slice(0, 8)}.png`);
+    await new File(uri).move(file);
+    keepFile(file.uri, true);
+    return file.uri;
+  } catch {
+    return uri;
   }
 }
 
@@ -26,7 +41,7 @@ export async function loadBackground(view: MapView, units: Box): Promise<string>
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([
+    return await keepMap(await Promise.race([
       picture,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
@@ -34,7 +49,7 @@ export async function loadBackground(view: MapView, units: Box): Promise<string>
           reject(new Error('timeout'));
         }, MAP_TIMEOUT_MS);
       }),
-    ]);
+    ]));
   } finally {
     clearTimeout(timer);
   }
@@ -50,5 +65,8 @@ export async function saveImage(base64: string): Promise<string> {
   return file.uri;
 }
 
-export const shareImage = (uri: string, dialogTitle: string): Promise<void> =>
-  Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle });
+export function shareImage(uri: string, dialogTitle: string): Promise<void> {
+  // The image can have been on the screen for a long time.
+  keepFile(uri);
+  return Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle });
+}

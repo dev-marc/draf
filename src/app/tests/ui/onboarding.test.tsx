@@ -56,18 +56,21 @@ it('sets everything up, ends at the activities and never comes back', async () =
   const phone = fresh();
   const app = await launch(phone);
   at(app, 1);
+  app.screen.getByText(location.trust);
   expect(app.mode()).toBe('unknown');
   await app.tap('Allow location');
   app.screen.getByText(new RegExp(location.right));
   await app.tap('Continue');
 
   at(app, 2);
+  app.screen.getByText(notifications.trust);
   app.screen.getByRole('header', { name: notifications.title });
   await app.tap('Allow notifications');
   app.screen.getByText(new RegExp(notifications.right));
   await app.tap('Continue');
 
   at(app, 3);
+  app.screen.getByText(battery.trust);
   await app.tap('Open settings');
   expect(app.openSettings).toHaveBeenCalledTimes(1);
   expect(app.screen.queryByText(battery.wrong)).toBeNull();

@@ -253,7 +253,8 @@ async function command(t, play, ...args) {
 test('the commands send the real store page and release to Google', async (t) => {
   const { pages: real } = readStore(join(root, 'src/store'));
   const play = google();
-  await command(t, play, 'test', 'AAB', '9', '1.3.9');
+  assert.equal((await command(t, play, 'test', 'AAB', '9', '1.3.9')).output, 'version=1.3.9\n');
+  assert.equal((await command(t, play, 'test', 'AAB', '9', '1.3.9')).output, 'version=1.3.9\n', 'also when it is already there');
   assert.deepEqual(play.live().tracks.alpha, [release(9, '1.3.9', { releaseNotes: Object.entries(real).map(([language, { releaseNotes: text }]) => ({ language, text })) })]);
 
   const { output, summary } = await command(t, play, 'store-changes');
@@ -270,7 +271,7 @@ test('the commands send the real store page and release to Google', async (t) =>
   }
   assert.equal((await command(t, play, 'store-changes')).output, 'changed=false\n');
 
-  await command(t, play, 'production', '1.3.9');
+  assert.equal((await command(t, play, 'production', '1.3.9')).output, 'version=1.3.9\n');
   assert.deepEqual(play.live().tracks.production, play.live().tracks.alpha);
 });
 
@@ -378,17 +379,25 @@ const read = (name) => readFileSync(new URL(`../.github/workflows/${name}`, impo
 const jobs = (name) => Object.fromEntries(read(name).split(/^jobs:\n/m)[1].split(/^(?=  [\w-]+:\n)/m).map((text) => [/^\s*([\w-]+):/.exec(text)?.[1], text]));
 
 test('only workflows on main can get the key, and the owner approves what is public', () => {
-  const environment = (job) => /^    environment: ([\w-]+)/m.exec(job)?.[1];
-  const play = jobs('google-play.yml');
-  const android = jobs('android.yml');
-  for (const [name, job] of [...Object.entries(play), ...Object.entries(android)]) {
+  const environment = (job) => /^    environment:(?:\n      name:)? ([\w-]+)/m.exec(job)?.[1];
+  const play = jobs('publish-google-play-store-listing.yml');
+  const production = jobs('publish-google-play-production.yml');
+  const android = jobs('publish-android-app.yml');
+  for (const [name, job] of [play, production, android].flatMap(Object.entries)) {
     assert.equal(job.includes('secrets.GOOGLE_PLAY_KEY'), ['store-changes', 'store', 'production', 'google-play-test'].includes(name), name);
   }
   assert.equal(environment(play['store-changes']), 'google-play-test');
   assert.equal(environment(play.store), 'google-play');
-  assert.equal(environment(play.production), 'google-play');
+  assert.equal(environment(production.production), 'google-play');
   assert.equal(environment(android['google-play-test']), 'google-play-test');
-  for (const job of [play['store-changes'], play.production]) assert.match(job, /^    if: github\.ref == 'refs\/heads\/main' && /m);
+  for (const job of [play['store-changes'], production.production]) assert.match(job, /^    if: github\.ref == 'refs\/heads\/main'( && |$)/m);
+  // Production has its own workflow, which only starts by hand, with a version, and is not cancelled by a newer run.
+  assert.deepEqual(Object.keys(play), ['check', 'comment', 'store-changes', 'store']);
+  const start = read('publish-google-play-production.yml').split(/^jobs:/m)[0];
+  assert.deepEqual([...start.split(/^on:\n/m)[1].split(/^permissions:/m)[0].matchAll(/^  (\w+):/gm)].map(([, event]) => event), ['workflow_dispatch']);
+  assert.match(start, /^      version:\n(        .*\n)*        required: true$/m);
+  assert.match(start, /^  cancel-in-progress: false$/m);
+  assert.match(production.production, /needs: check\n[^]*run: node scripts\/google-play\.mjs production "\$VERSION"$/m);
   assert.match(play.store, /needs: store-changes/);
   assert.match(android['google-play-test'], /needs: \[build, release\]/);
   assert.match(play['store-changes'], /run: node scripts\/google-play\.mjs store-changes$/m);
@@ -396,8 +405,8 @@ test('only workflows on main can get the key, and the owner approves what is pub
 });
 
 test('the workflows run the checks at the right moment', () => {
-  const play = jobs('google-play.yml');
-  const android = jobs('android.yml');
+  const play = jobs('publish-google-play-store-listing.yml');
+  const android = jobs('publish-android-app.yml');
   // The store page is only asked for when it changed, and the closed test only after a release that worked.
   assert.match(play.store, /^    if: needs\.store-changes\.outputs\.changed == 'true'$/m);
   assert.match(play['store-changes'], /changed: \$\{\{ steps\.compare\.outputs\.changed \}\}[^]*- id: compare/);
@@ -407,13 +416,13 @@ test('the workflows run the checks at the right moment', () => {
   // All tags, because the notes are compared with those of the newest one.
   assert.match(android.test, /fetch-depth: 0 [^]*run: node scripts\/store\.mjs check-release$/m);
   assert.match(play.check, /run: node scripts\/store\.mjs check$/m);
-  const events = read('google-play.yml').split(/^permissions:/m)[0];
+  const events = read('publish-google-play-store-listing.yml').split(/^permissions:/m)[0];
   assert.match(events, /pull_request:\n    paths:\n      - src\/store\/\*\*\n/);
   assert.match(events, /push:\n    branches: \[main\]\n    paths:\n      - src\/store\/\*\*\n/);
 });
 
 test('a pull request keeps one comment, and none is added when GitHub fails', { skip: process.platform === 'win32' }, () => {
-  const step = /^        run: \|\n((?: {10}.*\n)+)/m.exec(jobs('google-play.yml').comment)[1].replace(/^ {10}/gm, '');
+  const step = /^        run: \|\n((?: {10}.*\n)+)/m.exec(jobs('publish-google-play-store-listing.yml').comment)[1].replace(/^ {10}/gm, '');
   const folder = mkdtempSync(join(tmpdir(), 'draf-comment-'));
   try {
     const bin = join(folder, 'bin');

@@ -2,8 +2,8 @@
 # Both also get an app bundle (AAB). That of a release goes to the closed test in Google Play.
 # See docker/android-build/README.md, and ADR 005, 011 and 015 in .docs/adr/.
 #
-# Do not rename this file: the build number is its run number, which would start again at 1.
-name: Android app
+# Do not rename this file without raising the 1000 below: the build number uses its run number, which then starts again at 1.
+name: Publish Android App to Project Website/Google Play Store (closed test)
 
 on:
   push:
@@ -19,7 +19,7 @@ on:
       - scripts/version.mjs
       - scripts/security.mjs
       - .github/actions/security-report/**
-      - .github/workflows/android.yml
+      - .github/workflows/publish-android-app.yml
   pull_request:
     paths: *paths
   workflow_dispatch: # Releases the newest main if an earlier release failed. See the build guide.
@@ -33,6 +33,7 @@ concurrency:
 
 jobs:
   test:
+    name: Test the app
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -57,6 +58,7 @@ jobs:
         working-directory: src/app
 
   build:
+    name: Build and sign the app
     needs: test
     # A pull request from a fork gets no secrets, so it cannot be signed. By hand, only main can be built.
     if: github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository
@@ -81,7 +83,7 @@ jobs:
           version=$(node scripts/version.mjs "$command")
           {
             echo "version=$version"
-            echo "build=$((GITHUB_RUN_NUMBER + 3))" # 3 was the last number before this workflow.
+            echo "build=$((GITHUB_RUN_NUMBER + 1000))" # As android.yml, this workflow had builds up to about 75.
             echo "name=draf-$version${PR:+-pr$PR}.apk"
           } >> "$GITHUB_OUTPUT"
       - name: Check that the signing secrets exist
@@ -150,6 +152,7 @@ jobs:
 
   # Checks the packages in the app: a serious vulnerability stops the release. See .docs/adr/adr-006-security-checks-gate-releases.md.
   packages:
+    name: Check packages for vulnerabilities
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -176,8 +179,9 @@ jobs:
           FOLDER: ${{ steps.security.outputs.folder }}
         run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"
 
-  # A release needs a successful run of security.yml for exactly this commit. That run starts at the same merge.
+  # A release needs a successful run of security-scan-code.yml for exactly this commit. That run starts at the same merge.
   security:
+    name: Wait for the code scan
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 50
@@ -188,7 +192,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/security.yml/runs?branch=main&head_sha=$GITHUB_SHA"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/security-scan-code.yml/runs?branch=main&head_sha=$GITHUB_SHA"
           for _ in {1..80}; do
             # A pull request can have the same commit, but is not a check of main.
             result=$(gh api "$runs" --jq '[.workflow_runs[] | select(.event != "pull_request")]
@@ -196,13 +200,14 @@ jobs:
             case "$result" in
               success) exit 0 ;;
               missing | running) sleep 30 ;;
-              *) echo "::error::The workflow Security ended with $result for this commit, so there is no release."; exit 1 ;;
+              *) echo "::error::The workflow Security Scan Code ended with $result for this commit, so there is no release."; exit 1 ;;
             esac
           done
-          echo "::error::The workflow Security has no result for this commit, so there is no release."
+          echo "::error::The workflow Security Scan Code has no result for this commit, so there is no release."
           exit 1
 
   release:
+    name: Publish the release on GitHub
     needs: [build, packages, security]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -255,17 +260,22 @@ jobs:
             if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$VERSION" ]; then exit 0; fi
             sleep 5
           done
-          echo "::error::GitHub does not report v$VERSION as the latest release yet. Run the workflow Project website by hand."
+          echo "::error::GitHub does not report v$VERSION as the latest release yet. Run the workflow Publish Project Website by hand."
           exit 1
 
   # If this fails, the release stays. Run only this job again: see the build guide.
   google-play-test:
+    name: Send to closed testers
     needs: [build, release]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
-    environment: google-play-test
+    environment:
+      name: google-play-test
+      url: ${{ steps.play.outputs.version && format('https://github.com/{0}/releases/tag/v{1}', github.repository, steps.play.outputs.version) }} # The badge in the README reads this.
+    outputs:
+      version: ${{ steps.play.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -275,6 +285,7 @@ jobs:
           name: ${{ needs.build.outputs.name }}
           path: ${{ runner.temp }}/apk
       - name: Put the app bundle in the closed test
+        id: play
         env:
           GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
           VERSION: ${{ needs.build.outputs.version }}
@@ -285,14 +296,20 @@ jobs:
           node scripts/google-play.mjs test "$RUNNER_TEMP/apk/${NAME%.apk}.aab" "$BUILD" "$VERSION"
 
   website:
-    needs: release
+    name: Update the website
+    needs: [release, google-play-test]
+    if: ${{ !cancelled() && needs.release.result == 'success' }} # Also when Google Play refuses the version.
     permissions:
       contents: read
+      deployments: read
       pages: write
       id-token: write
-    uses: ./.github/workflows/site.yml
+    uses: ./.github/workflows/publish-project-website.yml
+    with:
+      closed-test: ${{ needs.google-play-test.outputs.version }}
 
   clean-up:
+    name: Delete old releases
     needs: release
     runs-on: ubuntu-latest
     timeout-minutes: 10

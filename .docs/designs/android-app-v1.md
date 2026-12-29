@@ -130,6 +130,7 @@ Decisions are in [intent-007](../intents/intent-007-local-backup/intent.md), [in
 
 Decisions are in [intent-022](../intents/intent-022-version-1-1/intent.md) and [ADR 010](../adr/adr-010-cloud-backup-with-one-password.md).
 
+- **Risks (since 1.3.8):** setting up and restoring first show the risks, with a box that has to be ticked. Not for a backup that is on or locked. Nothing about the tick is stored. See [intent-032](../intents/intent-032-risks-of-the-cloud-backup/intent.md).
 - **Code:** the rules are in `src/core/cloud/`, and `src/platform/cloud.ts` has the encryption and the requests.
 - **Keys:** the backup password has 125 random bits. HMAC-SHA256 with a fixed label derives from it the id of the backup, the access key, the encryption key and the key for file names. Only the id, the access key and the names reach the server.
 - **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes: after a run gets another name, type or description (`renamed`), its file is deleted and uploaded again.
@@ -151,12 +152,15 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 - **Without the map:** the shape of the route on light green. Nothing is asked from OpenStreetMap.
 - **Map:** `src/core/shareImage.ts` chooses the middle and the zoom from the visible part only, so the map does not give away the hidden parts. MapLibre makes a picture of the map alone, and the app draws the route on it.
 - **Failure:** MapLibre does not report that a picture failed. The app watches the log for tiles that fail, and stops after 30 seconds. There is no image with an incomplete map.
-- **File:** in `cache/share/`, under a name that says nothing, for an hour.
+- **Follows the choices (since 1.3.8):** `ImageScreen.tsx` makes the image when it opens and 0.4 seconds after the last change. Each image belongs to one plan, and only the image of the plan on the screen can be shared. The picture of the map is kept while the view is open, and asked again only if another part is needed.
+- **Drawing:** outside the part that scrolls, because Android may not draw what is out of sight. `react-native-svg` does not report a picture that is still in memory, so each drawing reads the map from another address of the same file.
+- **File:** in `cache/share/`, under a name that says nothing, for an hour. The map and images that were not shared are deleted when they are replaced or the runner leaves.
 
 ### Sharing a run with a link
 
 Decisions are in [intent-018](../intents/intent-018-share-run/intent.md), [intent-023](../intents/intent-023-version-1-2/intent.md), [ADR 008](../adr/adr-008-shared-runs-on-azure.md), [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md) and [ADR 013](../adr/adr-013-type-of-activity-is-always-shared.md).
 
+- **Screens (since 1.3.8):** the share button opens a menu with the image and the link, each with its own view: [intent-030](../intents/intent-030-version-1-3-8/intent.md). One tap makes the link and opens the share menu of Android, unless the runner has left the view or Draf.
 - **Code:** the rules are in `src/core/sharing/` and also used by the page that shows the run. `src/platform/sharing.ts` has the encryption and the requests.
 - **What is shared:** the runner chooses, for the link and the image together (`choices.ts`). `payload.ts` lists every field, and leaves out what is off, except the type. The description is on at first ([ADR 014](../adr/adr-014-description-is-shared-by-choice.md)). Without the map there are no coordinates, only the shape of the route (`shape.ts`). The app remembers the choices, except the map, which follows the setting, and hiding start and finish, which is on every time. The route and the charts have points at equal distances, because those at equal times would tell a time that is off. Points have no time and no distance, because those would show how much was cut.
 - **Trimming:** cuts by distance along the route, at an interpolated place. The random extra is chosen once per run (`trim_extras`), so that sharing again does not reveal more.

@@ -1,14 +1,14 @@
 # Checks the packages in the latest release again, every week and after each release, and opens an issue for a new
-# serious finding. It also fails while the check in android.yml stops the next release. See .docs/adr/adr-006-security-checks-gate-releases.md.
+# serious finding. It also fails while the check in publish-android-app.yml stops the next release. See .docs/adr/adr-006-security-checks-gate-releases.md.
 #
 # The README shows a badge of this workflow, so it must be red whenever a package stops a release.
-name: Packages
+name: Security Scan Packages
 
 on:
   schedule:
     - cron: '17 6 * * 1'
   workflow_run:
-    workflows: [Android app]
+    workflows: [Publish Android App to Project Website/Google Play Store (closed test)] # The name in publish-android-app.yml.
     types: [completed]
     branches: [main]
   push:
@@ -16,7 +16,7 @@ on:
     paths:
       - .github/security-exceptions.json
   pull_request:
-    paths: # Tests only: these files are not covered by the tests in android.yml.
+    paths: # Tests only: these files are not covered by the tests in publish-android-app.yml.
       - .github/**
       - docker/android-build/**
       - scripts/**
@@ -29,6 +29,7 @@ permissions: {}
 
 jobs:
   test:
+    name: Test the package check
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -38,9 +39,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: node --test scripts/security.test.mjs scripts/site.test.mjs
+      - run: node --test scripts/security.test.mjs scripts/site.test.mjs scripts/badges.test.mjs scripts/workflows.test.mjs
 
   released:
+    name: Check the latest release
     # The workflow of a pull request from a fork can also be called "main", but only the real one makes releases.
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
@@ -82,9 +84,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           api="repos/$GITHUB_REPOSITORY/actions"
-          run=$(gh api "$api/workflows/android.yml/runs?branch=main&status=completed&per_page=50" \
+          run=$(gh api "$api/workflows/publish-android-app.yml/runs?branch=main&status=completed&per_page=50" \
             --jq '[.workflow_runs[] | select(.event != "pull_request")] | sort_by(.created_at) | last | .id // empty')
           if [ -z "$run" ]; then echo "The app has not been built yet."; exit 0; fi
-          result=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "packages") | .conclusion')
-          echo "Check in the newest run of Android app: ${result:-none}"
+          result=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.name == "Check packages for vulnerabilities") | .conclusion')
+          echo "Check in the newest run of Publish Android App to Project Website/Google Play Store (closed test): ${result:-none}"
           if [ "$result" = failure ]; then echo "::error::A package stops the release of the newest version. See run $run."; exit 1; fi

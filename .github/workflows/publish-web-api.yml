@@ -1,7 +1,7 @@
 # Tests the page and the API of share.draf.run, and publishes them to Azure after a merge to main.
 # A pull request gets a trial on a separate site in Azure that cannot reach the shared runs. Without the secrets
 # AZURE_STATIC_WEB_APPS_API_TOKEN and AZURE_STATIC_WEB_APPS_TRIAL_TOKEN nothing is published. See infra/README.md and .docs/adr/adr-008-shared-runs-on-azure.md.
-name: Shared runs
+name: Publish Web & API
 
 on:
   push:
@@ -13,7 +13,7 @@ on:
       - scripts/check-share.mjs
       - docker-compose.yml
       - scripts/share-sbom*.mjs
-      - .github/workflows/share.yml
+      - .github/workflows/publish-web-api.yml
   pull_request:
     types: [opened, synchronize, reopened, closed]
     paths: *paths
@@ -27,6 +27,7 @@ concurrency:
 
 jobs:
   test:
+    name: Test the web app and API
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -84,6 +85,7 @@ jobs:
 
   # A serious vulnerability stops publishing, like for the app.
   packages:
+    name: Check packages for vulnerabilities
     needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -107,6 +109,7 @@ jobs:
         run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"
 
   publish:
+    name: Publish to Azure
     needs: packages
     # A pull request from a fork does not get the secret.
     if: >-
@@ -180,6 +183,7 @@ jobs:
 
   # Removes the trial of a pull request.
   close:
+    name: Remove the trial site
     if: >-
       github.event_name == 'pull_request' && github.event.action == 'closed'
       && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'

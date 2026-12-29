@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { fill, releaseValues } from './build-site.mjs';
+import { PACKAGE } from './google-play.mjs';
 
 const root = new URL('../', import.meta.url);
 const site = new URL('src/site/', root);
@@ -180,21 +181,24 @@ test('has no results of security checks', () => {
 test('the badges and the security policy lead to GitHub, not to the website', () => {
   const readme = read('README.md', root);
   const repository = 'https://github.com/dev-marc/draf';
-  const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts);
+  // The pipeline makes these two, for the versions in Google Play. The page of a tester only works after an invitation.
+  assert.ok(readme.includes(`\n[![Google Play closed test](https://draf.run/badges/closed-test.svg)](https://play.google.com/apps/testing/${PACKAGE})\n`
+    + '![Google Play production](https://draf.run/badges/production.svg)\n'));
+  const badges = [...readme.matchAll(/^\[!\[(.+?)\]\((.+?)\)\]\((.+?)\)/gm)].map(([, ...parts]) => parts).filter(([name]) => !name.startsWith('Google Play'));
   assert.deepEqual(badges, [
-    ['Android app', `${repository}/actions/workflows/android.yml/badge.svg?branch=main`, `${repository}/actions/workflows/android.yml`],
-    ['Security', `${repository}/actions/workflows/security.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security.yml`],
-    ['Packages', `${repository}/actions/workflows/packages.yml/badge.svg?branch=main`, `${repository}/releases/latest`],
+    ['Publish Android App to Project Website/Google Play Store (closed test)', `${repository}/actions/workflows/publish-android-app.yml/badge.svg?branch=main`, `${repository}/actions/workflows/publish-android-app.yml`],
+    ['Security Scan Code', `${repository}/actions/workflows/security-scan-code.yml/badge.svg?branch=main`, `${repository}/actions/workflows/security-scan-code.yml`],
+    ['Security Scan Packages', `${repository}/actions/workflows/security-scan-packages.yml/badge.svg?branch=main`, `${repository}/releases/latest`],
   ]);
-  assert.ok(readme.includes(`(${repository}/actions/workflows/packages.yml)`));
+  assert.ok(readme.includes(`(${repository}/actions/workflows/security-scan-packages.yml)`));
   // The badge has the name of the workflow, and a release waits for the workflow of the second badge.
   for (const [name, image] of badges) {
     const file = /workflows\/([\w-]+\.yml)/.exec(image)[1];
-    assert.match(read(`.github/workflows/${file}`, root), new RegExp(`^name: ${name}$`, 'm'));
+    assert.ok(read(`.github/workflows/${file}`, root).includes(`\nname: ${name}\n`), name);
   }
-  const android = read('.github/workflows/android.yml', root);
-  assert.ok(android.includes('/actions/workflows/security.yml/runs'));
-  assert.match(android, /\n  release:\n    needs: \[build, packages, security\]\n/);
+  const android = read('.github/workflows/publish-android-app.yml', root);
+  assert.ok(android.includes('/actions/workflows/security-scan-code.yml/runs'));
+  assert.match(android, /\n  release:\n    name: .+\n    needs: \[build, packages, security\]\n/);
   for (const text of [readme, read('SECURITY.md', root)]) assert.doesNotMatch(text, /draf\.run\/#security/);
 });
 

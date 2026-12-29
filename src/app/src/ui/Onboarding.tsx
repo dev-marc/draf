@@ -65,6 +65,7 @@ function Step({ setting, onNext }: { setting: PhoneSetting; onNext: () => void }
       </Display>
       <Body>{t(`onboarding.${setting}.why`)}</Body>
       {setting !== 'notifications' && <Body>{t(`onboarding.${setting}.how`)}</Body>}
+      <Body>{t(`onboarding.${setting}.trust`)}</Body>
       <View accessibilityLiveRegion="polite">
         {right ? (
           <View style={[styles.card, styles.right]}>

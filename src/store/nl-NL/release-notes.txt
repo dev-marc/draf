@@ -1,1 +1,7 @@
-In de app zelf verandert niets. Vanaf deze versie krijg je nieuwe testversies sneller via Google Play.
+Nieuw in Draf 1.3.8:
+• Met de deelknop kies je meteen: een afbeelding of een link.
+• Je afbeelding wordt direct gemaakt en verandert mee met wat je wilt delen.
+• Alle keuzes zijn altijd zichtbaar.
+• Eén tik op Delen maakt de link en opent het deelmenu van je telefoon.
+• De start legt beter uit waarvoor Draf je locatie, meldingen en batterij gebruikt.
+• Voordat je de cloudback-up aanzet, vertelt Draf je de risico's.
