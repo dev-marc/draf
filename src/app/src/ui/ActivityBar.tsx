@@ -29,12 +29,15 @@ const Item = ({ title, icon, disabled = false, onPress }: ItemProps) => (
   </Pressable>
 );
 
+export type ShareAs = 'image' | 'link';
+type Opened = 'share' | 'menu' | 'edit' | 'delete';
+
 type Props = {
   activity: Activity;
   /** Without an analysis there is nothing to share. */
   canShare: boolean;
   onEdited: (activity: Activity) => void;
-  onShare: () => void;
+  onShare: (as: ShareAs) => void;
   onDeleted: () => void;
 };
 
@@ -44,23 +47,23 @@ export function ActivityBar({ activity, canShare, onEdited, onShare, onDeleted }
   const insets = useSafeAreaInsets();
   const { run } = activity;
   const buttons = useRef<ViewInstance>(null);
-  /** Where the menu begins. */
+  /** Where a menu begins. */
   const [top, setTop] = useState(insets.top + space[4] + 49);
-  const [open, setOpen] = useState<'menu' | 'edit' | 'delete' | null>(null);
+  const [open, setOpen] = useState<Opened | null>(null);
   const [failed, setFailed] = useState<'download' | 'delete' | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const close = () => setOpen(null);
   const isSharing = sharer.isSharing(run.id);
 
-  function show(what: 'menu' | 'edit' | 'delete'): void {
+  function show(what: Opened): void {
     setFailed(null);
     setOpen(what);
   }
 
-  function openMenu(): void {
+  function openMenu(which: 'share' | 'menu'): void {
     // The page can be scrolled.
     buttons.current?.measureInWindow((_x, y, _width, height) => setTop(y + height + space[2]));
-    show('menu');
+    show(which);
   }
 
   async function download({ id, startedAt, utcOffsetMin }: RunSummary): Promise<void> {
@@ -82,17 +85,30 @@ export function ActivityBar({ activity, canShare, onEdited, onShare, onDeleted }
       <Bar>
         <View ref={buttons} style={styles.buttons}>
           <BarButton label={t('edit.title')} icon="pencil" onPress={() => show('edit')} />
-          <BarButton label={t(isSharing ? 'share.creating' : 'share.open')} icon="share" disabled={!canShare || isSharing} onPress={onShare} />
-          <BarButton label={t('activity.more')} icon="menu" isOpen={open === 'menu'} onPress={openMenu} />
+          <BarButton
+            label={t(isSharing ? 'share.creating' : 'share.open')} icon="share" disabled={!canShare || isSharing}
+            isOpen={open === 'share'} onPress={() => openMenu('share')}
+          />
+          <BarButton label={t('activity.more')} icon="menu" isOpen={open === 'menu'} onPress={() => openMenu('menu')} />
         </View>
       </Bar>
       {failed !== null && <Notice error texts={[t(failed === 'download' ? 'activity.shareFailed' : 'deleteActivity.failed')]} />}
-      <Modal visible={open === 'menu'} transparent statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
+      <Modal visible={open === 'share' || open === 'menu'} transparent statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('activity.closeMenu')} style={StyleSheet.absoluteFill} onPress={close} />
         <View style={[styles.menu, { top }]}>
-          <Item title={t('activity.download')} icon="download" disabled={run.pointCount === 0 || isDownloading} onPress={() => void download(run)} />
-          <View style={styles.line} />
-          <Item title={t('deleteActivity.open')} icon="trash" onPress={() => show('delete')} />
+          {open === 'share' ? (
+            <>
+              <Item title={t('share.image')} icon="image" onPress={() => onShare('image')} />
+              <View style={styles.line} />
+              <Item title={t('share.link')} icon="link" onPress={() => onShare('link')} />
+            </>
+          ) : (
+            <>
+              <Item title={t('activity.download')} icon="download" disabled={run.pointCount === 0 || isDownloading} onPress={() => void download(run)} />
+              <View style={styles.line} />
+              <Item title={t('deleteActivity.open')} icon="trash" onPress={() => show('delete')} />
+            </>
+          )}
         </View>
       </Modal>
       {open === 'edit' && <EditActivity activity={activity} onEdited={onEdited} onClose={close} />}

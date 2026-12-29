@@ -203,9 +203,10 @@ it('shares the new type after a change', async () => {
   await choose(app, 'Cycling');
   await app.tap(en.edit.save);
   await app.tap(en.share.open);
-  const panel = app.screen.getByRole('button', { name: new RegExp(`^${en.share.what}`) });
-  expect(panel.props.accessibilityLabel).toMatch(/, Cycling, .*Moving time and speed/);
-  expect(panel.props.accessibilityLabel).not.toMatch(/Road running|pace/);
+  await app.tap(en.share.link);
+  const names = app.screen.getAllByRole('switch').map(({ props }) => String(props.accessibilityLabel));
+  expect(names).toContain('Moving time and speed');
+  expect(names.filter((name) => /pace/.test(name))).toEqual([]);
 });
 
 /** Text in a drawing, which is not in the text of a page. */
@@ -248,14 +249,12 @@ it('has a rocket on the Go button', async () => {
   expect(paths(app.button('Go'))).toEqual([expect.stringMatching(/^M9 15c-\.5-5 3-10\.5 11-11\.5/)]);
 });
 
-it('says on the share screen that the type is always shared, without a switch for it', async () => {
+it.each([en.share.image, en.share.link])('says that the type is always shared, without a switch for it: %s', async (as) => {
   const app = await launch(phoneWith('cycling'));
   await app.openActivity();
   await app.tap(en.share.open);
-  const panel = app.screen.getByRole('button', { name: new RegExp(`^${en.share.what}`) });
-  expect(panel.props.accessibilityLabel).toMatch(/, Cycling, .*Moving time and speed/);
-  await app.fireEvent.press(panel);
-  app.screen.getByText(/The type of activity is always shared\./);
+  await app.tap(as);
+  app.screen.getByText(/The type of activity is always there\./);
   const names = app.screen.getAllByRole('switch').map(({ props }) => props.accessibilityLabel);
   expect(names).toContain('Total time and average speed');
   expect(names.filter((name) => /pace|cycling|type/i.test(name))).toEqual([]);

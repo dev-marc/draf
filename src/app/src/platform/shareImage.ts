@@ -15,6 +15,19 @@ export function deleteFile(uri: string): void {
   }
 }
 
+/** Between the shared files, which are cleaned up later if Android closes the app before the runner leaves the page. */
+async function keepMap(uri: string): Promise<string> {
+  const folder = shareFolder();
+  folder.create({ intermediates: true, idempotent: true });
+  const file = new File(folder, `map-${uuid.v4().slice(0, 8)}.png`);
+  try {
+    await new File(uri).move(file);
+    return file.uri;
+  } catch {
+    return uri;
+  }
+}
+
 /** The map behind the route, as a temporary file. */
 export async function loadBackground(view: MapView, units: Box): Promise<string> {
   // Loaded here, because the package may only be loaded after the runner agreed to the map.
@@ -26,7 +39,7 @@ export async function loadBackground(view: MapView, units: Box): Promise<string>
   });
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return await Promise.race([
+    return await keepMap(await Promise.race([
       picture,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
@@ -34,7 +47,7 @@ export async function loadBackground(view: MapView, units: Box): Promise<string>
           reject(new Error('timeout'));
         }, MAP_TIMEOUT_MS);
       }),
-    ]);
+    ]));
   } finally {
     clearTimeout(timer);
   }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Image, PixelRatio, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, Image, PixelRatio, StyleSheet, View } from 'react-native';
 import type Svg from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
@@ -12,44 +12,82 @@ import { onAppVisible } from '../platform/appState';
 import { deleteFile, loadBackground, saveImage, shareImage } from '../platform/shareImage';
 import { Button } from './Button';
 import { Notice } from './Notice';
-import { Page } from './Page';
+import { Muted } from './Page';
 import { ShareImage } from './ShareImage';
+import { SharePage } from './SharePage';
+import { SharePanel } from './SharePanel';
+import { Body } from './Text';
 import { colors, space } from './tokens';
+import { useShareOptions, whyNoRoute } from './useShareOptions';
 
 /** Drawing takes a second at most. After this, something went wrong that Android does not report. */
 const DRAW_TIMEOUT_MS = 10_000;
+/** After a change, so that several in a row make one image and ask for one map. */
+const SETTLE_MS = 400;
 
-type State =
-  | { name: 'loading' }
-  /** The drawing is on the screen, but not visible. The background is null without a map. */
-  | { name: 'drawing'; background: string | null }
-  | { name: 'ready'; uri: string }
-  | { name: 'failed'; isMap: boolean };
+let planCount = 0;
 
-/** `visible` is the part of the route that is shared. It has no line when the route is too short to hide its ends. */
-type Props = {
-  run: RunSummary; analysis: Analysis; choices: ShareChoices; visible: RoutePoint[]; onBack: () => void; bottomInset: number;
-};
+/** What the image must look like. A new one for every change, so that an image always belongs to one set of choices. */
+function planImage(run: RunSummary, choices: ShareChoices, visible: RoutePoint[], density: number) {
+  const lines = wrapText(choices.description ? run.description ?? '' : '', DESCRIPTION_SIZE, IMAGE_SPACE, MAX_LINES);
+  const layout = layoutImage(choices, hasLine(visible), lines.length);
+  const box = { width: IMAGE.width, height: (layout.map?.height ?? 0) - BORDER };
+  const route = layout.map && placeRoute(visible, density, box);
+  const size = backgroundSize(density, box);
+  return {
+    id: ++planCount, choices, lines, layout, route, size,
+    /** The same for every image with the same part of the map. Null without a map: then nothing contacts OpenStreetMap. */
+    mapKey: route && choices.map ? JSON.stringify([route.center, route.zoom, size.units]) : null,
+  };
+}
+type Plan = ReturnType<typeof planImage>;
 
-/** Makes the image on the phone. The runner looks at it first, and then opens Android's share menu. */
-export function ImageScreen({ run, analysis, choices, visible, onBack, bottomInset }: Props) {
+type Props = { run: RunSummary; analysis: Analysis; onClose: () => void; bottomInset: number };
+
+/** Makes the image on the phone, and again after every change. Only the image of the choices on the screen can be shared. */
+export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
   const { t } = useTranslation();
   const density = PixelRatio.get();
-  const { layout, lines, route, size } = useMemo(() => {
-    const text = choices.description ? run.description ?? '' : '';
-    const lines = wrapText(text, DESCRIPTION_SIZE, IMAGE_SPACE, MAX_LINES);
-    const layout = layoutImage(choices, hasLine(visible), lines.length);
-    const box = { width: IMAGE.width, height: (layout.map?.height ?? 0) - BORDER };
-    return { layout, lines, route: layout.map && placeRoute(visible, density, box), size: backgroundSize(density, box) };
-  }, [choices, visible, density, run.description]);
-  const [state, setState] = useState<State>({ name: 'loading' });
+  const options = useShareOptions(run, analysis);
+  const { choices, parts: { visible } } = options;
+  const plan = useMemo(() => planImage(run, choices, visible, density), [run, choices, visible, density]);
+  /** The plan that is being made. Follows a moment after the last change. */
+  const [work, setWork] = useState(plan);
+  const [map, setMap] = useState<{ key: string; uri: string } | null>(null);
+  const [image, setImage] = useState<{ plan: Plan; uri: string } | null>(null);
+  /** The map or the plan that failed. */
+  const [failure, setFailure] = useState<{ mapKey: string } | { plan: Plan } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [shareFailed, setShareFailed] = useState(false);
   const drawing = useRef<Svg>(null);
   const [isVisible, setIsVisible] = useState(true);
   /** Android can hold up the map and the drawing while Draf is not visible, so a failure then says nothing. */
   const wasLeft = useRef(false);
-  const isMaking = state.name === 'loading' || state.name === 'drawing';
+
+  const isReady = image?.plan === plan;
+  const mapHasFailed = failure !== null && 'mapKey' in failure && failure.mapKey === plan.mapKey;
+  const hasFailed = !isReady && (mapHasFailed || (failure !== null && 'plan' in failure && failure.plan === plan));
+  const isMaking = !isReady && !hasFailed;
+  const needsMap = work.mapKey !== null && map?.key !== work.mapKey && !(failure !== null && 'mapKey' in failure);
+  const isDrawing = isMaking && work === plan && (work.mapKey === null || map?.key === work.mapKey);
+
+  /** The last plan, or null after leaving. What arrives for another one is too late. */
+  const latest = useRef<Plan | null>(null);
+  useEffect(() => {
+    latest.current = plan;
+    wasLeft.current = false;
+    setShareFailed(false);
+    return () => { latest.current = null; };
+  }, [plan]);
+
+  useEffect(() => {
+    if (work === plan) return;
+    const timer = setTimeout(() => {
+      setWork(plan);
+      setFailure((now) => (now && 'mapKey' in now && now.mapKey === plan.mapKey ? now : null));
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [plan, work]);
 
   useEffect(() => onAppVisible((nowVisible) => {
     if (!nowVisible && isMaking) wasLeft.current = true;
@@ -57,148 +95,153 @@ export function ImageScreen({ run, analysis, choices, visible, onBack, bottomIns
   }), [isMaking]);
 
   useEffect(() => {
-    if (state.name !== 'failed' || !isVisible || !wasLeft.current) return;
+    if (!hasFailed || !isVisible || !wasLeft.current) return;
     // Once. If it fails again, the runner hears it.
-    wasLeft.current = false;
-    start();
-  }, [state.name, isVisible]);
+    retry();
+  }, [hasFailed, isVisible]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      onBack();
+      onClose();
       return true;
     });
     return () => subscription.remove();
-  }, [onBack]);
+  }, [onClose]);
 
   useEffect(() => {
+    const { mapKey, route, size } = work;
+    if (!needsMap || mapKey === null || !route) return;
     let isOver = false;
-    // Without a map, nothing contacts OpenStreetMap.
-    if (!route || !choices.map) {
-      setState({ name: 'drawing', background: null });
-      return;
-    }
     loadBackground(route, size.units).then(
       (uri) => {
         if (isOver) return deleteFile(uri);
-        setState({ name: 'drawing', background: uri });
+        setMap({ key: mapKey, uri });
       },
       () => {
-        if (!isOver) setState({ name: 'failed', isMap: true });
+        if (!isOver) setFailure({ mapKey });
       },
     );
     return () => {
       isOver = true;
     };
-  }, [route, size, choices.map, attempt]);
+    // Not again after a change that has the same map.
+  }, [needsMap, work.mapKey, attempt]);
 
-  /** The map is only needed for as long as the drawing is there. */
-  const background = state.name === 'drawing' ? state.background : null;
+  /** Kept for the next image, until there is another map or the runner leaves. */
+  const mapUri = map?.uri;
   useEffect(() => {
-    if (background !== null) return () => deleteFile(background);
-  }, [background]);
+    if (mapUri !== undefined) return () => deleteFile(mapUri);
+  }, [mapUri]);
 
-  const isDrawing = state.name === 'drawing';
+  /** Another app may still be reading an image that was shared, so those are cleaned up later. */
+  const shared = useRef(new Set<string>());
+  const imageUri = image?.uri;
+  useEffect(() => {
+    if (imageUri === undefined) return;
+    return () => {
+      if (!shared.current.has(imageUri)) deleteFile(imageUri);
+    };
+  }, [imageUri]);
+
   useEffect(() => {
     // Android draws nothing while Draf is not visible.
     if (!isDrawing || !isVisible) return;
-    const timer = setTimeout(() => setState({ name: 'failed', isMap: false }), DRAW_TIMEOUT_MS);
+    const timer = setTimeout(() => setFailure({ plan }), DRAW_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [isDrawing, isVisible]);
+  }, [isDrawing, isVisible, plan]);
 
   async function share(uri: string): Promise<void> {
     setShareFailed(false);
+    shared.current.add(uri);
     // Nothing waits for this: Android does not always say that the menu was closed.
     await shareImage(uri, t('image.dialog')).catch(() => setShareFailed(true));
   }
 
-  const isOpen = useRef(true);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => { isOpen.current = false; };
-  }, []);
-
   /** The background can report more than once that it is there. */
-  const isKept = useRef(false);
+  const kept = useRef<Plan | null>(null);
 
   function draw(): void {
     // The drawing gets its background in the frame after it was loaded.
     requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (latest.current !== plan) return;
       drawing.current?.toDataURL((base64) => void keep(base64), { width: IMAGE.width, height: IMAGE.height });
     }));
   }
 
   async function keep(base64: string): Promise<void> {
-    if (!drawing.current || isKept.current) return;
-    isKept.current = true;
+    if (latest.current !== plan || kept.current === plan) return;
+    kept.current = plan;
     try {
       const uri = await saveImage(base64);
-      if (!isOpen.current) return;
-      setState({ name: 'ready', uri });
+      if (latest.current !== plan) return deleteFile(uri);
+      setImage({ plan, uri });
     } catch {
-      setState({ name: 'failed', isMap: false });
+      if (latest.current === plan) setFailure({ plan });
     }
   }
 
   function retry(): void {
     wasLeft.current = false;
-    start();
-  }
-
-  function start(): void {
-    isKept.current = false;
-    setState({ name: 'loading' });
+    kept.current = null;
+    setMap(null);
+    setFailure(null);
     setAttempt((n) => n + 1);
   }
 
+  const problem = whyNoRoute(options);
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <Page title={t('image.title')}>
-        {state.name === 'failed' ? (
-          <>
-            <Notice error texts={[t(state.isMap ? 'image.mapFailed' : 'image.failed')]} />
-            <Button title={t('image.retry')} kind="primary" onPress={retry} />
-            <Button title={t('image.back')} onPress={onBack} />
-          </>
-        ) : (
-          <>
-            <View style={styles.frame}>
-              {state.name === 'ready' && (
-                <Image source={{ uri: state.uri }} style={StyleSheet.absoluteFill} accessible accessibilityRole="image" accessibilityLabel={t('image.alt')} />
-              )}
-              {isDrawing && (
-                <View
-                  style={[StyleSheet.absoluteFill, styles.invisible]} importantForAccessibility="no-hide-descendants"
-                  onLayout={state.background === null ? draw : undefined}
-                >
-                  <ShareImage
-                    ref={drawing} run={run} analysis={analysis} choices={choices} layout={layout} lines={lines} route={route}
-                    background={state.background === null ? null : { uri: state.background, pixels: size.pixels, onLoad: draw }}
-                  />
-                </View>
-              )}
+    <SharePage
+      title={t('image.title')} disabled={!isReady} onShare={() => { if (isReady) void share(image.uri); }} bottomInset={bottomInset}
+      // Not in the part that scrolls: Android does not draw what is out of sight there, and the image would then never be ready.
+      behind={isDrawing && (
+        <View
+          key={plan.id} style={styles.drawing} pointerEvents="none" importantForAccessibility="no-hide-descendants"
+          onLayout={plan.mapKey === null ? draw : undefined}
+        >
+          <ShareImage
+            ref={drawing} run={run} analysis={analysis} choices={plan.choices} layout={plan.layout} lines={plan.lines} route={plan.route}
+            // The library does not report a file that it still has in memory. With another address, it reads the file again.
+            background={map && plan.mapKey !== null ? { uri: `${map.uri}?${plan.id}`, pixels: plan.size.pixels, onLoad: draw } : null}
+          />
+        </View>
+      )}
+    >
+      {hasFailed ? (
+        <>
+          <Notice error texts={[t(mapHasFailed ? 'image.mapFailed' : 'image.failed')]} />
+          <Button title={t('image.retry')} onPress={retry} />
+        </>
+      ) : (
+        <View style={styles.frame}>
+          {image && (
+            <Image
+              source={{ uri: image.uri }} fadeDuration={0} style={[StyleSheet.absoluteFill, !isReady && styles.old]}
+              accessible={isReady} accessibilityRole="image" accessibilityLabel={t('image.alt')}
+              importantForAccessibility={isReady ? 'yes' : 'no-hide-descendants'}
+            />
+          )}
+          {!isReady && (
+            <View style={styles.making} accessibilityLiveRegion="polite">
+              <Body style={styles.makingText}>{t('image.making')}</Body>
             </View>
-            {shareFailed && <Notice error texts={[t('image.shareFailed')]} />}
-            {state.name === 'ready' ? (
-              <>
-                <Button title={t('image.share')} icon="share" kind="primary" large onPress={() => void share(state.uri)} />
-                <Button title={t('image.back')} onPress={onBack} />
-              </>
-            ) : (
-              <Button title={t('image.making')} large disabled />
-            )}
-          </>
-        )}
-      </Page>
-    </ScrollView>
+          )}
+        </View>
+      )}
+      {shareFailed && <Notice error texts={[t('image.shareFailed')]} />}
+      {problem && <Muted small>{t(problem)}</Muted>}
+      <SharePanel {...options.panel} text={t('image.what')} />
+    </SharePage>
   );
 }
 
+const WIDTH = 281;
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: space[4], gap: space[6] },
   frame: {
-    alignSelf: 'center', width: 281, maxWidth: '100%', aspectRatio: IMAGE.width / IMAGE.height,
-    borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.surface,
+    alignSelf: 'center', width: WIDTH, maxWidth: '100%', aspectRatio: IMAGE.width / IMAGE.height,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.surface,
   },
-  invisible: { opacity: 0 },
+  drawing: { position: 'absolute', top: 0, left: 0, width: WIDTH, aspectRatio: IMAGE.width / IMAGE.height, opacity: 0 },
+  old: { opacity: 0.35 },
+  making: { margin: space[4], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: colors.bg, borderWidth: 2, borderColor: colors.lineStrong },
+  makingText: { fontWeight: '800', fontSize: 13, lineHeight: 18 },
 });

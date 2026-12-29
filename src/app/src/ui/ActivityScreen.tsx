@@ -10,18 +10,18 @@ import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { sharer } from '../platform/sharing';
-import { ActivityBar } from './ActivityBar';
+import { ActivityBar, type ShareAs } from './ActivityBar';
 import { ElevationChart, PaceChart, SpeedChart } from './Chart';
 import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
 import { TypeIcon } from './Icon';
+import { ImageScreen } from './ImageScreen';
+import { LinkScreen } from './LinkScreen';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { useRate } from './rate';
 import { RouteCard } from './RouteCard';
 import { ShareCard } from './ShareCard';
-import { LinkReady } from './ShareLink';
-import { ShareScreen } from './ShareScreen';
 import { SplitsCard } from './SplitsCard';
 import { Stat } from './Stat';
 import { Body } from './Text';
@@ -108,17 +108,10 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
   const { t, i18n } = useTranslation();
   const [activity, setActivity] = useState<Activity | null>(null);
   const share = useActiveShare(run.id);
-  const [sharing, setSharing] = useState(false);
-  /** Does not change the setting, and stays when the share screen was open. */
+  const [sharing, setSharing] = useState<ShareAs | null>(null);
+  /** Does not change the setting, and stays when a share screen was open. */
   const [showsMap, setShowsMap] = useState(mapSetting);
-  /** A link was made during this visit, and its window is still open. */
-  const [isReady, setIsReady] = useState(false);
-  const closeReady = () => setIsReady(false);
-  const closeShare = useCallback(() => setSharing(false), []);
-  const onShared = useCallback(() => {
-    setIsReady(true);
-    setSharing(false);
-  }, []);
+  const closeShare = useCallback(() => setSharing(null), []);
 
   useEffect(() => {
     // After the first drawing, so that the page opens at once.
@@ -137,17 +130,14 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
   const current: Activity = activity ?? { run, analysis: null, failed: false };
   const { run: shown, analysis } = current;
 
-  function openShare(): void {
+  function openShare(as: ShareAs): void {
     sharer.forgetFailure(run.id);
-    setSharing(true);
+    setSharing(as);
   }
 
   if (sharing && analysis) {
-    return (
-      <ShareScreen
-        run={shown} analysis={analysis} share={share} onClose={closeShare} onShared={onShared} bottomInset={bottomInset}
-      />
-    );
+    const props = { run: shown, analysis, onClose: closeShare, bottomInset };
+    return sharing === 'image' ? <ImageScreen {...props} /> : <LinkScreen {...props} share={share} />;
   }
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
@@ -180,12 +170,7 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
             onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
           />
         )}
-        {share && (
-          <>
-            <ShareCard key={share.id} runId={run.id} share={share} />
-            {isReady && <LinkReady share={share} onClose={closeReady} />}
-          </>
-        )}
+        {share && <ShareCard key={share.id} runId={run.id} share={share} />}
       </Page>
     </ScrollView>
   );
