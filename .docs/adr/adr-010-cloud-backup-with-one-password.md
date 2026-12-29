@@ -1,6 +1,6 @@
 # ADR 010: Cloud backup with one password, cleaned up by the API
 
-- **Status:** Accepted
+- **Status:** Accepted, the address and the shared runs next to it changed by [ADR 017](adr-017-cloud-api-without-shared-runs.md)
 - **Decision date:** 2026-12-27
 - **Record date:** 2026-12-27
 

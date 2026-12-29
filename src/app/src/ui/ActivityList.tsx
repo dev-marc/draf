@@ -8,11 +8,10 @@ import { DASH, formatDay, formatKm, formatSeconds, formatShortDay, formatTime } 
 import { TypeIcon } from './Icon';
 import { Muted, TITLE_SIZE } from './Page';
 import { useRate } from './rate';
-import { ShareIcon } from './ShareIcon';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
 
-export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShared: boolean; onOpen: (run: RunSummary) => void }) {
+export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: RunSummary) => void }) {
   const { t, i18n } = useTranslation();
   const { type, startedAt, utcOffsetMin, movingS } = run;
   const rate = useRate(type);
@@ -32,7 +31,7 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={isShared ? `${label}, ${t('list.shared')}` : label}
+      accessibilityLabel={label}
       onPress={() => onOpen(run)}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}
     >
@@ -54,7 +53,6 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
           </View>
         </View>
       </View>
-      {isShared && <ShareIcon />}
       <View style={styles.arrow} />
     </Pressable>
   );
@@ -62,8 +60,6 @@ export function ActivityRow({ run, isShared, onOpen }: { run: RunSummary; isShar
 
 type Props = {
   runs: RunSummary[];
-  /** Ids of the runs with an active link. */
-  shared: ReadonlySet<string>;
   header: ReactElement;
   bottomInset: number;
   onOpen: (run: RunSummary) => void;
@@ -71,15 +67,14 @@ type Props = {
   hidden: boolean;
 };
 
-export function ActivityList({ runs, shared, header, bottomInset, onOpen, hidden }: Props) {
+export function ActivityList({ runs, header, bottomInset, onOpen, hidden }: Props) {
   const { t } = useTranslation();
   return (
     <FlatList
       style={hidden && styles.hidden}
       data={runs}
       keyExtractor={(run) => run.id}
-      extraData={shared}
-      renderItem={({ item }) => <ActivityRow run={item} isShared={shared.has(item.id)} onOpen={onOpen} />}
+      renderItem={({ item }) => <ActivityRow run={item} onOpen={onOpen} />}
       ListHeaderComponent={
         <View style={styles.header}>
           {header}

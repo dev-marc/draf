@@ -1,0 +1,48 @@
+// The texts around the phone, and the made-up activities on it. All other texts come from the app.
+export const TITLES = {
+  '1-record': {
+    'en-US': ['Your activity stays', 'yours', 'Record your route and pace. No account needed.'],
+    'nl-NL': ['Jouw activiteit blijft', 'van jou', 'Neem je route, afstand en tempo op. Zonder account.'],
+  },
+  '2-types': {
+    'en-US': ['Run, walk, cycle', 'or swim', 'Seven types of activity, each with the right figures.'],
+    'nl-NL': ['Lopen, fietsen', 'of zwemmen', 'Zeven types activiteiten, elk met de juiste cijfers.'],
+  },
+  '3-activity': {
+    'en-US': ['Every kilometre', 'in view', 'Time, pace, elevation and splits.'],
+    'nl-NL': ['Elke kilometer', 'in beeld', 'Tijd, tempo, hoogtemeters en splits.'],
+  },
+  '4-list': {
+    'en-US': ['Kept', 'on your phone', 'Your activities go online only if you choose to.'],
+    'nl-NL': ['Bewaard', 'op je telefoon', 'Je activiteiten gaan alleen online als jij daarvoor kiest.'],
+  },
+  '5-image': {
+    'en-US': ['Share only', 'what you choose', 'Start and finish stay hidden, unless you show them.'],
+    'nl-NL': ['Jij kiest', 'wat je deelt', 'Je start en finish zijn verborgen, tenzij je dat uitzet.'],
+  },
+  '6-stats': {
+    'en-US': ['Month', 'by month', 'See what you did, for each type of activity.'],
+    'nl-NL': ['Maand', 'voor maand', 'Bekijk wat je hebt gedaan, per type activiteit.'],
+  },
+};
+
+export const DESCRIPTION = {
+  'en-US': 'Easy lap around the park with Sam. The last kilometres felt great.',
+  'nl-NL': 'Rustig rondje om het park met Sam. Laatste kilometers gingen lekker.',
+};
+
+/** Kilometres, moving time, and pace or speed. */
+export const ACTIVITIES = [
+  { type: 'road', name: 'Dawn Run', at: '2026-12-27T08:12', km: 3.31, time: '18:12', rate: '5:30' },
+  { type: 'cycling', name: 'Daylight Ride', at: '2026-12-25T14:05', km: 31.42, time: '1:13:50', rate: 25.5 },
+  { type: 'walking', name: 'Recharge Walk', at: '2026-12-23T12:31', km: 4.86, time: '53:37', rate: '11:02' },
+  { type: 'trail', name: 'Kickstart Run', at: '2026-12-20T09:40', km: 11.07, time: '1:08:38', rate: '6:12' },
+  { type: 'swimming', name: 'Daylight Swim', at: '2026-12-18T17:15', km: 1.25, time: '25:38', rate: '2:03' },
+];
+
+/** Of one month, by type. */
+export const MONTH = [
+  { type: 'cycling', count: 1, km: 31.42, time: '1:13:50', rate: 25.5 },
+  { type: 'mountainbiking', count: 1, km: 22.6, time: '1:20:36', rate: 16.8 },
+  { type: 'road', count: 2, km: 9.15, time: '50:22', rate: '5:30' },
+];

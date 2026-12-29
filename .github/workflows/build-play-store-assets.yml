@@ -1,0 +1,100 @@
+# Draws the images of the store page and checks them with the texts against Google's rules. Publishes nothing.
+# publish-play-store-alpha.yml sends exactly the images of the last run for a version to Google Play. See docker/android-build/README.md.
+name: Build Play Store Assets
+
+on:
+  pull_request:
+    branches: [main, 'v*/main']
+    paths-ignore: # The same in all workflows for the app, the store and the API. These may go to main without a version.
+      - '**.md'
+      - .docs/**
+      - src/site/**
+      - scripts/site.test.mjs
+      - scripts/build-site.mjs
+      - .github/ISSUE_TEMPLATE/**
+  workflow_dispatch: # Only to download the images.
+
+permissions: {}
+
+concurrency:
+  group: build-play-store-assets-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  images:
+    name: Draw and check the images
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      page: ${{ steps.upload.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # The merge of the pull request, and the branch before it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node --test scripts/store-images.test.mjs scripts/store.test.mjs scripts/google-play.test.mjs
+      - run: node scripts/store-images.mjs "$RUNNER_TEMP/store"
+      - run: node scripts/store.mjs check "$RUNNER_TEMP/store"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-store-assets
+          path: ${{ runner.temp }}/store
+          if-no-files-found: error
+          retention-days: 90
+      # Draws the images of the branch before it on the same machine, so that only real changes differ.
+      - name: Find what changes
+        if: github.event_name == 'pull_request'
+        env:
+          STORE_PAGE: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          git worktree add --quiet "$RUNNER_TEMP/base" HEAD^1
+          before="$RUNNER_TEMP/base/src/store"
+          if [ -f "$RUNNER_TEMP/base/scripts/store-images.mjs" ]; then
+            node "$RUNNER_TEMP/base/scripts/store-images.mjs" "$RUNNER_TEMP/before"
+            before="$RUNNER_TEMP/before"
+          fi
+          mkdir "$RUNNER_TEMP/comment"
+          node scripts/store.mjs comment "$before" "$RUNNER_TEMP/store" > "$RUNNER_TEMP/comment/comment.md"
+          cat "$RUNNER_TEMP/comment/comment.md" >> "$GITHUB_STEP_SUMMARY"
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-store-comment
+          path: ${{ runner.temp }}/comment
+          if-no-files-found: error
+          retention-days: 7
+
+  comment:
+    name: List changes in the pull request
+    needs: images
+    # A pull request from a fork may not write comments.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: play-store-comment
+          path: ${{ runner.temp }}
+      - name: Tell what changes in Google Play
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          comments="repos/$GITHUB_REPOSITORY/issues/$PR/comments"
+          ids=$(gh api --paginate "$comments?per_page=100" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- google-play -->"))) | .id')
+          id=${ids%%$'\n'*}
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --field "body=@$RUNNER_TEMP/comment.md" --silent
+          else
+            gh api --method POST "$comments" --field "body=@$RUNNER_TEMP/comment.md" --silent
+          fi

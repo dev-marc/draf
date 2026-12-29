@@ -7,7 +7,7 @@ const answer = (status: number, body: unknown = null) => ({
 
 /** The API over HTTP, as src/functions/README.md describes it, on top of the backups in `cloud`. */
 export const fetchFrom = (cloud: FakeCloud) => async (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => {
-  const [, id, name] = /^https:\/\/share\.draf\.run\/api\/backups\/([\w-]{22})(?:\/files\/([\w-]{22}))?$/.exec(url)!;
+  const [, id, name] = /^https:\/\/cloud\.draf\.run\/api\/backups\/([\w-]{22})(?:\/files\/([\w-]{22}))?$/.exec(url)!;
   const access = { id: id!, accessKey: init.headers['X-Draf-Access-Key']! };
   const backup = cloud.backups.get(id!);
   const isKnown = name !== undefined && backup?.files.has(name);

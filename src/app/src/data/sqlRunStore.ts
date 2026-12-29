@@ -1,6 +1,6 @@
 import { ACTIVITY_TYPES, FIRST_TYPE, type ActivityType } from '../core/activityType';
 import type {
-  ActiveShare, ActivityStore, BackupStore, CloudBackup, CloudStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
+  ActivityStore, BackupStore, CloudBackup, CloudStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
 } from '../core/ports';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
@@ -56,6 +56,8 @@ const MIGRATIONS = [
   // Before this, everything was running.
   "ALTER TABLE runs ADD COLUMN type TEXT NOT NULL DEFAULT 'road'",
   'ALTER TABLE runs ADD COLUMN description TEXT',
+  // Sharing with a link is gone.
+  'DROP TABLE shares',
 ];
 
 /** Settings only hold numbers. Never change one. */
@@ -63,9 +65,6 @@ const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
 const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7 };
 
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
-
-/** Without the key: the share only still has to be removed from the server. */
-const RETIRE = "UPDATE shares SET status = 'retired', secret = ''";
 
 /** Keeps the time since when it was already waiting. */
 const REPLACE = `UPDATE cloud_files
@@ -242,43 +241,10 @@ export function createSqlRunStore(
         db.runSync('DELETE FROM segments WHERE run_id = ?', [id]);
         db.runSync('DELETE FROM runs WHERE id = ?', [id]);
         db.runSync('DELETE FROM trim_extras WHERE run_id = ?', [id]);
-        db.runSync(`${RETIRE} WHERE run_id = ?`, [id]);
         // Also when it is still waiting: its upload can be under way.
         db.runSync("UPDATE cloud_files SET state = 'removing' WHERE run_id = ?", [id]);
       });
     },
-
-    addShare: ({ id, runId, key, deleteCode, createdAt }) =>
-      db.runSync(
-        "INSERT INTO shares(id, run_id, status, secret, delete_code, created_at) VALUES (?, ?, 'uploading', ?, ?, ?)",
-        [id, runId, key, deleteCode, createdAt],
-      ),
-
-    activateShare: (id, expiresAt) =>
-      db.runSync("UPDATE shares SET status = 'active', expires_at = ? WHERE id = ? AND status = 'uploading'", [expiresAt, id]),
-
-    retireShare: (id) => db.runSync(`${RETIRE} WHERE id = ?`, [id]),
-
-    retireUploads(expiredBefore) {
-      db.runSync(`${RETIRE} WHERE status = 'uploading'`, []);
-      db.runSync("DELETE FROM shares WHERE status = 'active' AND expires_at < ?", [expiredBefore]);
-    },
-
-    retiredShares: () =>
-      db.getAllSync("SELECT id, delete_code AS deleteCode, created_at AS createdAt FROM shares WHERE status = 'retired'", []),
-
-    forgetShare: (id) => db.runSync('DELETE FROM shares WHERE id = ?', [id]),
-
-    activeShare: (runId, now) =>
-      db.getAllSync<ActiveShare>(
-        `SELECT id, secret AS key, delete_code AS deleteCode, expires_at AS expiresAt
-         FROM shares WHERE run_id = ? AND status = 'active' AND expires_at > ?`,
-        [runId, now],
-      )[0] ?? null,
-
-    sharedRuns: (now) =>
-      db.getAllSync<{ runId: string }>("SELECT run_id AS runId FROM shares WHERE status = 'active' AND expires_at > ?", [now])
-        .map(({ runId }) => runId),
 
     trimExtra: (runId) =>
       db.getAllSync<{ start: number; finish: number }>('SELECT start, finish FROM trim_extras WHERE run_id = ?', [runId])[0] ?? null,

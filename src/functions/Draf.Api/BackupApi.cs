@@ -17,7 +17,7 @@ public sealed partial class BackupApi(BackupStore? store, int trustedProxies = 0
     private static partial Regex AccessKey();
 
     public Task<Answer> CreateAsync(string id, string? key, string? forwardedFor) =>
-        WhenValid(id, key, store => store.CreateAsync(id, key!, SharedRunApi.SenderOf(forwardedFor, trustedProxies)));
+        WhenValid(id, key, store => store.CreateAsync(id, key!, SenderOf(forwardedFor, trustedProxies)));
 
     public Task<Answer> OpenAsync(string id, string? key) => WhenValid(id, key, store => store.OpenAsync(id, key!));
 
@@ -54,6 +54,18 @@ public sealed partial class BackupApi(BackupStore? store, int trustedProxies = 0
         {
             // A later request tries again.
         }
+    }
+
+    /// <summary>
+    /// The address from X-Forwarded-For. Each server adds the address it got the request from at the end, and the
+    /// sender can put anything before that. So count from the end, past the addresses that Azure adds itself.
+    /// </summary>
+    public static IPAddress? SenderOf(string? forwardedFor, int trustedProxies)
+    {
+        var parts = (forwardedFor ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var index = parts.Length - 1 - trustedProxies;
+        // An IPEndPoint also accepts an address without a port, and [::1]:80.
+        return index >= 0 && IPEndPoint.TryParse(parts[index], out var sender) ? sender.Address : null;
     }
 
     private static readonly Answer Unavailable = new(HttpStatusCode.ServiceUnavailable, "unavailable");

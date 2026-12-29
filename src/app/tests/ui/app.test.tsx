@@ -114,7 +114,7 @@ it('buttons are large enough: 72 dp for the main ones, 48 dp for the others', as
   await app.finish();
   expect(height(app.button(ACTIVITY))).toBeGreaterThanOrEqual(48);
   await app.openActivity();
-  for (const name of ['Edit activity', 'Share activity', 'More']) {
+  for (const name of ['Edit activity', 'Share as an image', 'More']) {
     expect(height(app.button(name))! + 2 * (app.button(name).props.hitSlop as number)).toBeGreaterThanOrEqual(48);
   }
   for (const item of [app.button('Show once'), app.screen.getByRole('link', { name: 'Map settings' })]) expect(height(item)).toBeGreaterThanOrEqual(48);

@@ -1,6 +1,6 @@
 # ADR 015: GitHub uploads to Google Play
 
-- **Status:** Accepted
+- **Status:** Accepted, the store page and production changed by [ADR 016](adr-016-one-branch-per-version.md)
 - **Decision date:** 2026-12-28
 - **Record date:** 2026-12-28
 

@@ -1,0 +1,105 @@
+# Tries the Cloud API as a whole before a version is merged: a backup with simulated storage on GitHub's machine, and the same
+# files on the separate site draf-trial in Azure, which has no storage. See infra/README.md.
+name: Integration Test Cloud API
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+    paths-ignore: # The same in all workflows for the app, the store and the API. These may go to main without a version.
+      - '**.md'
+      - .docs/**
+      - src/site/**
+      - scripts/site.test.mjs
+      - scripts/build-site.mjs
+      - .github/ISSUE_TEMPLATE/**
+
+permissions: {}
+
+# Azure must finish one trial before the next one, and before it is removed.
+concurrency:
+  group: integration-test-cloud-api-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Try a backup with simulated storage
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker compose --profile cloud up --build --detach cloud-api cloud-storage
+      - name: Make, fill, restore and delete a backup
+        run: |
+          for _ in {1..20}; do
+            # Any answer of the API itself, which can take a moment to start.
+            if curl -s -m 10 -o "$RUNNER_TEMP/answer.txt" http://127.0.0.1:5174/api/backups/aaaaaaaaaaaaaaaaaaaaaa && grep -q '"error"' "$RUNNER_TEMP/answer.txt"; then break; fi
+            sleep 3
+          done
+          node scripts/check-cloud.mjs http://127.0.0.1:5174
+      - if: failure()
+        run: docker compose --profile cloud logs
+
+  build:
+    name: Build
+    if: github.event.action != 'closed'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-cloud-api.yml
+
+  trial:
+    name: Try the version in Azure
+    needs: build
+    # A pull request from a fork does not get the secret.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_TRIAL_TOKEN }} # Of the site draf-trial. Never that of the real site.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          if [ -z "$TOKEN" ]; then echo "::error::The secret AZURE_STATIC_WEB_APPS_TRIAL_TOKEN is missing. See infra/README.md."; exit 1; fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloud
+          path: cloud
+      - id: azure
+        uses: ./.github/actions/publish-to-azure
+        with:
+          token: ${{ env.TOKEN }}
+      - name: Check that the API answers and has no storage
+        env:
+          SITE: ${{ steps.azure.outputs.url }}
+        run: |
+          for _ in {1..6}; do
+            if node scripts/check-cloud.mjs "$SITE" trial; then exit 0; fi
+            sleep 20
+          done
+          exit 1
+
+  close:
+    name: Remove the trial site
+    if: >-
+      github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+      && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_TRIAL_TOKEN }}
+    steps:
+      - if: env.TOKEN != ''
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with:
+          action: close
+          app_location: cloud/front
+          azure_static_web_apps_api_token: ${{ env.TOKEN }}

@@ -3,15 +3,15 @@ import type { Analysis } from '../core/analysis/analyze';
 import { choicesFor, type ShareChoices, type SharePart } from '../core/sharing/choices';
 import { DEFAULT_TRIM_M, hasLine, trimRoute, type TrimExtra, type TrimmedRoute } from '../core/sharing/trim';
 import type { RunSummary } from '../core/types';
-import { sharer } from '../platform/sharing';
+import { trimExtraFor } from '../platform/trimExtra';
 import { keepChoice, loadChoices } from './shareChoices';
 import type { PanelOptions } from './SharePanel';
 
 function loadExtra(runId: string): TrimExtra {
   try {
-    return sharer.extraFor(runId);
+    return trimExtraFor(runId);
   } catch {
-    // Storage is full. Sharing a link then fails too; until that, show the most that can be cut.
+    // Storage is full. Then the most that can be cut.
     return { start: 1, finish: 1 };
   }
 }
@@ -25,7 +25,7 @@ type ShareOptions = {
   panel: PanelOptions;
 };
 
-/** What the runner shares of an activity, for the image and the link. */
+/** What the runner shares of an activity in an image. */
 export function useShareOptions(run: RunSummary, analysis: Analysis): ShareOptions {
   // Always on at first, whatever the runner chose the last time.
   const [trims, setTrims] = useState(true);

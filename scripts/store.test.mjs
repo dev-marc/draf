@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { changesSince, commentText, FOLDER, MARK, mustBeRight, oldNotes, readStore, taggedNotes } from './store.mjs';
+import { changesBetween, commentText, FOLDER, MARK, mustBeRight, oldNotes, readStore, taggedNotes } from './store.mjs';
 
 const real = fileURLToPath(new URL(`../${FOLDER}`, import.meta.url));
 
@@ -20,7 +20,9 @@ function png(width, height, length = 24) {
   return bytes;
 }
 
-/** Runs `work` in a copy of the repository with only the real store page. */
+const SHOTS = ['1-record', '2-types', '3-activity', '4-list', '5-image', '6-stats'];
+
+/** Runs `work` in a copy of the repository with only the real store page, and small screenshots. */
 function inCopy(work) {
   const root = mkdtempSync(join(tmpdir(), 'draf-store-'));
   try {
@@ -30,6 +32,7 @@ function inCopy(work) {
       mkdirSync(dirname(join(store, path)), { recursive: true });
       writeFileSync(join(store, path), content);
     };
+    for (const language of ['en-US', 'nl-NL']) for (const name of SHOTS) write(`${language}/phone/${name}.png`, png(1080, 1920));
     return work({ root, store, write, remove: (path) => rmSync(join(store, path), { recursive: true }) });
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -41,9 +44,10 @@ const problemsAfter = (change) => inCopy((copy) => {
   return readStore(copy.store).problems;
 });
 
-test('the real store page follows all rules, in both languages', () => {
-  const { pages, problems } = readStore(real);
+test('the real store page follows all rules, in both languages', () => inCopy(({ store }) => {
+  const { pages, problems } = readStore(store);
   assert.deepEqual(problems, []);
+  assert.deepEqual(readStore(real, false).problems, [], 'before the screenshots are drawn');
   assert.deepEqual(Object.keys(pages), ['en-US', 'nl-NL']);
   for (const { images } of Object.values(pages)) {
     assert.deepEqual(Object.keys(images), ['icon', 'featureGraphic', 'phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']);
@@ -52,7 +56,7 @@ test('the real store page follows all rules, in both languages', () => {
     // The owner presents Draf for phones only.
     assert.deepEqual([images.sevenInchScreenshots, images.tenInchScreenshots], [[], []]);
   }
-});
+}));
 
 test('refuses each wrong image, and names it', () => {
   const MB = 1024 * 1024;
@@ -148,45 +152,30 @@ test('a version from before the store page has no notes to compare with', () => 
 }));
 
 test('the comment tells what was added, changed and removed', () => inCopy(({ root, store, write, remove }) => {
-  const { commit } = gitIn(root);
-  const base = commit();
+  const before = join(root, 'before');
+  cpSync(store, before, { recursive: true });
+  const text = () => commentText(changesBetween(before, store), readStore(store).pages, 'https://x/artifact');
+  write('nl-NL/release-notes.txt', 'Nieuw.');
+  assert.match(text(), /no changes to the store page/);
   write('icon.png', png(512, 512));
   write('en-US/phone/7-new one.png', png(1080, 1920));
   remove('nl-NL/phone/6-stats.png');
   write('nl-NL/short-description.txt', 'Anders.');
-  write('nl-NL/release-notes.txt', 'Nieuw.');
-  writeFileSync(join(root, 'other.txt'), 'Not on the store page.');
-  commit();
-  const { pages } = readStore(store);
-  const text = commentText(changesSince(base, root), pages, { before: 'https://x/old', after: 'https://x/new' });
-  assert.ok(text.startsWith(MARK));
-  assert.match(text, /\*\*Google Play:\*\* 3 images and 1 text of the store page/);
-  assert.deepEqual(text.split('\n').filter((line) => line.startsWith('- ')), [
-    '- Added: [phone, English, `7-new one.png`](https://x/new/src/store/en-US/phone/7-new%20one.png)',
-    '- Changed: [icon](https://x/new/src/store/icon.png)',
-    '- Removed: [phone, Dutch, `6-stats.png`](https://x/old/src/store/nl-NL/phone/6-stats.png)',
-    '- Changed: [short description, Dutch](https://x/new/src/store/nl-NL/short-description.txt)',
+  assert.ok(text().startsWith(MARK));
+  assert.match(text(), /\*\*Google Play:\*\* 3 images and 1 text of the store page/);
+  assert.deepEqual(text().split('\n').filter((line) => line.startsWith('- ')), [
+    '- Added: phone, English, `7-new one.png`', '- Changed: icon', '- Removed: phone, Dutch, `6-stats.png`', '- Changed: short description, Dutch',
   ]);
-  assert.ok(text.includes('<nl-NL>\nNieuw.\n</nl-NL>'));
-}));
-
-test('the comment says so when only the release notes changed', () => inCopy(({ root, store, write }) => {
-  const { commit } = gitIn(root);
-  const base = commit();
-  write('en-US/release-notes.txt', 'New.');
-  commit();
-  const text = commentText(changesSince(base, root), readStore(store).pages, { before: '', after: '' });
-  assert.match(text, /no changes to the store page/);
-  assert.doesNotMatch(text, /approval/);
-  assert.ok(text.includes('<en-US>\nNew.\n</en-US>\n<nl-NL>'));
+  assert.match(text(), /\[Download the store page\]\(https:\/\/x\/artifact\)/);
+  assert.ok(text().includes('<nl-NL>\nNieuw.\n</nl-NL>'));
 }));
 
 test('the notes have the format of the Play Console', () => {
   assert.equal(taggedNotes({ 'en-US': { releaseNotes: 'A\nB' }, 'nl-NL': { releaseNotes: 'C' } }), '<en-US>\nA\nB\n</en-US>\n<nl-NL>\nC\n</nl-NL>');
 });
 
-const command = (root, name) =>
-  spawnSync(process.execPath, [fileURLToPath(new URL('store.mjs', import.meta.url)), name], { cwd: root, encoding: 'utf8' });
+const command = (root, ...args) =>
+  spawnSync(process.execPath, [fileURLToPath(new URL('store.mjs', import.meta.url)), ...args], { cwd: root, encoding: 'utf8' });
 
 test('only the check of a release refuses old notes', () => inCopy(({ root, write, remove }) => {
   const { git, commit } = gitIn(root);
@@ -195,7 +184,8 @@ test('only the check of a release refuses old notes', () => inCopy(({ root, writ
   const { status, stderr } = command(root, 'check-release');
   assert.equal(status, 1);
   assert.match(stderr, /en-US\/release-notes\.txt is the same as in v1\.3\.7.*\n- nl-NL\/release-notes\.txt is the same/);
-  assert.equal(command(root, 'check').status, 0);
+  assert.equal(command(root, 'check', FOLDER).status, 0);
+  remove('en-US/phone');
   write('en-US/release-notes.txt', 'New.');
   write('nl-NL/release-notes.txt', 'Nieuw.');
   assert.equal(command(root, 'check-release').status, 0);
@@ -204,7 +194,7 @@ test('only the check of a release refuses old notes', () => inCopy(({ root, writ
 }));
 
 test('the command fails with every problem', () => inCopy(({ root, remove }) => {
-  const run = () => command(root, 'check');
+  const run = () => command(root, 'check', FOLDER);
   assert.equal(run().status, 0);
   remove('icon.png');
   remove('en-US/title.txt');

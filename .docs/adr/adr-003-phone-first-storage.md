@@ -5,7 +5,8 @@
   [ADR 008](adr-008-shared-runs-on-azure.md), local backups changed by
   [ADR 009](adr-009-optional-backup-password.md), cloud backup changed by
   [ADR 010](adr-010-cloud-backup-with-one-password.md), what a shared run contains changed by
-  [ADR 012](adr-012-runner-chooses-what-is-shared.md)
+  [ADR 012](adr-012-runner-chooses-what-is-shared.md), shared runs ended by
+  [ADR 017](adr-017-cloud-api-without-shared-runs.md)
 - **Decision date:** 2026-12-24
 - **Record date:** 2026-12-24
 

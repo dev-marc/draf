@@ -9,7 +9,7 @@ import { Switch } from './Switch';
 import { Body, Label } from './Text';
 import { colors, space } from './tokens';
 
-function Distances({ chosen, onChoose, disabled }: { chosen: number; onChoose: (metres: number) => void; disabled: boolean }) {
+function Distances({ chosen, onChoose }: { chosen: number; onChoose: (metres: number) => void }) {
   const { t, i18n } = useTranslation();
   return (
     <>
@@ -23,8 +23,7 @@ function Distances({ chosen, onChoose, disabled }: { chosen: number; onChoose: (
               key={metres}
               accessibilityRole="radio"
               accessibilityLabel={t('share.metres', { value })}
-              accessibilityState={{ checked: isChosen, disabled }}
-              disabled={disabled}
+              accessibilityState={{ checked: isChosen }}
               onPress={() => onChoose(metres)}
               style={[styles.choice, isChosen && styles.chosen]}
             >
@@ -50,25 +49,22 @@ export type PanelOptions = {
   hasDescription: boolean;
 };
 
-/** `text` says where the runner chooses this for. */
-type Props = PanelOptions & { text: string; disabled?: boolean };
-
 /** Everything that the runner can choose. */
 export function SharePanel({
-  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription, text, disabled = false,
-}: Props) {
+  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription,
+}: PanelOptions) {
   const { t } = useTranslation();
   const nameOfPart = (part: SharePart) =>
     t(rulesOf(type).usesSpeed && (part === 'moving' || part === 'total') ? `share.speedParts.${part}` : `share.parts.${part}`);
   return (
     <Card>
       <Label accessibilityRole="header">{t('share.what')}</Label>
-      <Muted small>{text}</Muted>
-      <Switch title={t('share.trim')} on={trims} onChange={onTrims} disabled={disabled} />
+      <Muted small>{t('image.what')}</Muted>
+      <Switch title={t('share.trim')} on={trims} onChange={onTrims} />
       {trims ? (
         <>
           <Muted small>{t('share.trimText')}</Muted>
-          <Distances chosen={metres} onChoose={onMetres} disabled={disabled} />
+          <Distances chosen={metres} onChoose={onMetres} />
         </>
       ) : (
         <Body style={styles.warning} accessibilityLiveRegion="polite">{t('share.untrimmed')}</Body>
@@ -79,8 +75,7 @@ export function SharePanel({
           return (
             <View key={part} style={styles.part}>
               <Switch
-                title={nameOfPart(part)} on={choices[part]} onChange={(on) => onChange(part, on)}
-                disabled={disabled || isLast}
+                title={nameOfPart(part)} on={choices[part]} onChange={(on) => onChange(part, on)} disabled={isLast}
               />
               {isLast && <Muted small>{t('share.last')}</Muted>}
             </View>

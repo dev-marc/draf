@@ -1,27 +1,23 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { openActivity, type Activity } from '../core/activity';
 import { rulesOf, type ActivityType } from '../core/activityType';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
-import type { ActiveShare } from '../core/ports';
 import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
-import { sharer } from '../platform/sharing';
-import { ActivityBar, type ShareAs } from './ActivityBar';
+import { ActivityBar } from './ActivityBar';
 import { ElevationChart, PaceChart, SpeedChart } from './Chart';
 import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
 import { TypeIcon } from './Icon';
 import { ImageScreen } from './ImageScreen';
-import { LinkScreen } from './LinkScreen';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { useRate } from './rate';
 import { RouteCard } from './RouteCard';
-import { ShareCard } from './ShareCard';
 import { SplitsCard } from './SplitsCard';
 import { Stat } from './Stat';
 import { Body } from './Text';
@@ -76,16 +72,6 @@ function Details({ type, analysis, ...map }: DetailsProps) {
   );
 }
 
-/** Draws again when something about shared runs changed. */
-function useActiveShare(runId: string): ActiveShare | null {
-  useSyncExternalStore(sharer.subscribe, sharer.changes);
-  try {
-    return store.activeShare(runId, Date.now());
-  } catch {
-    return null;
-  }
-}
-
 function load(run: RunSummary): Activity {
   try {
     const activity = openActivity(store, run.id);
@@ -107,11 +93,10 @@ type Props = {
 export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Props) {
   const { t, i18n } = useTranslation();
   const [activity, setActivity] = useState<Activity | null>(null);
-  const share = useActiveShare(run.id);
-  const [sharing, setSharing] = useState<ShareAs | null>(null);
-  /** Does not change the setting, and stays when a share screen was open. */
+  const [sharing, setSharing] = useState(false);
+  /** Does not change the setting, and stays when the image view was open. */
   const [showsMap, setShowsMap] = useState(mapSetting);
-  const closeShare = useCallback(() => setSharing(null), []);
+  const closeShare = useCallback(() => setSharing(false), []);
 
   useEffect(() => {
     // After the first drawing, so that the page opens at once.
@@ -130,19 +115,10 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
   const current: Activity = activity ?? { run, analysis: null, failed: false };
   const { run: shown, analysis } = current;
 
-  function openShare(as: ShareAs): void {
-    sharer.forgetFailure(run.id);
-    setSharing(as);
-  }
-
-  if (sharing && analysis) {
-    const props = { run: shown, analysis, onClose: closeShare, bottomInset };
-    return sharing === 'image' ? <ImageScreen {...props} /> : <LinkScreen {...props} share={share} />;
-  }
+  if (sharing && analysis) return <ImageScreen run={shown} analysis={analysis} onClose={closeShare} bottomInset={bottomInset} />;
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <ActivityBar activity={current} canShare={analysis !== null} onEdited={setActivity} onShare={openShare} onDeleted={onClose} />
-      {analysis && !share && sharer.hasFailed(run.id) && <Notice error texts={[t('share.failed')]} />}
+      <ActivityBar activity={current} canShare={analysis !== null} onEdited={setActivity} onShare={() => setSharing(true)} onDeleted={onClose} />
       <Page
         title={nameOf(shown)}
         icon={
@@ -170,7 +146,6 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
             onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
           />
         )}
-        {share && <ShareCard key={share.id} runId={run.id} share={share} />}
       </Page>
     </ScrollView>
   );

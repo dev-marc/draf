@@ -1,0 +1,83 @@
+# Tests and builds the Cloud API, in src/functions/ and src/cloud/. Publishes nothing. publish-cloud-api.yml and
+# integration-test-cloud-api.yml call this and use the result. See src/functions/README.md.
+name: Build Cloud API
+
+on:
+  pull_request:
+    branches: [main, 'v*/main']
+    paths-ignore: # The same in all workflows for the app, the store and the API. These may go to main without a version.
+      - '**.md'
+      - .docs/**
+      - src/site/**
+      - scripts/site.test.mjs
+      - scripts/build-site.mjs
+      - .github/ISSUE_TEMPLATE/**
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  build:
+    name: Test and build the API
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    services:
+      storage:
+        image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+        ports: ['10000:10000']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Test and build the API
+        working-directory: src/functions
+        run: |
+          dotnet restore Draf.Api --locked-mode
+          dotnet restore Draf.Api.Tests --locked-mode
+          dotnet run --no-restore --project Draf.Api.Tests
+          dotnet publish Draf.Api -c Release -o "$RUNNER_TEMP/cloud/api"
+      - name: Collect what is published
+        run: |
+          node --test scripts/check-cloud.test.mjs
+          cp -R src/cloud "$RUNNER_TEMP/cloud/front"
+          node scripts/cloud-sbom.mjs src/functions/Draf.Api/packages.lock.json > "$RUNNER_TEMP/cloud/sbom.cdx.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cloud
+          path: ${{ runner.temp }}/cloud
+          include-hidden-files: true # The API has a folder .azurefunctions.
+          if-no-files-found: error
+          retention-days: 7
+
+  # A serious vulnerability stops publishing, like for the app.
+  packages:
+    name: Check packages for vulnerabilities
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cloud
+          path: ${{ runner.temp }}/cloud
+      - id: security
+        uses: ./.github/actions/security-report
+        with:
+          sbom: ${{ runner.temp }}/cloud/sbom.cdx.json
+      - name: Check whether a finding stops publishing
+        env:
+          FOLDER: ${{ steps.security.outputs.folder }}
+        run: node scripts/security.mjs packages "$FOLDER/osv.json" "$FOLDER/sbom.cdx.json"

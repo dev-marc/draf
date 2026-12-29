@@ -1,0 +1,324 @@
+# Publishes a version after its branch is merged to main: signs the app, makes the GitHub release, and sends the app and what changed
+# on the store page to Google Play. The app goes to the closed test (alpha). Only the owner moves it to production, in the Play Console.
+# See docker/android-build/README.md, and ADR 011, 015 and 016 in .docs/adr/.
+#
+# The keys are secrets of the GitHub environment "Google Play Store", which accepts only main. Never make them secrets of the
+# repository: pull requests could then read them.
+#
+# Do not rename this file without raising the number in build-android-app.yml: the build number uses its run number.
+name: Publish Play Store (alpha)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Publishes the version that was merged last, if that failed. See the build guide.
+
+permissions: {}
+
+# No concurrency for the whole workflow: GitHub keeps only one waiting run, so a merge of only documentation would replace a version that
+# waits, and publish nothing. The jobs that send something wait for each other instead.
+
+jobs:
+  version:
+    name: Find the version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      head: ${{ steps.version.outputs.head }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # A version must be newer than all tags.
+      - id: version
+        uses: ./.github/actions/merged-version
+      - if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: node scripts/version.mjs release "$VERSION"
+
+  security:
+    name: Wait for the code scan
+    needs: version
+    if: needs.version.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/wait-for-code-scan
+
+  build:
+    name: Build
+    needs: version
+    if: needs.version.outputs.version != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-android-app.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  images:
+    name: Get the store images
+    needs: version
+    if: needs.version.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      # What the owner saw in the pull request. Only the images: everything else comes from main.
+      - name: Take the images of the pull request, or draw them again
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ needs.version.outputs.head }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=play-store-assets&per_page=100" --jq "
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_sha == \"$HEAD\" and .workflow_run.head_repository_id == .workflow_run.repository_id)]
+            | sort_by(.created_at) | last | .id // empty")
+          if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/store.zip"; then
+            cp -R src/store "$RUNNER_TEMP/store"
+            unzip -q "$RUNNER_TEMP/store.zip" '*/phone/*.png' -d "$RUNNER_TEMP/store"
+          else
+            echo "::notice::The images of the pull request are gone, so they are drawn again."
+            node scripts/store-images.mjs "$RUNNER_TEMP/store"
+          fi
+          node scripts/store.mjs check "$RUNNER_TEMP/store"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: store-page
+          path: ${{ runner.temp }}/store
+          if-no-files-found: error
+          retention-days: 90
+
+  # A clean machine: nothing from npm or Gradle ran here.
+  sign:
+    name: Sign the app
+    needs: [version, build, security]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    environment: Google Play Store
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-tools
+        with:
+          for: sign
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-not-signed
+          path: ${{ runner.temp }}/staging
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-sbom
+          path: ${{ runner.temp }}/sbom
+      - name: Sign and check, without network
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.ANDROID_SIGNING_PASSWORD }}
+          EXPECTED_VERSION: ${{ needs.version.outputs.version }}
+          EXPECTED_BUILD: ${{ needs.build.outputs.build }}
+          STAGING: ${{ runner.temp }}/staging
+          OUT: ${{ runner.temp }}/out
+        run: |
+          if [ -z "$SIGNING_KEY" ] || [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::Add ANDROID_SIGNING_KEY and ANDROID_SIGNING_PASSWORD to the environment Google Play Store. See docker/android-build/README.md."
+            exit 1
+          fi
+          umask 077
+          SIGNING=$(mktemp -d)
+          trap 'rm -rf "$SIGNING"' EXIT
+          printf '%s' "$SIGNING_KEY" | tr -d '\r\n' | base64 -d > "$SIGNING/draf-release.p12"
+          printf '%s' "$SIGNING_PASSWORD" | tr -d '\r\n' > "$SIGNING/password.txt"
+          unset SIGNING_KEY SIGNING_PASSWORD
+          mkdir "$OUT"
+          EXPECTED_CERT=$(tr -d '\r\n' < docker/android-build/signing-certificate.sha256)
+          export SIGNING EXPECTED_CERT
+          bash docker/android-build/without-network.sh bash docker/android-build/sign.sh
+          mkdir "$RUNNER_TEMP/apk"
+          cd "$RUNNER_TEMP/apk"
+          mv "$OUT/draf.apk" "draf-$VERSION.apk"
+          mv "$OUT/draf.aab" "draf-$VERSION.aab"
+          mv "$RUNNER_TEMP/sbom/sbom.cdx.json" "draf-$VERSION.cdx.json"
+          for file in "draf-$VERSION.apk" "draf-$VERSION.aab"; do sha256sum "$file" > "$file.sha256"; done
+          echo "**Draf $VERSION**, build $EXPECTED_BUILD" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-signed
+          path: ${{ runner.temp }}/apk/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish the release on GitHub
+    needs: [version, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-signed
+          path: ${{ runner.temp }}/apk
+      - id: files
+        run: |
+          cd "$RUNNER_TEMP/apk"
+          sha256sum --check --strict "draf-$VERSION.apk.sha256" "draf-$VERSION.aab.sha256"
+          for type in apk aab; do echo "$type=$RUNNER_TEMP/apk/draf-$VERSION.$type" >> "$GITHUB_OUTPUT"; done
+          echo "sbom=$RUNNER_TEMP/apk/draf-$VERSION.cdx.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            ${{ steps.files.outputs.apk }}
+            ${{ steps.files.outputs.aab }}
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.files.outputs.apk }}
+          sbom-path: ${{ steps.files.outputs.sbom }}
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # This job can run long after the build, when someone runs it again.
+          node scripts/version.mjs release "$VERSION"
+          cd "$RUNNER_TEMP/apk"
+          gh release create "v$VERSION" "draf-$VERSION.apk" "draf-$VERSION.apk.sha256" "draf-$VERSION.aab" "draf-$VERSION.cdx.json" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Draf $VERSION" --generate-notes --latest
+          # The website reads the latest release, so wait until GitHub reports this one.
+          for _ in {1..12}; do
+            if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v$VERSION" ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::GitHub does not report v$VERSION as the latest release yet. Run the workflow Publish Project Website by hand."
+          exit 1
+
+  # If this fails, the release stays. Run only this job again: see the build guide.
+  play:
+    name: Send to closed testers
+    needs: [version, build, release, images]
+    if: ${{ !cancelled() && needs.release.result == 'success' }} # Also without images: the testers then get the app only.
+    concurrency: &google # Google accepts one change at a time.
+      group: google-play
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    environment:
+      name: Google Play Store
+      url: ${{ steps.play.outputs.version && format('https://github.com/{0}/releases/tag/v{1}', github.repository, steps.play.outputs.version) }} # The badge in the README reads this.
+    outputs:
+      version: ${{ steps.play.outputs.version }}
+      store: ${{ steps.play.outputs.store }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-signed
+          path: ${{ runner.temp }}/apk
+      - if: needs.images.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: store-page
+          path: ${{ runner.temp }}/store
+      - name: Put the app in the closed test, and what changed on the store page
+        id: play
+        env:
+          GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
+          BUILD: ${{ needs.build.outputs.build }}
+        run: |
+          (cd "$RUNNER_TEMP/apk" && sha256sum --check --strict "draf-$VERSION.aab.sha256")
+          store="$RUNNER_TEMP/store"
+          if [ ! -d "$store" ]; then store=src/store; fi
+          node scripts/google-play.mjs release "$RUNNER_TEMP/apk/draf-$VERSION.aab" "$BUILD" "$VERSION" "$store"
+
+  # Only when the job before could not send the store page. It turns the workflow red until it works.
+  store:
+    name: Send the store page again
+    needs: [play, images]
+    if: ${{ !cancelled() && needs.play.outputs.store == 'failed' }}
+    concurrency: *google
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    environment: Google Play Store
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: store-page
+          path: ${{ runner.temp }}/store
+      - env:
+          GOOGLE_PLAY_KEY: ${{ secrets.GOOGLE_PLAY_KEY }}
+        run: node scripts/google-play.mjs store "$RUNNER_TEMP/store"
+
+  website:
+    name: Update the website
+    needs: [release, play]
+    if: ${{ !cancelled() && needs.release.result == 'success' }} # Also when Google Play refuses the version.
+    permissions:
+      contents: read
+      deployments: read
+      pages: write
+      pull-requests: read
+      id-token: write
+    uses: ./.github/workflows/publish-project-website.yml
+    with:
+      is-release: true
+      closed-test: ${{ needs.play.outputs.version }}
+
+  clean-up:
+    name: Delete old releases
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Delete all but the newest releases, but keep their tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          releases=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName')
+          expired=$(node scripts/version.mjs expired <<<"$releases")
+          for tag in $expired; do gh release delete "$tag" --yes; done

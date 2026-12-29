@@ -9,14 +9,14 @@ export type Route = {
   finish: [number, number];
 };
 
-/** Equirectangular projection fitted into a square box, north up. Parts of one route fit together with the same `frame`. */
-export function projectRoute(points: RoutePoint[], size = 1000, pad = 40, frame = points): Route | null {
+/** Equirectangular projection fitted into a square box, north up. */
+export function projectRoute(points: RoutePoint[], size = 1000, pad = 40): Route | null {
   if (points.length < 2) return null;
   let latSum = 0;
-  for (const p of frame) latSum += p.lat;
-  const k = Math.cos(((latSum / frame.length) * Math.PI) / 180);
+  for (const p of points) latSum += p.lat;
+  const k = Math.cos(((latSum / points.length) * Math.PI) / 180);
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for (const p of frame) {
+  for (const p of points) {
     minX = Math.min(minX, p.lon * k);
     maxX = Math.max(maxX, p.lon * k);
     minY = Math.min(minY, -p.lat);

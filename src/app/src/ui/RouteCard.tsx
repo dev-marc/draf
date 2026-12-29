@@ -26,7 +26,7 @@ export function RouteCard({ points, showsMap, onShowOnce, onMapSettings }: Props
   return (
     <Card>
       <Label accessibilityRole="header">{t('route.title')}</Label>
-      <RouteFrame map={map} points={points} visible={points} mapLabel={t('route.mapAlt')}>
+      <RouteFrame map={map} points={points} mapLabel={t('route.mapAlt')}>
         <RouteLine route={route} label={t('route.alt')} />
       </RouteFrame>
       <RouteLegend />

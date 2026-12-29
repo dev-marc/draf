@@ -3,11 +3,14 @@ using Microsoft.Extensions.Configuration;
 
 namespace Draf.Api;
 
-/// <summary>The settings of the cloud backup. See infra/share.bicep.</summary>
+/// <summary>The settings of the cloud backup. See infra/cloud.bicep.</summary>
 public sealed record BackupOptions
 {
-    /// <summary>Connection string of the storage account, the same as for shared runs.</summary>
+    /// <summary>Connection string of the storage account.</summary>
     public string? Storage { get; init; }
+
+    /// <summary>How many addresses Azure itself adds to X-Forwarded-For after the address of the sender.</summary>
+    public int TrustedProxies { get; init; }
 
     /// <summary>Whether new backups and runs are accepted. Restoring and deleting always keep working.</summary>
     public bool Enabled { get; init; }
@@ -27,14 +30,15 @@ public sealed record BackupOptions
     /// <summary>How long one request may spend on the clean-up.</summary>
     public TimeSpan CleanUpTime { get; init; } = TimeSpan.FromSeconds(5);
 
-    /// <summary>Null when the Azure template was not run yet for the cloud backup.</summary>
+    /// <summary>Null when the Azure template was not run yet, and in a trial, which has no settings.</summary>
     public static BackupOptions? From(IConfiguration settings)
     {
-        if (string.IsNullOrWhiteSpace(settings["BACKUP_ENABLED"]) || string.IsNullOrWhiteSpace(settings["SHARE_STORAGE"])) return null;
+        if (string.IsNullOrWhiteSpace(settings["BACKUP_ENABLED"]) || string.IsNullOrWhiteSpace(settings["CLOUD_STORAGE"])) return null;
         var defaults = new BackupOptions();
         return new BackupOptions
         {
-            Storage = settings["SHARE_STORAGE"],
+            Storage = settings["CLOUD_STORAGE"],
+            TrustedProxies = Number("CLOUD_TRUSTED_PROXIES", defaults.TrustedProxies),
             // Anything but "true" stops uploads, also a typing mistake.
             Enabled = string.Equals(settings["BACKUP_ENABLED"]?.Trim(), "true", StringComparison.OrdinalIgnoreCase),
             MaxNewPerDayPerAddress = Number("BACKUP_MAX_NEW_PER_ADDRESS", defaults.MaxNewPerDayPerAddress),

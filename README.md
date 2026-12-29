@@ -1,11 +1,10 @@
 # Draf
 
-[![Publish Android App to Project Website/Google Play Store (closed test)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-android-app.yml)
+[![Publish Play Store (alpha)](https://github.com/dev-marc/draf/actions/workflows/publish-play-store-alpha.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/publish-play-store-alpha.yml)
 [![Security Scan Code](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/actions/workflows/security-scan-code.yml)
 [![Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
 [![Google Play closed test](https://draf.run/badges/closed-test.svg)](https://play.google.com/apps/testing/run.draf.app)
-![Google Play production](https://draf.run/badges/production.svg)
 
 Draf is a privacy-first activity tracker. It records road running, trailrunning, bootcamp, walking,
 cycling, mountainbiking and outdoor swimming with GPS on an Android phone and keeps it there. This page is about the code. What the
@@ -35,21 +34,22 @@ in kilometres. The values are in [`activityType.ts`](src/app/src/core/activityTy
 | Part | What it is |
 |---|---|
 | [`src/app/`](src/app/README.md) | The Android app, in React Native and Expo |
-| [`src/app/src/core/analysis/`](src/app/src/core/analysis/) | The analysis of activities in TypeScript, shared by the app and the web pages |
-| [`src/web/`](src/web/README.md) | In React and Vite: a test dashboard for GPX files, and the pages of shared activities on `share.draf.run` |
-| [`src/functions/`](src/functions/README.md) | The .NET 10 API on Azure Functions that keeps shared activities and encrypted cloud backups |
-| [`src/store/`](src/store/) | The page of Draf in Google Play: images, texts and release notes, in English and Dutch |
-| [`src/site/`](src/site/) | The website `draf.run`, in plain HTML and CSS, in English and Dutch |
+| [`src/app/src/core/analysis/`](src/app/src/core/analysis/) | The analysis of activities in TypeScript, shared by the app and the test dashboard |
+| [`src/web/`](src/web/README.md) | A test dashboard for GPX files, in React and Vite. It runs only on your own computer |
+| [`src/functions/`](src/functions/README.md) | The Cloud API on `cloud.draf.run`, in .NET 10 on Azure Functions. It keeps the encrypted cloud backups |
+| [`src/cloud/`](src/cloud/) | What Azure needs around the Cloud API: security headers, and a page that leads to `draf.run` |
+| [`src/store/`](src/store/) | The page of Draf in Google Play: texts, release notes, icon and banner, in English and Dutch |
+| [`src/store-images/`](src/store-images/) | The phone screens for Google Play, as HTML |
+| [`src/site/`](src/site/) | The Project Website `draf.run`, in plain HTML and CSS, in English and Dutch |
 | [`infra/`](infra/README.md) | The Azure template, and how to set it up |
 
-The test dashboard runs only on your own computer. Later, it is also for managing the platform and for
-debugging activities that people choose to send. It never gives access to other activities.
+Later, the test dashboard is also for managing the platform and for debugging activities that people choose to send. It never gives access to other activities.
 
 ## Security checks
 
 - **Security Scan Code:** CodeQL checks the code of Draf for common mistakes.
-- **Security Scan Packages:** OSV-Scanner checks the packages in the app for known vulnerabilities, before
-  each release and every week.
+- **Security Scan Packages:** OSV-Scanner checks the packages in the app and the Cloud API for known vulnerabilities, in every
+  pull request, before each release and every week.
 - **What is in the app:** every [release](https://github.com/dev-marc/draf/releases) from now on
   has the full list (SBOM), and a signed statement that GitHub built the APK from this code.
 
@@ -73,15 +73,15 @@ Found a problem? See the [security policy](SECURITY.md).
 **Android app:** see the [app guide](src/app/README.md) for development, and the
 [build guide](docker/android-build/README.md) for building, signing and releasing the app, also for Google Play.
 
-**Releases:** merging a change to the app publishes a new version by itself. Every pull
-request that changes the app has an APK to test. Versions count on by themselves: `1.2.0`, `1.2.1` and so
-on. For a larger step, change `SERIES` in [`scripts/version.mjs`](scripts/version.mjs).
+**Branches:** each version has its own branch, such as `v1.4.0/main`. Features branch from it as `v1.4.0/<feature>` and go back
+to it with a pull request. Merging `v1.4.0/main` to `main` publishes version 1.4.0. Only documentation and the Project Website may go
+straight to `main`. [ADR 016](.docs/adr/adr-016-one-branch-per-version.md) has the reasons.
 
-**Website:** open `src/site/index.html` or `src/site/nl/index.html` in a browser. Texts such as `{{VERSION}}` are
+**Project Website:** open `src/site/index.html` or `src/site/nl/index.html` in a browser. Texts such as `{{VERSION}}` are
 filled in from the latest release when the site is published. Check it with
-`node --test scripts/site.test.mjs`, which also compares the two languages. Changes on `main` are published automatically.
+`node --test scripts/site.test.mjs`, which also compares the two languages.
 
-**Test dashboard and API:** run this in the repository root:
+**Test dashboard:** run this in the repository root:
 
 ```sh
 docker compose up --build
@@ -89,7 +89,35 @@ docker compose up --build
 
 Then open http://127.0.0.1:5173.
 
-Stop the stack with `Ctrl+C`, then run `docker compose down`.
+Stop the stack with `Ctrl+C`, then run `docker compose down`. The [guide of the Cloud API](src/functions/README.md) tells how to run that.
+
+## Workflows
+
+Nothing is published until a pull request to `main` is merged.
+
+| Workflow | When | What it does |
+|---|---|---|
+| **Build Android App** | Pull request to a version branch or to `main` | Runs the unit tests and builds "Draf PR", a test app next to the real Draf |
+| **Build Play Store Assets** | Pull request to a version branch or to `main` | Draws the store images, checks them and the texts, and shows what changes |
+| **Build Cloud API** | Pull request to a version branch or to `main` | Tests and builds the API |
+| **Test Project Website** | Every pull request | Tests the pages |
+| **Security Scan Code** | Every pull request, every merge to `main`, weekly | Checks the code of Draf |
+| **Security Scan Packages** | Every pull request, every merge to `main`, weekly | Checks packages from others, and tests the scripts |
+| **Integration Test Cloud API** | While the pull request to `main` is open | Makes, fills, restores and deletes a backup with simulated storage, and tries the version in Azure |
+| **Publish Play Store (alpha)** | After merging a version to `main` | Builds and signs the app, makes the GitHub release, and sends the app and the changed store texts and images to Google |
+| **Publish Cloud API** | After merging a version to `main` | Publishes the API, and checks that it answers |
+| **Publish Project Website** | After merging a version to `main`, once the GitHub release is there. Also after merging changes of the website to `main` | Publishes the website |
+
+A pull request with only documentation or changes of the Project Website skips the workflows for the app, the store and the API. The three
+publishing workflows can also be started by hand on `main`, for example after a failure.
+
+## Deployments
+
+| Deployment | When | Where |
+|---|---|---|
+| **Google Play Store** | After merging a version to `main` | The closed test (alpha) and the store page. The owner moves a version to production in the Play Console |
+| **Project Website** | After merging a version, or changes of the website, to `main` | [draf.run](https://draf.run/) |
+| **Cloud API** | After merging a version to `main` | `cloud.draf.run` |
 
 ## Documentation
 

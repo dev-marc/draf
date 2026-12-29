@@ -40,12 +40,15 @@ flowchart LR
 6. **Agent review and agent test**: separate agents check the work. The tester joins only
    for new features and risky changes. Rejected work goes back to the build, at most two
    times; after that the owner decides.
-7. **PR review**: the owner reads the pull request with its QA report, and merges it or asks
+7. **PR review**: the owner reads the pull request with its QA report, tries the test app Draf PR, and merges it or asks
    for changes. Changed code is checked again.
+
+Features are merged into the branch of a version, such as `v1.4.0/main`. Merging that branch to `main` publishes the version.
+See [Branches](../workflows/ai-sdlc.md#branches).
 
 ## Other routes
 
-Changes to only documentation or interface wording skip the questions, the intent and the
+Changes to only documentation or wording skip the questions, the intent and the
 QA report:
 
 ```mermaid

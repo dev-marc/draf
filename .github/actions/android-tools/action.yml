@@ -1,0 +1,29 @@
+# Installs the Android SDK on GitHub's machine, without Docker. The versions are in docker/android-build/install-sdk.sh, which the
+# Docker image for a PC also uses. The checkout must come first.
+name: Android tools
+description: Installs Java and the parts of the Android SDK that Draf needs
+
+inputs:
+  for:
+    description: build for everything, or sign for only what signing needs
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: 17
+    - shell: bash
+      env:
+        FOR: ${{ inputs.for }}
+      run: |
+        # Not the SDK that is already on the machine: that one changes without notice.
+        export ANDROID_HOME="$RUNNER_TEMP/android-sdk" BUILD_TOOLS=37.0.0
+        bash docker/android-build/install-sdk.sh "$FOR"
+        {
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+          echo "BUILD_TOOLS=$BUILD_TOOLS"
+        } >> "$GITHUB_ENV"

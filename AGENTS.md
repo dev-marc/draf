@@ -13,7 +13,12 @@ For every requested repository change, follow
    features and risky changes, with at most two fix attempts.
 4. Open a pull request with a QA report. Only the owner merges.
 
-Changes to only documentation or interface wording go straight to a pull request. This
+Each version has a branch, such as `v1.4.0/main`. Work on `v1.4.0/<feature>` and open the pull
+request to `v1.4.0/main`. Merging that branch to `main` publishes the version. If there is no branch for the next version, ask the
+owner for its number. When a screen of the app changes, also change it in `src/store-images/`.
+
+Changes to only documentation or the Project Website (`src/site/`) go straight to a pull request to `main`. Changes to only the
+wording of the app go straight to a pull request to the version branch. This
 does not apply to agents, skills or workflow rules, including this file: those follow
 all steps.
 

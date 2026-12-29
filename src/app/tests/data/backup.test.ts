@@ -7,7 +7,7 @@ import { MANIFEST, openBackup, restoreBackup, writeBackup, type BackupErrorCode 
 import { writeGpx } from '../../src/core/gpx';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import { FakeZip } from '../support/fakeZip';
-import { fixAt, newRun, T0 } from '../support/fixtures';
+import { fixAt, newRun, SHARES_TABLE, T0 } from '../support/fixtures';
 import { openDb, type TestDb } from '../support/nodeSqlite';
 
 const HOUR = 3_600_000;
@@ -254,18 +254,18 @@ it('updates a database of version 1.0 and keeps its runs', () => {
   const { db, store } = phone();
   addRun(store, 1);
   const before = all(store);
-  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE shares; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1');
+  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; DROP TABLE trim_extras; ALTER TABLE runs DROP COLUMN backed_up; ALTER TABLE runs DROP COLUMN analyzed; DROP TABLE restoring; DROP TABLE settings; PRAGMA user_version = 1');
   const updated = phone();
   expect(all(updated.store)).toEqual(before);
   expect(updated.store.backupState().missing).toBe(1);
 });
 
-it('updates a database of version 1.0.0 from the store, and keeps its runs, links and settings', () => {
+it('updates a database of version 1.0.0 from the store, and keeps its runs and settings', () => {
   const { db, store } = phone();
   addRun(store, 1);
   store.setLanguage('nl');
   const before = all(store);
-  db.execSync('ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; PRAGMA user_version = 4');
+  db.execSync(`${SHARES_TABLE}; ALTER TABLE runs DROP COLUMN type; ALTER TABLE runs DROP COLUMN description; ALTER TABLE runs DROP COLUMN moving_s; ALTER TABLE runs DROP COLUMN name; DROP TABLE cloud_files; DROP TABLE cloud_backups; PRAGMA user_version = 4`);
   const updated = phone().store;
   expect(all(updated)).toEqual(before);
   expect([updated.language(), updated.backupState().missing, updated.cloudBackups('current')]).toEqual(['nl', 1, []]);

@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +17,6 @@ import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
 import { cloud } from './platform/cloud';
 import { cleanUpShares } from './platform/share';
-import { sharer } from './platform/sharing';
 import { ActivityList } from './ui/ActivityList';
 import { ActivityScreen } from './ui/ActivityScreen';
 import { BackupScreen } from './ui/BackupScreen';
@@ -42,15 +41,6 @@ startLanguage();
 /** Where the runner is, apart from the activities. A reminder opens its page directly. `ready` is after Go and before Start. */
 type OpenPage =
   | 'ready' | 'statistics' | 'settings' | 'exportFromSettings' | 'exportFromList' | 'cloudFromSettings' | 'cloudFromList' | null;
-
-function sharedRuns(): ReadonlySet<string> {
-  try {
-    return new Set(store.sharedRuns(Date.now()));
-  } catch {
-    // Only the icons are missing.
-    return new Set();
-  }
-}
 
 function finishedRun(id: string): RunSummary | null {
   try {
@@ -106,17 +96,12 @@ function Screen() {
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
 
-  const shareChanges = useSyncExternalStore(sharer.subscribe, sharer.changes);
-  const shared = useMemo(sharedRuns, [hasList, opened, shareChanges]);
-
   useEffect(() => {
     // After that, it is known whether a run is still going on.
     void controller.recover().then(cloud.refresh);
     cleanUpShares();
-    sharer.refresh();
     return onAppActive(() => {
       void locationSource.reviveIfNeeded();
-      sharer.refresh();
       cloud.refresh();
       setDismissed(false);
     });
@@ -270,7 +255,6 @@ function Screen() {
           {opened && <ActivityScreen run={opened} onClose={close} onMapSettings={leaveActivity} bottomInset={insets.bottom} />}
           <StatisticsScreen
             runs={runs}
-            shared={shared}
             month={month}
             onMonth={setMonth}
             hidden={opened !== null}
@@ -290,7 +274,6 @@ function Screen() {
           {opened && <ActivityScreen run={opened} onClose={close} onMapSettings={leaveActivity} bottomInset={insets.bottom} />}
           <ActivityList
             runs={runs}
-            shared={shared}
             hidden={opened !== null}
             onOpen={setOpened}
             bottomInset={insets.bottom}

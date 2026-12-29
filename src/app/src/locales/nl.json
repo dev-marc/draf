@@ -51,7 +51,8 @@
     "languageFailed": "Je keuze kon niet worden opgeslagen. Die geldt tot Draf sluit.",
     "lastExport": "Laatste export: {{date}}",
     "noExport": "Nog geen export",
-    "saveFailed": "Je keuze kon niet worden opgeslagen. Controleer je opslagruimte en probeer het opnieuw."
+    "saveFailed": "Je keuze kon niet worden opgeslagen. Controleer je opslagruimte en probeer het opnieuw.",
+    "privacy": "Privacy"
   },
   "onboarding": {
     "step": "Stap {{step}} van {{total}}",
@@ -112,7 +113,6 @@
     "empty": "Nog geen activiteiten.",
     "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per kilometer",
     "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, snelheid {{pace}} kilometer per uur",
-    "shared": "gedeeld",
     "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}",
     "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}",
     "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per 100 meter"
@@ -150,35 +150,15 @@
     "swimming": "Buitenzwemmen"
   },
   "share": {
-    "open": "Activiteit delen",
-    "image": "Afbeelding delen",
-    "link": "Link delen",
-    "linkTitle": "Link",
+    "open": "Delen als afbeelding",
     "trim": "Start en finish verbergen",
     "trimText": "Gebruik dit als je je start en finish verborgen wilt houden. Er gaat aan beide kanten een stuk van de route af, plus een willekeurig extra stuk.",
-    "untrimmed": "Iedereen die de afbeelding ziet of de link heeft, ziet precies waar je startte en eindigde.",
+    "untrimmed": "Iedereen die de afbeelding ziet, ziet precies waar je startte en eindigde.",
     "each": "Meters aan elke kant",
     "metres": "{{value}} meter",
     "tooShort": "Deze route is te kort om start en finish te verbergen. De activiteit wordt zonder route gedeeld.",
-    "previewAlt": "Het deel van je route dat mensen zien, noorden boven",
-    "who": "Iedereen met de link kan deze activiteit zien. Je kunt altijd stoppen met delen. Na 7 dagen werkt de link niet meer en wordt de activiteit daarna van de server van de Draf-ontwikkelaars verwijderd.",
-    "privacy": "Privacy",
-    "creating": "Link maken…",
-    "failed": "Delen werkt nu niet. Controleer je internetverbinding of probeer het later opnieuw.",
-    "title": "Gedeeld",
-    "online": "Deze activiteit staat online tot {{date}}.",
     "send": "Delen",
-    "copy": "Link kopiëren",
-    "copied": "Link gekopieerd",
-    "remove": "Link verwijderen",
-    "removeTitle": "Link verwijderen?",
-    "removeText": "Niemand kan deze link hierna nog openen. De activiteit blijft op je telefoon.",
-    "removeFailed": "De link staat nog online. Controleer je internetverbinding en probeer het opnieuw.",
-    "cancel": "Annuleren",
-    "copyShort": "Kopiëren",
     "what": "Wat je deelt",
-    "whatLink": "Je kiest zelf wat mensen met de link zien. Het type activiteit staat er altijd bij.",
-    "shape": "Anderen zien alleen de vorm van je route, zonder kaart of plaats.",
     "last": "Minstens één cijfer blijft aan.",
     "parts": {
       "date": "Datum",
@@ -205,7 +185,6 @@
     "cancel": "Annuleren",
     "done": "Activiteit verwijderd",
     "failed": "Verwijderen werkt niet. Probeer het opnieuw.",
-    "shared": "De gedeelde link wordt ook verwijderd.",
     "cloud": "Deze activiteit wordt verwijderd van je telefoon en uit je versleutelde cloudback-up. Zonder internet doet Draf dat later.",
     "cloudExport": "Je krijgt hem alleen terug door een export terug te zetten waar hij in staat.",
     "cloudGone": "Hij staat niet in een export, dus je bent hem dan voorgoed kwijt."

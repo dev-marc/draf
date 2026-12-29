@@ -1,21 +1,9 @@
-# API for shared runs and the cloud backup
+# Cloud API
 
-Keeps encrypted runs in Azure Blob Storage: shared runs for 7 days, and cloud backups until about a year
-after the last contact. It runs in the free plan of Azure Static Web Apps; see
-[ADR 008](../../.docs/adr/adr-008-shared-runs-on-azure.md),
-[ADR 010](../../.docs/adr/adr-010-cloud-backup-with-one-password.md) and the
-[Azure guide](../../infra/README.md).
-
-## Shared runs
-
-| Request | Answer |
-|---|---|
-| `PUT /api/runs/{id}` | `201` with `expiresAt`. `400` invalid, `409` exists, `413` above 5 MB, `429` a limit, `503` switched off |
-| `GET /api/runs/{id}` | `200` with the encrypted text, or `404` when it expired, was removed or never existed |
-| `DELETE /api/runs/{id}` | `204`. `403` wrong code, `404` not found |
-
-The app chooses the id and a delete code. It sends the code in the header `X-Draf-Delete-Code` with `PUT`
-and `DELETE`; the server keeps only its hash. The key of the run never reaches the server.
+Keeps encrypted cloud backups in Azure Blob Storage until about a year after the last contact. It is on `cloud.draf.run`, in the free
+plan of Azure Static Web Apps; see [ADR 010](../../.docs/adr/adr-010-cloud-backup-with-one-password.md),
+[ADR 017](../../.docs/adr/adr-017-cloud-api-without-shared-runs.md) and the [Azure guide](../../infra/README.md).
+[`src/cloud/`](../cloud/) has the security headers, and a page that leads visitors to `draf.run`.
 
 ## Encrypted cloud backup
 
@@ -51,5 +39,19 @@ They need Azurite, the storage emulator:
 
 ```sh
 docker run --rm -p 127.0.0.1:10000:10000 mcr.microsoft.com/azure-storage/azurite:3.38.0 azurite-blob --blobHost 0.0.0.0 --skipApiVersionCheck
-dotnet test Draf.slnx
+dotnet run --project Draf.Api.Tests
 ```
+
+To try the whole API on this computer, from the repository root:
+
+```sh
+docker compose --profile cloud up --build cloud-api cloud-storage
+node scripts/check-cloud.mjs http://127.0.0.1:5174
+```
+
+It makes, fills, restores and deletes a backup. The app always uses `cloud.draf.run`, so it cannot back up to this local copy.
+
+## Workflows
+
+`build-cloud-api.yml` tests and builds the API, `integration-test-cloud-api.yml` tries it before a version is merged, and `publish-cloud-api.yml`
+publishes it after the merge. Only `integration-test-cloud-api.yml` writes a backup, and only to simulated storage.

@@ -1,11 +1,12 @@
 // Reads and checks the store page of Google Play in src/store/. See docker/android-build/README.md.
-//   node scripts/store.mjs check           checks the images and texts against Google's rules
-//   node scripts/store.mjs check-release   the same, and that the release notes are not those of the version before
-//   node scripts/store.mjs comment <base>  prints what changed since that commit, for the comment on a pull request
+//   node scripts/store.mjs check <folder>            checks a store page with its drawn images against Google's rules
+//   node scripts/store.mjs check-release             checks src/store/, and that the release notes are not those of the version before
+//   node scripts/store.mjs comment <before> <after>  prints what differs between two store pages, for the comment on a pull request
+// scripts/store-images.mjs draws the screenshots, so src/store/ does not have them.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expired } from './version.mjs';
 
@@ -75,9 +76,9 @@ const clean = (text) => text.replaceAll('\r\n', '\n').trim();
 
 /**
  * The store page, and everything that Google would refuse. For each language: the texts by their field, and `images` with a
- * list for each type of Google Play.
+ * list for each type of Google Play. Without `isDrawn`, the screenshots may be missing.
  */
-export function readStore(folder = FOLDER) {
+export function readStore(folder = FOLDER, isDrawn = true) {
   const problems = [];
   const pages = {};
   const image = (path, problemOf) => {
@@ -115,7 +116,7 @@ export function readStore(folder = FOLDER) {
       const path = `${language}/${device}`;
       const shots = list(join(folder, path)).map(({ name }) => image(`${path}/${name}`, (bytes) => screenshotProblem(rules, bytes)));
       page.images[rules.type] = shots;
-      if (shots.length < rules.least || shots.length > rules.most) {
+      if ((isDrawn && shots.length < rules.least) || shots.length > rules.most) {
         problems.push(`${path} has ${shots.length} screenshots, but must have ${rules.least} to ${rules.most}.`);
       }
     }
@@ -132,7 +133,7 @@ export function oldNotes(cwd = process.cwd()) {
   const [newest] = expired(git(cwd, 'tag', '--list', 'v*').split('\n'), 0);
   // A checkout without tags would otherwise pass without comparing anything.
   if (!newest) throw new Error('There are no version tags to compare the release notes with. Fetch them first.');
-  const { pages } = readStore(join(cwd, FOLDER));
+  const { pages } = readStore(join(cwd, FOLDER), false);
   return Object.keys(LANGUAGES).flatMap((language) => {
     const path = `${FOLDER}/${language}/release-notes.txt`;
     if (git(cwd, 'ls-tree', '--name-only', newest, '--', path) === '') return [];
@@ -152,18 +153,16 @@ function describe(path) {
   return second in TEXTS && second !== 'release-notes.txt' ? { kind: 'text', name: `${TEXTS[second].name}, ${language}` } : null;
 }
 
-const WORDS = { A: 'Added', M: 'Changed', D: 'Removed' };
-
-export function changesSince(base, cwd = process.cwd()) {
-  // -z: names are not quoted. Without renames, a moved image is one removed and one added.
-  const fields = git(cwd, 'diff', '-z', '--name-status', '--no-renames', base, 'HEAD', '--', FOLDER).split('\0');
-  const changes = [];
-  for (let i = 0; i + 1 < fields.length; i += 2) {
-    const path = fields[i + 1].slice(FOLDER.length + 1);
+/** The files that differ between two folders. */
+export function changesBetween(before, after) {
+  const files = (folder) => new Map(readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name)).map((path) => [path.slice(join(folder, sep).length).replaceAll(sep, '/'), readFileSync(path)]));
+  const [old, now] = [files(before), files(after)];
+  return [...new Set([...old.keys(), ...now.keys()])].sort().flatMap((path) => {
     const what = describe(path);
-    if (what) changes.push({ ...what, path, word: WORDS[fields[i]] ?? 'Changed' });
-  }
-  return changes;
+    if (!what || (old.has(path) && now.has(path) && old.get(path).equals(now.get(path)))) return [];
+    return [{ ...what, word: !old.has(path) ? 'Added' : now.has(path) ? 'Changed' : 'Removed' }];
+  });
 }
 
 const count = (number, word) => `${number} ${word}${number === 1 ? '' : 's'}`;
@@ -174,16 +173,16 @@ export const taggedNotes = (pages) =>
 
 export const MARK = '<!-- google-play -->';
 
-/** `links` has the addresses of the files before and after the change. */
-export function commentText(changes, pages, links) {
+/** `link` is where the store page can be downloaded. */
+export function commentText(changes, pages, link) {
   const total = (kind) => changes.filter((change) => change.kind === kind).length;
   const parts = [total('image') && count(total('image'), 'image'), total('text') && count(total('text'), 'text')].filter(Boolean);
-  const lines = changes.map(({ word, name, path }) =>
-    `- ${word}: [${name}](${word === 'Removed' ? links.before : links.after}/${FOLDER}/${path.split('/').map(encodeURIComponent).join('/')})`);
+  const lines = changes.map(({ word, name }) => `- ${word}: ${name}`);
   return [
     MARK,
     `**Google Play:** ${parts.length ? `${parts.join(' and ')} of the store page added, changed or removed` : 'no changes to the store page'}`,
-    ...(lines.length ? ['', ...lines, '', 'After the merge, GitHub asks for your approval before these go to Google.'] : []),
+    ...(lines.length ? ['', ...lines] : []),
+    '', `[Download the store page](${link}) to see all images and texts. After merging to \`main\`, what differs from Google Play is sent there.`,
     '', 'Release notes:', '', '~~~~text', taggedNotes(pages), '~~~~', '',
   ].join('\n');
 }
@@ -194,17 +193,17 @@ export function mustBeRight(problems) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [command, base] = process.argv.slice(2);
+  const [command, ...folders] = process.argv.slice(2);
   try {
-    const { pages, problems } = readStore();
-    if (command === 'check' || command === 'check-release') {
-      mustBeRight(command === 'check' ? problems : [...problems, ...oldNotes()]);
+    if (command === 'check' && folders.length === 1) {
+      mustBeRight(readStore(folders[0]).problems);
       console.log('The store page follows the rules of Google Play.');
-    } else if (command === 'comment' && base) {
-      const { GITHUB_REPOSITORY: repository, HEAD_SHA: head } = process.env;
-      const address = `https://github.com/${repository}/blob`;
-      process.stdout.write(commentText(changesSince(base), pages, { before: `${address}/${base}`, after: `${address}/${head}` }));
-    } else throw new Error('Use: check, check-release or comment <base>.');
+    } else if (command === 'check-release' && folders.length === 0) {
+      mustBeRight([...readStore(FOLDER, false).problems, ...oldNotes()]);
+      console.log('The texts follow the rules of Google Play, and the release notes are new.');
+    } else if (command === 'comment' && folders.length === 2) {
+      process.stdout.write(commentText(changesBetween(...folders), readStore(folders[1]).pages, process.env.STORE_PAGE));
+    } else throw new Error('Use: check <folder>, check-release or comment <before> <after>.');
   } catch (error) {
     console.error(`ERROR: ${error.message}`);
     process.exitCode = 1;

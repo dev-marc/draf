@@ -19,11 +19,26 @@ One ADR can guide many intents, and many intents need no new ADR.
 | Change | Route |
 |--------|-------|
 | Anything that affects the application, tests, build, tooling, agents, skills or workflow rules | All steps below |
-| Only documentation, or only the wording of interface text | Make the change on a new branch from an up-to-date `main`, run the checks it can affect, open a pull request |
+| Only documentation, or only the wording of the Project Website | Make the change on a new branch from an up-to-date `main`, run the checks it can affect, open a pull request to `main` |
+| Only the wording of the app or the store | The same, from and to the branch of the version |
 | ADR | See [Architecture decisions](#architecture-decisions) |
 | Question or explanation | No artifacts |
 
 If it is unclear which route applies, take the full one.
+
+## Branches
+
+Each version has one branch, and its name decides the version number
+([ADR 016](../adr/adr-016-one-branch-per-version.md)):
+
+| Branch | Starts from | Pull request to | Merging it |
+|---|---|---|---|
+| `v1.4.0/main` | `main` | `main` | Publishes version 1.4.0 |
+| `v1.4.0/<feature>` | `v1.4.0/main` | `v1.4.0/main` | Publishes nothing |
+| Any other name, only for documentation and the Project Website | `main` | `main` | Publishes at most the Project Website |
+
+Only the owner merges, also into a version branch, and decides the number of the next version. Ask for it if there is no branch
+for that version yet. An urgent fix gets its own version, such as `v1.4.1/main`. When `main` changes meanwhile, merge it into the version branch.
 
 ## 1. Grill
 
@@ -54,13 +69,14 @@ later, ask for approval again.
 
 ## 3. Plan and build
 
-Work on a new branch from an up-to-date `main`. Write a short `plan.md` next to the
+Work on a new branch from the up-to-date branch of the version; see [Branches](#branches). Write a short `plan.md` next to the
 intent: affected parts, steps, risks and how to verify the result. It needs no
 approval. Keep it correct when the implementation changes.
 
 Build it, add tests for new behavior, run the relevant checks and update affected
-documentation. If the change makes a release of the Android app, write what is new for
-runners in `src/store/<language>/release-notes.txt`, in English and Dutch. Stop and ask the owner only if:
+documentation. Write what is new for runners in `src/store/<language>/release-notes.txt`, in English and Dutch. The notes
+of a version are for all its features together, in at most 500 characters. If a screen of the app changes, change it in
+[`src/store-images/`](../../src/store-images/) too, so that Google Play shows the app as it is. Stop and ask the owner only if:
 
 - the goal or an approved mockup has to change;
 - there is an architecture decision, a new dependency or a cost that the approved
@@ -95,7 +111,7 @@ with rejected work only if the owner asks for it.
 1. Add lessons worth keeping to [lessons learned](lessons-learned.md). They take
    effect once the owner merges them.
 2. Record a short test result in `plan.md`, commit and push the branch.
-3. Open a pull request with a summary, a link to the intent and the QA report.
+3. Open a pull request to the branch of the version, or to `main` for a whole version, with a summary, a link to the intent and the QA report.
 4. Add the pull request link to `plan.md` and push that.
 
 Only the owner merges. If later pushes change the code, have those changes checked as in

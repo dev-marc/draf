@@ -6,7 +6,7 @@ body:
       value: |
         Thank you for testing Draf! You can write in English or Dutch.
 
-        **This report is public.** Do not post real routes, GPX files, exports or links to shared activities, and check your screenshots for a map or a route. Did you find a security problem? Follow [SECURITY.md](https://github.com/dev-marc/draf/blob/main/SECURITY.md) instead.
+        **This report is public.** Do not post real routes, GPX files or exports, and check your screenshots for a map or a route. Did you find a security problem? Follow [SECURITY.md](https://github.com/dev-marc/draf/blob/main/SECURITY.md) instead.
   - type: input
     id: phone
     attributes:

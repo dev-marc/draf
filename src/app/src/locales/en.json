@@ -51,7 +51,8 @@
     "languageFailed": "Your choice could not be saved. It applies until Draf closes.",
     "lastExport": "Last export: {{date}}",
     "noExport": "No export yet",
-    "saveFailed": "Your choice could not be saved. Check your storage space and try again."
+    "saveFailed": "Your choice could not be saved. Check your storage space and try again.",
+    "privacy": "Privacy"
   },
   "onboarding": {
     "step": "Step {{step}} of {{total}}",
@@ -112,7 +113,6 @@
     "empty": "No activities yet.",
     "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per kilometre",
     "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving speed {{pace}} kilometres per hour",
-    "shared": "shared",
     "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}",
     "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}",
     "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per 100 metres"
@@ -150,35 +150,15 @@
     "swimming": "Outdoor swimming"
   },
   "share": {
-    "open": "Share activity",
-    "image": "Share image",
-    "link": "Share link",
-    "linkTitle": "Link",
+    "open": "Share as an image",
     "trim": "Hide start and finish",
     "trimText": "Use this if you want to keep your start and finish hidden. It cuts a part off both ends of the route, plus a random extra.",
-    "untrimmed": "Everyone who sees the image or has the link sees exactly where you started and finished.",
+    "untrimmed": "Everyone who sees the image sees exactly where you started and finished.",
     "each": "Metres at each end",
     "metres": "{{value}} metres",
     "tooShort": "This route is too short to hide the start and finish. It is shared without the route.",
-    "previewAlt": "The part of your route that people see, north up",
-    "who": "Anyone with the link can see this activity. You can stop sharing anytime. After 7 days the link stops working and the activity is then removed from the server of the Draf developers.",
-    "privacy": "Privacy",
-    "creating": "Creating link…",
-    "failed": "Sharing does not work now. Check your internet connection or try again later.",
-    "title": "Shared",
-    "online": "This activity is online until {{date}}.",
     "send": "Share",
-    "copy": "Copy link",
-    "copied": "Link copied",
-    "remove": "Remove link",
-    "removeTitle": "Remove link?",
-    "removeText": "Nobody can open this link after this. The activity stays on your phone.",
-    "removeFailed": "The link is still online. Check your internet connection and try again.",
-    "cancel": "Cancel",
-    "copyShort": "Copy link",
     "what": "What you share",
-    "whatLink": "You choose what people see with the link. The type of activity is always there.",
-    "shape": "Others see only the shape of your route, without a map or a place.",
     "last": "At least one figure stays on.",
     "parts": {
       "date": "Date",
@@ -205,7 +185,6 @@
     "cancel": "Cancel",
     "done": "Activity deleted",
     "failed": "Deleting does not work. Try again.",
-    "shared": "Its shared link is removed too.",
     "cloud": "This activity is deleted from your phone and from your encrypted cloud backup. Without internet, Draf does that later.",
     "cloudExport": "You can only get it back by restoring an export that contains it.",
     "cloudGone": "It is not in an export, so it is gone for good."

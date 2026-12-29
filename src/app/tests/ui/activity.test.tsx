@@ -111,8 +111,8 @@ describe('the page of an activity', () => {
     // The elevation has a filled area and a line for each part.
     expect([en.route.alt, en.charts.paceAlt, en.charts.elevationAlt].map((name) => lines(name).length)).toEqual([2, 2, 4]);
     await showOnce(app);
-    const { route } = app.native.mapState;
-    expect(route.map(({ geometry }) => geometry.coordinates.map((line) => line.length))).toEqual([[251, 251]]);
+    const { sources } = app.native.mapState;
+    expect(sources.route!.map(({ geometry }) => geometry.coordinates.map((line) => line.length))).toEqual([[251, 251]]);
   });
 
   it('shows the same moving time and pace as the list for a run with a stop, and also the total time', async () => {
