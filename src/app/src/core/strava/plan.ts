@@ -4,16 +4,22 @@ import { labelKey, readLabels } from '../labels';
 import type { RunSummary } from '../types';
 import { STRAVA_ID, type StravaActivity } from './activities';
 
-/** What the preview shows, and what the runner turned off in it, by key. */
-export type Choices = { types: ReadonlySet<string>; gear: ReadonlySet<string>; labels: ReadonlySet<string> };
-export const EVERYTHING: Choices = { types: new Set(), gear: new Set(), labels: new Set() };
+/** What the runner turned off in the preview, by key, and the other types that were chosen there. */
+export type Choices = {
+  types: ReadonlySet<string>; gear: ReadonlySet<string>; labels: ReadonlySet<string>;
+  typeOf: ReadonlyMap<string, ActivityType>;
+};
+export const EVERYTHING: Choices = { types: new Set(), gear: new Set(), labels: new Set(), typeOf: new Map() };
 
-export type TypeRow = { key: string; kind: string; isOffroad: boolean; type: ActivityType; count: number };
+/** `isRide` tells an off-road ride from an off-road run. */
+export type TypeRow = { key: string; kind: string; isOffroad: boolean; isRide: boolean; type: ActivityType; count: number };
 /** `gear` is on the phone, or will be made. */
 export type GearRow = { key: string; gear: Gear; isNew: boolean; count: number };
 export type LabelRow = { key: string; label: string; isNew: boolean; count: number };
 
 export type Found = {
+  /** Everything in the file, for the kind of new gear. */
+  all: StravaActivity[];
   /** Those that can be added. */
   activities: StravaActivity[];
   /** Imported before. */
@@ -21,7 +27,7 @@ export type Found = {
   /** Also recorded with Draf. */
   same: number;
   unreadable: number;
-  /** By the name in the file. */
+  /** By the name in the file. The kind of new gear follows from the types: see gearOf. */
   gear: Map<string, { gear: Gear; isNew: boolean }>;
   /** By the tag in the file. */
   labels: Map<string, { label: string; isNew: boolean }>;
@@ -46,17 +52,26 @@ function isSame({ startedAt, elapsedMs }: StravaActivity, run: RunSummary): bool
   return shared > 0 && shared > Math.min(elapsedMs, end - run.startedAt) / 2;
 }
 
-function gearFor(name: string, activities: readonly StravaActivity[], { gear, newId, now }: Phone): { gear: Gear; isNew: boolean } {
+/** The type in Draf: the one that the runner chose, or else the one that was recognised. */
+const chosenType = (activity: StravaActivity, { typeOf }: Choices): ActivityType => typeOf.get(typeKey(activity)) ?? activity.type;
+
+function gearFor(name: string, { gear, newId, now }: Phone): { gear: Gear; isNew: boolean } {
   const known = gear.find((one) => one.name === name);
   if (known) {
     const { count: _, distanceM: _d, ...own } = known;
     return { gear: own, isNew: false };
   }
-  const uses = activities.filter((activity) => activity.gear?.name === name);
-  const isBike = uses.some((activity) => activity.gear!.isBike);
-  const offroad = uses.filter(({ type }) => type === 'mountainbiking').length;
-  const kind = !isBike ? 'shoes' : offroad > uses.length / 2 ? 'mountainbike' : 'bike';
-  return { gear: { id: newId(), kind, name, startKm: 0, isHidden: false, changedAt: now }, isNew: true };
+  return { gear: { id: newId(), kind: 'shoes', name, startKm: 0, isHidden: false, changedAt: now }, isNew: true };
+}
+
+/** With the kind of new gear, which follows the chosen types. */
+function gearOf(found: Found, choices: Choices): Found['gear'] {
+  return new Map([...found.gear].map(([name, one]) => {
+    const uses = one.isNew ? found.all.filter(({ gear }) => gear?.name === name) : [];
+    if (!uses.some(({ gear }) => gear!.isBike)) return [name, one];
+    const offroad = uses.filter((activity) => chosenType(activity, choices) === 'mountainbiking').length;
+    return [name, { ...one, gear: { ...one.gear, kind: offroad > uses.length / 2 ? 'mountainbike' : 'bike' } }];
+  }));
 }
 
 /** Compares the file with the phone. Changes nothing. */
@@ -74,8 +89,8 @@ export function compare({ activities, unreadable }: { activities: StravaActivity
     if (label !== null) labels.set(tag, { label, isNew: !existing.has(labelKey(label)) });
   }
   return {
-    activities: added, before: activities.length - missing.length, same: missing.length - added.length, unreadable,
-    gear: new Map([...names].map((name) => [name, gearFor(name, activities, phone)])), labels,
+    all: activities, activities: added, before: activities.length - missing.length, same: missing.length - added.length, unreadable,
+    gear: new Map([...names].map((name) => [name, gearFor(name, phone)])), labels,
   };
 }
 
@@ -83,9 +98,10 @@ export function compare({ activities, unreadable }: { activities: StravaActivity
 export type Chosen = { activity: StravaActivity; gear: Gear | null; labels: string[] };
 
 export function choose(found: Found, off: Choices): Chosen[] {
+  const gear = gearOf(found, off);
   return found.activities.filter((activity) => !off.types.has(typeKey(activity))).map((activity) => ({
-    activity,
-    gear: activity.gear && !off.gear.has(activity.gear.name) ? found.gear.get(activity.gear.name)!.gear : null,
+    activity: { ...activity, type: chosenType(activity, off) },
+    gear: activity.gear && !off.gear.has(activity.gear.name) ? gear.get(activity.gear.name)!.gear : null,
     labels: readLabels(activity.tags.flatMap((tag) => found.labels.get(tag)?.label ?? []).filter((label) => !off.labels.has(labelKey(label)))),
   }));
 }
@@ -101,13 +117,14 @@ export function rowsOf(found: Found, off: Choices): { types: TypeRow[]; gear: Ge
   const chosen = found.activities.filter((activity) => !off.types.has(typeKey(activity)));
   const most = <T extends { count: number }>(rows: T[]): T[] => rows.sort((a, b) => b.count - a.count);
   const labelsOf = ({ tags }: StravaActivity) => new Set(tags.flatMap((tag) => found.labels.get(tag)?.label ?? []).map(labelKey));
+  const gearByName = gearOf(found, off);
   const byKey = new Map([...found.labels.values()].map((row) => [labelKey(row.label), row]));
   return {
     types: most([...counted(found.activities, (activity) => [typeKey(activity)])].map(([key, count]) => {
-      const { kind, isOffroad, type } = found.activities.find((activity) => typeKey(activity) === key)!;
-      return { key, kind, isOffroad, type, count };
+      const first = found.activities.find((activity) => typeKey(activity) === key)!;
+      return { key, kind: first.kind, isOffroad: first.isOffroad, isRide: first.type === 'mountainbiking', type: chosenType(first, off), count };
     })),
-    gear: most([...counted(chosen, ({ gear }) => (gear ? [gear.name] : []))].map(([key, count]) => ({ key, ...found.gear.get(key)!, count }))),
+    gear: most([...counted(chosen, ({ gear }) => (gear ? [gear.name] : []))].map(([key, count]) => ({ key, ...gearByName.get(key)!, count }))),
     labels: most([...counted(chosen, labelsOf)].map(([key, count]) => ({ key, ...byKey.get(key)!, count }))),
   };
 }

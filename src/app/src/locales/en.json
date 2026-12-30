@@ -602,7 +602,7 @@
     "size": "Storage needed: about {{needed}}. Free on your phone: {{free}}.",
     "nothingNew": "There are no new activities in this file.",
     "types": "Types",
-    "typesHint": "What you turn off is not imported.",
+    "typesHint": "What you turn off is not imported. Tap the icon to choose another type.",
     "becomes": "Becomes {{type}}",
     "gearHint": "Without a check, the activities come without this gear.",
     "labelsHint": "Without a check, the activities come without this label.",
@@ -639,6 +639,12 @@
       "workout": "Workout",
       "pet": "With pet",
       "cause": "For a cause"
-    }
+    },
+    "offroad": "{{kind}}, off-road",
+    "mountainbike": "{{kind}}, mountain bike",
+    "changeType": "{{kind}}: choose another type, now {{type}}",
+    "typeFor": "{{number}} activities get this type in Draf.",
+    "typeForOne": "1 activity gets this type in Draf.",
+    "typeDone": "Done"
   }
 }

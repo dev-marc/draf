@@ -153,6 +153,27 @@ it('imports without what was turned off, and follows the chosen types', async ()
   expect(createSqlRunStore(phone.db).listGear()).toEqual([]);
 });
 
+it('gives a whole row the type that is chosen in the preview, and new gear the kind that follows', async () => {
+  const ride = { kind: 'Fietsrit', gear: 'Oude fiets', bike: '12.0' };
+  const phone = dutchPhone([
+    { ...ride, id: '1' }, { ...ride, id: '2', date: '19 dec 2026, 08:00:00' }, { id: '3', kind: 'Fietsrit', name: 'MTB', date: '18 dec 2026, 08:00:00' },
+  ]);
+  const app = await openPreview(phone);
+  isChecked(app, 'Fietsrit, mountainbike, Wordt Mountainbiken, 1');
+  isChecked(app, /^Oude fiets, Fiets · Nieuw/);
+  await app.tap('Fietsrit: ander type kiezen, nu Fietsen');
+  expect(sees(app, '2 activiteiten krijgen dit type in Draf.')).toBe(true);
+  await app.fireEvent.press(app.screen.getByRole('radio', { name: 'Mountainbiken' }));
+  await app.tap(nl.strava.typeDone);
+  expect(app.screen.queryByRole('radio', { name: 'Mountainbiken' })).toBeNull();
+  // The check did not change.
+  expect(isChecked(app, 'Fietsrit, Wordt Mountainbiken, 2')).toBe(true);
+  isChecked(app, /^Oude fiets, Mountainbike · Nieuw/);
+  await confirm(app);
+  expect(runs(phone).map(({ type }) => type)).toEqual(Array(3).fill('mountainbiking'));
+  expect(createSqlRunStore(phone.db).listGear()).toMatchObject([{ name: 'Oude fiets', kind: 'mountainbike', count: 2 }]);
+});
+
 it('goes back from the confirmation and the preview without a change', async () => {
   const phone = dutchPhone();
   const app = await openPreview(phone);

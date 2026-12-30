@@ -164,6 +164,9 @@ The runner chooses the zip of Strava. `src/core/strava/` reads it, and `src/plat
   language gives a message.
 - **ID:** `strava-` and the number of Strava. A run with that ID is skipped the next time. So is one that shares more than half of the time of the shorter one
   with a run that Draf recorded.
+- **Mountain biking:** Strava can leave out that a ride was on a mountain bike. `recognizeMountainbiking` in `activities.ts` also looks at the name, and at the bike:
+  when more than half of everything on it is mountain biking, the other ordinary rides on it are too.
+- **Another type:** in the preview, the runner can choose another type in Draf for a whole row. The kind of a new bike follows the chosen types.
 - **Routes:** own readers for GPX, TCX and FIT, that only take the time, place, height and breaks. `modules/gzip` unpacks `.gz`, with a limit. The height is
   stored as `mslAlt`, and there is no accuracy. All points are kept.
 - **Breaks:** a new segment starts after a mark in the file (a track, lap or stopped timer) with more than 3 seconds, or after 2 minutes without points.

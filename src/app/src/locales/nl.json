@@ -602,7 +602,7 @@
     "size": "Benodigde opslag: ongeveer {{needed}}. Vrij op je telefoon: {{free}}.",
     "nothingNew": "Er zijn geen nieuwe activiteiten in dit bestand.",
     "types": "Types",
-    "typesHint": "Wat je uitzet, wordt niet geïmporteerd.",
+    "typesHint": "Wat je uitzet, wordt niet geïmporteerd. Tik op het icoon om een ander type te kiezen.",
     "becomes": "Wordt {{type}}",
     "gearHint": "Zonder vinkje komen de activiteiten mee zonder deze uitrusting.",
     "labelsHint": "Zonder vinkje komen de activiteiten mee zonder dit label.",
@@ -639,6 +639,12 @@
       "workout": "Workout",
       "pet": "Met huisdier",
       "cause": "Voor een goed doel"
-    }
+    },
+    "offroad": "{{kind}}, offroad",
+    "mountainbike": "{{kind}}, mountainbike",
+    "changeType": "{{kind}}: ander type kiezen, nu {{type}}",
+    "typeFor": "{{number}} activiteiten krijgen dit type in Draf.",
+    "typeForOne": "1 activiteit krijgt dit type in Draf.",
+    "typeDone": "Klaar"
   }
 }

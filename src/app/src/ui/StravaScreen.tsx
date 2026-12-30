@@ -1,18 +1,20 @@
-import { useMemo, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { choose, rowsOf, type Choices } from '../core/strava/plan';
+import { choose, rowsOf, type Choices, type TypeRow } from '../core/strava/plan';
 import { useScreenOn } from '../platform/screen';
 import { Progress } from './BackupParts';
 import { Button } from './Button';
 import { CheckRow } from './Checkbox';
 import { Dialog } from './Dialog';
 import { formatMetres, formatScale } from './format';
+import { TypeIcon } from './Icon';
 import { useLabelName } from './labels';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
+import { TypePicker } from './TypePicker';
 import { neededFor, useStrava, type StravaStep } from './useStrava';
 
 type Strava = ReturnType<typeof useStrava>;
@@ -91,7 +93,12 @@ function Preview({ step, onCancel, actions }: StepProps<'preview'> & { onCancel:
   const newGear = rows.gear.filter(({ key, isNew }) => isNew && !off.gear.has(key)).length;
   const newLabels = rows.labels.filter(({ key, isNew }) => isNew && !off.labels.has(key)).length;
 
-  const toggle = (list: keyof Choices, key: string) => (on: boolean) => {
+  /** The row of which the runner chooses the type. */
+  const [changing, setChanging] = useState<string | null>(null);
+  const changed = rows.types.find(({ key }) => key === changing);
+  const kindOf = ({ kind, isOffroad, isRide }: TypeRow) => (isOffroad ? t(isRide ? 'strava.mountainbike' : 'strava.offroad', { kind }) : kind);
+
+  const toggle = (list: 'types' | 'gear' | 'labels', key: string) => (on: boolean) => {
     const keys = new Set(off[list]);
     if (on) keys.delete(key);
     else keys.add(key);
@@ -113,10 +120,18 @@ function Preview({ step, onCancel, actions }: StepProps<'preview'> & { onCancel:
       </Card>
       {found.activities.length === 0 && <Notice texts={[t('strava.nothingNew')]} />}
       <List title={t('strava.types')} hint={t('strava.typesHint')}>
-        {rows.types.map(({ key, kind, isOffroad, type, count }) => (
+        {rows.types.map((row) => (
           <CheckRow
-            key={key} title={isOffroad ? `${kind}, offroad` : kind} detail={t('strava.becomes', { type: t(`type.${type}`) })} count={number(count)}
-            checked={!off.types.has(key)} onChange={toggle('types', key)}
+            key={row.key} title={kindOf(row)} detail={t('strava.becomes', { type: t(`type.${row.type}`) })} count={number(row.count)}
+            checked={!off.types.has(row.key)} onChange={toggle('types', row.key)}
+            action={
+              <Pressable
+                accessibilityRole="button" accessibilityLabel={t('strava.changeType', { kind: kindOf(row), type: t(`type.${row.type}`) })}
+                onPress={() => setChanging(row.key)} style={styles.type}
+              >
+                <TypeIcon type={row.type} color={colors.ink} size={28} />
+              </Pressable>
+            }
           />
         ))}
       </List>
@@ -143,6 +158,16 @@ function Preview({ step, onCancel, actions }: StepProps<'preview'> & { onCancel:
       )}
       <Button title={title} kind="primary" disabled={chosen.length === 0 || needed > free} onPress={() => actions.ask(step, true)} />
       <Button title={t('strava.cancel')} onPress={onCancel} />
+      {changed && (
+        <Dialog visible title={kindOf(changed)} onCancel={() => setChanging(null)} isForm>
+          <Body>{changed.count === 1 ? t('strava.typeForOne') : t('strava.typeFor', { count: changed.count, number: number(changed.count) })}</Body>
+          <TypePicker
+            chosen={changed.type} disabled={false}
+            onChoose={(type) => actions.choose(step, { ...off, typeOf: new Map([...off.typeOf, [changed.key, type]]) })}
+          />
+          <Button title={t('strava.typeDone')} kind="primary" onPress={() => setChanging(null)} />
+        </Dialog>
+      )}
       <Dialog visible={confirming} title={t('strava.confirmTitle', { title })} onCancel={() => actions.ask(step, false)} isForm>
         <Body>{t('strava.confirmWith', { photos: number(photos), gear: newGear, labels: newLabels })}</Body>
         <Body>{t('strava.confirmText')}</Body>
@@ -235,6 +260,7 @@ const styles = StyleSheet.create({
   beta: { alignSelf: 'flex-start', paddingHorizontal: space[2], paddingVertical: space[1], backgroundColor: colors.limeSoft },
   betaText: { color: colors.limeText },
   hint: { gap: space[3], padding: space[4], borderWidth: 1, borderColor: colors.lime, backgroundColor: colors.surface },
+  type: { width: 48, height: 48, marginLeft: space[3], alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.lineStrong },
   count: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3] },
   countLabel: { flexShrink: 1 },
   list: { backgroundColor: colors.surface, borderWidth: 1, borderBottomWidth: 0, borderColor: colors.line },

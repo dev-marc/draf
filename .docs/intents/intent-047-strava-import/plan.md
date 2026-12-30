@@ -27,6 +27,8 @@ The store images do not change: they do not show the settings. The schema of the
 - **Cropping to the times of Strava**, as the owner chose after the test with the real export.
 - **Room after cancelling:** Draf makes the database smaller again, unless more than 200 MB has to be copied for it: that would keep the screen waiting. The
   room is then used by the next activities, and counts as free in the preview.
+- **Changed after trying it:** the owner chose both a rule for mountain biking (by the bike and the name) and choosing the type per row in the preview. It uses the
+  type picker of the edit screen, in a window.
 - **One queue** for an import, a restore from an export and a restore from the cloud: they use the same hidden tables.
 
 ## Risks
@@ -43,8 +45,8 @@ screens: this environment has no Android device or emulator.
 
 ## Result
 
-- Tests of the app: 748 and 520 passed, after merging `v1.4.2/main`. Test dashboard: 95 passed. Types are correct. The signed Android app builds, with a temporary key.
+- Tests of the app: 753 and 521 passed, after merging `v1.4.2/main`. Test dashboard: 95 passed. Types are correct. The signed Android app builds, with a temporary key.
 - The real export on a computer: all 3428 activities added in about 35 seconds, 0 failed, 874 MB without photos. A second import adds none. The total distance
-  differs less than 1% from Strava. At 65 activities it differs more than 10%, in the ones looked at mostly because GPS points are missing.
+  differs less than 1% from Strava. Of the 250 rides without an electric bike, 229 become Mountain biking and 21 Cycling. At 65 activities it differs more than 10%, in the ones looked at mostly because GPS points are missing.
 - That test did not make photos smaller, did not use a zip, and did not use the Android module for `.gz`. Those only ran with made-up files or test doubles.
 - Not tested on a phone: duration, memory, photos, unpacking, and how fast Draf stays with thousands of activities.

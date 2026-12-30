@@ -4,7 +4,7 @@
 - **Status:** approved
 - **Date:** 2026-12-30
 - **Approved by:** the owner, with two changes that are in this text: only Dutch for now, and called a beta
-- **Approval date:** 2026-12-30
+- **Approval date:** 2026-12-30. On the same day, after trying it, the owner added recognising mountain biking by the bike and name, and choosing the type in the preview
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md), [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md),
   [ADR 016](../../adr/adr-016-one-branch-per-version.md) and [ADR 020](../../adr/adr-020-images-stay-off-the-server.md). No new ADR.
 - **Mockups:** [settings, explanation, preview, confirmation, progress and result](designs/app.html)
@@ -54,7 +54,8 @@ Found in one real export, in Dutch, of 3428 activities. No data from it is in th
    password of the cloud backup must be kept, and that the cloud backup may already contain the imported activities. It is advice: the runner can go on without it.
 2. **Preview.** How many activities will be added, how many are skipped and why, how many photos, and how much storage is needed. Below that are three lists with
    checkboxes, all checked at first:
-   - types, one row per type in Strava, with the type in Draf. Unchecked: these activities are not imported;
+   - types, one row per type in Strava, with the type in Draf. Unchecked: these activities are not imported. The icon in the row opens a window to choose
+     another type in Draf for all activities in it;
    - gear, as new or existing. Unchecked: the activities come without this gear;
    - labels, as new or existing. Unchecked: the activities come without this label.
 
@@ -79,6 +80,14 @@ Found in one real export, in Dutch, of 3428 activities. No data from it is in th
 | Swim | Swimming |
 | Everything else, such as Workout, Weight Training and Football | Other |
 
+Strava can leave out that a ride was a mountain bike ride: in the export above, older rides do not have the tag `offroad`. So a Ride also becomes
+Mountain biking when:
+
+- its name has a word that starts with MTB, ATB, mountainbike or mountain bike; or
+- it was on a bike of which more than half of all activities are mountain biking by the table above or by such a name.
+
+E-Bike Rides and Gravel Rides stay Cycling, also with that tag or name. An ordinary ride on a mountain bike then becomes Mountain biking too. These rides have their own row in the preview.
+
 ### Labels
 
 - `race` and `recovery` become the standard labels Race and Recovery. `commute`, `long_run`, `workout`, `with_pet` and `for_a_cause` become
@@ -90,7 +99,8 @@ Found in one real export, in Dutch, of 3428 activities. No data from it is in th
 
 - The name is the one that Strava gives with the activity. Several spaces become one, as when a runner types a name.
 - Existing gear is used only when the name is exactly the same, including capitals. Hidden gear counts too, and stays hidden.
-- New shoes get the kind Shoes. A new bike becomes a Mountain bike when more than half of its activities are mountain biking, and otherwise a Bike.
+- New shoes get the kind Shoes. A new bike becomes a Mountain bike when more than half of its activities are mountain biking, and otherwise a Bike. A type that the runner
+  chooses in the preview counts for this.
 - New gear starts at 0 km. Gear without activities is not made. An activity with only an ID of its gear gets none.
 - The starting distance of existing gear does not change. If it already includes the kilometres from Strava, they count twice; the preview says so when existing
   gear has a starting distance.
@@ -138,7 +148,7 @@ Found in one real export, in Dutch, of 3428 activities. No data from it is in th
 - Exports in English and other languages.
 - A connection with Strava, and importing separate GPX, TCX or FIT files.
 - Undoing an import with one button.
-- New types of activity, and choosing another type in Draf during the import.
+- New types of activity, and choosing another type for a single activity during the import.
 - A smaller way to store points. The export above needs about 870 MB for 8.4 million points, plus its photos. The owner chose to keep all points.
 
 ## Acceptance criteria
@@ -146,7 +156,7 @@ Found in one real export, in Dutch, of 3428 activities. No data from it is in th
 1. The row is in the settings when Draf is in Dutch, and not when it is in English. A Dutch export works. Another language, another zip and a damaged zip each
    give a message, and change nothing.
 2. Each type, tag and kind of gear follows the tables above, also when an activity has no tags.
-3. Unchecking a type, gear or label has the effect above, and the numbers in the preview match the result.
+3. Unchecking a type, gear or label, and choosing another type, have the effect above, and the numbers in the preview match the result.
 4. Going back, Cancel, a full storage and closing Draf halfway leave the phone as it was, without leftover files.
 5. GPX, TCX and FIT files, with and without `.gz`, give the right times, places, heights and breaks. Files with leading spaces and without height work.
 6. An activity without GPS has the distance and time of Strava, and counts in the statistics and for its gear.
@@ -154,7 +164,7 @@ Found in one real export, in Dutch, of 3428 activities. No data from it is in th
 8. A second import of the same file adds nothing. A newer export adds only what is new. An activity that was also recorded with Draf is not added twice.
 9. An activity gets at most three photos, in order, without videos.
 10. An export and the cloud backup of imported activities can be restored.
-11. A screen reader can read and change every checkbox. The texts are in both translation files, although the English ones do not show yet.
+11. A screen reader can read and change every checkbox and type. The texts are in both translation files, although the English ones do not show yet.
 12. No real data from Strava is in the repository.
 13. The Project Website says that this is a beta for Dutch exports and that English follows, and the privacy page explains it.
 

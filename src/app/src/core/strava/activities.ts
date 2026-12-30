@@ -14,7 +14,7 @@ export type StravaActivity = {
   type: ActivityType;
   /** What Strava calls it. */
   kind: string;
-  /** Strava has no type of its own for it, only a tag. */
+  /** A trail run or mountain bike ride that Strava calls a run or ride. */
   isOffroad: boolean;
   elapsedMs: number;
   distanceM: number;
@@ -39,12 +39,14 @@ const OPTIONAL = { bike: 'Fiets', media: 'Media', tags: 'Tag' } as const;
 
 const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
+const RUN = 'hardloopsessie';
+const RIDE = 'fietsrit';
 /** Of Strava, in lower case. */
 const TYPES = new Map<string, ActivityType>(Object.entries({
-  hardloopsessie: 'road', 'virtuele hardloopsessie': 'road',
+  [RUN]: 'road', 'virtuele hardloopsessie': 'road',
   trailrun: 'trail', trailrunning: 'trail', trailloop: 'trail',
   wandeling: 'walking', hike: 'walking', wandeltocht: 'walking', hiken: 'walking',
-  fietsrit: 'cycling', 'e-bike-rit': 'cycling', gravelrit: 'cycling', 'virtuele fietsrit': 'cycling', velomobiel: 'cycling', handfietsen: 'cycling',
+  [RIDE]: 'cycling', 'e-bike-rit': 'cycling', gravelrit: 'cycling', 'virtuele fietsrit': 'cycling', velomobiel: 'cycling', handfietsen: 'cycling',
   mountainbikerit: 'mountainbiking', 'e-mountainbikerit': 'mountainbiking',
   zwemmen: 'swimming',
 } as const));
@@ -56,7 +58,7 @@ const TYPE_TAGS = new Set(['running', 'riding', 'e_riding', OFFROAD]);
 const ROUTE = /^activities\/[\w-]+\.(gpx|tcx|fit)(\.gz)?$/i;
 const PHOTO = /^media\/[\w-]+\.(jpe?g|png|webp|heic)$/i;
 
-/** Such as "28 nov 2026, 13:00:53", in UTC. Null when it is something else. */
+/** Such as "5 nov 2026, 12:34:56", in UTC. Null when it is something else. */
 export function parseDate(text: string): number | null {
   const match = /^(\d{1,2}) ([a-z]{3})[a-z]*\.? (\d{4}),? (\d{1,2}):(\d{2}):(\d{2})$/i.exec(text.trim());
   if (!match) return null;
@@ -76,12 +78,35 @@ const amount = (text: string | undefined): number => {
   return Number.isFinite(value) && value > 0 ? value : 0;
 };
 
-const OFFROAD_TYPE: Partial<Record<ActivityType, ActivityType>> = { road: 'trail', cycling: 'mountainbiking' };
+/** Only an ordinary run or ride: an e-bike ride stays cycling. */
+const OFFROAD_TYPES = new Map<string, ActivityType>([[RUN, 'trail'], [RIDE, 'mountainbiking']]);
 
 function typeOf(kind: string, tags: readonly string[]): Pick<StravaActivity, 'type' | 'isOffroad'> {
-  const own = TYPES.get(kind.toLowerCase()) ?? 'other';
-  const offroad = tags.includes(OFFROAD) ? OFFROAD_TYPE[own] : undefined;
-  return { type: offroad ?? own, isOffroad: offroad !== undefined };
+  const offroad = tags.includes(OFFROAD) ? OFFROAD_TYPES.get(kind.toLowerCase()) : undefined;
+  return { type: offroad ?? TYPES.get(kind.toLowerCase()) ?? 'other', isOffroad: offroad !== undefined };
+}
+
+/** The word that people use for it in the name of a ride. */
+const MOUNTAINBIKE = /\b(mtb|atb|mountain[ -]?bik)/i;
+
+/**
+ * Strava leaves out that an older ride was on a mountain bike. The name can tell it, and so can the bike: when more than half of everything on it
+ * is mountain biking, the other rides on it are too.
+ */
+function recognizeMountainbiking(activities: StravaActivity[]): StravaActivity[] {
+  const toOffroad = (activity: StravaActivity): StravaActivity => ({ ...activity, type: 'mountainbiking', isOffroad: true });
+  const isRide = ({ kind, type }: StravaActivity) => type === 'cycling' && kind.toLowerCase() === RIDE;
+  const named = activities.map((activity) => (isRide(activity) && MOUNTAINBIKE.test(activity.name ?? '') ? toOffroad(activity) : activity));
+  const bikes = new Map<string, { all: number; offroad: number }>();
+  for (const { gear, type } of named) {
+    if (!gear?.isBike) continue;
+    const { all, offroad } = bikes.get(gear.name) ?? { all: 0, offroad: 0 };
+    bikes.set(gear.name, { all: all + 1, offroad: offroad + (type === 'mountainbiking' ? 1 : 0) });
+  }
+  return named.map((activity) => {
+    const bike = activity.gear?.isBike ? bikes.get(activity.gear.name) : undefined;
+    return bike && isRide(activity) && bike.offroad > bike.all / 2 ? toOffroad(activity) : activity;
+  });
 }
 
 /** `unreadable` is the number of rows that cannot be an activity. Throws a StravaError when it is not a Dutch export. */
@@ -123,7 +148,7 @@ export function readActivities(csv: string): { activities: StravaActivity[]; unr
     });
   }
   if (rows.length > 0 && !hasDate) throw new StravaError('language');
-  return { activities: [...activities.values()], unreadable };
+  return { activities: recognizeMountainbiking([...activities.values()]), unreadable };
 }
 
 export const isRouteName = (name: string): boolean => ROUTE.test(name);

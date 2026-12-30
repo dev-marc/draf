@@ -22,7 +22,7 @@ describe('the CSV file', () => {
   });
 
   it.each([
-    ['28 nov 2026, 13:00:53', Date.UTC(2026, 10, 28, 13, 0, 53)], ['1 mrt 1999, 7:05:00', Date.UTC(1999, 2, 1, 7, 5)],
+    ['5 nov 2026, 12:34:56', Date.UTC(2026, 10, 5, 12, 34, 56)], ['1 mrt 1999, 7:05:00', Date.UTC(1999, 2, 1, 7, 5)],
     ['1 mei 2020, 23:59:59', Date.UTC(2020, 4, 1, 23, 59, 59)], ['5 okt. 2020, 00:00:00', Date.UTC(2020, 9, 5)],
     ['31 feb 2020, 10:00:00', null], ['May 1, 2020, 1:00:00 PM', null], ['1 xyz 2020, 10:00:00', null], ['1 mei 2020, 24:00:00', null], ['', null],
   ])('reads the date %s', (text, at) => { expect(parseDate(text)).toBe(at); });
@@ -44,6 +44,33 @@ describe('the CSV file', () => {
     ['Hike', '', 'walking'], ['Zwemmen', '', 'swimming'], ['Krachttraining', '', 'other'], ['constructor', 'constructor', 'other'], ['Nieuw', '', 'other'],
     ['Nieuw', 'running|offroad', 'other'], ['Wandeling', 'offroad', 'walking'],
   ])('makes %s with tags "%s" a %s activity', (kind, tags, type) => { expect(read([{ kind, tags }])[0]!.type).toBe(type); });
+
+  it('recognizes a mountain bike ride by its name', () => {
+    const type = (name: string, kind = 'Fietsrit') => read([{ name, kind }])[0]!.type;
+    expect(['MTB Route', 'Voorbeeld mtb', 'ATB-tocht', 'Mountainbiken in het bos', 'Mountain bike rit', 'Mountain-bike', 'Middagrit', 'Bootmtbtocht'].map((name) => type(name)))
+      .toEqual([...Array(6).fill('mountainbiking'), 'cycling', 'cycling']);
+    expect([type('MTB', 'E-bike-rit'), type('MTB', 'Hardloopsessie'), type('MTB', 'Gravelrit')]).toEqual(['cycling', 'road', 'cycling']);
+  });
+
+  it('uses the off-road tag only for an ordinary run or ride', () => {
+    const kinds = ['Fietsrit', 'Hardloopsessie', 'E-bike-rit', 'Gravelrit', 'Wandeling'];
+    expect(read(kinds.map((kind) => ({ kind, tags: 'offroad' }))).map(({ type, isOffroad }) => [type, isOffroad]))
+      .toEqual([['mountainbiking', true], ['trail', true], ['cycling', false], ['cycling', false], ['walking', false]]);
+  });
+
+  it('recognizes the other rides on a bike that is mostly used for mountain biking', () => {
+    const ride = (gear: string, name: string, tags = 'riding', kind = 'Fietsrit') => ({ kind, gear, name, tags, bike: '12.0' });
+    const types = (rows: Row[]) => read(rows).map(({ type, isOffroad }) => [type, isOffroad]);
+    const [mtb, bike] = [['mountainbiking', true], ['cycling', false]];
+    expect(types([ride('A', 'x', 'riding|offroad'), ride('A', 'MTB'), ride('A', 'Middagrit'), ride('B', 'Middagrit')])).toEqual([mtb, mtb, mtb, bike]);
+    // Exactly half is not enough.
+    expect(types([ride('A', 'MTB'), ride('A', 'Middagrit')])).toEqual([mtb, bike]);
+    // An e-bike ride counts, and stays what it is.
+    expect(types([ride('A', 'MTB'), ride('A', 'MTB'), ride('A', 'x', '', 'E-bike-rit'), ride('A', 'Middagrit')])).toEqual([mtb, mtb, bike, bike]);
+    expect(types([ride('A', 'MTB'), ride('A', 'MTB'), ride('A', 'MTB'), ride('A', 'x', '', 'E-bike-rit'), ride('A', 'Middagrit')])[4]).toEqual(mtb);
+    // Without a bike, only the name tells it.
+    expect(types([ride('', 'MTB'), ride('', 'MTB'), ride('', 'Middagrit')])[2]).toEqual(bike);
+  });
 
   it('refuses another language, also when only the dates are', () => {
     expect(() => readActivities(csvOf([{}], ['Activity ID', 'Activity Date']))).toThrow('language');
@@ -183,7 +210,7 @@ describe('what will be imported', () => {
   it('makes a bike a mountain bike when more than half of its rides are', () => {
     const rides = (offroad: number, road: number) => [...Array(offroad).fill('riding|offroad'), ...Array(road).fill('riding')]
       .map((tags: string) => ({ kind: 'Fietsrit', gear: 'Fiets', bike: '12.0', tags }));
-    const kind = (rows: Row[]) => found(rows).gear.get('Fiets')!.gear.kind;
+    const kind = (rows: Row[]) => rowsOf(found(rows), EVERYTHING).gear[0]!.gear.kind;
     expect([kind(rides(2, 1)), kind(rides(1, 1)), kind(rides(0, 1))]).toEqual(['mountainbike', 'bike', 'bike']);
   });
 
@@ -195,13 +222,35 @@ describe('what will be imported', () => {
     expect(all.gear.map(({ key, count }) => [key, count])).toEqual([['A', 2]]);
     expect(all.labels.map(({ key, isNew, count }) => [key, isNew, count])).toEqual([['race', false, 2], ['commute', true, 1], ['winter', true, 1]]);
 
-    const off = { types: new Set(['Hardloopsessie']), gear: new Set<string>(), labels: new Set<string>() };
+    const off = { ...EVERYTHING, types: new Set(['Hardloopsessie']) };
     expect(rowsOf(result, off).types).toEqual(all.types);
     expect([rowsOf(result, off).gear, rowsOf(result, off).labels.map(({ key }) => key)]).toEqual([[], ['winter']]);
     expect(choose(result, off).map(({ activity }) => activity.type)).toEqual(['swimming', 'trail']);
 
-    const without = choose(result, { types: new Set(), gear: new Set(['A']), labels: new Set([labelKey('race')]) });
+    const without = choose(result, { ...EVERYTHING, gear: new Set(['A']), labels: new Set([labelKey('race')]) });
     expect(without.map(({ gear, labels }) => [gear, labels])).toEqual([[null, ['commute']], [null, []], [null, ['winter']], [null, []]]);
+  });
+
+  it('uses the type that was chosen, also for the kind of new gear', () => {
+    const ride = { kind: 'Fietsrit', gear: 'Fiets', bike: '12.0' };
+    const result = found([ride, ride, { kind: 'Zwemmen' }, { ...ride, kind: 'E-bike-rit' }]);
+    expect(rowsOf(result, EVERYTHING).gear[0]!.gear.kind).toBe('bike');
+    const choices = { ...EVERYTHING, typeOf: new Map([['Fietsrit', 'mountainbiking'], ['Zwemmen', 'other']] as const) };
+    expect(rowsOf(result, choices).types.map(({ key, type, isOffroad }) => [key, type, isOffroad]))
+      .toEqual([['Fietsrit', 'mountainbiking', false], ['Zwemmen', 'other', false], ['E-bike-rit', 'cycling', false]]);
+    expect(rowsOf(result, choices).gear[0]!.gear.kind).toBe('mountainbike');
+    const chosen = choose(result, choices);
+    expect(chosen.map(({ activity, gear }) => [activity.type, gear?.kind])).toEqual([
+      ['mountainbiking', 'mountainbike'], ['mountainbiking', 'mountainbike'], ['other', undefined], ['cycling', 'mountainbike'],
+    ]);
+    // One piece, and not one per activity.
+    expect(new Set(chosen.flatMap(({ gear }) => gear?.id ?? [])).size).toBe(1);
+  });
+
+  it('does not change the kind of gear that is on the phone', () => {
+    const gear = { id: 'g', kind: 'bike', name: 'Fiets', startKm: 0, isHidden: false, changedAt: 1, count: 0, distanceM: 0 } as GearInfo;
+    const result = found([{ kind: 'Fietsrit', gear: 'Fiets', bike: '12.0', name: 'MTB' }], { gear: [gear] });
+    expect(choose(result, EVERYTHING)[0]!.gear!.kind).toBe('bike');
   });
 
   it('gives an activity at most three labels', () => {
