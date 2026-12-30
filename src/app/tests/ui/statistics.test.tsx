@@ -379,7 +379,7 @@ describe('the switch between week and month', () => {
     }
   });
 
-  it('is in Dutch too, in the same order', () => {
+  it('has names in Dutch', () => {
     expect([nl.statistics.units.week, nl.statistics.units.month]).toEqual(['Week', 'Maand']);
   });
 

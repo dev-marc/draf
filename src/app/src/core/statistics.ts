@@ -6,8 +6,7 @@ import type { RunSummary } from './types';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
-/** How the runner divides the activities. */
-/** In the order of the switch. The first is the default. */
+/** How the runner divides the activities, in the order of the switch. The first is the default. */
 export const UNITS = ['week', 'month'] as const;
 export type Unit = (typeof UNITS)[number];
 

@@ -26,3 +26,11 @@
 ## Check
 
 `reviewer`: a small change of an existing choice, without new data. The setting on the phone keeps its name and numbers.
+
+## Result
+
+- `reviewer` approves, without a fix attempt. Two remarks are followed: a comment is merged and a test has a better name.
+- Passed: 648 unit and 477 interface tests of the app, 95 of the test dashboard and 100 of the scripts.
+- The built component was compared with the mockup in a browser, at 360 and 320 wide. The images for Google Play follow the rules.
+- A tap on Month while it was already chosen was never stored, also not in 1.4.1. Such a runner sees weeks after the update.
+- Not tested on a phone. The steps are in the pull request.
