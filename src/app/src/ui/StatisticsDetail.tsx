@@ -34,28 +34,8 @@ function lastUnit(): Unit {
   try {
     return store.statisticsUnit();
   } catch {
-    return 'month';
+    return UNITS[0];
   }
-}
-
-function UnitChoice({ unit, onChoose }: { unit: Unit; onChoose: (unit: Unit) => void }) {
-  const { t } = useTranslation();
-  return (
-    <View style={styles.units} accessibilityRole="radiogroup" accessibilityLabel={t('statistics.unit')}>
-      {UNITS.map((of) => {
-        const isChosen = of === unit;
-        const name = t(`statistics.units.${of}`);
-        return (
-          <Pressable
-            key={of} accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ checked: isChosen }} onPress={() => onChoose(of)}
-            style={[styles.unit, isChosen && styles.chosen]}
-          >
-            <Label style={isChosen && styles.chosenText}>{name}</Label>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
 }
 
 function Total({ totals, rate, children }: { totals: Totals; rate: ActivityType; children: ReactNode }) {
@@ -205,7 +185,6 @@ export function StatisticsDetail({ runs, view, onView, onOpen, onBack, hidden, b
             >
               {mine.length === 0 ? <Muted>{t('statistics.noGear')}</Muted> : (
                 <>
-                  <UnitChoice unit={unit} onChoose={chooseUnit} />
                   <View style={styles.filters}>
                     <Dropdown label={t('statistics.period')} options={spans} chosen={span} onChoose={(value) => onView({ ...view, span: value })} />
                     {types.length > 1 && (
@@ -221,8 +200,8 @@ export function StatisticsDetail({ runs, view, onView, onOpen, onBack, hidden, b
                 <Total totals={totalsOf(shown)} rate={rate}>{startLine()}</Total>
               )}
               {shown.length === 0 && startLine() && <View style={styles.card}>{startLine()}</View>}
-              {/* Another choice starts without a chosen month or week. */}
-              {shown.length > 0 && <TotalsChart key={`${unit} ${span} ${type}`} points={points} unit={unit} />}
+              {/* Another filter starts without a chosen month or week. */}
+              {shown.length > 0 && <TotalsChart key={`${span} ${type}`} points={points} unit={unit} onUnit={chooseUnit} />}
             </Page>
           </View>
         }
@@ -259,10 +238,6 @@ const styles = StyleSheet.create({
   content: { padding: space[4], gap: space[2] },
   header: { gap: space[4] },
   headerSpace: { marginBottom: space[2] },
-  units: { flexDirection: 'row' },
-  unit: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.lineStrong },
-  chosen: { backgroundColor: colors.lime, borderColor: colors.lime },
-  chosenText: { color: colors.onLime },
   filters: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
   card: { gap: space[2], paddingHorizontal: space[4], paddingVertical: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   figures: { gap: space[1] },

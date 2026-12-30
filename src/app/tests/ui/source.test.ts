@@ -57,6 +57,17 @@ it('calls the native Autofill module by the names that it has', () => {
   expect(modules).toEqual([`${/^package (.*)$/m.exec(kotlin)?.[1]}.${/^class (\w+)/m.exec(kotlin)?.[1]}`]);
 });
 
+it('calls the native module for gzip by the names that it has', () => {
+  const read = (path: string) => readFileSync(join(__dirname, '../..', path), 'utf8');
+  const kotlin = read('modules/gzip/android/src/main/java/run/draf/gzip/GzipModule.kt');
+  const typescript = read('src/platform/gzip.ts');
+  expect(/Name\("(\w+)"\)/.exec(kotlin)?.[1]).toBe(/requireOptionalNativeModule<.*>\('(\w+)'\)/.exec(typescript)?.[1]);
+  expect([...kotlin.matchAll(/Function\("(\w+)"\) \{ (.*) ->/g)].map(([, name, input]) => [name, input])).toEqual([['unpack', 'source: String, target: String, maxBytes: Double']]);
+  expect(typescript).toContain('native.unpack(source.uri, target.uri, maxBytes)');
+  const { modules } = JSON.parse(read('modules/gzip/expo-module.config.json')).android;
+  expect(modules).toEqual([`${/^package (.*)$/m.exec(kotlin)?.[1]}.${/^class (\w+)/m.exec(kotlin)?.[1]}`]);
+});
+
 it('marks no other field for a password manager', () => {
   const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx$/.test(f));
   expect(files.filter((f) => readFileSync(join(src, f), 'utf8').includes('importantForAutofill="yes"'))).toEqual([join('ui', 'PasswordFields.tsx')]);
@@ -129,7 +140,7 @@ describe('interface text', () => {
       const source = ts.createSourceFile(file, readFileSync(join(src, file), 'utf8'), ts.ScriptTarget.Latest, true,
         file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (node: ts.Node) => {
-        const report = (text: string) => found.push(`${file}: ${text.trim()}`);
+        const report = (text: string) => found.push(`${file.replaceAll('\\', '/')}: ${text.trim()}`);
         if (ts.isJsxText(node) && /\p{L}/u.test(node.text)) report(node.text);
         // Text from the translations anywhere, or any words in a place that the user sees or hears.
         if (ts.isStringLiteralLike(node) && !ts.isImportDeclaration(node.parent)) {
@@ -144,8 +155,10 @@ describe('interface text', () => {
       visit(source);
     }
     expect(files.length).toBeGreaterThan(10);
-    // The word in the names of a bootcamp: those are the same in both languages, and equal to the type by chance.
-    expect(found).toEqual(['core/activityType.ts: Bootcamp']);
+    // Equal by chance: the word in the names of a bootcamp, and names in the files of Strava.
+    expect(found.sort()).toEqual([
+      'core/activityType.ts: Bootcamp', 'core/strava/activities.ts: Afstand', 'core/strava/activities.ts: Fiets', 'core/strava/route.ts: Time',
+    ]);
   });
 
   it('uses only keys that exist', () => {

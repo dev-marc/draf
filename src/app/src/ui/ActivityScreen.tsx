@@ -6,6 +6,7 @@ import { rulesOf, type ActivityType } from '../core/activityType';
 import { NO_POINTS, paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { nameOf } from '../core/runName';
+import { MIN_KEPT_POINTS } from '../core/trimEnd';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { ActivityBar } from './ActivityBar';
@@ -26,12 +27,15 @@ import { Stat } from './Stat';
 import { Body } from './Text';
 import { BLOCK_GAP, Tile, TileRow, Tiles, TileText } from './Tile';
 import { colors, space } from './tokens';
+import { TrimScreen } from './TrimScreen';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
   const { t, i18n } = useTranslation();
   const rate = useRate(run.type);
   const total = <Stat label={t('activity.totalTime')} value={formatDuration(run.elapsedMs)} />;
-  if (run.pointCount === 0) return total;
+  const distance = <Stat main label={t('record.distance')} value={t('record.km', { value: formatKm(run.distanceM, i18n.language) })} />;
+  // Only an imported activity has a distance without points.
+  if (run.pointCount === 0) return run.distanceM > 0 ? <>{distance}{total}</> : total;
 
   const metres = (label: string, value: number) => (
     <Stat label={label} value={formatMetres(value, i18n.language)} unit={t('activity.metres')} />
@@ -39,7 +43,7 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   const { elevationGainM: gain = null, elevationLossM: loss = null } = analysis ?? {};
   return (
     <>
-      <Stat main label={t('record.distance')} value={t('record.km', { value: formatKm(run.distanceM, i18n.language) })} />
+      {distance}
       {analysis && (
         <View style={styles.row}>
           <Stat label={t('activity.movingTime')} value={formatSeconds(analysis.movingS)} />
@@ -157,7 +161,9 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
   const [sharing, setSharing] = useState(false);
   /** Does not change the setting, and stays when the image view was open. */
   const [showsMap, setShowsMap] = useState(mapSetting);
+  const [trimming, setTrimming] = useState(false);
   const closeShare = useCallback(() => setSharing(false), []);
+  const closeTrim = useCallback(() => setTrimming(false), []);
 
   useEffect(() => {
     // After the first drawing, so that the page opens at once.
@@ -181,9 +187,23 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
   const map = { showsMap, onShowOnce: () => setShowsMap(true), onMapSettings: () => onMapSettings(shown) };
 
   if (sharing && shareable) return <ImageScreen run={shown} analysis={shareable} images={images} onClose={closeShare} bottomInset={bottomInset} />;
+  if (trimming && analysis) {
+    return (
+      <TrimScreen
+        activity={current} analysis={analysis} showsMap={showsMap} onShowOnce={map.onShowOnce} onClose={closeTrim} bottomInset={bottomInset}
+        onTrimmed={(trimmed) => {
+          setActivity(trimmed);
+          setTrimming(false);
+        }}
+      />
+    );
+  }
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <ActivityBar activity={current} canShare={shareable !== null} onEdited={setActivity} onShare={() => setSharing(true)} onDeleted={onClose} />
+      <ActivityBar
+        activity={current} canShare={shareable !== null} onEdited={setActivity} onShare={() => setSharing(true)} onDeleted={onClose}
+        onTrim={analysis && shown.pointCount >= MIN_KEPT_POINTS ? () => setTrimming(true) : null}
+      />
       <Page
         title={nameOf(shown)}
         icon={
@@ -198,7 +218,7 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
             <View style={styles.stats}>
               <Stats run={shown} analysis={analysis} />
             </View>
-            {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
+            {run.pointCount === 0 && <Body>{t(run.distanceM > 0 ? 'activity.noRouteText' : 'activity.noPointsText')}</Body>}
           </Card>
           {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
           {analysis ? (

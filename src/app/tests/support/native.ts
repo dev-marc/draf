@@ -158,6 +158,15 @@ export function sendPosition(t: number, metresNorth: number, over: object = {}) 
 const noteAutofill = (action: 'commit' | 'cancel') => () => { phone.autofill.push({ action, fields: autofillFields() }); };
 export const drafAutofill = { autofill: { commit: noteAutofill('commit'), cancel: noteAutofill('cancel') } };
 
+/** Stands in for platform/gzip.ts. A file that is compressed starts with "GZ" here. */
+export const drafGzip = {
+  gunzip: async (source: File, target: File, maxBytes: number) => {
+    const { content } = phone.files.get(source.uri)!;
+    if (!content.startsWith('GZ') || content.length - 2 > maxBytes) throw new Error('gzip');
+    target.writeSync(content.slice(2));
+  },
+};
+
 export const expoLocationNext = {
   BackgroundSessionState: { NOT_RUNNING: 'NOT_RUNNING', PENDING: 'PENDING', PROMOTED: 'PROMOTED' },
   LocationProfile: { DEFAULT: 'default', FITNESS: 'fitness' },
@@ -247,6 +256,7 @@ class File {
   writeSync(content: string) { phone.files.set(this.uri, { content, lastModified: Date.now() }); }
   async write(content: string) { this.writeSync(content); await phone.writing; }
   async text() { return phone.files.get(this.uri)!.content; }
+  async bytes() { return new Uint8Array(contentOf(this.uri)); }
   open() { return new Handle(this.uri); }
   async copy(to: File) { if (phone.copyFails) throw new Error('copy'); to.writeSync(await this.text()); }
   async move(to: File) { if (phone.moveFails) throw new Error('move'); to.writeSync(await this.text()); this.delete(); this.uri = to.uri; }
@@ -337,7 +347,7 @@ export const zipArchive = {
   zipWithPassword: (files: string[], target: string, password: string, method: string) => addToZip(files, target, password, method),
   listContents: async (uri: string) => {
     const { password, entries } = loadZip(uri);
-    return Object.entries(entries).map(([path, text]) => ({ path, size: text.length, isEncrypted: password !== null }));
+    return Object.entries(entries).map(([path, text]) => ({ path, size: text.startsWith('HUGE ') ? 1e9 : text.length, isEncrypted: password !== null }));
   },
   unzip: async (uri: string, folder: string, { entries: [name] }: { entries: string[] }) => {
     const zip = loadZip(uri);

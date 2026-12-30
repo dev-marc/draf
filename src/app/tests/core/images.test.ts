@@ -40,8 +40,8 @@ describe('the crop of an image', () => {
 });
 
 it('gives the style with an image only to an activity that has one', () => {
-  expect(stylesFor(false)).toEqual(['map', 'poster', 'raceNumber', 'echo']);
-  expect(stylesFor(true)).toEqual(['map', 'poster', 'raceNumber', 'echo', 'photo']);
+  expect(stylesFor(false)).toEqual(['map', 'poster', 'echo']);
+  expect(stylesFor(true)).toEqual(['map', 'poster', 'echo', 'photo']);
 });
 
 it('shares only the total time of an activity without GPS points, without a pace', () => {

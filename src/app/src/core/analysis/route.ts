@@ -9,14 +9,14 @@ export type Route = {
   finish: [number, number];
 };
 
-/** Equirectangular projection fitted into a square box, north up. */
-export function projectRoute(points: RoutePoint[], size = 1000, pad = 40): Route | null {
-  if (points.length < 2) return null;
+/** Equirectangular projection fitted into a square box, north up. `area` are the points that must fit, when `points` are only a part of them. */
+export function projectRoute(points: RoutePoint[], size = 1000, pad = 40, area = points): Route | null {
+  if (area.length < 2 || points.length === 0) return null;
   let latSum = 0;
-  for (const p of points) latSum += p.lat;
-  const k = Math.cos(((latSum / points.length) * Math.PI) / 180);
+  for (const p of area) latSum += p.lat;
+  const k = Math.cos(((latSum / area.length) * Math.PI) / 180);
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for (const p of points) {
+  for (const p of area) {
     minX = Math.min(minX, p.lon * k);
     maxX = Math.max(maxX, p.lon * k);
     minY = Math.min(minY, -p.lat);

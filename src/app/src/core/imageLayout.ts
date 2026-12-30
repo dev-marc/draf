@@ -34,7 +34,7 @@ export const FIRST_LINE = 34;
 /** Below the header, the tags and the description. */
 const SPACE_BELOW = 20;
 export const FOOTER = 92;
-/** The lime line below the map, and the one below the number. */
+/** The lime line below the map or the image. */
 export const BORDER = 12;
 /** Above and below the figures, and between their rows. */
 const SPACE = 40;
@@ -44,16 +44,6 @@ const LABEL = 32;
 export const FIGURE_SIZE = 64;
 /** The most figures next to each other. */
 const IN_ROW = 3;
-
-/** The paper of the race number, its edges for texts, and the lowest that something on it can be. */
-export const PAPER: Frame = { x: 40, y: 40, width: 1000, height: 1200 };
-const PAPER_LEFT = 100;
-const PAPER_RIGHT = 980;
-const PAPER_BOTTOM = 1146;
-/** Of the part with the number, when the route needs the rest. */
-const MOST_NUMBER = 380;
-/** Of the part with the route and the figures. */
-const LEAST_BOTTOM = 330;
 
 /** Of the letters of Anton, as a part of the font size: how high a figure is, and how far a comma goes below it. */
 const HIGH = 0.87;
@@ -78,17 +68,10 @@ export type ImageLayout = {
   /** The large figure, and the space for it. Null in a style without one. */
   big: { figure: ImageFigure; space: Frame; isLow: boolean } | null;
   figures: PlacedFigure[];
-  /** Of the race number: where its black top ends, and its lime line begins. */
-  paper: { top: number; line: number } | null;
 };
 
 /** What the text can use, from the left to the right. */
-const EDGES = { left: SIDE, right: IMAGE.width - SIDE };
-export const edgesOf = (style: ImageStyle): { left: number; right: number } =>
-  (style === 'raceNumber' ? { left: PAPER_LEFT, right: PAPER_RIGHT } : EDGES);
-
-/** Of the name. On the race number, it stays away from the hole at the right. */
-export const nameSpace = (style: ImageStyle, textLeft: number): number => (style === 'raceNumber' ? 950 : EDGES.right) - textLeft;
+export const EDGES = { left: SIDE, right: IMAGE.width - SIDE };
 
 export type ImageTag = Place & { text: string; width: number };
 export type ImageTags = { gear: ImageTag | null; labels: ImageTag[]; rows: number };
@@ -127,12 +110,14 @@ function figuresOf(choices: ShareChoices, hasPoints: boolean): ImageFigure[] {
   return all;
 }
 
-const rowsOf = (figures: ImageFigure[], inRow: number): number => Math.ceil(figures.length / inRow);
+/** From the top of a row of figures to the top of the next one. */
+const ROW_HEIGHT = LABEL + FIGURE_SIZE + GAP;
 
-/** In columns. `rowHeight` is from the top of a row to the top of the next one. */
-function placeFigures(figures: ImageFigure[], { x, y, size, inRow, column, rowHeight }: Place & { size: number; inRow: number; column: number; rowHeight: number }): PlacedFigure[] {
+/** In columns, from the top of the first row. */
+function placeFigures(figures: ImageFigure[], top: number): PlacedFigure[] {
+  const width = (EDGES.right - EDGES.left) / IN_ROW;
   return figures.map((figure, i) => ({
-    figure, size, width: column, x: x + (i % inRow) * column, y: y + LABEL + size + Math.floor(i / inRow) * rowHeight,
+    figure, size: FIGURE_SIZE, width, x: EDGES.left + (i % IN_ROW) * width, y: top + LABEL + FIGURE_SIZE + Math.floor(i / IN_ROW) * ROW_HEIGHT,
   }));
 }
 
@@ -155,8 +140,8 @@ function headerAt(icon: Place, { name, date, time }: ShareChoices): ImageLayout[
   return { icon, textLeft: icon.x + TYPE_ICON + BESIDE_ICON, name: icon.y + (isAlone ? 57 : 36), when: icon.y + (isAlone ? 52 : 78) };
 }
 
-/** On black: everything except the race number. */
-function layoutDark({ style, choices, hasRoute, hasPoints = true, lineCount, tagRows }: Parts): ImageLayout {
+/** What is off leaves no gap: the route, the map and the large figure take the space that is left. */
+export function layoutImage({ style, choices, hasRoute, hasPoints = true, lineCount, tagRows }: Parts): ImageLayout {
   const tags = { x: EDGES.left, y: 136 };
   const description = { x: EDGES.left, y: tags.y + (tagRows > 0 ? tagsHeight(tagRows) + SPACE_BELOW : 0) };
   const top = description.y + (lineCount > 0 ? linesHeight(lineCount) + SPACE_BELOW : 0);
@@ -165,9 +150,8 @@ function layoutDark({ style, choices, hasRoute, hasPoints = true, lineCount, tag
   const all = figuresOf(choices, hasPoints);
   const hasBig = style === 'poster';
   const small = hasBig ? all.slice(1) : all;
-  const rowHeight = LABEL + FIGURE_SIZE + GAP;
-  const rows = rowsOf(small, IN_ROW);
-  const height = rows === 0 ? 0 : rows * rowHeight - GAP;
+  const rows = Math.ceil(small.length / IN_ROW);
+  const height = rows === 0 ? 0 : rows * ROW_HEIGHT - GAP;
   // Without a route and a large figure, the figures go to the middle.
   const start = hasRoute || hasBig ? bottom - SPACE - height : top + (bottom - top - height) / 2;
   const end = rows === 0 ? bottom - SPACE_BELOW : start - SPACE;
@@ -177,46 +161,9 @@ function layoutDark({ style, choices, hasRoute, hasPoints = true, lineCount, tag
     tags, description,
     route: hasRoute ? { ...space, height: space.height - (isFramed(style) ? BORDER : 0) } : null,
     big: hasBig ? { figure: all[0]!, space: { ...space, x: EDGES.left, width: EDGES.right - EDGES.left }, isLow: hasRoute } : null,
-    figures: placeFigures(small, { x: EDGES.left, y: start, size: FIGURE_SIZE, inRow: IN_ROW, column: (EDGES.right - EDGES.left) / IN_ROW, rowHeight }),
-    paper: null,
+    figures: placeFigures(small, start),
   };
 }
-
-/** The number takes the space that the rest leaves. The route is at the right of the figures. */
-function layoutPaper({ choices, hasRoute, hasPoints = true, lineCount, tagRows }: Parts): ImageLayout {
-  const tags = { x: PAPER_LEFT, y: 184 };
-  const top = tagRows > 0 ? tags.y + tagsHeight(tagRows) + SPACE_BELOW : 182;
-  const [first, ...small] = figuresOf(choices, hasPoints);
-  const space = PAPER_RIGHT - PAPER_LEFT;
-
-  // One column of large figures beside the route, or two of smaller ones when there are more. Without a route, they have the full width.
-  const isFew = small.length <= 2;
-  const size = !hasRoute ? FIGURE_SIZE : isFew ? 76 : 54;
-  const inRow = !hasRoute ? IN_ROW : isFew ? 1 : 2;
-  const column = !hasRoute ? space / IN_ROW : isFew ? 380 : 270;
-  const rowHeight = LABEL + size + (hasRoute && !isFew ? 22 : GAP);
-  const rows = rowsOf(small, inRow);
-  const height = rows === 0 ? 0 : rows * rowHeight - (rowHeight - LABEL - size);
-
-  const texts = SPACE_BELOW + (lineCount > 0 ? linesHeight(lineCount) + SPACE_BELOW : 0);
-  const below = BORDER + texts + (hasRoute ? Math.max(height, LEAST_BOTTOM) : height);
-  const left = PAPER_BOTTOM - top - below;
-  const line = top + (hasRoute ? Math.min(left, MOST_NUMBER) : left);
-  const start = line + BORDER + texts;
-  const routeLeft = small.length === 0 ? PAPER_LEFT : PAPER_LEFT + inRow * column + 10;
-  return {
-    header: headerAt({ x: 140, y: 78 }, choices),
-    tags,
-    description: { x: PAPER_LEFT, y: line + BORDER + SPACE_BELOW },
-    route: hasRoute ? { x: routeLeft, y: start, width: PAPER_RIGHT - routeLeft, height: PAPER_BOTTOM - start } : null,
-    big: { figure: first!, space: { x: PAPER_LEFT, y: top, width: space, height: line - top }, isLow: false },
-    figures: placeFigures(small, { x: PAPER_LEFT, y: start, size, inRow, column, rowHeight }),
-    paper: { top, line },
-  };
-}
-
-/** What is off leaves no gap: the route, the map and the large figure take the space that is left. */
-export const layoutImage = (parts: Parts): ImageLayout => (parts.style === 'raceNumber' ? layoutPaper(parts) : layoutDark(parts));
 
 export type BigFigure = Place & { size: number; unitX: number; unitSize: number };
 

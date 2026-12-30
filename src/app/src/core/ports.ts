@@ -4,6 +4,7 @@ import type { ImageStyle } from './imageStyle';
 import type { LabelInfo } from './labels';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
+import type { Cut } from './trimEnd';
 import type { Unit } from './statistics';
 import type { Fix, NewRun, RunData, RunEdit, RunSummary } from './types';
 
@@ -48,6 +49,11 @@ export interface ActivityStore {
     id: string, edit: RunEdit, figures: { distanceM: number; movingS: number | null } | null, at: number, made?: readonly string[],
     images?: readonly string[],
   ): void;
+  /**
+   * Deletes everything of a finished run after the cut, completely or not at all. It then counts as not in an export, and every cloud backup that
+   * has the run gets it again. Throws when the run does not exist.
+   */
+  trimRun(id: string, cut: Cut, figures: { elapsedMs: number; distanceM: number; movingS: number; pointCount: number }, at: number): void;
   /** The setting for the map. Without it, the runner can still show the map once. */
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;
@@ -221,6 +227,9 @@ export interface LocationSource {
   reviveIfNeeded(): void;
 }
 
+/** Of a run that was analysed. The moving time is null when it cannot be known. */
+export type Figures = { distanceM: number; movingS: number | null };
+
 export type BackupState = {
   lastBackupAt: number | null;
   /** Number of finished runs that are not in a confirmed backup. */
@@ -232,14 +241,20 @@ export interface BackupStore {
   backupState(): BackupState;
   confirmBackup(runIds: readonly string[], at: number): void;
   hasRun(id: string): boolean;
-  /** Adds a finished run that stays hidden until commitRestored. */
-  addRestored(data: RunData, isInExport?: boolean): void;
+  /** Adds a finished run that stays hidden until commitRestored. With `figures`, it is not analysed again. */
+  addRestored(data: RunData, isInExport?: boolean, figures?: Figures): void;
   /** Images for a run that was added, or for one on the phone that has none. They stay hidden until commitRestored too. */
   addRestoredImages(runId: string, files: readonly string[]): void;
   /** Shows all added runs and images at once. */
   commitRestored(): void;
   /** Deletes the runs and images that are still hidden. The files are left to the clean-up. */
   discardRestored(): void;
+  /** The same for one run, because many of them take long. Returns false when nothing was left. */
+  discardNext(): boolean;
+  /** Gives the room of many deleted runs back to the phone, if that is quick. */
+  shrink(): void;
+  /** In bytes: room in the database that new runs use first. */
+  reusableSpace(): number;
 }
 
 export interface ZipWriter {

@@ -34,6 +34,9 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   check for the absence of the old text passes for the wrong reason.
 - **Expect a workflow that skips itself in checks of the newest run.** Merging only documentation also makes a run of the
   publishing workflows, without results. A check of only the newest run would then hide an earlier failure.
+- **Choose test data in which an estimate and the stored figure differ.** They were equal in the test data for trimming, so no test noticed
+  when the screen showed the estimate.
+- **Give each checking agent its own scratch folder.** Two agents that ran at the same time used the same one.
 - **Use a separate worktree when another session may use the folder.** One switched the branch while an
   agent was testing.
 - **Search hidden elements too in checks that something is not shown.** React Native Testing Library skips what is hidden from
@@ -75,6 +78,7 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   seconds, so the speed was always 0 and a missing limit was not noticed.
 - **Look at a layout in its fullest state on the smallest phone.** The recording screen was checked while recording, but only did not
   fit in a pause, with one more button.
+- **A dialog with more than one paragraph must scroll.** With the largest text, both buttons of a confirmation were below the screen.
 - **Calculate a layout with Yoga when there is no phone.** An empty space below two tiles showed only on a phone: a browser and Jest do not
   have the layout of React Native. The package `yoga-layout`, outside the repository and with `Errata.All`, did show it.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
@@ -91,9 +95,15 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   down or have the wrong scale without a failing test.
 - **After a change in `src/app/src/core/`, also test `src/web`.** The test dashboard uses that code. The plan for labels did not
   mention it, so only GitHub found that a test failed.
+- **Try an import with real data outside the repository, and compare the totals.** Strava's route files still have what the runner cut off, so distances were up to
+  twice as long. No made-up file showed that. Report only totals of real data.
+- **Work that uses the same hidden tables must share one queue.** A restore from the cloud had its own queue, so cleaning up after an import could have deleted
+  what it had just added.
 
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.
+- **Remove the line that a new test protects, and see the test fail.** Some new tests of the import could not fail: a point far in the future also had an
+  impossible place, and the storage of the test double stayed full after a file was deleted.
 
 ## Windows
 

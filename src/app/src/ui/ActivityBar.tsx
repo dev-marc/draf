@@ -38,11 +38,13 @@ type Props = {
   onEdited: (activity: Activity) => void;
   /** Opens the image view. */
   onShare: () => void;
+  /** Null when the end cannot be trimmed. Opens the page for it. */
+  onTrim: (() => void) | null;
   onDeleted: () => void;
 };
 
 /** Everything that the runner can do with an activity. The messages are below the bar. */
-export function ActivityBar({ activity, canShare, onEdited, onShare, onDeleted }: Props) {
+export function ActivityBar({ activity, canShare, onEdited, onShare, onTrim, onDeleted }: Props) {
   const { t } = useTranslation();
   const keywordsOf = useKeywords();
   const insets = useSafeAreaInsets();
@@ -94,6 +96,8 @@ export function ActivityBar({ activity, canShare, onEdited, onShare, onDeleted }
         <Pressable accessibilityRole="button" accessibilityLabel={t('activity.closeMenu')} style={StyleSheet.absoluteFill} onPress={close} />
         <View style={[styles.menu, { top }]}>
           <Item title={t('activity.download')} icon="download" disabled={run.pointCount === 0 || isDownloading} onPress={() => void download(run)} />
+          <View style={styles.line} />
+          <Item title={t('trim.title')} icon="scissors" disabled={onTrim === null} onPress={() => onTrim?.()} />
           <View style={styles.line} />
           <Item title={t('deleteActivity.open')} icon="trash" onPress={() => show('delete')} />
         </View>

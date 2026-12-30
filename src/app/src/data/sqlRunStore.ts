@@ -83,7 +83,8 @@ const MIGRATIONS = [
 
 /** Settings only hold numbers. Never change one. */
 const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
-const STYLES: Record<ImageStyle, number> = { map: 1, poster: 2, raceNumber: 3, echo: 4, photo: 5 };
+/** 3 was a style of 1.4.1 that is gone. Phones can still have it, so never use it again. */
+const STYLES: Record<ImageStyle, number> = { map: 1, poster: 2, echo: 4, photo: 5 };
 const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7, other: 8 };
 
 const STATISTICS_UNITS: Record<Unit, number> = { month: 1, week: 2 };
@@ -99,6 +100,14 @@ const MAX_ATTEMPTS = 3;
 
 /** Eight values per fix; SQLite accepts at least 999 per statement. */
 const FIXES_PER_INSERT = 100;
+
+/** Deleting more hidden runs than this at the start would keep the screen empty. */
+const MAX_DISCARDED_AT_START = 100;
+
+const MB = 1024 * 1024;
+/** Less room than this is not worth it, and copying more data than this keeps the screen waiting. */
+const MIN_SHRUNK = 10 * MB;
+const MAX_COPIED = 200 * MB;
 
 const RUN_COLUMNS = `id, status, type, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
@@ -225,14 +234,18 @@ export function createSqlRunStore(
     });
   }
 
+  const pragma = (name: 'freelist_count' | 'page_count' | 'page_size'): number =>
+    Object.values(db.getAllSync<Record<string, number>>(`PRAGMA ${name}`, [])[0] ?? {})[0] ?? 0;
+  const reusableSpace = (): number => pragma('freelist_count') * pragma('page_size');
+
   function forgetCloudBackup(id: string): void {
     db.runSync('DELETE FROM cloud_files WHERE backup_id = ?', [id]);
     db.runSync('DELETE FROM cloud_backups WHERE id = ?', [id]);
   }
 
   try {
-    // Left behind when the app was closed during a restore.
-    discardRestored();
+    // Left behind when the app was closed during a restore. A large import is left to discardNext.
+    if (db.getAllSync('SELECT run_id FROM restoring', []).length <= MAX_DISCARDED_AT_START) discardRestored();
   } catch {
     // Still hidden: recording must also work when the storage is full.
   }
@@ -342,6 +355,21 @@ export function createSqlRunStore(
       });
     },
 
+    trimRun(id, { segment, endedAt, lastT }, { elapsedMs, distanceM, movingS, pointCount }, at) {
+      db.withTransactionSync(() => {
+        requireFinished(id);
+        db.runSync('DELETE FROM fixes WHERE run_id = ? AND (segment > ? OR (segment = ? AND t > ?))', [id, segment, segment, lastT ?? Number.MIN_SAFE_INTEGER]);
+        db.runSync('DELETE FROM segments WHERE run_id = ? AND seq > ?', [id, segment]);
+        db.runSync('UPDATE segments SET ended_at = ? WHERE run_id = ? AND seq = ?', [endedAt, id, segment]);
+        db.runSync(
+          `UPDATE runs SET ended_at = ?, elapsed_ms = ?, distance_m = ?, moving_s = ?, point_count = ?, analyzed = 1, backed_up = 0 WHERE id = ?`,
+          [endedAt, elapsedMs, distanceM, movingS, pointCount, id],
+        );
+        // Also when it is waiting, as in editRun.
+        db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
+      });
+    },
+
     imagesOf,
     allImages: () => db.getAllSync<{ file: string }>('SELECT file FROM run_images', []).map(({ file }) => file),
     saveImages: (id, files) =>
@@ -436,7 +464,7 @@ export function createSqlRunStore(
       return IMAGE_STYLES.find((style) => STYLES[style] === value) ?? FIRST_STYLE;
     },
     setImageStyle: (style) => saveSetting('image_style', STYLES[style]),
-    statisticsUnit: () => (setting('statistics_unit') === STATISTICS_UNITS.week ? 'week' : 'month'),
+    statisticsUnit: () => (setting('statistics_unit') === STATISTICS_UNITS.month ? 'month' : 'week'),
     setStatisticsUnit: (unit) => saveSetting('statistics_unit', STATISTICS_UNITS[unit]),
 
     needsOnboarding: () => setting('onboarding') === 1,
@@ -456,15 +484,16 @@ export function createSqlRunStore(
 
     hasRun: (id) => selectRuns('id = ?', [id]).length > 0,
 
-    addRestored({ run, segments }, isInExport = true) {
+    addRestored({ run, segments }, isInExport = true, figures) {
       db.withTransactionSync(() => {
         db.runSync('INSERT INTO restoring(run_id) VALUES (?)', [run.id]);
         db.runSync(
           `INSERT INTO runs(id, status, type, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
-             distance_m, point_count, name, description, gear_id, backed_up)
-           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             distance_m, point_count, name, description, gear_id, backed_up, moving_s, analyzed)
+           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [run.id, run.type, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
-            run.distanceM, run.pointCount, run.name, run.description, run.gear?.id ?? null, isInExport ? 1 : 0],
+            figures?.distanceM ?? run.distanceM, run.pointCount, run.name, run.description, run.gear?.id ?? null, isInExport ? 1 : 0,
+            figures?.movingS ?? null, figures ? 1 : 0],
         );
         saveRunLabels(run.id, run.labels);
         if (run.gear) {
@@ -514,6 +543,31 @@ export function createSqlRunStore(
     },
 
     discardRestored,
+
+    shrink() {
+      const free = reusableSpace();
+      if (free < MIN_SHRUNK || pragma('page_count') * pragma('page_size') - free > MAX_COPIED) return;
+      // Makes the file again without the free pages. The second line also empties the journal.
+      db.execSync('VACUUM');
+      db.getAllSync('PRAGMA wal_checkpoint(TRUNCATE)', []);
+    },
+
+    reusableSpace,
+
+    discardNext() {
+      const [next] = db.getAllSync<{ id: string }>('SELECT run_id AS id FROM restoring LIMIT 1', []);
+      if (!next) {
+        // Images can also wait for a run that was on the phone already.
+        discardRestored();
+        return false;
+      }
+      db.withTransactionSync(() => {
+        for (const table of ['fixes', 'segments', 'run_labels', 'restoring_images', 'restoring']) db.runSync(`DELETE FROM ${table} WHERE run_id = ?`, [next.id]);
+        db.runSync('DELETE FROM runs WHERE id = ?', [next.id]);
+        if (db.getAllSync('SELECT run_id FROM restoring LIMIT 1', []).length === 0) db.runSync('DELETE FROM restoring_gear', []);
+      });
+      return true;
+    },
 
     cloudBackups: (role) =>
       db.getAllSync<Omit<CloudBackup, 'isClosed'> & { closed: number }>(
