@@ -3,7 +3,7 @@ import {
   axisStep, chartPoints, firstMonth, groupRuns, labelTotals, periodOf, rateType, runsOf, runsSince, startOf, totalsOf, typesOf, typeTotals, weekOf,
 } from '../../src/core/statistics';
 import type { RunSummary } from '../../src/core/types';
-import { formatWeek } from '../../src/ui/format';
+import { formatMediumDay, formatWeek } from '../../src/ui/format';
 
 const month = (year: number, number: number) => year * 12 + number - 1;
 const day = (year: number, number: number, date: number, hour = 12) => Date.UTC(year, number - 1, date, hour);
@@ -23,6 +23,11 @@ describe('the month of a run', () => {
   it('can be turned back into its first day', () => {
     expect(startOf('month', month(2028, 2))).toBe(Date.UTC(2028, 1, 1));
   });
+});
+
+it('writes a short date in both languages, by the local time of the run', () => {
+  const at = Date.UTC(2026, 11, 22, 23, 30);
+  expect([formatMediumDay(at, 60, 'en-GB'), formatMediumDay(at, 0, 'en-GB'), formatMediumDay(at, 60, 'nl-NL')]).toEqual(['23 Dec 2026', '22 Dec 2026', '23 dec 2026']);
 });
 
 describe('the week of a run', () => {

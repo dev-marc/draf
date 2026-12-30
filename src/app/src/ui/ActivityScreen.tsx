@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { openActivity, type Activity } from '../core/activity';
@@ -6,24 +6,25 @@ import { rulesOf, type ActivityType } from '../core/activityType';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { nameOf } from '../core/runName';
-import type { Gear } from '../core/gear';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { ActivityBar } from './ActivityBar';
 import { ElevationChart, PaceChart, SpeedChart } from './Chart';
-import { formatDay, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
+import { formatDuration, formatKm, formatMediumDay, formatMetres, formatSeconds, formatTime } from './format';
 import { useGearName } from './gear';
-import { GearIcon, TypeIcon } from './Icon';
+import { GearIcon, Icon, TypeIcon } from './Icon';
 import { ImageScreen } from './ImageScreen';
+import { useLabelName } from './labels';
 import { LabelTags } from './LabelTags';
 import { mapSetting } from './mapSetting';
 import { Notice } from './Notice';
-import { Card, Muted, Page } from './Page';
+import { Card, Page } from './Page';
 import { useRate } from './rate';
 import { RouteCard } from './RouteCard';
 import { SplitsCard } from './SplitsCard';
 import { Stat } from './Stat';
 import { Body } from './Text';
+import { BLOCK_GAP, Tile, TileRow, Tiles, TileText } from './Tile';
 import { colors, space } from './tokens';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
@@ -60,14 +61,15 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   );
 }
 
-type DetailsProps = { type: ActivityType; analysis: Analysis; showsMap: boolean; onShowOnce: () => void; onMapSettings: () => void };
+type DetailsProps = { type: ActivityType; analysis: Analysis; /** Below the map. */ children: ReactNode; showsMap: boolean; onShowOnce: () => void; onMapSettings: () => void };
 
-function Details({ type, analysis, ...map }: DetailsProps) {
+function Details({ type, analysis, children, ...map }: DetailsProps) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
   const { usesSpeed, paceM } = rulesOf(type);
   return (
     <>
       <RouteCard points={analysis.points} {...map} />
+      {children}
       {usesSpeed ? <SpeedChart rows={rows} /> : <PaceChart rows={rows} paceM={paceM} />}
       {analysis.elevationGainM !== null && <ElevationChart rows={rows} />}
       <SplitsCard type={type} splits={analysis.splits} />
@@ -75,14 +77,48 @@ function Details({ type, analysis, ...map }: DetailsProps) {
   );
 }
 
-function GearOf({ gear }: { gear: Gear }) {
-  const { t } = useTranslation();
-  const name = useGearName()(gear);
+/** When it was, and what the runner wrote about it. */
+function About({ run }: { run: RunSummary }) {
+  const { t, i18n } = useTranslation();
+  const day = formatMediumDay(run.startedAt, run.utcOffsetMin, i18n.language);
+  const time = formatTime(run.startedAt, run.utcOffsetMin, i18n.language);
   return (
-    <View style={styles.gear} accessible accessibilityLabel={t('gear.label', { name })}>
-      <GearIcon kind={gear.kind} color={colors.limeText} />
-      <Body style={styles.gearName}>{name}</Body>
-    </View>
+    <Tiles>
+      <TileRow>
+        <Tile heading={t('activity.date')} label={`${t('activity.date')}: ${day}`} icon={<Icon name="calendar" color={colors.limeText} />}>
+          <TileText>{day}</TileText>
+        </Tile>
+        <Tile heading={t('activity.start')} label={`${t('activity.start')}: ${time}`} icon={<Icon name="clock" color={colors.limeText} />}>
+          <TileText>{time}</TileText>
+        </Tile>
+      </TileRow>
+      {run.description !== null && (
+        <Tile heading={t('edit.description')} label={`${t('edit.description')}: ${run.description}`}>
+          <Body style={styles.description}>{run.description}</Body>
+        </Tile>
+      )}
+    </Tiles>
+  );
+}
+
+function GearAndLabels({ run: { gear, labels } }: { run: RunSummary }) {
+  const { t } = useTranslation();
+  const gearName = useGearName();
+  const labelName = useLabelName();
+  if (!gear && labels.length === 0) return null;
+  return (
+    <Tiles>
+      {gear && (
+        <Tile heading={t('gear.title')} label={t('gear.label', { name: gearName(gear) })} icon={<GearIcon kind={gear.kind} color={colors.limeText} size={20} />}>
+          <TileText>{gearName(gear)}</TileText>
+        </Tile>
+      )}
+      {labels.length > 0 && (
+        <Tile heading={t('labels.title')} label={t('labels.of', { labels: labels.map(labelName).join(', ') })} icon={<Icon name="tag" color={colors.limeText} />}>
+          <LabelTags labels={labels} isReadOut />
+        </Tile>
+      )}
+    </Tiles>
   );
 }
 
@@ -105,7 +141,7 @@ type Props = {
 };
 
 export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [activity, setActivity] = useState<Activity | null>(null);
   const [sharing, setSharing] = useState(false);
   /** Does not change the setting, and stays when the image view was open. */
@@ -141,27 +177,27 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
           </View>
         }
       >
-        <View style={styles.about}>
-          <Muted small>
-            {`${formatDay(run.startedAt, run.utcOffsetMin, i18n.language)}, ${formatTime(run.startedAt, run.utcOffsetMin, i18n.language)}`}
-          </Muted>
-          {shown.gear && <GearOf gear={shown.gear} />}
-          <LabelTags labels={shown.labels} />
-          {shown.description !== null && <Body>{shown.description}</Body>}
+        <View style={styles.blocks}>
+          <About run={shown} />
+          <Card>
+            <View style={styles.stats}>
+              <Stats run={shown} analysis={analysis} />
+            </View>
+            {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
+          </Card>
+          {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
+          {analysis ? (
+            <Details
+              type={shown.type} analysis={analysis} showsMap={showsMap}
+              onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
+            >
+              <GearAndLabels run={shown} />
+            </Details>
+          ) : (
+            // Not before it is known whether there is a map: they would move.
+            activity && <GearAndLabels run={shown} />
+          )}
         </View>
-        <Card>
-          <View style={styles.stats}>
-            <Stats run={shown} analysis={analysis} />
-          </View>
-          {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
-        </Card>
-        {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {analysis && (
-          <Details
-            type={shown.type} analysis={analysis} showsMap={showsMap}
-            onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
-          />
-        )}
       </Page>
     </ScrollView>
   );
@@ -172,9 +208,8 @@ const styles = StyleSheet.create({
   /** Beside the first line of a long name. */
   icon: { alignSelf: 'flex-start', marginTop: space[2] },
   // Belongs to the title.
-  about: { gap: space[2], marginTop: -space[3] },
-  gear: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  gearName: { flexShrink: 1, fontWeight: '800', fontSize: 14, lineHeight: 20 },
+  blocks: { gap: BLOCK_GAP, marginTop: -space[3] },
+  description: { fontSize: 14, lineHeight: 20 },
   stats: { gap: 20 },
   // A long name can take two lines: the figures stay on one line.
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },

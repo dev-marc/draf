@@ -75,6 +75,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   seconds, so the speed was always 0 and a missing limit was not noticed.
 - **Look at a layout in its fullest state on the smallest phone.** The recording screen was checked while recording, but only did not
   fit in a pause, with one more button.
+- **Calculate a layout with Yoga when there is no phone.** An empty space below two tiles showed only on a phone: a browser and Jest do not
+  have the layout of React Native. The package `yoga-layout`, outside the repository and with `Errata.All`, did show it.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
   started with a capital, and no test looked at that text in Dutch.
 - **Test the line where a screen passes data to a rule.** The rules for labels in GPX files and in the image were tested, but the screens
