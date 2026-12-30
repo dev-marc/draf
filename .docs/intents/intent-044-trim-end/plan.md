@@ -34,3 +34,21 @@ The store images do not change: they show neither the menu nor the new page.
 
 `reviewer` and `tester`, separately: this is a new feature that deletes stored data. There are no screenshots of the built screens: this environment has
 no Android device or emulator. The owner checks the look and feel on a phone.
+
+## Result
+
+Checked at commit `02b337a` on 2026-12-30. After that, only documentation changed.
+
+| Command | Passed | Failed | Skipped |
+|---|---|---|---|
+| `src/app`: type check | ok | 0 | - |
+| `src/app`: `npm run test:unit` | 677 | 0 | 0 |
+| `src/app`: `npm run test:ui -- --no-cache` | 486 | 0 | 0 |
+| `src/web`: type check | ok | 0 | - |
+| `src/web`: `npm test` | 95 | 0 | 0 |
+| `node --test scripts/*.test.mjs` | 100 | 0 | 0 |
+
+- `reviewer`: approved the first version and the fix.
+- `tester`: rejected the first version, because the confirmation did not fit with large text, the cut was wrong with a phone clock behind GPS and no GPS
+  at the end, and two breaks were not noticed by a test. Approved after one fix.
+- Not tested: a real phone. See the pull request for the steps.
