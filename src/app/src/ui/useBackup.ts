@@ -97,13 +97,15 @@ export function useBackup(onBack: () => void) {
   }
 
   async function unlock(picked: PickedBackup, input: string | null): Promise<void> {
+    let hasForm = input !== null;
     try {
       const stored = await loadPassword();
       const password = input === null ? stored : normalizePassword(input);
       // Without a password, this still finds out whether the file is a backup at all.
       const opened = await openBackup(picked.zip, password || '-');
       if (!opened) return setStep({ name: 'unlock', picked, wrong: input !== null });
-      if (input !== null) autofill.commit();
+      if (hasForm) autofill.commit();
+      hasForm = false;
       // The phone keeps working without it: the next backup then makes a new one.
       if (stored === null && opened.password !== null) await savePassword(opened.password).catch(() => {});
       const result = await restoreBackup(store, opened, (done, total) =>
@@ -111,7 +113,7 @@ export function useBackup(onBack: () => void) {
       cleanUpBackups();
       setStep({ name: 'restored', result });
     } catch (error) {
-      if (input !== null) autofill.cancel();
+      if (hasForm) autofill.cancel();
       cleanUpBackups();
       setStep({ name: 'refused', code: error instanceof BackupError ? error.code : 'unreadable' });
     }

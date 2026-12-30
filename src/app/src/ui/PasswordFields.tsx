@@ -10,12 +10,16 @@ type Props = {
   savedAs?: string;
   label: string;
   value: string;
+  /** Draf is using the password. The fields then keep what they have, because a password manager saves what is in them. */
+  waiting: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
 };
 
+const ignore = () => {};
+
 /** A password with its name, as a password manager expects them. The keyboard must not learn the password. */
-export function PasswordFields({ savedAs, label, value, onChange, onSubmit }: Props) {
+export function PasswordFields({ savedAs, label, value, waiting, onChange, onSubmit }: Props) {
   const { t } = useTranslation();
   const [filledIn, setFilledIn] = useState('');
   const isFixed = savedAs !== undefined;
@@ -24,11 +28,11 @@ export function PasswordFields({ savedAs, label, value, onChange, onSubmit }: Pr
     <>
       <View style={styles.field}>
         <Label>{nameLabel}</Label>
-        {/* Android leaves a field that is not editable out of Autofill. A fixed name therefore only undoes every change. */}
+        {/* Android leaves a field that is not editable out of Autofill. A field that may not change therefore undoes every change. */}
         <Input
           label={nameLabel}
           value={savedAs ?? filledIn}
-          onChangeText={isFixed ? () => {} : setFilledIn}
+          onChangeText={isFixed || waiting ? ignore : setFilledIn}
           autoCapitalize="none"
           autoComplete="username"
           autoCorrect={false}
@@ -40,12 +44,15 @@ export function PasswordFields({ savedAs, label, value, onChange, onSubmit }: Pr
       </View>
       <View style={styles.field}>
         <Label>{label}</Label>
-        {/* Shows what is typed: a password is long and entered once. */}
+        {/* Shows what is typed: a password is long and entered once. It does not fit on one line on every phone. */}
         <Input
           label={label}
           value={value}
-          onChangeText={onChange}
-          onSubmitEditing={onSubmit}
+          onChangeText={waiting ? ignore : onChange}
+          onSubmitEditing={waiting ? ignore : onSubmit}
+          multiline
+          submitBehavior="submit"
+          textAlignVertical="center"
           autoFocus
           autoCapitalize="characters"
           autoComplete="password"

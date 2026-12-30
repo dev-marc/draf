@@ -55,6 +55,8 @@ export type Phone = {
   notificationBusy: Promise<void> | null;
   /** The file picker stays open until this is resolved. */
   pickerOpen: Promise<void> | null;
+  /** Unpacking a file takes until this is resolved. */
+  unpackBusy: Promise<void> | null;
   /** Making a zip takes until this is resolved. */
   zipBusy: Promise<void> | null;
   /** What Android heard about a form with a password, with the fields that were on the screen at that moment. */
@@ -69,7 +71,7 @@ export const freshPhone = (): Phone => ({
   location: 'full', notificationsAllowed: true, batteryLimited: true, answers: {}, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFile: null, moveFails: false, notificationBusy: null,
-  freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [], autofill: [],
+  freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, unpackBusy: null, readable: [], autofill: [],
 });
 
 /** A phone on which the onboarding is over. */
@@ -285,6 +287,7 @@ export const zipArchive = {
     return takeFromZip(zip, folder, name);
   },
   unzipWithPassword: async (uri: string, folder: string, password: string, [name]: string[]) => {
+    await phone.unpackBusy;
     const zip = loadZip(uri);
     if (zip.password === null) throw nativeError('ERR_NOT_PASSWORD_PROTECTED');
     if (zip.password !== password) throw nativeError('ERR_WRONG_PASSWORD');

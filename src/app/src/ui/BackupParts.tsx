@@ -50,7 +50,7 @@ export function PasswordCheck({ password, savedAs, label, question, failed, wait
   return (
     <>
       <Body>{question}</Body>
-      <PasswordFields savedAs={savedAs} label={label} value={input} onChange={setInput} onSubmit={submit} />
+      <PasswordFields savedAs={savedAs} label={label} value={input} waiting={waiting} onChange={setInput} onSubmit={submit} />
       {(isWrong || failed) && <Notice error texts={[t(isWrong ? 'restore.wrong' : 'password.saveFailed')]} />}
       <Button title={t('password.continue')} kind="primary" disabled={waiting || !input.trim()} onPress={submit} />
     </>

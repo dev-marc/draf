@@ -32,8 +32,8 @@
 - **Restoring a cloud backup** keeps the page with the password until the backup is opened, with "Restoring…" on the button. Only then is it
   known that the password is right.
 - **The fields use the kind "password", not "new password".** For a new one, a password manager may suggest a password of its own.
-- **The password stays on one line**, as before, and just fits at 360 wide. The mockup shows it on two; a password manager may not
-  recognize a field with several lines as a password.
+- **While Draf uses a password, the fields undo every change.** A password manager saves what is in the fields when it hears that the form is
+  done, so another text could be saved as the password.
 - **No Back button:** the mockups have one, but the pages of Draf have none and use the back button or gesture of Android.
 - **The store images** do not show these screens and stay the same.
 

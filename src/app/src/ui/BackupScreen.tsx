@@ -137,7 +137,7 @@ function Unlock({ step: { picked, wrong }, waiting, actions }: StepProps<'unlock
     <>
       <Body>{t('restore.password')}</Body>
       {picked.name !== null && <Muted>{picked.name}</Muted>}
-      <PasswordFields label={t('password.section')} value={input} onChange={setInput} onSubmit={submit} />
+      <PasswordFields label={t('password.section')} value={input} waiting={waiting} onChange={setInput} onSubmit={submit} />
       {wrong && <Notice error texts={[t('restore.wrong')]} />}
       <Button title={t('restore.start')} kind="primary" disabled={waiting || !input.trim()} onPress={submit} />
     </>

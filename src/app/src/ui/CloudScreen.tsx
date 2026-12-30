@@ -183,7 +183,7 @@ function Restore({ failure, waiting, input, onChange, onSubmit }: RestoreProps) 
   return (
     <>
       <Body>{t('cloud.restoreAsk')}</Body>
-      <PasswordFields label={t('cloud.restoreLabel')} value={input} onChange={onChange} onSubmit={submit} />
+      <PasswordFields label={t('cloud.restoreLabel')} value={input} waiting={waiting} onChange={onChange} onSubmit={submit} />
       {text && <Notice error texts={[text]} />}
       <Button
         title={t(waiting ? 'cloud.restoring' : 'cloud.start')} kind="primary" large disabled={waiting || !input.trim()} onPress={submit}

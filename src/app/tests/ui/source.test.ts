@@ -50,6 +50,9 @@ it('calls the native Autofill module by the names that it has', () => {
   const name = /requireOptionalNativeModule<.*>\('(\w+)'\)/.exec(typescript)?.[1];
   expect(/Name\("(\w+)"\)/.exec(kotlin)?.[1]).toBe(name);
   expect([...kotlin.matchAll(/Function\("(\w+)"\)/g)].map((m) => m[1])).toEqual([...typescript.matchAll(/attempt\('(\w+)'\)/g)].map((m) => m[1]));
+  for (const action of ['commit', 'cancel']) {
+    expect(kotlin.replace(/\s+/g, ' ')).toContain(`Function("${action}") { manage { it.${action}() } }`);
+  }
   const { modules } = JSON.parse(read('modules/autofill/expo-module.config.json')).android;
   expect(modules).toEqual([`${/^package (.*)$/m.exec(kotlin)?.[1]}.${/^class (\w+)/m.exec(kotlin)?.[1]}`]);
 });
@@ -59,6 +62,7 @@ it('marks no other field for a password manager', () => {
   expect(files.filter((f) => readFileSync(join(src, f), 'utf8').includes('importantForAutofill="yes"'))).toEqual([join('ui', 'PasswordFields.tsx')]);
   const inputs = files.filter((f) => /<TextInput\b/.test(readFileSync(join(src, f), 'utf8')));
   expect(inputs).toEqual([join('ui', 'Input.tsx')]);
+  expect(readFileSync(join(src, 'ui/Input.tsx'), 'utf8')).toContain('autoComplete="off" importantForAutofill="no"');
 });
 
 describe('interface text', () => {

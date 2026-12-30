@@ -298,6 +298,13 @@ describe('making an export', () => {
     await makeFirst(app);
     app.screen.getByText(en.password.saveFailed);
     expect([phone.files.size, phone.autofill]).toEqual([0, []]);
+    const right = app.screen.getByLabelText(LABEL).props.value as string;
+    await type(app, LABEL, 'WRONG');
+    await app.tap('Continue');
+    expect([sees(app, en.restore.wrong), sees(app, en.password.saveFailed)]).toEqual([true, false]);
+    await type(app, LABEL, right);
+    await app.tap('Continue');
+    expect([sees(app, en.restore.wrong), sees(app, en.password.saveFailed)]).toEqual([false, true]);
   });
 
   it('warns before a new password, and then goes straight on to a new export that uses it', async () => {
@@ -453,6 +460,9 @@ describe('restoring', () => {
     await app.openExport();
     await app.tap('Restore export');
     expect(autofillFields()).toEqual(['username: ', 'password: ']);
+    // The keyboard must not learn, correct or suggest a password.
+    expect(app.screen.getByLabelText(LABEL).props).toMatchObject({ autoCorrect: false, keyboardType: 'visible-password', multiline: true, submitBehavior: 'submit' });
+    expect(app.screen.getByLabelText(en.password.nameOptional).props).toMatchObject({ autoCorrect: false });
     await type(app, LABEL, 'WRONG');
     await app.tap('Restore');
     app.screen.getByText(en.restore.wrong);
@@ -465,6 +475,42 @@ describe('restoring', () => {
     app.screen.getByLabelText('Added 1');
     expect(phone.autofill).toEqual([{ action: 'commit', fields: ['username: Draf export 2026-12-23 18:35', `password: ${password}`] }]);
   });
+
+  it('keeps the fields as they are while the password is checked, also when Android then hears that it is right', async () => {
+    const { zip, password } = await backupOf(1);
+    const phone = phoneWithFile(0, zip);
+    const app = await launch(phone);
+    await app.openExport();
+    await app.tap('Restore export');
+    for (const typed of ['WRONG', password]) {
+      let unpacked = () => {};
+      phone.unpackBusy = new Promise((done) => { unpacked = done; });
+      await type(app, LABEL, typed);
+      await app.tap('Restore');
+      await type(app, LABEL, 'CHANGED');
+      await type(app, en.password.nameOptional, 'Changed');
+      expect([autofillFields(), phone.autofill]).toEqual([['username: ', `password: ${typed}`], []]);
+      unpacked();
+      await app.wait(0);
+    }
+    app.screen.getByLabelText('Added 1');
+    expect(phone.autofill).toEqual([{ action: 'commit', fields: ['username: ', `password: ${password}`] }]);
+  });
+
+  it.each([['cannot be opened', 'cancel'], ['no longer fits after it was opened', 'commit']] as const)(
+    'tells Android once what happened when a file %s', async (_, action) => {
+      const { zip, password } = await backupOf(1);
+      const phone = phoneWithFile(0, zip);
+      const app = await launch(phone);
+      await app.openExport();
+      await app.tap('Restore export');
+      await type(app, LABEL, password);
+      if (action === 'cancel') phone.unpackFails = true;
+      else jest.spyOn(require('../../src/platform/recorder').store, 'addRestored').mockImplementation(() => { throw new Error('full'); });
+      await app.tap('Restore');
+      app.screen.getByRole('button', { name: en.restore.other });
+      expect(phone.autofill).toEqual([{ action, fields: ['username: ', `password: ${password}`] }]);
+    });
 
   it('lets nothing be saved when the runner leaves', async () => {
     const { zip } = await backupOf(1);
