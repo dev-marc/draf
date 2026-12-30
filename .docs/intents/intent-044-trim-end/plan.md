@@ -52,3 +52,4 @@ Checked at commit `02b337a` on 2026-12-30. After that, only documentation change
 - `tester`: rejected the first version, because the confirmation did not fit with large text, the cut was wrong with a phone clock behind GPS and no GPS
   at the end, and two breaks were not noticed by a test. Approved after one fix.
 - Not tested: a real phone. See the pull request for the steps.
+- Pull request: [46](https://github.com/dev-marc/draf/pull/46)
