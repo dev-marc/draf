@@ -31,7 +31,7 @@ export type EditedImages = {
   keep: () => void;
 };
 
-/** The images in the edit window. The new files are deleted when the window closes without saving. */
+/** The images in the edit view. The new files are deleted when the view closes without saving. */
 export function useImages(before: readonly string[]): EditedImages {
   const [images, setImages] = useState<string[]>([...before]);
   const [isAdding, setIsAdding] = useState(false);

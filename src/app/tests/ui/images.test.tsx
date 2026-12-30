@@ -105,7 +105,7 @@ async function start(phone: Phone, size: [number, number] | null = [1200, 1600])
   });
 }
 
-describe('in the edit window', () => {
+describe('in the edit view', () => {
   it('adds small copies from the photo picker, in the chosen order, and only after saving', async () => {
     const app = await start(newPhone());
     await app.openActivity();
@@ -209,7 +209,7 @@ describe('in the edit window', () => {
     expect([isOff(), app.pictures().length]).toEqual([false, 1]);
   });
 
-  it('deletes copies that are ready after the window was closed', async () => {
+  it('deletes copies that are ready after the view was closed', async () => {
     const phone = newPhone();
     const app = await start(phone);
     await app.openActivity();
@@ -631,7 +631,7 @@ describe('the message that they are not in the cloud backup', () => {
     expect([app.sees(en.cloud[state]), app.sees(text.notInCloud)]).toEqual([true, true]);
   });
 
-  it('is in the edit window and on the page when the backup is on', async () => {
+  it('is in the edit view and on the page when the backup is on', async () => {
     const phone = newPhone();
     createSqlRunStore(phone.db).addCloudBackup({ id: 'a'.repeat(64), accessKey: 'key', role: 'current' });
     const app = await start(phone);

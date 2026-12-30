@@ -1,10 +1,10 @@
 # Intent: Edit an activity in a full-screen view, in version 1.4.2
 
 - **ID:** intent-046
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-30
-- **Approved by:** not yet
-- **Approval date:** not yet
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-30
 - **Relevant ADRs:** [ADR 016](../../adr/adr-016-one-branch-per-version.md). No new ADR.
 - **Mockups:** [app](designs/app.html)
 
