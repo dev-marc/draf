@@ -1,6 +1,6 @@
 # Plan: Import activities from Strava (beta)
 
-Builds [intent-047](intent.md) on branch `v1.4.2/strava-import`, from and to `v1.4.2/main`.
+Builds [intent-047](intent.md) on branch `v1.4.2/strava-import`, from and to `v1.4.2/main`. Pull request: [dev-marc/draf#47](https://github.com/dev-marc/draf/pull/47).
 
 ## Affected parts
 
