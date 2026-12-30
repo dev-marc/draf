@@ -597,7 +597,8 @@ describe('in an export', () => {
     expect(app.native.readableFiles()).toEqual([]);
 
     const other: Phone = jest.requireActual('../support/native').newPhone();
-    // Not an image that Draf can have made.
+    // Neither is an image that Draf can have made: one is no JPEG, the other too large.
+    entries['run-002-3.jpg'] = '<script>\xff\xd9';
     entries['run-002-2.jpg'] = `\xff\xd8${'x'.repeat(5 * 1024 * 1024)}\xff\xd9`;
     other.pickedFile = 'content://export.zip';
     other.files.set(other.pickedFile, { content: `PK${JSON.stringify({ password: null, method: null, entries })}`, lastModified: 0 });
