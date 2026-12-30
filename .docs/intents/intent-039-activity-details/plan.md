@@ -30,5 +30,7 @@
 - `reviewer` approves, without a fix attempt.
 - Passed: 624 unit and 433 interface tests of the app, and 100 of the scripts. The 12 store images are drawn.
 - In the store image, gear and labels are below the edge of the phone, and so is the map.
-- Not tested on a phone. The steps are in the pull request.
+- The owner found an empty space below the date and start time on a phone. The tiles could grow inside a row that wraps, so React Native kept
+  the height of two lines. Repeated and repaired with Yoga, on widths of 320 to 430 and text sizes of 0.85 to 2.
+- The repair is not tested on a phone. The steps are in the pull request.
 - Pull request: [dev-marc/draf#39](https://github.com/dev-marc/draf/pull/39).

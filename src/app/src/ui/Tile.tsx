@@ -32,7 +32,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line,
   },
   icon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.limeSoft },
-  text: { flexGrow: 1, flexShrink: 1, gap: 2 },
+  // Without flexGrow: React Native would then keep the height of two lines for tiles that are side by side.
+  text: { flexShrink: 1, gap: 2 },
   heading: { fontSize: 12, color: colors.inkMuted },
   value: { fontWeight: '800', fontSize: 14, lineHeight: 20 },
 });
