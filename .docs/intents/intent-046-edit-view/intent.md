@@ -23,7 +23,8 @@ Editing fills the screen, and the runner can save at any moment without scrollin
 
 ## Decisions
 
-- **View:** the pencil on the page of an activity opens a full-screen view instead of a window. The fields and their order stay the same.
+- **View:** the pencil on the page of an activity opens a full-screen view instead of a window, with the same fields.
+- **Order:** type, name, description, gear, labels, images.
 - **Footer:** Cancel (left) and Save (right) stand side by side in a footer that always stays visible. The title and fields scroll above it.
 - **Keyboard:** the footer stays above the keyboard.
 - **Saving fails:** the message stands in the footer, above the buttons.
@@ -38,7 +39,7 @@ Editing fills the screen, and the runner can save at any moment without scrollin
 
 ## Acceptance criteria
 
-- [ ] The pencil opens a view that fills the screen, with the same fields in the same order.
+- [ ] The pencil opens a view that fills the screen, with type, name, description, gear, labels and images, in that order.
 - [ ] Cancel and Save are visible at the top and at the end of the fields, and while the keyboard is open.
 - [ ] Save stores all changes and returns to the activity, which shows them.
 - [ ] Cancel and the back button of Android store nothing and return to the activity, also when images were added.
