@@ -108,6 +108,10 @@ export function layoutImage(choices: ShareChoices, hasRoute: boolean, lineCount:
   };
 }
 
+/** About the width of a figure in Anton, as a part of the font size. SVG cannot measure it. */
+export const displayWidth = (value: string): number =>
+  [...value].reduce((width, character) => width + (/[:.,]/.test(character) ? 0.24 : character === '1' ? 0.33 : 0.49), 0);
+
 /** About the width of a text in Archivo, as a part of the font size. SVG cannot measure it, so this is on the safe side. */
 export function textWidth(text: string): number {
   let width = 0;

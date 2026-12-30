@@ -4,6 +4,7 @@ import { labelKey, sortLabels } from '../core/labels';
 import type {
   ActivityStore, BackupStore, CloudBackup, CloudStore, GearStore, LabelStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
 } from '../core/ports';
+import type { Unit } from '../core/statistics';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -78,6 +79,8 @@ const MIGRATIONS = [
 /** Settings only hold numbers. Never change one. */
 const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
 const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7, other: 8 };
+
+const STATISTICS_UNITS: Record<Unit, number> = { month: 1, week: 2 };
 
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
 
@@ -396,6 +399,8 @@ export function createSqlRunStore(
       return value === null ? null : value === 1;
     },
     setSharesPart: (part, on) => saveSetting(`share_${part}`, on ? 1 : 0),
+    statisticsUnit: () => (setting('statistics_unit') === STATISTICS_UNITS.week ? 'week' : 'month'),
+    setStatisticsUnit: (unit) => saveSetting('statistics_unit', STATISTICS_UNITS[unit]),
 
     needsOnboarding: () => setting('onboarding') === 1,
     finishOnboarding: () => saveSetting('onboarding', 0),

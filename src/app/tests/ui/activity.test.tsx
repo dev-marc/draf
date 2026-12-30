@@ -216,6 +216,8 @@ describe('the map', () => {
       if (from === 'list') return app.openActivity(1);
       await app.tap(en.statistics.title);
       await app.tap(`${en.statistics.distance}, ${en.statistics.distanceHint}`);
+      await app.tap(/^Road running, /);
+      await app.tap(/^December 2026, 2/);
       const rows = app.screen.getAllByRole('button', { name: /^Road running, / });
       await app.fireEvent.press(rows.at(-1)!);
       await app.wait(0);
@@ -240,8 +242,7 @@ describe('the map', () => {
     // And then to where the activity was opened.
     await app.back();
     if (from === 'statistics') {
-      await app.back();
-      await app.back();
+      for (let page = 0; page < 3; page++) await app.back();
     }
     expect(app.mode()).toBe('idle');
     await app.tap(en.settings.title);

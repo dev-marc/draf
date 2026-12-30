@@ -43,9 +43,9 @@ export const ACTIVITIES = [
   { type: 'swimming', name: 'Daylight Swim', at: '2026-12-18T17:15', km: 1.25, time: '25:38', rate: '2:03' },
 ];
 
-/** Of one month, by type. */
-export const MONTH = [
-  { type: 'cycling', count: 1, km: 31.42, time: '1:13:50', rate: 25.5 },
-  { type: 'mountainbiking', count: 1, km: 22.6, time: '1:20:36', rate: 16.8 },
-  { type: 'road', count: 2, km: 9.15, time: '50:22', rate: '5:30' },
+/** Of one type, in the last months: the newest first. Kilometres, moving time in minutes, and activities. */
+export const MONTHS = [
+  { km: 31.31, minutes: 167, count: 5 }, { km: 29.55, minutes: 162, count: 4 }, { km: 46.39, minutes: 255, count: 6 }, { km: 39.32, minutes: 212, count: 5 },
+  { km: 34.86, minutes: 190, count: 5 }, { km: 41.03, minutes: 227, count: 6 }, { km: 47.85, minutes: 263, count: 7 }, { km: 52.4, minutes: 283, count: 7 },
+  { km: 36.2, minutes: 201, count: 5 }, { km: 28.7, minutes: 158, count: 4 }, { km: 33.15, minutes: 184, count: 5 }, { km: 24.9, minutes: 139, count: 4 },
 ];
