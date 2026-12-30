@@ -1,11 +1,11 @@
 # Intent: Images with an activity, in version 1.4.1
 
 - **ID:** intent-039
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-30
-- **Approved by:** Not yet
-- **Approval date:** Not yet
-- **Relevant ADRs:** new, proposed: [ADR 020](../../adr/adr-020-images-stay-off-the-server.md). Also [ADR 003](../../adr/adr-003-phone-first-storage.md),
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-30
+- **Relevant ADRs:** new: [ADR 020](../../adr/adr-020-images-stay-off-the-server.md). Also [ADR 003](../../adr/adr-003-phone-first-storage.md),
   [ADR 009](../../adr/adr-009-optional-backup-password.md), [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md),
   [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md) and [ADR 016](../../adr/adr-016-one-branch-per-version.md)
 - **Mockups:** [editing, activity page, shared image and cloud backup](designs/app.html)

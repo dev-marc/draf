@@ -1,7 +1,7 @@
 # ADR 020: Images of activities stay off the server
 
-- **Status:** Proposed
-- **Decision date:** Not decided yet
+- **Status:** Accepted
+- **Decision date:** 2026-12-30
 - **Record date:** 2026-12-30
 
 ## Context
