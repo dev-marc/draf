@@ -47,6 +47,16 @@ function Intro({ onExport, actions }: { onExport: () => void; actions: Strava['a
   );
 }
 
+function Opening({ step: { cancelling }, actions }: StepProps<'opening'>) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <Card><Body accessibilityLiveRegion="polite">{t(cancelling ? 'strava.cancelling' : 'strava.opening')}</Body></Card>
+      <Button title={t('strava.cancel')} disabled={cancelling} onPress={actions.cancel} />
+    </>
+  );
+}
+
 function Count({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.count} accessible accessibilityLabel={`${label} ${value}`}>
@@ -74,7 +84,8 @@ function Preview({ step, onCancel, actions }: StepProps<'preview'> & { onCancel:
   const rows = useMemo(() => rowsOf(found, off), [found, off]);
   const chosen = useMemo(() => choose(found, off), [found, off]);
   const needed = useMemo(() => neededFor(chosen, zip), [chosen, zip]);
-  const free = useMemo(zip.freeSpace, [zip]);
+  // Again after every choice: the runner may have made room.
+  const free = zip.freeSpace();
   const number = (value: number) => formatCount(value, i18n.language);
   const photos = chosen.reduce((sum, { activity }) => sum + activity.photos.length, 0);
   const newGear = rows.gear.filter(({ key, isNew }) => isNew && !off.gear.has(key)).length;
@@ -203,7 +214,7 @@ export function StravaScreen({ onBack, onExport, onClose, bottomInset }: Props) 
   function content(): ReactNode {
     switch (step.name) {
       case 'intro': return <Intro onExport={onExport} actions={actions} />;
-      case 'opening': return <Card><Body accessibilityLiveRegion="polite">{t('strava.opening')}</Body></Card>;
+      case 'opening': return <Opening step={step} actions={actions} />;
       case 'preview': return <Preview step={step} onCancel={back} actions={actions} />;
       case 'busy': return <Busy step={step} actions={actions} />;
       case 'done': return <Done step={step} onExport={onExport} onClose={onClose} />;

@@ -170,7 +170,7 @@ The runner chooses the zip of Strava. `src/core/strava/` reads it, and `src/plat
 - **Cropped in Strava:** the file still has the whole route, so points of more than 10 seconds outside the start and elapsed time of `activities.csv` are left out.
 - **Without GPS:** one segment without points. The distance and elapsed time come from `activities.csv`.
 - **Storage:** uses the hidden restore of an export (`restoring`), so nothing shows before the last transaction. The analysis happens during the import.
-  Cleaning up goes one run at a time (`discardNext`). After a crash with more than 100 runs, that happens after the start instead of before the first screen.
+  Cleaning up goes one run at a time (`discardNext`), and then `shrink` gives the room back when that is quick. After a crash with more than 100 runs, that happens after the start instead of before the first screen.
   An import, a restore and a restore from the cloud never run at the same time.
 - **Not in an export:** imported runs have `backed_up = 0`.
 

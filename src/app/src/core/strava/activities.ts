@@ -50,10 +50,8 @@ const TYPES = new Map<string, ActivityType>(Object.entries({
 } as const));
 
 const OFFROAD = 'offroad';
-/** These only tell the type, and also when Strava has a new name for it. Always in English. */
-const TYPE_TAGS = new Map<string, ActivityType | null>([
-  ['running', 'road'], ['riding', 'cycling'], ['e_riding', 'cycling'], ['walking', 'walking'], ['hiking', 'walking'], ['swimming', 'swimming'], [OFFROAD, null],
-]);
+/** These only tell the type. Always in English. */
+const TYPE_TAGS = new Set(['running', 'riding', 'e_riding', OFFROAD]);
 
 const ROUTE = /^activities\/[\w-]+\.(gpx|tcx|fit)(\.gz)?$/i;
 const PHOTO = /^media\/[\w-]+\.(jpe?g|png|webp|heic)$/i;
@@ -69,6 +67,10 @@ export function parseDate(text: string): number | null {
   return month !== -1 && new Date(at).getUTCDate() === Number(day) && Number(hour) < 24 ? at : null;
 }
 
+/** More than a year, or around the world. Beyond it, an export could not be restored. */
+const MAX_ELAPSED_S = 366 * 86_400;
+const MAX_DISTANCE_M = 40_000_000;
+
 const amount = (text: string | undefined): number => {
   const value = Number.parseFloat((text ?? '').replace(',', '.'));
   return Number.isFinite(value) && value > 0 ? value : 0;
@@ -77,7 +79,7 @@ const amount = (text: string | undefined): number => {
 const OFFROAD_TYPE: Partial<Record<ActivityType, ActivityType>> = { road: 'trail', cycling: 'mountainbiking' };
 
 function typeOf(kind: string, tags: readonly string[]): Pick<StravaActivity, 'type' | 'isOffroad'> {
-  const own = TYPES.get(kind.toLowerCase()) ?? tags.map((tag) => TYPE_TAGS.get(tag)).find((type) => type) ?? 'other';
+  const own = TYPES.get(kind.toLowerCase()) ?? 'other';
   const offroad = tags.includes(OFFROAD) ? OFFROAD_TYPE[own] : undefined;
   return { type: offroad ?? own, isOffroad: offroad !== undefined };
 }
@@ -112,8 +114,8 @@ export function readActivities(csv: string): { activities: StravaActivity[]; unr
       id, startedAt, kind, ...typeOf(kind, tags),
       name: cleanName(row[name] ?? ''),
       description: cleanDescription(row[description] ?? ''),
-      elapsedMs: Math.round(amount(row[elapsed]) * 1000),
-      distanceM: metres === distance ? amount(row[distance]) * 1000 : amount(row[metres]),
+      elapsedMs: Math.round(Math.min(amount(row[elapsed]), MAX_ELAPSED_S) * 1000),
+      distanceM: Math.min(metres === distance ? amount(row[distance]) * 1000 : amount(row[metres]), MAX_DISTANCE_M),
       gear: gearName === null ? null : { name: gearName, isBike: optional(row, OPTIONAL.bike) !== '' },
       tags: tags.filter((tag) => !TYPE_TAGS.has(tag)),
       file: route === '' ? null : route,

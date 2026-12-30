@@ -132,6 +132,7 @@
     "perKm": "/km",
     "metres": "m",
     "noPointsText": "Deze activiteit heeft geen GPS-punten. Daarom zijn er geen cijfers en geen route.",
+    "noRouteText": "Deze activiteit heeft geen GPS-punten. Daarom zijn er geen route, splits en grafieken.",
     "failed": "De cijfers konden niet worden berekend. Je activiteit is bewaard.",
     "download": "GPX downloaden",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw.",

@@ -31,16 +31,23 @@ export type StravaZip = StravaFiles & {
   table: string;
   /** In the zip. */
   sizeOf: (name: string) => number;
+  /** On the phone, and in the database. */
   freeSpace: () => number;
 };
 
-async function readRoute(file: File): Promise<Route> {
+/** Less than this left after a failure means that the storage is full. */
+const MARGIN = 5 * MB;
+
+async function readRoute(file: File, freeSpace: () => number): Promise<Route> {
   const name = file.name.toLowerCase();
   if (name.endsWith('.gz')) {
     const unpacked = new File(file.uri.slice(0, -'.gz'.length));
     try {
       await gunzip(file, unpacked, MAX_ROUTE);
-      return await readRoute(unpacked);
+      return await readRoute(unpacked, freeSpace);
+    } catch (error) {
+      // Before the part that was unpacked is deleted.
+      throw freeSpace() < MARGIN ? new BackupError('noSpace') : error;
     } finally {
       if (unpacked.exists) unpacked.delete();
     }
@@ -72,10 +79,10 @@ async function open({ zip }: PickedBackup): Promise<StravaZip> {
   return {
     table: await take(TABLE, MAX_CSV, (file) => file.text()),
     sizeOf,
-    freeSpace: zip.freeSpace,
+    freeSpace: () => zip.freeSpace() + store.reusableSpace(),
     route: async (name) => {
       if (!isRouteName(name)) throw new Error('damaged');
-      return take(name, MAX_ROUTE, readRoute);
+      return take(name, MAX_ROUTE, (file) => readRoute(file, zip.freeSpace));
     },
     photo: (name) => take(name, MAX_PHOTO, async (file) => {
       try {

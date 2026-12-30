@@ -347,7 +347,7 @@ export const zipArchive = {
   zipWithPassword: (files: string[], target: string, password: string, method: string) => addToZip(files, target, password, method),
   listContents: async (uri: string) => {
     const { password, entries } = loadZip(uri);
-    return Object.entries(entries).map(([path, text]) => ({ path, size: text.length, isEncrypted: password !== null }));
+    return Object.entries(entries).map(([path, text]) => ({ path, size: text.startsWith('HUGE ') ? 1e9 : text.length, isEncrypted: password !== null }));
   },
   unzip: async (uri: string, folder: string, { entries: [name] }: { entries: string[] }) => {
     const zip = loadZip(uri);

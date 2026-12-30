@@ -6,7 +6,7 @@ import type { StravaActivity } from './activities';
 import type { Chosen } from './plan';
 import type { Route } from './route';
 
-type Store = Pick<BackupStore, 'addRestored' | 'addRestoredImages' | 'commitRestored' | 'discardNext'>;
+type Store = Pick<BackupStore, 'addRestored' | 'addRestoredImages' | 'commitRestored' | 'discardNext' | 'shrink'>;
 
 /** Both throw when the file is damaged, and a StravaError when the import cannot go on. */
 export type StravaFiles = {
@@ -66,8 +66,13 @@ function figuresOf(data: RunData): Figures {
 }
 
 /** Deletes what is left of a restore or import, one activity at a time, so that the screen keeps responding. */
-export async function discardSlowly(store: Pick<BackupStore, 'discardNext'>, pause: () => Promise<void>): Promise<void> {
+export async function discardSlowly(store: Pick<BackupStore, 'discardNext' | 'shrink'>, pause: () => Promise<void>): Promise<void> {
   while (store.discardNext()) await pause();
+  try {
+    store.shrink();
+  } catch {
+    // The next import uses the room.
+  }
 }
 
 /**

@@ -24,6 +24,11 @@ The store images do not change: they do not show the settings. The schema of the
 - **The activities get the ID `strava-` with the number of Strava**, so that a next import and an export recognise them.
 - **A route that `activities.csv` names but that is not in the zip** counts as failed, and is not imported without its route.
 
+- **Cropping to the times of Strava**, as the owner chose after the test with the real export.
+- **Room after cancelling:** Draf makes the database smaller again, unless more than 200 MB has to be copied for it: that would keep the screen waiting. The
+  room is then used by the next activities, and counts as free in the preview.
+- **One queue** for an import, a restore from an export and a restore from the cloud: they use the same hidden tables.
+
 ## Risks
 
 - **Speed and memory on a phone:** measured with the real export on a computer, and by the owner on a phone.
@@ -35,3 +40,11 @@ The store images do not change: they do not show the settings. The schema of the
 
 `reviewer` and `tester`, separately: this is a new feature that adds stored activities and reads files from outside. There are no screenshots of the built
 screens: this environment has no Android device or emulator.
+
+## Result
+
+- Tests of the app: 748 and 512 passed. Test dashboard: 95 passed. Types are correct. The signed Android app builds, with a temporary key.
+- The real export on a computer: all 3428 activities added in about 35 seconds, 0 failed, 874 MB without photos. A second import adds none. The total distance
+  differs less than 1% from Strava. At 65 activities it differs more than 10%, in the ones looked at mostly because GPS points are missing.
+- That test did not make photos smaller, did not use a zip, and did not use the Android module for `.gz`. Those only ran with made-up files or test doubles.
+- Not tested on a phone: duration, memory, photos, unpacking, and how fast Draf stays with thousands of activities.

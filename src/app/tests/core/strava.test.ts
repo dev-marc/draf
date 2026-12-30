@@ -42,7 +42,7 @@ describe('the CSV file', () => {
     ['Hardloopsessie', '', 'road'], ['Hardloopsessie', 'offroad|running', 'trail'], ['Trailrun', '', 'trail'], ['Fietsrit', 'riding', 'cycling'],
     ['Fietsrit', 'riding|offroad', 'mountainbiking'], ['E-bike-rit', '', 'cycling'], ['Mountainbikerit', '', 'mountainbiking'], ['Wandeling', '', 'walking'],
     ['Hike', '', 'walking'], ['Zwemmen', '', 'swimming'], ['Krachttraining', '', 'other'], ['constructor', 'constructor', 'other'], ['Nieuw', '', 'other'],
-    ['Nieuw', 'running|offroad', 'trail'], ['Wandeling', 'offroad', 'walking'],
+    ['Nieuw', 'running|offroad', 'other'], ['Wandeling', 'offroad', 'walking'],
   ])('makes %s with tags "%s" a %s activity', (kind, tags, type) => { expect(read([{ kind, tags }])[0]!.type).toBe(type); });
 
   it('refuses another language, also when only the dates are', () => {
@@ -54,6 +54,10 @@ describe('the CSV file', () => {
   it('counts rows that cannot be an activity, and leaves out strange names of files', () => {
     const { activities, unreadable } = readActivities(csvOf([{ id: '1' }, { id: '../2' }, { id: '3', date: 'gisteren' }, { id: '1' }, { id: '4', media: '../../x.jpg|media/../y.jpg' }]));
     expect([activities.map(({ id }) => id), unreadable, activities[1]!.photos]).toEqual([['strava-1', 'strava-4'], 2, []]);
+  });
+
+  it('limits an impossible time and distance, so that an export can hold them', () => {
+    expect(read([{ elapsed: '1e300', metres: '1e308' }])[0]).toMatchObject({ elapsedMs: 366 * 86_400_000, distanceM: 40_000_000 });
   });
 
   it('works with an empty export', () => { expect(readActivities(csvOf([]))).toEqual({ activities: [], unreadable: 0 }); });
@@ -116,6 +120,21 @@ describe('a damaged or strange route', () => {
     const good = point('-45', '-30', '2026-12-20T08:00:00Z');
     const xml = `<gpx><trkseg>${point('0', '0', '2026-12-20T07:00:00Z')}${point('91', '0', '2026-12-20T07:00:00Z')}${point('x', '1', '2026-12-20T07:00:00Z')}${point('1', '1', 'x')}<trkpt lat="1" lon="1"/>${good}</trkseg></gpx>`;
     expect(shape(readGpx(xml))).toEqual([[0, 0, 1]]);
+  });
+
+  it('is quick with many points that have no content or no end', () => {
+    const many = (point: string) => `<gpx><trkseg>${point.repeat(60_000)}</trkseg></gpx>`;
+    const started = performance.now();
+    expect(readGpx(many('<trkpt lat="1" lon="1"/>'))).toEqual([]);
+    expect(readGpx(many('<trkpt '))).toEqual([]);
+    expect(readTcx(`<TrainingCenterDatabase>${'<Trackpoint>'.repeat(60_000)}</TrainingCenterDatabase>`)).toEqual([]);
+    // It was more than ten seconds when every point searched the rest of the file.
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
+  it('ignores a time far in the future, and keeps what follows', () => {
+    const far = { seconds: 80 * 365 * 86_400 };
+    expect(shape(readGpx(gpxOf([[...points(0, 5), far, ...points(6, 9)]])))).toEqual([[0, 9, 10]]);
   });
 
   it('stops at an endless number of points', () => {

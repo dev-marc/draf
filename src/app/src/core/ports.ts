@@ -251,6 +251,10 @@ export interface BackupStore {
   discardRestored(): void;
   /** The same for one run, because many of them take long. Returns false when nothing was left. */
   discardNext(): boolean;
+  /** Gives the room of many deleted runs back to the phone, if that is quick. */
+  shrink(): void;
+  /** In bytes: room in the database that new runs use first. */
+  reusableSpace(): number;
 }
 
 export interface ZipWriter {

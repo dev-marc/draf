@@ -9,8 +9,8 @@ const MAX_POINTS = 500_000;
 const BREAK_MS = 3000;
 /** Without a mark. Strava leaves those out of its own GPX files. */
 const LONG_BREAK_MS = 120_000;
-/** What a Date can hold. */
-const MAX_TIME = 8.6e15;
+/** The clock of the phone may be behind. A point far in the future would hide all that follow. */
+const AHEAD_MS = 86_400_000;
 
 const damaged = (): Error => new Error('damaged_route');
 
@@ -20,12 +20,13 @@ function collector() {
   let last: number | null = null;
   let hasMark = false;
   let count = 0;
+  const latest = Date.now() + AHEAD_MS;
   return {
     route,
     /** The next point may start a new part. */
     mark: () => { hasMark = true; },
     add(t: number, lat: number, lon: number, ele: number): void {
-      if (!(Math.abs(t) <= MAX_TIME) || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180) || (lat === 0 && lon === 0)) return;
+      if (!(t > 0 && t <= latest) || !(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180) || (lat === 0 && lon === 0)) return;
       if (last !== null && t <= last) return;
       if (++count > MAX_POINTS) throw damaged();
       if (last === null || t - last > (hasMark ? BREAK_MS : LONG_BREAK_MS)) route.push([]);
@@ -70,6 +71,8 @@ function readXml(xml: string, { root, point, marks, read }: XmlFormat): Route {
   const { route, mark, add } = collector();
   const [open, close] = [`<${point}`, `</${point}>`];
   const next = marks.map((name) => xml.indexOf(name));
+  // Only looked for again once it was passed. Otherwise every point without an end would search the rest of the file.
+  let end = xml.indexOf(close);
   for (let at = xml.indexOf(open); at !== -1;) {
     marks.forEach((name, i) => {
       while (next[i] !== -1 && next[i]! < at) {
@@ -78,7 +81,7 @@ function readXml(xml: string, { root, point, marks, read }: XmlFormat): Route {
       }
     });
     const following = xml.indexOf(open, at + 1);
-    const end = xml.indexOf(close, at);
+    if (end !== -1 && end < at) end = xml.indexOf(close, at);
     // A point without content has no time.
     if (end !== -1 && (following === -1 || end < following)) {
       const [time, lat, lon, ele] = read(xml.slice(at, end));

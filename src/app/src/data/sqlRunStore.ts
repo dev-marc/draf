@@ -104,6 +104,11 @@ const FIXES_PER_INSERT = 100;
 /** Deleting more hidden runs than this at the start would keep the screen empty. */
 const MAX_DISCARDED_AT_START = 100;
 
+const MB = 1024 * 1024;
+/** Less room than this is not worth it, and copying more data than this keeps the screen waiting. */
+const MIN_SHRUNK = 10 * MB;
+const MAX_COPIED = 200 * MB;
+
 const RUN_COLUMNS = `id, status, type, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
   distance_m AS distanceM, moving_s AS movingS, point_count AS pointCount, name, description, gear_id AS gearId`;
@@ -228,6 +233,10 @@ export function createSqlRunStore(
         DELETE FROM restoring;`);
     });
   }
+
+  const pragma = (name: 'freelist_count' | 'page_count' | 'page_size'): number =>
+    Object.values(db.getAllSync<Record<string, number>>(`PRAGMA ${name}`, [])[0] ?? {})[0] ?? 0;
+  const reusableSpace = (): number => pragma('freelist_count') * pragma('page_size');
 
   function forgetCloudBackup(id: string): void {
     db.runSync('DELETE FROM cloud_files WHERE backup_id = ?', [id]);
@@ -534,6 +543,16 @@ export function createSqlRunStore(
     },
 
     discardRestored,
+
+    shrink() {
+      const free = reusableSpace();
+      if (free < MIN_SHRUNK || pragma('page_count') * pragma('page_size') - free > MAX_COPIED) return;
+      // Makes the file again without the free pages. The second line also empties the journal.
+      db.execSync('VACUUM');
+      db.getAllSync('PRAGMA wal_checkpoint(TRUNCATE)', []);
+    },
+
+    reusableSpace,
 
     discardNext() {
       const [next] = db.getAllSync<{ id: string }>('SELECT run_id AS id FROM restoring LIMIT 1', []);

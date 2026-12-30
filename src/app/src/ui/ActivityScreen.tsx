@@ -218,7 +218,7 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
             <View style={styles.stats}>
               <Stats run={shown} analysis={analysis} />
             </View>
-            {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
+            {run.pointCount === 0 && <Body>{t(run.distanceM > 0 ? 'activity.noRouteText' : 'activity.noPointsText')}</Body>}
           </Card>
           {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
           {analysis ? (

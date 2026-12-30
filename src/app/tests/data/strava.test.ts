@@ -111,6 +111,35 @@ describe('importing', () => {
   });
 });
 
+it('brings back a deleted activity, and adds the new ones of a newer export', async () => {
+  const { store } = phone();
+  await start(store, [{ id: '1' }, { id: '2' }]);
+  store.deleteRun('strava-1');
+  expect(await start(store, [{ id: '1' }, { id: '2' }, { id: '3' }])).toMatchObject({ added: 2 });
+  expect(store.listFinished()).toHaveLength(3);
+});
+
+it('gives the storage back after cancelling, and counts the room that stays', async () => {
+  const { db, store } = phone();
+  own(store);
+  const size = () => (db.getAllSync<{ page_count: number }>('PRAGMA page_count', [])[0]!).page_count;
+  const before = size();
+  const rows = Array.from({ length: 5 }, (_, i) => ({ id: `${i}`, file: 'activities/1.gpx', elapsed: '90000' }));
+  const route = readGpx(gpxOf([points(0, 40_000)]));
+  const files = { route: async () => route };
+  let asked = 0;
+  let largest = 0;
+  await expect(start(store, rows, files, () => { largest = Math.max(largest, size()); return ++asked === 6; })).rejects.toEqual(new StravaError('cancelled'));
+  expect(largest).toBeGreaterThan(before + 2560);
+  expect(size()).toBeLessThan(before + 10);
+  expect(store.reusableSpace()).toBeLessThan(100_000);
+  // A little room stays, and is counted.
+  await start(store, rows.slice(0, 1), files);
+  store.deleteRun('strava-0');
+  store.shrink();
+  expect(store.reusableSpace()).toBeGreaterThan(1_000_000);
+});
+
 describe('nothing is added when the import', () => {
   const rows = [1, 2, 3].map((n) => ({ ...ROW, id: `${n}`, date: `${n} dec 2026, 08:00:00` }));
 

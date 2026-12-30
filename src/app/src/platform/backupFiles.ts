@@ -158,6 +158,7 @@ function reader(zip: File, folder: Directory): ZipReader & ZipImages & ZipFiles 
       else await unzipWithPassword(zip.uri, folder.uri, password, [name]);
       return await use(file);
     } catch (error) {
+      if (error instanceof BackupError) throw error;
       if (errorCode(error) === 'ERR_WRONG_PASSWORD') throw new BackupError('wrongPassword');
       if (!zip.exists) throw new BackupError('unreadable');
       throw new BackupError(freeSpace() < (sizes.get(name) ?? 0) + MARGIN ? 'noSpace' : 'damaged');

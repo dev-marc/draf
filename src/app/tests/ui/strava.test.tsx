@@ -121,6 +121,8 @@ it('imports everything after a preview and a confirmation', async () => {
   expect(runs(phone).map(({ id, type, name, labels, gear }) => [id, type, name, labels, gear?.name])).toEqual([
     ['strava-1', 'road', 'Weg', ['draf:race'], 'Merk Model'], ['strava-2', 'trail', 'Bos', ['Woon-werkverkeer'], undefined], ['strava-3', 'swimming', 'Bad', [], undefined],
   ]);
+  // The zone of the phone, on that day.
+  expect(runs(phone).map(({ utcOffsetMin }) => utcOffsetMin)).toEqual([330, 330, 330]);
   expect(app.native.keptImages()).toEqual(['a', 'b', 'c']);
   expect(leftovers(phone)).toEqual([]);
   expect(phone.screenOn).toBe(false);
@@ -130,6 +132,7 @@ it('imports everything after a preview and a confirmation', async () => {
   await app.wait(0);
   // Without GPS there is a distance too.
   expect(app.screen.getByLabelText(/^Afstand 1,50/)).toBeTruthy();
+  expect([sees(app, nl.activity.noRouteText), sees(app, nl.activity.noPointsText)]).toEqual([true, false]);
 });
 
 it('imports without what was turned off, and follows the chosen types', async () => {
@@ -218,6 +221,83 @@ it('goes on after damaged and missing files, and counts them', async () => {
   expect(other.native.keptImages()).toEqual(['c']);
 });
 
+it('leaves out files that are far too large, and gives the limit to the unpacker', async () => {
+  const phone = dutchPhone(ROWS, { ...ENTRIES, 'activities/2.gpx': `HUGE ${ENTRIES['activities/2.gpx']}`, 'media/a.jpg': 'HUGE original a' });
+  const app = await openPreview(phone);
+  const gunzip = jest.spyOn(app.native.drafGzip, 'gunzip');
+  await confirm(app);
+  expect([count(app, 'Toegevoegd'), count(app, 'Niet gelukt'), app.native.keptImages()]).toEqual(['Toegevoegd 2', 'Niet gelukt 1', ['b', 'c']]);
+  expect(gunzip.mock.calls.map(([, , limit]) => limit)).toEqual([40 * MB]);
+});
+
+it('counts rows that cannot be read, and gives the other tags a Dutch label', async () => {
+  const phone = dutchPhone([{ id: '1', tags: 'long_run|workout' }, { id: '2', tags: 'with_pet|for_a_cause|recovery', date: '1 dec 2026, 08:00:00' }, { id: 'x' }]);
+  const app = await openPreview(phone);
+  expect(count(app, 'Niet leesbaar')).toBe('Niet leesbaar 1');
+  await confirm(app);
+  expect(count(app, 'Niet gelukt')).toBe('Niet gelukt 1');
+  expect(runs(phone).map(({ labels }) => [...labels].sort())).toEqual([['Lange duurloop', 'Workout'], ['Met huisdier', 'Voor een goed doel', 'draf:recovery']]);
+});
+
+describe('halfway', () => {
+  /** The import waits at the first photo. */
+  async function halfway(phone: Phone) {
+    const app = await openPreview(phone);
+    let goOn = () => {};
+    phone.shrinking = new Promise((done) => { goOn = done; });
+    await app.tap('3 activiteiten importeren');
+    await app.tap('Importeren');
+    await app.wait(100);
+    return { app, goOn: async () => { goOn(); await app.wait(1000); } };
+  }
+
+  it('keeps no unpacked routes', async () => {
+    const phone = dutchPhone();
+    const { goOn } = await halfway(phone);
+    expect(leftovers(phone).filter((uri) => uri.includes('activities'))).toEqual([]);
+    await goOn();
+  });
+
+  it.each([
+    ['the storage is full', (phone: Phone) => { phone.freeSpace = MB; phone.unpackFails = true; }, nl.restore.noSpace],
+    ['the copy of the zip is gone', (phone: Phone) => { leftovers(phone).filter((uri) => uri.endsWith('.zip')).forEach((uri) => phone.files.delete(uri)); }, nl.restore.unreadable],
+  ])('stops and adds nothing when %s', async (_, happens, message) => {
+    const phone = dutchPhone();
+    const { app, goOn } = await halfway(phone);
+    happens(phone);
+    await goOn();
+    expect(sees(app, message)).toBe(true);
+    expect([runs(phone), app.native.keptImages(), leftovers(phone)]).toEqual([[], [], []]);
+  });
+});
+
+it('cleans up after the start what a large import left behind', async () => {
+  const phone = dutchPhone();
+  const store = createSqlRunStore(phone.db);
+  for (let i = 0; i < 101; i++) store.addRestored({ run: { ...newRun({ id: `strava-${i}` }), status: 'finished', endedAt: T0, elapsedMs: 1, distanceM: 0, movingS: null, pointCount: 0, name: null, description: null, labels: [] }, segments: [] });
+  const app = await launch(phone);
+  await app.wait(1000);
+  expect(['restoring', 'runs'].map((table) => phone.db.getAllSync(`SELECT * FROM ${table}`, []))).toEqual([[], []]);
+});
+
+it('can be cancelled while the zip opens', async () => {
+  const phone = dutchPhone();
+  const app = await openPage(phone);
+  let goOn = () => {};
+  const copy = jest.spyOn(app.native.expoFileSystem.File.prototype, 'copy').mockImplementation(async () => { await new Promise<void>((done) => { goOn = done; }); throw new Error('copy'); });
+  await app.tap(nl.strava.choose);
+  expect(sees(app, nl.strava.opening)).toBe(true);
+  await app.back();
+  expect(sees(app, nl.strava.cancelling)).toBe(true);
+  goOn();
+  await app.wait(10);
+  expect(sees(app, nl.strava.first)).toBe(true);
+  copy.mockRestore();
+  await app.tap(nl.strava.choose);
+  await app.wait(10);
+  app.button('3 activiteiten importeren');
+});
+
 it('reads a zip with everything in one folder', async () => {
   const phone = dutchPhone(ROWS, ENTRIES, 'strava_export/');
   await confirm(await openPreview(phone));
@@ -227,12 +307,13 @@ it('reads a zip with everything in one folder', async () => {
 it.each([
   ['another zip', () => { const phone = dutchPhone(); phone.files.set(PICKED, { content: 'PK{"password":null,"method":null,"entries":{"draf.json":"{}"}}', lastModified: T0 }); return phone; }, nl.strava.notStrava],
   ['something else', () => { const phone = dutchPhone(); phone.files.set(PICKED, { content: 'text', lastModified: T0 }); return phone; }, nl.strava.notStrava],
-  ['a damaged zip', () => { const phone = dutchPhone(); phone.files.set(PICKED, { content: 'PK{"pass', lastModified: T0 }); return phone; }, /./],
+  ['a damaged zip', () => { const phone = dutchPhone(); phone.files.set(PICKED, { content: 'PK{"pass', lastModified: T0 }); return phone; }, nl.restore.unreadable],
+  ['a list that is far too large', () => dutchPhone(`HUGE ${csvOf(ROWS)}`), nl.restore.unreadable],
   ['an export in English', () => dutchPhone('Activity ID,Activity Date\n1,"May 1, 2026, 1:00:00 PM"'), nl.strava.language],
 ])('refuses %s', async (_, phoneOf, message) => {
   const phone = phoneOf();
   const app = await openPreview(phone);
-  if (typeof message === 'string') expect(sees(app, message)).toBe(true);
+  expect(sees(app, message)).toBe(true);
   app.button(nl.restore.other);
   expect([runs(phone), leftovers(phone)]).toEqual([[], []]);
   await app.back();

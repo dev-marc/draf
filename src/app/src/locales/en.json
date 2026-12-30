@@ -132,6 +132,7 @@
     "perKm": "/km",
     "metres": "m",
     "noPointsText": "This activity has no GPS points, so there are no statistics and no route.",
+    "noRouteText": "This activity has no GPS points, so there is no route and there are no splits or charts.",
     "failed": "The statistics could not be calculated. Your activity is saved.",
     "download": "Download GPX",
     "shareFailed": "Sharing does not work. Try again.",

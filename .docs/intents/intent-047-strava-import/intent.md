@@ -97,9 +97,12 @@ Found in one real export, in Dutch, of 3428 activities. No data from it is in th
 
 ### Activities
 
-- **With GPS:** Draf keeps every point, and calculates distance, moving time, splits and elevation itself, so figures can differ slightly from Strava.
+- **With GPS:** Draf keeps every point of the activity, and calculates distance, moving time, splits and elevation itself, so figures can differ slightly from Strava.
 - **Without GPS:** the distance and elapsed time come from `activities.csv`. There is no map, chart or moving time. They count in the statistics and for gear.
   The page of an activity now also shows the distance when there are no GPS points.
+- **Cropped to the times of Strava:** the file still has the whole route when an activity was cropped or split in Strava. Draf leaves out the points of more than
+  10 seconds before the start or after the elapsed time in `activities.csv`. All other points stay. When only the start time was changed in Strava, a part of the
+  route can be lost without a message. The owner chose this on 2026-12-30, after a test with the real export.
 - A break in a route starts a new part, so that no line is drawn through it: where the file marks one that takes more than 3 seconds, and everywhere after more
   than 2 minutes without points.
 - The name and description are kept, up to the limits of Draf: 60 and 500 characters.

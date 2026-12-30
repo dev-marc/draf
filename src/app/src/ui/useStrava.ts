@@ -19,7 +19,7 @@ const isKnownTag = (tag: string): tag is keyof typeof TAGS => Object.hasOwn(TAGS
 
 export type StravaStep =
   | { name: 'intro' }
-  | { name: 'opening' }
+  | { name: 'opening'; cancelling: boolean }
   | { name: 'preview'; zip: StravaZip; found: Found; off: Choices; confirming: boolean }
   | { name: 'busy'; done: number; total: number; cancelling: boolean }
   | { name: 'done'; result: ImportResult; skipped: number }
@@ -39,6 +39,7 @@ export function useStrava(onBack: () => void) {
   /** While Android or the import is busy. Prevents a second tap. */
   const isWaiting = useRef(false);
   const isCancelled = useRef(false);
+  const isGone = useRef(false);
 
   function run(action: () => Promise<void>): void {
     if (isWaiting.current) return;
@@ -48,7 +49,7 @@ export function useStrava(onBack: () => void) {
 
   function refuse(error: unknown): void {
     const { code } = asStravaError(error);
-    setStep(code === 'cancelled' ? { name: 'intro' } : { name: 'refused', code });
+    setStep(code === 'cancelled' || isCancelled.current ? { name: 'intro' } : { name: 'refused', code });
   }
 
   function labelOf(tag: string, labels: readonly string[]): string | null {
@@ -59,8 +60,10 @@ export function useStrava(onBack: () => void) {
 
   async function pick(): Promise<void> {
     try {
-      const zip = await pickStrava(() => setStep({ name: 'opening' }));
+      isCancelled.current = false;
+      const zip = await pickStrava(() => setStep({ name: 'opening', cancelling: false }));
       if (!zip) return;
+      if (isCancelled.current) throw new StravaError('cancelled');
       await inTurn(async () => {
         const labels = store.listLabels().map(({ label }) => label);
         const found = compare(readActivities(zip.table), {
@@ -90,8 +93,8 @@ export function useStrava(onBack: () => void) {
       refuse(error instanceof StravaError ? error : new StravaError('noSpace'));
     } finally {
       cleanUpBackups();
-      // Photos of an import that stopped.
-      cleanUpImages(store);
+      // Photos of an import that stopped. On another page, there can be new ones that are not saved yet: then the next start does this.
+      if (!isGone.current) cleanUpImages(store);
     }
   }
 
@@ -102,12 +105,13 @@ export function useStrava(onBack: () => void) {
     start: (shown: Preview) => run(() => inTurn(() => start(shown))),
     cancel: () => {
       isCancelled.current = true;
-      setStep((shown) => (shown.name === 'busy' ? { ...shown, cancelling: true } : shown));
+      setStep((shown) => (shown.name === 'busy' || shown.name === 'opening' ? { ...shown, cancelling: true } : shown));
     },
   };
 
-  /** Also the back button of the phone. Nothing happens while the zip opens or during the import, which has its own button. */
+  /** Also the back button of the phone. Nothing happens during the import, which has its own button. */
   function back(): void {
+    if (step.name === 'opening') return actions.cancel();
     if (isWaiting.current) return;
     if (step.name === 'intro') return onBack();
     if (step.name === 'preview' || step.name === 'refused') cleanUpBackups();
@@ -126,6 +130,7 @@ export function useStrava(onBack: () => void) {
       subscription.remove();
       // Nobody would see that it goes on.
       isCancelled.current = true;
+      isGone.current = true;
       // Waits for an import that is still running.
       void inTurn(async () => cleanUpBackups());
     };
