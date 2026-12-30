@@ -159,9 +159,9 @@ ${tile(t('gear.title'), `<b>${GEAR.name}</b>`, gearIcon(colors.limeText, 20))}${
 ${display(32, t('list.title'))}${ACTIVITIES.map((run) => {
     const at = Date.parse(`${run.at}Z`);
     const [, figure, unit] = rate(t, locale, run);
-    return `<div class="row card item">${typeIcon(run.type)}<div class="grow" style="display:grid;gap:6px"><b style="font-weight:800;line-height:22px">${run.name}</b>${tags(t, run)}
-<div class="row" style="gap:8px">${label(formatShortDay(at, 0, locale), 'muted')}<span class="small muted">${formatTime(at, 0, locale)}</span></div>
-<div class="value" style="gap:12px">${display(22, t('record.km', { value: formatKm(run.km * 1000, locale) }), 'lime-text')}${display(22, run.time)}${value(22, figure, unit)}</div></div><i class="arrow"></i></div>`;
+    return `<div class="row card item">${typeIcon(run.type)}<div class="grow" style="display:grid;gap:6px"><b style="font-weight:800;line-height:22px">${run.name}</b>
+<div class="value" style="gap:12px">${display(22, t('record.km', { value: formatKm(run.km * 1000, locale) }), 'lime-text')}${display(22, run.time)}${value(22, figure, unit)}</div>
+<div class="small muted">${formatShortDay(at, 0, locale)}, ${formatTime(at, 0, locale)}</div></div><i class="arrow"></i></div>`;
   }).join('')}</div>`,
   '5-image': (t, locale, language) => `<div class="row top">${display(32, t('image.title'))}${button(icon('share', colors.ctaInk, 20) + label(t('share.send')))}</div>
 <div class="page">${sharedImage(t, locale, language)}<div>${label(t('image.style'))}<div class="row choice" style="margin-top:8px"><b class="grow">${t('image.styles.map')}</b><i class="arrow down"></i></div></div><div class="card" style="display:grid;gap:12px">${label(t('share.what'))}<div class="small muted">${t('image.what')}</div>

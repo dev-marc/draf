@@ -298,7 +298,7 @@ describe('files', () => {
     const app = await start(phone);
     const shared = () => phone.files.get(app.native.expoSharing.shareAsync.mock.calls.at(-1)![0])!.content;
     const keywords = `<keywords>${words}</keywords>`;
-    await app.fireEvent.press(app.screen.getAllByRole('button', { name: / 2026 \d\d:\d\d, / })[0]!);
+    await app.fireEvent.press(app.screen.getAllByRole('button', { name: / 2026 \d\d:\d\d$/ })[0]!);
     await app.wait(0);
     await app.fromMenu(activity.download);
     expect(shared()).toContain(keywords);

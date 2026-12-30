@@ -118,7 +118,7 @@ function GearAndLabels({ run: { gear, labels } }: { run: RunSummary }) {
       )}
       {labels.length > 0 && (
         <Tile heading={t('labels.title')} label={t('labels.of', { labels: labels.map(labelName).join(', ') })} icon={<Icon name="tag" color={colors.limeText} />}>
-          <LabelTags labels={labels} isReadOut />
+          <LabelTags labels={labels} />
         </Tile>
       )}
     </Tiles>

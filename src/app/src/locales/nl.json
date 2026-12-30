@@ -111,11 +111,11 @@
   "list": {
     "title": "Activiteiten",
     "empty": "Nog geen activiteiten.",
-    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per kilometer",
-    "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, snelheid {{pace}} kilometer per uur",
-    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}",
-    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}",
-    "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per 100 meter"
+    "openLabel": "{{name}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per kilometer, {{day}} {{time}}",
+    "openLabelSpeed": "{{name}}, {{distance}}, beweegtijd {{duration}}, snelheid {{pace}} kilometer per uur, {{day}} {{time}}",
+    "openLabelNoPace": "{{name}}, {{distance}}, beweegtijd {{duration}}, {{day}} {{time}}",
+    "openLabelNoTime": "{{name}}, {{distance}}, {{day}} {{time}}",
+    "openLabel100": "{{name}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per 100 meter, {{day}} {{time}}"
   },
   "activity": {
     "date": "Datum",

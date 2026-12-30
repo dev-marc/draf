@@ -120,7 +120,7 @@ it('shows the icon, the name for screen readers and the right unit of each activ
   expect(icons(app)).toEqual(['road', 'trail', 'walking', 'cycling', 'mountainbiking']);
   const labels = app.screen.getAllByRole('button', { name: ACTIVITY }).map(({ props }) => String(props.accessibilityLabel));
   expect(labels.map((label) => label.split(', ')[0])).toEqual(['Road running', 'Trailrunning', 'Walking', 'Cycling', 'Mountainbiking']);
-  expect(labels.map((label) => /(3:20 per kilometre|18\.0 kilometres per hour)$/.exec(label)?.[1]))
+  expect(labels.map((label) => /(3:20 per kilometre|18\.0 kilometres per hour), /.exec(label)?.[1]))
     .toEqual([...Array(3).fill('3:20 per kilometre'), ...Array(2).fill('18.0 kilometres per hour')]);
   expect([app.screen.getAllByText('3:20').length, app.screen.getAllByText('18.0').length]).toEqual([3, 2]);
 });
@@ -151,7 +151,7 @@ describe('on the page of an activity', () => {
     expect(list).toBeDefined();
     expect(page).not.toMatch(/\bpace|\/km$/im);
     await app.back();
-    app.screen.getByRole('button', { name: /^Cycling, .* 18\.0 kilometres per hour$/ });
+    app.screen.getByRole('button', { name: /^Cycling, .* 18\.0 kilometres per hour, / });
     expect(createSqlRunStore(phone.db).lastType()).toBe('road');
   });
 
@@ -224,7 +224,7 @@ it('shows a swim in minutes per 100 metres, with splits of 500 metres, and never
   store.finish('run-0', at + 1_500_000, { elapsedMs: 1_500_000, distanceM: 1250, pointCount: 1501 });
   const app = await launch(phone);
   await app.wait(1000);
-  app.screen.getByRole('button', { name: /^Outdoor swimming, .* Swim, .* moving pace 2:00 per 100 metres$/ });
+  app.screen.getByRole('button', { name: /^Outdoor swimming, .* Swim, .* moving pace 2:00 per 100 metres, / });
   await app.openActivity();
   for (const label of ['Moving pace 2:00 /100 m', 'Average pace 2:00 /100 m', 'm 500, Time 10:00, /100 m 2:00, Climb 0 m', 'm 1,000, Time 10:00, /100 m 2:00, Climb 0 m']) {
     app.screen.getByLabelText(label);
@@ -251,7 +251,7 @@ it('records another activity, remembers the type, and shows km/h', async () => {
   app = await launch(stored);
   await app.wait(1);
   expect(icons(app)).toEqual(['other']);
-  app.screen.getByRole('button', { name: /^Other, Daylight Activity, .* 18\.0 kilometres per hour$/ });
+  app.screen.getByRole('button', { name: /^Other, Daylight Activity, .* 18\.0 kilometres per hour, / });
   await app.openActivity();
   for (const label of ['Moving speed 18.0 km/h', 'Km 1, Time 3:20, Km/h 18.0, Climb 0 m']) app.screen.getByLabelText(label);
   await app.tap(en.edit.title);

@@ -6,18 +6,15 @@ import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
 import { DASH, formatDay, formatKm, formatSeconds, formatShortDay, formatTime } from './format';
 import { TypeIcon } from './Icon';
-import { useLabelName } from './labels';
-import { LabelTags } from './LabelTags';
 import { Muted, TITLE_SIZE } from './Page';
 import { useRate } from './rate';
-import { Body, Display, Label } from './Text';
+import { Body, Display } from './Text';
 import { colors, space } from './tokens';
 
 export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: RunSummary) => void }) {
   const { t, i18n } = useTranslation();
   const { type, startedAt, utcOffsetMin, movingS } = run;
   const rate = useRate(type);
-  const labelName = useLabelName();
   const time = formatTime(startedAt, utcOffsetMin, i18n.language);
   const distance = t('record.km', { value: formatKm(run.distanceM, i18n.language) });
   const duration = movingS === null ? DASH : formatSeconds(movingS);
@@ -30,8 +27,7 @@ export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: Ru
     : pace === null
     ? t('list.openLabelNoPace', { name, day, time, distance, duration })
     : t(rate.listLabel, { name, day, time, distance, duration, pace: value });
-  const labels = run.labels.length === 0 ? '' : `, ${t('labels.of', { labels: run.labels.map(labelName).join(', ') })}`;
-  const label = `${t(`type.${type}`)}, ${figures}${labels}`;
+  const label = `${t(`type.${type}`)}, ${figures}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -44,11 +40,6 @@ export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: Ru
       </View>
       <View style={styles.text}>
         <Body style={styles.name} numberOfLines={2}>{name}</Body>
-        <LabelTags labels={run.labels} isReadOut />
-        <View style={styles.line}>
-          <Label style={styles.muted}>{formatShortDay(startedAt, utcOffsetMin, i18n.language)}</Label>
-          <Body style={styles.time}>{time}</Body>
-        </View>
         <View style={styles.figures}>
           <Display size={22} color={colors.limeText}>{distance}</Display>
           <Display size={22}>{duration}</Display>
@@ -57,6 +48,7 @@ export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: Ru
             {unit !== undefined && <Muted small>{unit}</Muted>}
           </View>
         </View>
+        <Muted small>{`${formatShortDay(startedAt, utcOffsetMin, i18n.language)}, ${time}`}</Muted>
       </View>
       <View style={styles.arrow} />
     </Pressable>
@@ -115,8 +107,6 @@ const styles = StyleSheet.create({
   type: { alignSelf: 'flex-start' },
   text: { flex: 1, gap: 6 },
   name: { fontWeight: '800', lineHeight: 22 },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[2] },
-  time: { fontSize: 13, lineHeight: 18, color: colors.inkMuted },
   figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[3], rowGap: space[1] },
   pace: { flexDirection: 'row', alignItems: 'flex-end', gap: space[1] },
   arrow: {
