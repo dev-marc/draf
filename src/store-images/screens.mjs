@@ -118,7 +118,7 @@ ${at.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="3" fill="${color}" stro
     const at = start(months.length - 1 - i);
     return text(x(i), 130, anchor, t('statistics.chart.monthTick', { month: formatMonthName(at, locale), year: String(new Date(at).getUTCFullYear() % 100) }));
   };
-  return `<div class="card chart">${label(t('statistics.chart.month'))}<div class="row keys">${key(colors.limeText, t('statistics.chart.distance'))}${key(colors.ink, t('statistics.chart.time'), dash)}</div>
+  return `<div class="card chart"><div class="row top-line">${label(t('statistics.chart.month'))}<div class="units"><span>${t('statistics.units.week')}</span><span class="on">${t('statistics.units.month')}</span></div></div><div class="row keys">${key(colors.limeText, t('statistics.chart.distance'))}${key(colors.ink, t('statistics.chart.time'), dash)}</div>
 <svg viewBox="0 0 300 138">${[0, 1, 2, 3].map((i) => `<line x1="34" x2="268" y1="${y(i / 3)}" y2="${y(i / 3)}" stroke="${colors.line}"/>${text(28, y(i / 3) + 4, 'end', formatScale(i * kmStep, locale))}${text(274, y(i / 3) + 4, 'start', formatScale(i * hourStep, locale))}`).join('')}
 ${tick(0, 'start')}${tick(5, 'middle')}${tick(11, 'end')}${line(km, kmStep, colors.limeText)}${line(hours, hourStep, colors.ink, dash)}</svg></div>`;
 }
@@ -172,7 +172,6 @@ ${display(32, t('list.title'))}${ACTIVITIES.map((run) => {
     const sum = (key) => MONTHS.reduce((total, of) => total + of[key], 0);
     const start = (ago) => Date.UTC(2026, 11 - ago, 1);
     return `<div class="page compact"><div class="row title">${display(32, t('type.road'))}</div>
-<div class="units">${label(t('statistics.units.month'))}${label(t('statistics.units.week'))}</div>
 <div>${label(t('statistics.period'), 'muted caption')}<div class="row pick"><b class="grow">${t('statistics.spansShort.months12')}</b><i class="arrow down"></i></div></div>
 ${figures(t('statistics.total'), { km: sum('km'), minutes: sum('minutes'), count: sum('count') })}
 ${totalsChart(t, locale, start)}

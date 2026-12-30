@@ -7,7 +7,8 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 /** How the runner divides the activities. */
-export const UNITS = ['month', 'week'] as const;
+/** In the order of the switch. The first is the default. */
+export const UNITS = ['week', 'month'] as const;
 export type Unit = (typeof UNITS)[number];
 
 /** A month or a week, as a number that is one more for the next. Months count from the year 0, and weeks from the one with 1 January 1970. */

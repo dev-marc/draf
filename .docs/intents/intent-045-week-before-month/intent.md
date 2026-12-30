@@ -1,10 +1,10 @@
 # Intent: Week and month as a small switch in the chart, in version 1.4.2
 
 - **ID:** intent-045
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-30
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-30
 - **Relevant ADRs:** [ADR 016](../../adr/adr-016-one-branch-per-version.md). No new ADR
 - **Mockups:** [the detail page](designs/app.html)
 
