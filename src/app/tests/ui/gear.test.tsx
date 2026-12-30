@@ -312,7 +312,7 @@ describe('files', () => {
   });
 });
 
-it('works together with labels: in the edit window, on the page, in a GPX file and on a switch of its own', async () => {
+it('works together with labels: in the edit view, on the page, in a GPX file and on a switch of its own', async () => {
   const phone = phoneWithRoute();
   const store = createSqlRunStore(phone.db);
   const app = await start(phone);
