@@ -3,6 +3,9 @@ package run.draf.watch.ui
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -13,6 +16,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.text.TextLayoutResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -121,6 +125,34 @@ class ScreensTest(private val language: String, private val mm: Int, private val
     /** The rows at the edge of a list are half off the screen until the runner scrolls. */
     @Test fun types() = check("types", ActivityType.entries.drop(2).map { R.string::class.java.getField("type_${it.id}").getInt(null) }.toSet()) {
         TypeScreen(ActivityType.ROAD) {}
+    }
+
+    /** The distance is the largest figure for every type, and the only one in lime. */
+    @Test fun distanceIsPrimary() {
+        RuntimeEnvironment.setQualifiers("en-w226dp-h226dp-round-watch-340dpi")
+        var screen by mutableStateOf<@Composable () -> Unit>({})
+        compose.setContent { screen() }
+        fun checkFigures(name: String, distance: String, next: @Composable () -> Unit) {
+            screen = next
+            compose.waitForIdle()
+            val buttons = compose.onAllNodes(hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes().filter { it.size.height < 200 }
+            val figures = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+                .filter { text -> buttons.none { text.isIn(it) } }
+            val main = figures.single { it.text.startsWith(distance) }
+            assertEquals(name, Colors.lime, main.layout().layoutInput.style.color)
+            for (other in figures - main) {
+                assertTrue("$name: ${other.text} is lime", other.layout().layoutInput.style.color != Colors.lime)
+                assertTrue("$name: ${other.text} is too large", other.size.height < main.size.height * 0.75f)
+            }
+        }
+        for (type in ActivityType.entries) {
+            checkFigures("recording $type", "5.84") { RecordingScreen(type, 5842.0, 1_930_000, 330.0, GpsStatus.OK, false) {} }
+            compose.onNodeWithContentDescription(if (type.usesSpeed) "Km/h 10.9" else "Pace 5:30").assertExists()
+            checkFigures("saved $type", "5.84") { SavedScreen(Saved(type, Totals(1_930_000, 5842.0, 9))) {} }
+        }
+        checkFigures("paused", "5.84") { PausedScreen(5842.0, 1_930_000, null, null, {}, {}, {}) }
+        checkFigures("interrupted", "5.84") { PausedScreen(5842.0, 1_930_000, "14:32", null, {}, {}, {}) }
+        checkFigures("not saving", "5.84") { RecordingScreen(ActivityType.ROAD, 5842.0, 1_930_000, 330.0, GpsStatus.OK, true) {} }
     }
 
     @Test fun languages() {

@@ -26,11 +26,12 @@ class FakeSource : LocationSource {
 /** A real store that can be full. */
 class FailingStore(private val store: RunStore) : RunStore {
     var isFull = false
+    var losesFixes = false
 
     private fun write(action: () -> Unit) = if (isFull) throw IllegalStateException("full") else action()
 
     override fun createRun(run: NewRun) = write { store.createRun(run) }
-    override fun appendFix(runId: String, segment: Int, fix: Fix) = write { store.appendFix(runId, segment, fix) }
+    override fun appendFix(runId: String, segment: Int, fix: Fix) = if (losesFixes) throw IllegalStateException("full") else write { store.appendFix(runId, segment, fix) }
     override fun pause(runId: String, at: Long) = write { store.pause(runId, at) }
     override fun resume(runId: String, segment: Int, at: Long) = write { store.resume(runId, segment, at) }
     override fun finish(runId: String, at: Long, totals: Totals) = write { store.finish(runId, at, totals) }

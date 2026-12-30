@@ -31,7 +31,9 @@ test('a position every two seconds is not good, and double ones do not hide that
 
 test('a pause is not a gap', () => {
   const second = { startedAt: T0 + 5000_000, endedAt: T0 + 5900_000, times: times(5001, 5900) };
-  assert.equal(judge([segment(times(1, 900), 900), second]).ok, true);
+  const result = judge([segment(times(1, 900), 900), second]);
+  // It can also be a crash, so the time between the parts must be shown.
+  assert.deepEqual([result.ok, result.parts, result.betweenS], [true, 2, 4100]);
 });
 
 test('reads the tables of the watch app', () => {

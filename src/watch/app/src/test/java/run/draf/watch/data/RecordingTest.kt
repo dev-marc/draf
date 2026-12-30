@@ -179,6 +179,53 @@ class RecordingTest {
     }
 
     @Test
+    fun `the warning goes away when storing works again`() {
+        val real = open()
+        val store = FailingStore(real)
+        val controller = controller(store)
+        controller.start(ActivityType.ROAD)
+        store.isFull = true
+        controller.move(1, 3)
+        assertTrue(controller.view.value.saveFailed)
+        store.isFull = false
+        controller.move(4, 4)
+        assertFalse(controller.view.value.saveFailed)
+        assertEquals(listOf("4"), real.rows("SELECT count(*) FROM fixes"))
+    }
+
+    @Test
+    fun `stopping first stores the positions that are still waiting`() {
+        val real = open()
+        val store = FailingStore(real)
+        val controller = controller(store)
+        controller.start(ActivityType.ROAD)
+        store.losesFixes = true
+        controller.move(1, 3)
+        controller.pause()
+        assertTrue(controller.active.isPaused)
+        controller.stop()
+        assertTrue("still there", controller.active.isPaused)
+        store.losesFixes = false
+        controller.stop()
+        assertEquals(3, controller.view.value.saved!!.totals.pointCount)
+        assertEquals(listOf("3"), real.rows("SELECT count(*) FROM fixes"))
+    }
+
+    @Test
+    fun `resuming, recovering and starting do nothing during a recording`() {
+        val controller = controller(open())
+        controller.start(ActivityType.ROAD)
+        controller.move(1, 2)
+        val before = controller.view.value
+        controller.resume()
+        controller.recover()
+        controller.start(ActivityType.CYCLING)
+        controller.stop()
+        assertEquals(before, controller.view.value)
+        assertEquals(listOf("start"), source.calls)
+    }
+
+    @Test
     fun `does not start without GPS or storage, and searches again`() {
         val store = FailingStore(open())
         val controller = controller(store)
@@ -229,6 +276,7 @@ class RecordingTest {
         controller.resume()
         assertTrue(controller.active.isPaused)
         assertTrue(controller.view.value.startFailed)
+        assertFalse(controller.view.value.saveFailed)
         source.fails = false
         controller.resume()
         assertFalse(controller.active.isPaused)

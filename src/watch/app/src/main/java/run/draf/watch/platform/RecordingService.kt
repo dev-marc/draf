@@ -36,7 +36,8 @@ class RecordingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == STOP) {
             stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            // Not when a new start already waits: Android closes an app whose service stops before it is in the foreground.
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         val isPaused = intent.getBooleanExtra(PAUSED, false)

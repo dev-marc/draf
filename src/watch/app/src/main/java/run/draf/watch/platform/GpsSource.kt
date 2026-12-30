@@ -46,7 +46,8 @@ class GpsSource(
 
     override fun pause() {
         manager.removeUpdates(listener)
-        RecordingService.pause(context)
+        // Without the permission, Android closes an app that starts this kind of service. After a crash it does not run yet.
+        if (hasPreciseLocation(context)) RecordingService.pause(context) else RecordingService.stop(context)
     }
 
     override fun stop() {

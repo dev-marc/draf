@@ -49,6 +49,8 @@ const CASES: { name: string; type: ActivityType; steps: Step[] }[] = [
   // The speed limits of the types differ: only those on wheels can do 20 metres per second, and nobody 30.
   ...WATCH_TYPES.map((type) => ({ name: `fast-${type}`, type, steps: line(1, 12, 0, 20) })),
   ...WATCH_TYPES.map((type) => ({ name: `too-fast-${type}`, type, steps: line(1, 12, 0, 30) })),
+  // Just below and above the limits of 36 and 100 km/h.
+  ...WATCH_TYPES.flatMap((type) => [9.9, 10.1, 27.7, 27.9].map((speed) => ({ name: `${speed}-${type}`, type, steps: line(1, 8, 0, speed) }))),
   { name: 'standing-still', type: 'road', steps: moving(20, 1, 60, 0) },
   { name: 'small-steps', type: 'walking', steps: line(1, 30, 0, 0.6) },
   { name: 'slower-than-moving', type: 'walking', steps: line(1, 30, 0, 0.4) },

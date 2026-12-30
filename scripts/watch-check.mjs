@@ -1,5 +1,5 @@
 // Judges the recordings of the watch app: whether GPS and the processor kept going with the wrist down.
-// Run: node scripts/watch-check.mjs <folder with draf.db, draf.db-wal and draf.db-shm>. See docker/android-build/README.md.
+// Run: node scripts/watch-check.mjs <folder with draf.db and draf.db-wal>. See docker/android-build/README.md.
 // It never shows where somebody was. The database itself does have the positions: delete it afterwards.
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -28,8 +28,11 @@ export function judge(segments) {
     const all = [...times, to];
     for (let i = 1; i < all.length; i++) gapS = Math.max(gapS, (all[i] - all[i - 1]) / 1000);
   }
+  // A pause, or the time after Android closed Draf. The database cannot tell which.
+  let betweenS = 0;
+  for (let i = 1; i < segments.length; i++) betweenS += Math.max(0, segments[i].startedAt - segments[i - 1].endedAt) / 1000;
   const coverage = seconds > 0 ? Math.min(1, covered / seconds) : 0;
-  return { seconds, points, coverage, gapS, firstFixS: segments[0]?.times.length ? (segments[0].times[0] - segments[0].startedAt) / 1000 : null, ok: coverage >= LIMITS.coverage && gapS <= LIMITS.gapS };
+  return { seconds, points, parts: segments.length, betweenS, coverage, gapS, firstFixS: segments[0]?.times.length ? (segments[0].times[0] - segments[0].startedAt) / 1000 : null, ok: coverage >= LIMITS.coverage && gapS <= LIMITS.gapS };
 }
 
 export function readRuns(file) {
@@ -59,6 +62,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runs.forEach((run, i) => {
     console.log(`${i + 1}. ${run.type}, ${run.status}: ${(run.distanceM / 1000).toFixed(2)} km in ${(run.elapsedMs / 60000).toFixed(1)} min, ${run.points} positions`);
     console.log(`   ${run.ok ? 'GOOD' : 'NOT GOOD'}: ${(run.coverage * 100).toFixed(1)}% of the seconds have a position (at least 98%), longest gap ${run.gapS.toFixed(0)} s (at most 10)`);
+    if (run.parts > 1) console.log(`   LOOK: ${run.parts} parts, with ${(run.betweenS / 60).toFixed(1)} min between them. Not good if you did not pause then: Draf was closed`);
+    if (run.status !== 'finished') console.log('   LOOK: not finished, so without a distance and time');
+    if (run.seconds < 1800) console.log('   LOOK: shorter than the 30 minutes that the test run needs');
     if (run.firstFixS !== null) console.log(`   First position ${run.firstFixS.toFixed(0)} s after Start`);
   });
 }

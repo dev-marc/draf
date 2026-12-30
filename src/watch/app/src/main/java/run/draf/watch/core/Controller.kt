@@ -176,7 +176,7 @@ class Controller(
             source.resume(elapsedMs(before, at))
         } catch (_: Exception) {
             source.pause()
-            return update { copy(startFailed = true) }
+            return update { copy(startFailed = true, saveFailed = unsaved.isNotEmpty()) }
         }
         val state = reduce(before, RecorderEvent.Resume(at)) as RecorderState.Active
         val saved = save {

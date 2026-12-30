@@ -73,7 +73,8 @@ fun DrafScreen(
             }
             PausedScreen(
                 state.distanceM, elapsedMs(state, 0), state.interruptedAt?.let { formatTime(it, state.run.utcOffsetMin) }, error,
-                onResume = controller::resume, onStop = controller::stop, onAskStop = { isAsking = true },
+                // The permission can be taken away while Draf is closed.
+                onResume = { if (hasLocation) controller.resume() else onAskLocation() }, onStop = controller::stop, onAskStop = { isAsking = true },
             )
         }
         saved != null -> {
@@ -105,8 +106,8 @@ fun DrafScreen(
     }
 }
 
-/** An old pace says nothing when GPS is gone. */
-private fun ControllerView.isLive(now: Long): Boolean = gps(now) != GpsStatus.SEARCHING
+/** Weak positions do not count, so the pace would stand still. The phone shows a dash too. */
+private fun ControllerView.isLive(now: Long): Boolean = gps(now) == GpsStatus.OK
 
 @Composable
 private fun DimmedOrBlack(view: ControllerView, ambient: Ambient, clock: () -> Long) {

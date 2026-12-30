@@ -44,6 +44,8 @@ android {
             it.maxHeapSize = "1500m"
             it.systemProperty("draf.rules", rootDir.resolve(providers.environmentVariable("DRAF_RULES").getOrElse("../../tests/fixtures/synthetic/watch-rules.txt")).path)
             it.systemProperty("draf.screens", layout.buildDirectory.dir("screens").get().asFile.path)
+            // Otherwise the pictures are gone when Gradle takes the tests from its cache.
+            it.outputs.dir(layout.buildDirectory.dir("screens"))
             it.inputs.file(it.systemProperties["draf.rules"]!!)
         }
     }

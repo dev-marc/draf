@@ -67,8 +67,11 @@ class AppTest {
         )
     }
 
-    private fun move(count: Int, from: Int = 0) {
-        val start = System.currentTimeMillis()
+    private var lastT = 0L
+
+    private fun move(count: Int, from: Int = 0, metres: Float = 5f) {
+        val start = maxOf(System.currentTimeMillis(), lastT)
+        lastT = start + count * 1000L
         for (i in 1..count) {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
             gps.simulateLocation(Location(LocationManager.GPS_PROVIDER).apply {
@@ -76,7 +79,7 @@ class AppTest {
                 elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
                 latitude = -45 + (from + i) * 4 / 111195.0
                 longitude = -30.0
-                accuracy = 5f
+                accuracy = metres
             })
         }
         shadowOf(Looper.getMainLooper()).idle()
@@ -227,6 +230,65 @@ class AppTest {
     }
 
     @Test
+    fun `shows no old pace when GPS is weak`() {
+        launch().use {
+            tap("START")
+            move(10)
+            compose.onNodeWithContentDescription("Pace 4:10").assertIsDisplayed()
+            move(1, from = 10, metres = 45f)
+            compose.onNodeWithContentDescription("Pace –").assertIsDisplayed()
+            compose.onNodeWithContentDescription("GPS weak 0.04").assertIsDisplayed()
+        }
+    }
+
+    @Test
+    fun `resuming without the permission asks for it, and starts no service`() {
+        launch().use {
+            tap("START")
+            tap("PAUSE")
+        }
+        shadowOf(app as Application).clearStartedServices()
+        shadowOf(app as Application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        // Also when the screen does not know it yet.
+        app.controller.resume()
+        assertTrue(app.controller.view.value.startFailed)
+        generateSequence { shadowOf(app as Application).nextStartedService }.forEach { assertEquals("stop", it.action) }
+        launch().use { scenario ->
+            tap("RESUME")
+            scenario.onActivity {
+                assertEquals("android.content.pm.action.REQUEST_PERMISSIONS", shadowOf(it).nextStartedActivityForResult.intent.action)
+            }
+            assertTrue((state as RecorderState.Active).isPaused)
+            assertNull(shadowOf(app as Application).nextStartedService)
+        }
+    }
+
+    @Test
+    fun `starts nothing without the precise location`() {
+        shadowOf(app as Application).denyPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        app.controller.start(ActivityType.ROAD)
+        assertTrue(app.controller.view.value.startFailed)
+        assertEquals("stop", shadowOf(app as Application).nextStartedService.action)
+        assertNull(shadowOf(app as Application).nextStartedService)
+    }
+
+    @Test
+    fun `the saved screen closes by itself`() {
+        launch().use {
+            tap("START")
+            tap("PAUSE")
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithText("STOP").performSemanticsAction(SemanticsActions.OnClick)
+            pass(100)
+            compose.onNodeWithText("STOP").performClick()
+            pass(5000)
+            compose.onNodeWithText("SAVED").assertIsDisplayed()
+            pass(5500)
+            compose.onNodeWithText("START").assertIsDisplayed()
+        }
+    }
+
+    @Test
     fun `the dimmed screen changes once per minute, and does not search`() {
         launch().use {
             val ambient = WearableActivityController.latest
@@ -266,13 +328,17 @@ class AppTest {
     fun `the service is of the type location, and stays awake only while recording`() {
         val service = Robolectric.buildService(RecordingService::class.java).create().get()
         val intent = android.content.Intent(app, RecordingService::class.java)
-        service.onStartCommand(intent.putExtra("paused", false), 0, 1)
+        assertEquals("never starts by itself", android.app.Service.START_NOT_STICKY, service.onStartCommand(intent.putExtra("paused", false), 0, 1))
+        val shown = shadowOf(service).lastForegroundNotification
+        assertTrue("on the watch face", shown.extras.containsKey("android.wearable.ongoingactivities.EXTENSIONS"))
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION, service.foregroundServiceType)
         assertTrue(org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock().isHeld)
         service.onStartCommand(intent.putExtra("paused", true), 0, 2)
         assertFalse(org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock().isHeld)
         service.onStartCommand(android.content.Intent("stop"), 0, 3)
         assertTrue(shadowOf(service).isStoppedBySelf)
+        service.onStartCommand(intent.putExtra("paused", false), 0, 4)
         service.onDestroy()
+        assertFalse(org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock().isHeld)
     }
 }

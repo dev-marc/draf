@@ -22,6 +22,8 @@ import run.draf.watch.platform.hasPreciseLocation
 import run.draf.watch.ui.Ambient
 import run.draf.watch.ui.DrafScreen
 
+private const val TYPE = "type"
+
 class MainActivity : ComponentActivity() {
     private val app get() = application as DrafApp
     private val controller get() = app.controller
@@ -33,7 +35,7 @@ class MainActivity : ComponentActivity() {
 
     private val askLocation = registerForActivityResult(RequestMultiplePermissions()) {
         hasLocation = hasPreciseLocation(this)
-        // Android no longer shows the question after two refusals.
+        // Android no longer shows the question after two refusals. It looks the same when the question was swiped away.
         if (!hasLocation && !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)) openSettings()
         searchIfNeeded()
     }
@@ -43,6 +45,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        startAfterAsking = ActivityType.of(savedInstanceState?.getString(TYPE))
         controller.recover()
         lifecycle.addObserver(AmbientLifecycleObserver(this, mainExecutor, object : AmbientLifecycleObserver.AmbientLifecycleCallback {
             override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
@@ -87,6 +90,12 @@ class MainActivity : ComponentActivity() {
             },
             onReady = ::searchIfNeeded,
         )
+    }
+
+    /** Android can close the screen while the question about notifications is open. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(TYPE, startAfterAsking.id)
     }
 
     override fun onStart() {
