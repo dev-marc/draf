@@ -31,3 +31,4 @@
 - Passed: 624 unit and 433 interface tests of the app, and 100 of the scripts. The 12 store images are drawn.
 - In the store image, gear and labels are below the edge of the phone, and so is the map.
 - Not tested on a phone. The steps are in the pull request.
+- Pull request: [dev-marc/draf#39](https://github.com/dev-marc/draf/pull/39).
