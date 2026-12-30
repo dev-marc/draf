@@ -40,3 +40,11 @@ Not on a phone: see the pull request.
 ## Check
 
 `reviewer` and `tester`: this is a new feature.
+
+## Result
+
+- `reviewer` approves. `tester` approves after one fix attempt: parts of five acceptance criteria could break without a failing test, and a filter on
+  type came back by itself after the type had been gone. Both are fixed.
+- Passed: 588 unit and 383 interface tests of the app, 95 of the test dashboard and 100 of the scripts. The 12 store images are drawn.
+- Not tested on a phone. The steps are in the pull request.
+- Pull request: [dev-marc/draf#35](https://github.com/dev-marc/draf/pull/35).
