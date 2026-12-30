@@ -1,9 +1,11 @@
 import { ACTIVITY_TYPES, FIRST_TYPE, type ActivityType } from '../core/activityType';
 import { sortGear, type Gear, type GearInfo } from '../core/gear';
+import { FIRST_STYLE, IMAGE_STYLES, type ImageStyle } from '../core/imageStyle';
 import { labelKey, sortLabels } from '../core/labels';
 import type {
   ActivityStore, BackupStore, CloudBackup, CloudStore, GearStore, LabelStore, Language, OnboardingStore, RunStore, SettingsStore, ShareStore,
 } from '../core/ports';
+import type { Unit } from '../core/statistics';
 import type { Fix, RunData, RunSummary, Segment } from '../core/types';
 
 type SqlParams = (string | number | null)[];
@@ -77,7 +79,10 @@ const MIGRATIONS = [
 
 /** Settings only hold numbers. Never change one. */
 const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
+const STYLES: Record<ImageStyle, number> = { map: 1, poster: 2, raceNumber: 3, echo: 4 };
 const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7 };
+
+const STATISTICS_UNITS: Record<Unit, number> = { month: 1, week: 2 };
 
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
 
@@ -396,6 +401,13 @@ export function createSqlRunStore(
       return value === null ? null : value === 1;
     },
     setSharesPart: (part, on) => saveSetting(`share_${part}`, on ? 1 : 0),
+    imageStyle() {
+      const value = setting('image_style');
+      return IMAGE_STYLES.find((style) => STYLES[style] === value) ?? FIRST_STYLE;
+    },
+    setImageStyle: (style) => saveSetting('image_style', STYLES[style]),
+    statisticsUnit: () => (setting('statistics_unit') === STATISTICS_UNITS.week ? 'week' : 'month'),
+    setStatisticsUnit: (unit) => saveSetting('statistics_unit', STATISTICS_UNITS[unit]),
 
     needsOnboarding: () => setting('onboarding') === 1,
     finishOnboarding: () => saveSetting('onboarding', 0),

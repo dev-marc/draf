@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { Analysis } from '../core/analysis/analyze';
+import { canHaveMap, type ImageStyle } from '../core/imageStyle';
 import { choicesFor, type ShareChoices, type SharePart } from '../core/sharing/choices';
 import { DEFAULT_TRIM_M, hasLine, trimRoute, type TrimExtra, type TrimmedRoute } from '../core/sharing/trim';
 import type { RunSummary } from '../core/types';
 import { trimExtraFor } from '../platform/trimExtra';
-import { keepChoice, loadChoices } from './shareChoices';
+import { keepChoice, keepStyle, loadChoices, loadStyle } from './shareChoices';
 import type { PanelOptions } from './SharePanel';
 
 function loadExtra(runId: string): TrimExtra {
@@ -17,6 +18,9 @@ function loadExtra(runId: string): TrimExtra {
 }
 
 type ShareOptions = {
+  style: ImageStyle;
+  onStyle: (style: ImageStyle) => void;
+  /** What is in the image. Never a map in a style without one, whatever the switch says in the other styles. */
   choices: ShareChoices;
   /** What is cut off at each end. Null when the runner turned that off. */
   trimM: number | null;
@@ -36,19 +40,27 @@ export function useShareOptions(run: RunSummary, analysis: Analysis): ShareOptio
   const hasLabels = run.labels.length > 0;
   const hasGear = run.gear !== null;
   // Only a choice that the runner changes here is kept, so those for elevation, the gear, the labels and the description stay for other runs.
-  const [choices, setChoices] = useState(() => choicesFor(loadChoices(), { hasElevation, hasDescription, hasLabels, hasGear }));
+  const [chosen, setChosen] = useState(() => choicesFor(loadChoices(), { hasElevation, hasDescription, hasLabels, hasGear }));
+  const [style, setStyle] = useState(loadStyle);
+  const hasMap = canHaveMap(style);
+  const choices = useMemo(() => ({ ...chosen, map: chosen.map && hasMap }), [chosen, hasMap]);
   const trimM = trims ? metres : null;
   const parts = useMemo(() => trimRoute(analysis.points, trimM, extra), [analysis, trimM, extra]);
 
   function choose(part: SharePart, on: boolean): void {
-    setChoices((now) => ({ ...now, [part]: on }));
+    setChosen((now) => ({ ...now, [part]: on }));
     keepChoice(part, on);
   }
 
+  function onStyle(next: ImageStyle): void {
+    setStyle(next);
+    keepStyle(next);
+  }
+
   return {
-    choices, trimM, parts,
+    style, onStyle, choices, trimM, parts,
     panel: {
-      type: run.type, choices, onChange: choose, trims, onTrims: setTrims, metres, onMetres: setMetres, hasElevation, hasDescription, hasLabels, hasGear,
+      type: run.type, choices, onChange: choose, trims, onTrims: setTrims, metres, onMetres: setMetres, hasElevation, hasDescription, hasLabels, hasGear, hasMap,
     },
   };
 }

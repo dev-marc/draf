@@ -7,7 +7,7 @@ RECORD
 
 LOOK BACK
 • Your route, splits, pace and elevation for each activity
-• Totals for each month and each type of activity
+• Totals and charts by month or week, for each type of activity, piece of gear and label
 • Give an activity its own name, description and labels, such as race or recovery
 • Kilometres for each pair of shoes, bike or other gear
 
