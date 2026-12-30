@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
-  BackupError, backupFileName, isLastGroup, normalizePassword, openBackup, restoreBackup, writeBackup,
+  BackupError, backupFileName, exportPasswordName, normalizePassword, openBackup, restoreBackup, writeBackup,
   type BackupErrorCode, type RestoreResult,
 } from '../core/backup';
+import { autofill } from '../platform/autofill';
 import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, releaseZip, shareZip, takeBackZip, type PickedBackup } from '../platform/backupFiles';
 import { copyPassword, loadPassword, newPassword, savePassword } from '../platform/password';
 import { store } from '../platform/recorder';
@@ -21,14 +22,17 @@ type Made = {
 
 export type BackupStep =
   | { name: 'home'; hasPassword: boolean; failed: boolean }
-  | { name: 'password'; password: string; copied: boolean }
-  | { name: 'check'; password: string; failed: boolean }
+  | { name: 'password'; password: string; savedAs: string; copied: boolean }
+  | { name: 'check'; password: string; savedAs: string; failed: boolean }
   | { name: 'busy'; kind: 'make' | 'restore'; done: number; total: number }
   | { name: 'save'; made: Made; asking: boolean; failed: boolean }
   | { name: 'saved'; made: Made }
   | { name: 'unlock'; picked: PickedBackup; wrong: boolean }
   | { name: 'restored'; result: RestoreResult }
   | { name: 'refused'; code: BackupErrorCode };
+
+type PasswordStep = Extract<BackupStep, { name: 'password' }>;
+type CheckStep = Extract<BackupStep, { name: 'check' }>;
 
 function storedProtection(): boolean {
   try {
@@ -93,12 +97,15 @@ export function useBackup(onBack: () => void) {
   }
 
   async function unlock(picked: PickedBackup, input: string | null): Promise<void> {
+    let hasForm = input !== null;
     try {
       const stored = await loadPassword();
       const password = input === null ? stored : normalizePassword(input);
       // Without a password, this still finds out whether the file is a backup at all.
       const opened = await openBackup(picked.zip, password || '-');
       if (!opened) return setStep({ name: 'unlock', picked, wrong: input !== null });
+      if (hasForm) autofill.commit();
+      hasForm = false;
       // The phone keeps working without it: the next backup then makes a new one.
       if (stored === null && opened.password !== null) await savePassword(opened.password).catch(() => {});
       const result = await restoreBackup(store, opened, (done, total) =>
@@ -106,6 +113,7 @@ export function useBackup(onBack: () => void) {
       cleanUpBackups();
       setStep({ name: 'restored', result });
     } catch (error) {
+      if (hasForm) autofill.cancel();
       cleanUpBackups();
       setStep({ name: 'refused', code: error instanceof BackupError ? error.code : 'unreadable' });
     }
@@ -119,22 +127,27 @@ export function useBackup(onBack: () => void) {
       if (password) await make(password);
       else actions.showNewPassword();
     }),
-    showNewPassword: () => setStep({ name: 'password', password: newPassword(), copied: false }),
-    copy: (password: string) => run(async () => {
-      await copyPassword(password);
-      setStep({ name: 'password', password, copied: true });
+    showNewPassword: () => {
+      const now = Date.now();
+      const savedAs = exportPasswordName(now, -new Date(now).getTimezoneOffset());
+      setStep({ name: 'password', password: newPassword(), savedAs, copied: false });
+    },
+    copy: (shown: PasswordStep) => run(async () => {
+      await copyPassword(shown.password);
+      setStep({ ...shown, copied: true });
     }),
-    askCheck: (password: string) => setStep({ name: 'check', password, failed: false }),
-    check: (password: string, input: string) => run(async () => {
-      if (!isLastGroup(password, input)) return;
+    askCheck: ({ password, savedAs }: PasswordStep) => setStep({ name: 'check', password, savedAs, failed: false }),
+    /** The runner entered the right password. */
+    check: (checked: CheckStep) => run(async () => {
       try {
-        await savePassword(password);
+        await savePassword(checked.password);
       } catch {
-        return setStep({ name: 'check', password, failed: true });
+        return setStep({ ...checked, failed: true });
       }
+      autofill.commit();
       // Someone who makes a new password wants to use it.
       if (!isProtected) protect(true);
-      await make(password);
+      await make(checked.password);
     }),
     share: (made: Made) => run(async () => {
       let released: File | null = null;
@@ -177,8 +190,9 @@ export function useBackup(onBack: () => void) {
   function back(): void {
     if (isWaiting.current) return;
     if (step.name === 'home') return onBack();
+    if (step.name === 'check' || step.name === 'unlock') autofill.cancel();
     if (step.name === 'check') {
-      return setStep({ name: 'password', password: step.password, copied: false });
+      return setStep({ name: 'password', password: step.password, savedAs: step.savedAs, copied: false });
     }
     if (step.name === 'save' && !step.made.shared) discardZip(step.made.zip);
     if (step.name === 'unlock') cleanUpBackups();

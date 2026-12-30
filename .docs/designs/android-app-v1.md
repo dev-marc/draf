@@ -330,6 +330,8 @@ Stop is refused while fixes or totals cannot be saved: the run stays paused with
 - Location stays on the phone. Nothing leaves the phone until the runner chooses it: an image or file that the runner shares, an export (encrypted unless the runner turns that off), the encrypted cloud backup, or the map. For the map, the app asks OpenStreetMap for the images around the route, so OpenStreetMap sees the IP address and the area. It never sends the route itself. Map images that were viewed are kept in the app's private storage.
 - `android.allowBackup: false`. On some phones that does not stop phone-to-phone transfer, so `src/app/plugins/withNoBackup.ts` also sets `dataExtractionRules` excluding every domain for cloud backup and device transfer.
 - The export password and the password of the cloud backup are in Android's protected storage and never in a log. When copied, it is marked as sensitive for the clipboard.
+- Only the fields for these two passwords, with their names, are open to Android Autofill, so that a password manager can save and fill them in. `modules/autofill` tells Android that a form is done
+  once the password is right and in use, or that it was cancelled when the runner leaves. See [intent-038](../intents/intent-038-password-manager/intent.md).
 - `expo-secure-store` brings in two fingerprint permissions. They are blocked in `app.config.ts`, because Draf does not use them.
 - Logs carry codes and counts only: no coordinates, file contents, file names or fix objects. The exception is a map tile that fails (section 5a). No crash reporting service.
 - The database is private to the app but not separately encrypted. Accepted for a personal phone.

@@ -6,6 +6,8 @@ import { fixAt, newRun } from '../support/fixtures';
 import { ACTIVITY, closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
 
+const autofillFields = (): string[] => (require('../support/native') as typeof import('../support/native')).autofillFields();
+
 jest.mock('expo-location/next', () => require('../support/native').expoLocationNext);
 jest.mock('expo-battery', () => require('../support/native').expoBattery);
 jest.mock('expo-sqlite', () => require('../support/native').expoSqlite);
@@ -14,13 +16,14 @@ jest.mock('expo-sharing', () => require('../support/native').expoSharing);
 jest.mock('react-native-zip-archive', () => require('../support/native').zipArchive);
 jest.mock('expo-secure-store', () => require('../support/native').expoSecureStore);
 jest.mock('expo-clipboard', () => require('../support/native').expoClipboard);
+jest.mock('../../src/platform/autofill', () => require('../support/native').drafAutofill);
 jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 const NAME = 'draf-export-2026-12-23.zip';
 const PICKED = `content://documents/document/${NAME}`;
 const SHOWN = /^[A-Z2-9]{5}-[A-Z2-9]{5}-\s/;
-const LABEL = en.password.check;
+const LABEL = en.password.section;
 
 beforeEach(() => {
   jest.useFakeTimers({ now: T0 });
@@ -72,7 +75,7 @@ async function makeFirst(app: App): Promise<string> {
 async function confirmPassword(app: App): Promise<string> {
   const password = (app.screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
   await app.tap('I have saved it');
-  await type(app, LABEL, password.slice(-5));
+  await type(app, LABEL, password);
   await app.tap('Continue');
   return password;
 }
@@ -220,7 +223,7 @@ describe('making an export', () => {
     expect(unpack(newest(app, phone)).entries['run-001.gpx']).toContain(words);
   });
 
-  it('does not continue without the right last group, and can show the password again until then', async () => {
+  it('does not continue without the whole password, and can show the password again until then', async () => {
     const phone = phoneWith(1);
     const app = await launch(phone);
     await app.openExport();
@@ -228,18 +231,47 @@ describe('making an export', () => {
     const shown = app.screen.getByText(SHOWN).props.children as string;
     await app.tap('I have saved it');
     expect(isDisabled(app, 'Continue')).toBe(true);
-    await type(app, LABEL, shown.slice(0, 5) === shown.slice(-5) ? 'AAAAA' : shown.slice(0, 5));
-    expect(isDisabled(app, 'Continue')).toBe(true);
+    await app.fireEvent(app.screen.getByLabelText(LABEL), 'submitEditing');
+    expect(sees(app, en.restore.wrong)).toBe(false);
+    await type(app, LABEL, shown.slice(-5));
+    await app.tap('Continue');
+    app.screen.getByText(en.restore.wrong);
     await app.fireEvent(app.screen.getByLabelText(LABEL), 'submitEditing');
     await app.wait(0);
     app.screen.getByText('Check');
+    expect([phone.secrets.size, phone.files.size, phone.autofill]).toEqual([0, 0, []]);
     await app.back();
+    expect(phone.autofill.map(({ action }) => action)).toEqual(['cancel']);
     expect(app.screen.getByText(SHOWN).props.children).toBe(shown);
 
     await app.back();
     expect(phone.secrets.size).toBe(0);
     await app.tap('Export activities');
     expect(app.screen.getByText(SHOWN).props.children).not.toBe(shown);
+  });
+
+  it('lets a password manager save the whole password, under a name with the time at which it was made', async () => {
+    const phone = phoneWith(1);
+    const app = await launch(phone);
+    await app.openExport();
+    await app.tap('Export activities');
+    app.screen.getByText(en.password.offer);
+    expect(autofillFields()).toEqual([]);
+    const password = (app.screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
+    await app.wait(120_000);
+    await app.tap('Copy');
+    await app.tap('I have saved it');
+    // Android skips fields that are not editable, so the name only undoes every change.
+    const name = () => app.screen.getByLabelText(en.password.name);
+    expect(name().props.editable).not.toBe(false);
+    await app.fireEvent.changeText(name(), 'Something else');
+    expect(name().props.value).toBe('Draf export 2026-12-23 18:35');
+    expect(phone.autofill).toEqual([]);
+    const typed = password.toLowerCase();
+    await type(app, LABEL, typed);
+    await app.tap('Continue');
+    app.screen.getByText('Your export is ready');
+    expect(phone.autofill).toEqual([{ action: 'commit', fields: ['username: Draf export 2026-12-23 18:35', `password: ${typed}`] }]);
   });
 
   it('uses the stored password for the next export, without showing it', async () => {
@@ -265,7 +297,14 @@ describe('making an export', () => {
     const app = await launch(phone);
     await makeFirst(app);
     app.screen.getByText(en.password.saveFailed);
-    expect(phone.files.size).toBe(0);
+    expect([phone.files.size, phone.autofill]).toEqual([0, []]);
+    const right = app.screen.getByLabelText(LABEL).props.value as string;
+    await type(app, LABEL, 'WRONG');
+    await app.tap('Continue');
+    expect([sees(app, en.restore.wrong), sees(app, en.password.saveFailed)]).toEqual([true, false]);
+    await type(app, LABEL, right);
+    await app.tap('Continue');
+    expect([sees(app, en.restore.wrong), sees(app, en.password.saveFailed)]).toEqual([false, true]);
   });
 
   it('warns before a new password, and then goes straight on to a new export that uses it', async () => {
@@ -414,6 +453,76 @@ describe('making an export', () => {
 });
 
 describe('restoring', () => {
+  it('lets a password manager fill in the name and password, and waits for the button', async () => {
+    const { zip, password } = await backupOf(1);
+    const phone = phoneWithFile(0, zip);
+    const app = await launch(phone);
+    await app.openExport();
+    await app.tap('Restore export');
+    expect(autofillFields()).toEqual(['username: ', 'password: ']);
+    // The keyboard must not learn, correct or suggest a password.
+    expect(app.screen.getByLabelText(LABEL).props).toMatchObject({ autoCorrect: false, keyboardType: 'visible-password', multiline: true, submitBehavior: 'submit' });
+    expect(app.screen.getByLabelText(en.password.nameOptional).props).toMatchObject({ autoCorrect: false });
+    await type(app, LABEL, 'WRONG');
+    await app.tap('Restore');
+    app.screen.getByText(en.restore.wrong);
+    expect(phone.autofill).toEqual([]);
+    await type(app, en.password.nameOptional, 'Draf export 2026-12-23 18:35');
+    await type(app, LABEL, password);
+    await app.wait(1000);
+    expect([sees(app, 'Restored'), phone.autofill]).toEqual([false, []]);
+    await app.tap('Restore');
+    app.screen.getByLabelText('Added 1');
+    expect(phone.autofill).toEqual([{ action: 'commit', fields: ['username: Draf export 2026-12-23 18:35', `password: ${password}`] }]);
+  });
+
+  it('keeps the fields as they are while the password is checked, also when Android then hears that it is right', async () => {
+    const { zip, password } = await backupOf(1);
+    const phone = phoneWithFile(0, zip);
+    const app = await launch(phone);
+    await app.openExport();
+    await app.tap('Restore export');
+    for (const typed of ['WRONG', password]) {
+      let unpacked = () => {};
+      phone.unpackBusy = new Promise((done) => { unpacked = done; });
+      await type(app, LABEL, typed);
+      await app.tap('Restore');
+      await type(app, LABEL, 'CHANGED');
+      await type(app, en.password.nameOptional, 'Changed');
+      expect([autofillFields(), phone.autofill]).toEqual([['username: ', `password: ${typed}`], []]);
+      unpacked();
+      await app.wait(0);
+    }
+    app.screen.getByLabelText('Added 1');
+    expect(phone.autofill).toEqual([{ action: 'commit', fields: ['username: ', `password: ${password}`] }]);
+  });
+
+  it.each([['cannot be opened', 'cancel'], ['no longer fits after it was opened', 'commit']] as const)(
+    'tells Android once what happened when a file %s', async (_, action) => {
+      const { zip, password } = await backupOf(1);
+      const phone = phoneWithFile(0, zip);
+      const app = await launch(phone);
+      await app.openExport();
+      await app.tap('Restore export');
+      await type(app, LABEL, password);
+      if (action === 'cancel') phone.unpackFails = true;
+      else jest.spyOn(require('../../src/platform/recorder').store, 'addRestored').mockImplementation(() => { throw new Error('full'); });
+      await app.tap('Restore');
+      app.screen.getByRole('button', { name: en.restore.other });
+      expect(phone.autofill).toEqual([{ action, fields: ['username: ', `password: ${password}`] }]);
+    });
+
+  it('lets nothing be saved when the runner leaves', async () => {
+    const { zip } = await backupOf(1);
+    const phone = phoneWithFile(0, zip);
+    const app = await launch(phone);
+    await app.openExport();
+    await app.tap('Restore export');
+    await type(app, LABEL, 'WRONG');
+    await app.back();
+    expect(phone.autofill).toEqual([{ action: 'cancel', fields: ['username: ', 'password: WRONG'] }]);
+  });
+
   it('asks for the password on a new phone, keeps it, and gives everything back', async () => {
     const { phone: old, zip, password } = await backupOf(3);
     const phone = phoneWithFile(0, zip);
@@ -423,12 +532,12 @@ describe('restoring', () => {
     app.screen.getByText(NAME);
     expect(sees(app, en.restore.wrong)).toBe(false);
 
-    await type(app, en.restore.password, 'FOUT2');
+    await type(app, LABEL, 'FOUT2');
     await app.tap('Restore');
     app.screen.getByText(en.restore.wrong);
     expect(phone.secrets.size).toBe(0);
 
-    await type(app, en.restore.password, ` ${password.toLowerCase()} `);
+    await type(app, LABEL, ` ${password.toLowerCase()} `);
     await app.tap('Restore');
     app.screen.getByLabelText('Added 3');
     app.screen.getByLabelText('Failed 0');
@@ -484,7 +593,7 @@ describe('restoring', () => {
     await app.wait(0);
     await app.tap(/^Export, /);
     await app.tap('Restore export');
-    await type(app, en.restore.password, password);
+    await type(app, LABEL, password);
     await app.tap('Restore');
     await app.tap('To activities');
     expect([app.mode(), app.screen.queryByRole('button', { name: en.edit.title })]).toEqual(['idle', null]);
@@ -501,7 +610,7 @@ describe('restoring', () => {
     const app = await launch(phone);
     await app.openExport();
     await app.tap('Restore export');
-    await type(app, en.restore.password, password);
+    await type(app, LABEL, password);
     await app.tap('Restore');
     app.screen.getByLabelText('Added 1');
     expect([...phone.secrets.values()]).toEqual(['EIGEN']);
@@ -623,7 +732,7 @@ describe('when a restore is still running and Android makes the screen again', (
     await app.openExport();
     await app.tap('Restore export');
     if (kind === 'typed') {
-      await type(app, en.restore.password, password);
+      await type(app, LABEL, password);
       await app.tap('Restore');
     }
     app.screen.getByText('Restoring…');

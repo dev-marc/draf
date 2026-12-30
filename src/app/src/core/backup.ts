@@ -64,12 +64,19 @@ export function createPassword(uuids: readonly [string, string]): string {
 export const normalizePassword = (input: string): string =>
   group(input.toUpperCase().replace(/[^A-Z0-9]/g, ''));
 
-export const isLastGroup = (password: string, input: string): boolean =>
-  normalizePassword(input) === password.slice(password.lastIndexOf('-') + 1);
+export const isSamePassword = (password: string, input: string): boolean => normalizePassword(input) === password;
+
+const localTime = (at: number, utcOffsetMin: number): string => new Date(at + utcOffsetMin * 60_000).toISOString();
+
+/** Names in a password manager. They are the same in every language, so that a new password can replace the old one. */
+export const CLOUD_PASSWORD_NAME = 'Draf backup';
+/** With the local time, because older exports still need their own password. */
+export const exportPasswordName = (at: number, utcOffsetMin: number): string =>
+  `Draf export ${localTime(at, utcOffsetMin).slice(0, 16).replace('T', ' ')}`;
 
 /** Name with the local date. */
 export const backupFileName = (at: number, utcOffsetMin: number): string =>
-  `draf-export-${new Date(at + utcOffsetMin * 60_000).toISOString().slice(0, 10)}.zip`;
+  `draf-export-${localTime(at, utcOffsetMin).slice(0, 10)}.zip`;
 
 /** The same name, or the first one with a number that is still free. */
 export function freeFileName(name: string, taken: readonly string[]): string {
