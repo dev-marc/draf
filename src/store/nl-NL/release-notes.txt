@@ -3,4 +3,4 @@ Nieuw in Draf 1.4.2:
 • Een activiteit bewerken gaat nu op het hele scherm, met Opslaan altijd binnen bereik.
 • Statistieken begint met weken. Je wisselt tussen week en maand in de grafiek. Een eerdere keuze blijft staan.
 • De stijl Startnummer voor gedeelde afbeeldingen is weg. Gebruikte je die, dan krijgt je volgende afbeelding de stijl Kaart.
-• Bèta: importeer je activiteiten uit Strava.
+• Bèta: Strava-activiteiten importeren.

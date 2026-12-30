@@ -43,7 +43,7 @@ screens: this environment has no Android device or emulator.
 
 ## Result
 
-- Tests of the app: 748 and 515 passed. Test dashboard: 95 passed. Types are correct. The signed Android app builds, with a temporary key.
+- Tests of the app: 748 and 520 passed, after merging `v1.4.2/main`. Test dashboard: 95 passed. Types are correct. The signed Android app builds, with a temporary key.
 - The real export on a computer: all 3428 activities added in about 35 seconds, 0 failed, 874 MB without photos. A second import adds none. The total distance
   differs less than 1% from Strava. At 65 activities it differs more than 10%, in the ones looked at mostly because GPS points are missing.
 - That test did not make photos smaller, did not use a zip, and did not use the Android module for `.gz`. Those only ran with made-up files or test doubles.
