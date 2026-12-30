@@ -51,3 +51,5 @@ screens drawn in a browser next to the mockups. Not on a phone: see the pull req
 Built as in the intent and the mockups. The first check of `reviewer` and `tester` found a wrong title and dots after removing all images and adding others,
 a copy that could be cut off by full storage without a message, and behaviour that no test noticed, such as the hidden start and finish in Photo. After one
 round of fixes both approved. The reviewer also approved the merge with the new type, the password manager and the tiles of the activity page.
+
+Pull request: https://github.com/dev-marc/draf/pull/40
