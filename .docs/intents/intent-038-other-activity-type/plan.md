@@ -27,4 +27,8 @@
 
 ## Result
 
-To be added after the check.
+- `reviewer` and `tester` approve, without a fix attempt. Their remarks on a comment, a test title and a README are followed.
+- [#35](https://github.com/dev-marc/draf/pull/35) was merged first. Its statistics needed no change for this type, only a test. The release notes became too long together, so
+  the sentence about hiding and deleting labels and gear is gone. The `reviewer` approved the merge too.
+- Passed: 590 unit and 387 interface tests of the app, 95 of the test dashboard and 100 of the scripts. The 12 store images are drawn.
+- Not tested on a phone. The steps are in the pull request.
