@@ -1,11 +1,11 @@
 # Intent: Trim the end of an activity, in version 1.4.2
 
 - **ID:** intent-044 (the owner chose this number to match the expected pull request; 042 and 043 are not used)
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-30
-- **Approved by:** -
-- **Approval date:** -
-- **Relevant ADRs:** new: [ADR 021](../../adr/adr-021-runner-can-trim-the-end.md), which must be accepted before the build. Also
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-30
+- **Relevant ADRs:** new: [ADR 021](../../adr/adr-021-runner-can-trim-the-end.md). Also
   [ADR 003](../../adr/adr-003-phone-first-storage.md), [ADR 010](../../adr/adr-010-cloud-backup-with-one-password.md) and
   [ADR 016](../../adr/adr-016-one-branch-per-version.md)
 - **Mockups:** [menu, trim screen, confirmation and result](designs/app.html), approved by the owner on 2026-12-30

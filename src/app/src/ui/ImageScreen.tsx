@@ -14,6 +14,7 @@ import type { RunSummary } from '../core/types';
 import { onAppVisible } from '../platform/appState';
 import { imageUri as photoUri } from '../platform/images';
 import { deleteFile, loadBackground, saveImage, shareImage } from '../platform/shareImage';
+import { ActionPage } from './ActionPage';
 import { Button } from './Button';
 import { useGearName } from './gear';
 import { useLabelName } from './labels';
@@ -21,7 +22,6 @@ import { Notice } from './Notice';
 import { Muted } from './Page';
 import { PhotoCrop, PhotoPicker } from './PhotoCrop';
 import { ShareImage } from './ShareImage';
-import { SharePage } from './SharePage';
 import { SharePanel } from './SharePanel';
 import { StylePicker } from './StylePicker';
 import { Body } from './Text';
@@ -244,8 +244,8 @@ export function ImageScreen({ run, analysis, images, onClose, bottomInset }: Pro
   /** While only the crop changes, the image below the finger already shows it. */
   const isOld = !isReady && !canDrag;
   return (
-    <SharePage
-      title={t('image.title')} disabled={!isReady} onShare={() => { if (isReady) void share(image.uri); }} bottomInset={bottomInset}
+    <ActionPage
+      title={t('image.title')} action={t('share.send')} icon="share" disabled={!isReady} onAction={() => { if (isReady) void share(image.uri); }} bottomInset={bottomInset}
       // Not in the part that scrolls: Android may not draw what is out of sight there, and the image would then never be ready.
       behind={isDrawing && (
         <View
@@ -295,7 +295,7 @@ export function ImageScreen({ run, analysis, images, onClose, bottomInset }: Pro
       {shareFailed && <Notice error texts={[t('image.shareFailed')]} />}
       {problem && <Muted small>{t(problem)}</Muted>}
       <SharePanel {...options.panel} />
-    </SharePage>
+    </ActionPage>
   );
 }
 

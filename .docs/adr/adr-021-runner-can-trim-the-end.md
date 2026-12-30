@@ -1,6 +1,7 @@
 # ADR 021: A runner can permanently trim the end of a recording
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Decision date:** 2026-12-30
 - **Record date:** 2026-12-30
 
 ## Context
@@ -33,7 +34,7 @@ activity therefore never change: the runner can only edit its details, or delete
 
 ## Supersession
 
-After acceptance, this ADR limits "the full original of every run" in ADR 003 to what the runner did not trim. The rest of ADR 003 stays.
+This ADR limits "the full original of every run" in ADR 003 to what the runner did not trim. The rest of ADR 003 stays.
 
 ## Sources
 

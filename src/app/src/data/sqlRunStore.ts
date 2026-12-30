@@ -342,6 +342,21 @@ export function createSqlRunStore(
       });
     },
 
+    trimRun(id, { segment, endedAt, lastT }, { elapsedMs, distanceM, movingS, pointCount }, at) {
+      db.withTransactionSync(() => {
+        requireFinished(id);
+        db.runSync('DELETE FROM fixes WHERE run_id = ? AND (segment > ? OR (segment = ? AND t > ?))', [id, segment, segment, lastT ?? Number.MIN_SAFE_INTEGER]);
+        db.runSync('DELETE FROM segments WHERE run_id = ? AND seq > ?', [id, segment]);
+        db.runSync('UPDATE segments SET ended_at = ? WHERE run_id = ? AND seq = ?', [endedAt, id, segment]);
+        db.runSync(
+          `UPDATE runs SET ended_at = ?, elapsed_ms = ?, distance_m = ?, moving_s = ?, point_count = ?, analyzed = 1, backed_up = 0 WHERE id = ?`,
+          [endedAt, elapsedMs, distanceM, movingS, pointCount, id],
+        );
+        // Also when it is waiting, as in editRun.
+        db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
+      });
+    },
+
     imagesOf,
     allImages: () => db.getAllSync<{ file: string }>('SELECT file FROM run_images', []).map(({ file }) => file),
     saveImages: (id, files) =>

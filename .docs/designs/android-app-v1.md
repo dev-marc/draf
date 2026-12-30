@@ -133,7 +133,7 @@ Decisions are in [intent-022](../intents/intent-022-version-1-1/intent.md) and [
 - **Risks (since 1.3.8):** setting up and restoring first show the risks, with a box that has to be ticked. Not for a backup that is on or locked. Nothing about the tick is stored. See [intent-032](../intents/intent-032-risks-of-the-cloud-backup/intent.md).
 - **Code:** the rules are in `src/core/cloud/`, and `src/platform/cloud.ts` has the encryption and the requests.
 - **Keys:** the backup password has 125 random bits. HMAC-SHA256 with a fixed label derives from it the id of the backup, the access key, the encryption key and the key for file names. Only the id, the access key and the names reach the server.
-- **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes: after a run gets another name, type, description, labels or gear (`renamed`), or its gear changes, its file is deleted and uploaded again.
+- **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes: after a run gets another name, type, description, labels or gear (`renamed`), is trimmed, or its gear changes, its file is deleted and uploaded again.
 - **When:** right after stopping, when the app opens and with **Try now**. Never during a recording. Opening the app makes contact at most once a day.
 - **Schema version 5** adds `cloud_backups` and `cloud_files`. The roles of a backup are current, next (a new password, until everything is uploaded) and retired (must still be closed on the server). A deleted run stays in `cloud_files` as `removing` until the server has deleted it.
 - **New password:** the old backup stays in use until all runs are in the new one.
@@ -145,6 +145,16 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 
 - **Delete:** from the menu of the activity page, after a confirmation. One transaction removes the run, its segments and its fixes. Nothing records that it was deleted, so restoring an export that contains it brings it back.
 - **Confirmation:** its text depends on `runs.backed_up`. That says that the run was once in a confirmed export, not that the file still exists.
+
+### Trimming the end (since 1.4.2)
+
+Decisions are in [intent-044](../intents/intent-044-trim-end/intent.md) and [ADR 021](../adr/adr-021-runner-can-trim-the-end.md).
+
+- **Trim:** from the menu of the activity page, after a confirmation. `trimRun` deletes the later fixes and segments, and stores the new end and figures, in one transaction. Nothing is kept, so it cannot be undone. A run without an analysis, or with fewer than two usable points, cannot be trimmed.
+- **Place:** `src/core/trimEnd.ts` counts in recorded time, without pauses. A pause is therefore one place on the slider, and an end there is the end of the segment before it.
+- **Two clocks:** the end of a segment is by the phone clock and a fix by GPS. The difference is not stored. The app takes the smallest one with which the fixes lie within their segment, so it is 0 unless the clocks clearly differed.
+- **Figures:** while the finger moves, they come from the analysis of the whole run. When it is gone, what stays is analysed again, and exactly those figures are stored.
+- **Backups:** the run counts as not in an export (`backed_up = 0`), and its cloud file is replaced as after editing.
 
 ### An image of a run (since 1.1.0)
 
@@ -176,7 +186,7 @@ Decisions are in [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md), [AD
 Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.md).
 
 - **Shared analysis:** `src/core/analysis/` is also used by the test dashboard. It uses no packages, and works on the same rounded points as the GPX export (`src/core/runAnalysis.ts`).
-- **Distance:** the live distance of section 4 is shown while recording. After stopping, the analysed distance replaces it in `runs.distance_m`. The recorded fixes never change. If the analysis fails, the live distance stays.
+- **Distance:** the live distance of section 4 is shown while recording. After stopping, the analysed distance replaces it in `runs.distance_m`. The analysis never changes the recorded fixes; only the runner can delete the end of them (see Trimming the end). If the analysis fails, the live distance stays.
 - **When:** the start screen analyses runs one at a time while it is shown, never during a recording. A run is marked first, so that a run on which the app crashes is not tried again at every start (see the three attempts under Time and pace). Opening an activity also analyses it.
 - **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in an export.
 - **Activity page:** opens from the list, only in the idle mode. Since 1.4.1 its details are in tiles (`Tile.tsx`): the date, start time and description below the name, and the gear and labels below the map, or below the figures without one. Time leaves out pauses, as in the list; pace is that time divided by the distance.

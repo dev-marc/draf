@@ -1,8 +1,2 @@
-New in Draf 1.4.1:
-• Add up to five images to an activity. They are not in the cloud backup.
-• Add labels, such as Race, or make your own.
-• Add gear, such as shoes. Earlier kilometres count too.
-• Statistics has a total and chart for each type, piece of gear and label.
-• Share your route on your own image or in one of four other styles, with labels and gear.
-• Record anything else with the new type Other.
-• Your password manager can save and fill in your passwords.
+New in Draf 1.4.2:
+• Forgot to stop? Trim the end of an activity: open it, tap the menu and choose Trim end. Slide to where you really finished, and Draf deletes the rest and calculates everything again.

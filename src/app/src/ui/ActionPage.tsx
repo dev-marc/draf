@@ -1,31 +1,33 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import { Button } from './Button';
+import type { Icon } from './Icon';
 import { TITLE_SIZE } from './Page';
 import { Display } from './Text';
 import { colors, space } from './tokens';
 
 type Props = {
   title: string;
-  /** There is nothing to share now. */
+  /** Of the button. */
+  action: string;
+  icon: ComponentProps<typeof Icon>['name'];
+  /** There is nothing to do now. */
   disabled: boolean;
-  onShare: () => void;
+  onAction: () => void;
   bottomInset: number;
   /** Behind the page, and always within the screen. */
   behind?: ReactNode;
   children: ReactNode;
 };
 
-/** The title and the share button stay at the top. Going back works with the button or gesture of Android. */
-export function SharePage({ title, disabled, onShare, bottomInset, behind, children }: Props) {
-  const { t } = useTranslation();
+/** The title and the main button stay at the top. Going back works with the button or gesture of Android. */
+export function ActionPage({ title, action, icon, disabled, onAction, bottomInset, behind, children }: Props) {
   return (
     <View style={styles.page}>
       {behind}
       <View style={styles.top}>
         <Display size={TITLE_SIZE} accessibilityRole="header" style={styles.title}>{title}</Display>
-        <Button title={t('share.send')} icon="share" kind="primary" disabled={disabled} onPress={onShare} />
+        <Button title={action} icon={icon} kind="primary" disabled={disabled} onPress={onAction} />
       </View>
       <ScrollView style={styles.page} contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
         {children}

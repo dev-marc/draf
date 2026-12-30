@@ -1,8 +1,2 @@
-Nieuw in Draf 1.4.1:
-• Voeg tot vijf afbeeldingen toe aan een activiteit. Ze zitten niet in de cloudback-up.
-• Geef labels, zoals Wedstrijd, of maak er een.
-• Voeg uitrusting toe, zoals schoenen. Eerdere kilometers tellen mee.
-• Statistieken per type, uitrusting en label, met grafiek.
-• Deel je route op je eigen afbeelding of in vier andere stijlen, met labels en uitrusting.
-• Neem al het andere op met type Overig.
-• Je wachtwoordmanager kan je wachtwoorden opslaan en invullen.
+Nieuw in Draf 1.4.2:
+• Vergeten te stoppen? Kort het einde van een activiteit in: open haar, tik op het menu en kies Einde inkorten. Schuif naar waar je echt klaar was. Draf verwijdert de rest en berekent alles opnieuw.

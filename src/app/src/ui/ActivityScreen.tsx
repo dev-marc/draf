@@ -6,6 +6,7 @@ import { rulesOf, type ActivityType } from '../core/activityType';
 import { NO_POINTS, paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { nameOf } from '../core/runName';
+import { MIN_KEPT_POINTS } from '../core/trimEnd';
 import type { RunSummary } from '../core/types';
 import { store } from '../platform/recorder';
 import { ActivityBar } from './ActivityBar';
@@ -26,6 +27,7 @@ import { Stat } from './Stat';
 import { Body } from './Text';
 import { BLOCK_GAP, Tile, TileRow, Tiles, TileText } from './Tile';
 import { colors, space } from './tokens';
+import { TrimScreen } from './TrimScreen';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
   const { t, i18n } = useTranslation();
@@ -157,7 +159,9 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
   const [sharing, setSharing] = useState(false);
   /** Does not change the setting, and stays when the image view was open. */
   const [showsMap, setShowsMap] = useState(mapSetting);
+  const [trimming, setTrimming] = useState(false);
   const closeShare = useCallback(() => setSharing(false), []);
+  const closeTrim = useCallback(() => setTrimming(false), []);
 
   useEffect(() => {
     // After the first drawing, so that the page opens at once.
@@ -181,9 +185,23 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
   const map = { showsMap, onShowOnce: () => setShowsMap(true), onMapSettings: () => onMapSettings(shown) };
 
   if (sharing && shareable) return <ImageScreen run={shown} analysis={shareable} images={images} onClose={closeShare} bottomInset={bottomInset} />;
+  if (trimming && analysis) {
+    return (
+      <TrimScreen
+        activity={current} analysis={analysis} showsMap={showsMap} onShowOnce={map.onShowOnce} onClose={closeTrim} bottomInset={bottomInset}
+        onTrimmed={(trimmed) => {
+          setActivity(trimmed);
+          setTrimming(false);
+        }}
+      />
+    );
+  }
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <ActivityBar activity={current} canShare={shareable !== null} onEdited={setActivity} onShare={() => setSharing(true)} onDeleted={onClose} />
+      <ActivityBar
+        activity={current} canShare={shareable !== null} onEdited={setActivity} onShare={() => setSharing(true)} onDeleted={onClose}
+        onTrim={analysis && shown.pointCount >= MIN_KEPT_POINTS ? () => setTrimming(true) : null}
+      />
       <Page
         title={nameOf(shown)}
         icon={
