@@ -35,3 +35,4 @@ The store image of the image view shows only the style Map, so it does not chang
 - Passed: 641 unit and 467 interface tests of the app, 95 of the test dashboard and 100 of the scripts.
 - The layout of the other styles is the same as in 1.4.1 in 491,520 combinations, and the drawing in 576.
 - Not tested on a phone. The steps are in the pull request.
+- Pull request: [dev-marc/draf#43](https://github.com/dev-marc/draf/pull/43).
