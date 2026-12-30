@@ -4,6 +4,7 @@ import type { ImageStyle } from './imageStyle';
 import type { LabelInfo } from './labels';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
+import type { Unit } from './statistics';
 import type { Fix, NewRun, RunData, RunEdit, RunSummary } from './types';
 
 /** Synchronous; every method throws on failure. */
@@ -184,6 +185,9 @@ export interface SettingsStore {
   /** Of the last shared image. */
   imageStyle(): ImageStyle;
   setImageStyle(style: ImageStyle): void;
+  /** How the runner divided the statistics the last time. */
+  statisticsUnit(): Unit;
+  setStatisticsUnit(unit: Unit): void;
 }
 
 /** What the notification shows about the run. */

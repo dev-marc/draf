@@ -75,6 +75,8 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   started with a capital, and no test looked at that text in Dutch.
 - **Test the line where a screen passes data to a rule.** The rules for labels in GPX files and in the image were tested, but the screens
   could pass nothing or the wrong names without a failing test.
+- **Test what a chart draws, not only its points.** The points and the text of the statistics chart were tested, but the lines could be upside
+  down or have the wrong scale without a failing test.
 - **After a change in `src/app/src/core/`, also test `src/web`.** The test dashboard uses that code. The plan for labels did not
   mention it, so only GitHub found that a test failed.
 

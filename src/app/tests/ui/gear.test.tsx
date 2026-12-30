@@ -199,7 +199,7 @@ describe('statistics', () => {
     const app = await start(phone);
     await app.openTotals();
     expect(app.totals()).toEqual([
-      'Flash, Road bike, 3,240.0 km, 1 activity, starting distance 3,200 km', 'Shoes, 15.3 km, 2 activities', 'Horse, 0.0 km, No activities yet',
+      'Flash, Road bike, 3,240.0 km, 1 activity', 'Shoes, 15.3 km, 2 activities', 'Horse, 0.0 km, No activities yet',
     ]);
     await app.back();
     expect(app.sees(en.statistics.distance)).toBe(true);
@@ -226,12 +226,14 @@ describe('statistics', () => {
     const app = await start(phone);
     await app.openTotals();
     await app.tap(/^Blue, /);
+    await app.tap(en.statistics.edit);
     await app.type(text.start, '3.5');
     await app.tap(text.save);
     expect([app.sees(text.startWrong), store.listGear()[0]!.startKm]).toEqual([true, 5]);
     await app.type(text.start, '');
     await app.type(text.name, '');
     await app.tap(text.save);
+    await app.back();
     expect(app.totals()).toEqual(['Bike, 0.0 km, No activities yet']);
   });
 
@@ -244,6 +246,7 @@ describe('statistics', () => {
     const app = await start(phone);
     await app.openTotals();
     await app.tap(/^Blue, /);
+    await app.tap(en.statistics.edit);
     await app.tap(text.delete);
     expect([app.sees(words), app.sees(text.deleteHint)]).toEqual([true, true]);
     await app.tap(text.cancel);
@@ -259,11 +262,12 @@ it('changes only the kind, and nothing after Cancel', async () => {
   const app = await start(phone);
   await app.openTotals();
   await app.tap(/^Blue, /);
+  await app.tap(en.statistics.edit);
   await app.press('radio', 'Horse');
   await app.type(text.name, 'Bella');
   await app.tap(text.cancel);
   expect(store.listGear()[0]).toMatchObject({ kind: 'bike', name: 'Blue' });
-  await app.tap(/^Blue, /);
+  await app.tap(en.statistics.edit);
   await app.press('radio', 'Horse');
   await app.tap(text.save);
   expect(store.listGear()[0]).toMatchObject({ kind: 'horse', name: 'Blue', startKm: 5 });
@@ -429,5 +433,5 @@ it('is in Dutch too', async () => {
   const app = await start(phone);
   await app.tap(nl.statistics.title);
   await app.tap('Uitrusting, Kilometers per uitrusting');
-  expect(app.totals()).toEqual(['Modder, Mountainbike, 1.200,0 km, Nog geen activiteiten, beginstand 1.200 km']);
+  expect(app.totals()).toEqual(['Modder, Mountainbike, 1.200,0 km, Nog geen activiteiten']);
 });

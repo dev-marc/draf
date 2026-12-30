@@ -171,7 +171,6 @@
     "deleteText": "“{{name}}” verdwijnt bij {{count}} activiteiten. De activiteiten zelf blijven staan.",
     "deleteHint": "Wil je de uitrusting alleen niet meer zien? Verberg die dan bij de instellingen.",
     "noActivities": "Nog geen activiteiten",
-    "withStart": "{{activities}}, beginstand {{km}} km",
     "intro": "Zet uit wat je niet gebruikt. Je kunt het dan niet meer kiezen en het staat niet bij de statistieken. Activiteiten die het al hebben, houden het.",
     "show": "{{name}} tonen",
     "shown": "{{count}} zichtbaar",
@@ -381,14 +380,53 @@
   },
   "statistics": {
     "title": "Statistieken",
-    "previous": "Vorige maand",
-    "next": "Volgende maand",
     "countOne": "1 activiteit",
     "count": "{{count}} activiteiten",
-    "none": "Geen activiteiten in deze maand.",
     "distance": "Afstand en duur",
-    "distanceHint": "Per maand en type activiteit",
-    "gearHint": "Kilometers per uitrusting"
+    "distanceHint": "Per type activiteit",
+    "gearHint": "Kilometers per uitrusting",
+    "labelsHint": "Per label",
+    "hidden": "Verborgen",
+    "noTypes": "Nog geen activiteiten.",
+    "noLabels": "Nog geen activiteiten met een label. Je voegt labels toe via “Activiteit bewerken”.",
+    "none": "Geen activiteiten in deze periode.",
+    "noGear": "Nog geen activiteiten met deze uitrusting.",
+    "edit": "Bewerken",
+    "total": "Totaal",
+    "withStart": "Met beginstand van {{start}} km: {{total}} km",
+    "unit": "Weergave per",
+    "units": {
+      "month": "Maand",
+      "week": "Week"
+    },
+    "chosen": "{{label}}: {{value}}",
+    "period": "Periode",
+    "spans": {
+      "year": "Dit jaar",
+      "months12": "Laatste 12 maanden",
+      "years5": "Laatste 5 jaar",
+      "all": "Alles"
+    },
+    "spansShort": {
+      "year": "Dit jaar",
+      "months12": "12 maanden",
+      "years5": "5 jaar",
+      "all": "Alles"
+    },
+    "type": "Type activiteit",
+    "allTypes": "Alle",
+    "week": "Week {{week}}",
+    "weekOfYear": "Week {{week}}, {{year}}",
+    "chart": {
+      "month": "Per maand",
+      "week": "Per week",
+      "distance": "Afstand (km)",
+      "time": "Beweegtijd (uur)",
+      "monthTick": "{{month}} ’{{year}}",
+      "weekTick": "wk {{week}} ’{{year}}",
+      "altMonth": "Grafiek van de afstand en beweegtijd per maand. De cijfers staan bij de maanden eronder.",
+      "altWeek": "Grafiek van de afstand en beweegtijd per week. De cijfers staan bij de weken eronder."
+    }
   },
   "cloud": {
     "title": "Versleutelde cloudback-up",

@@ -1,5 +1,6 @@
 Nieuw in Draf 1.4.1:
 • Geef een activiteit tot drie labels, zoals Wedstrijd of Herstel, of maak er zelf een.
-• Voeg je uitrusting toe, zoals schoenen of fietsen, en kies die voor de start of later. Bij Statistieken zie je de kilometers per stuk, ook van vóór Draf.
-• Labels en uitrusting staan bij de activiteit en, als je wilt, op de afbeelding die je deelt. Verberg of verwijder ze in de instellingen.
-• Kies uit vier stijlen voor de afbeelding die je deelt.
+• Voeg uitrusting toe, zoals schoenen, en kies die voor de start of later. Kilometers van vóór Draf tellen mee.
+• Statistieken toont nu per type, uitrusting en label een totaal en een grafiek, per maand of week.
+• Labels en uitrusting staan bij de activiteit en, als je wilt, op je gedeelde afbeelding. Verberg of verwijder ze in de instellingen.
+• Kies uit vier stijlen voor die afbeelding.
