@@ -31,6 +31,7 @@ function addRun(id = 'run-1', ahead = 0, at = T0) {
   store.pause(id, at + 260_000 + ahead);
   store.resume(id, 2, at + 320_000 + ahead);
   part(2, 320_000, 50, 600);
+  store.pause(id, at + 370_400 + ahead);
   store.finish(id, at + 370_400 + ahead, { elapsedMs: 250_400, distanceM: 750, pointCount: 253 });
 }
 function trim(ms: number, id = 'run-1') {
@@ -73,6 +74,24 @@ describe('trimming', () => {
     expect(run.endedAt).toBe(T0 + 190_000 + ahead);
     expect(Math.abs(segments[1]!.fixes.at(-1)!.t - (T0 + 190_000))).toBeLessThanOrEqual(1000);
     expect(segments[0]!.fixes).toHaveLength(101);
+  });
+
+  it.each([[0, 0], [HOUR, 0], [-HOUR, 0], [-HOUR, 2000]])('works with the clock %d ms ahead when GPS was gone at the end and came %d ms late', (ahead, late) => {
+    store.createRun(newRun({ startedAt: T0 + ahead }));
+    for (let i = late / 1000; i <= 1800; i++) store.appendFix('run-1', 0, fixAt(i * 1000, i * 3));
+    // As in the app: Stop is only there in a pause.
+    store.pause('run-1', T0 + ahead + 70 * 60_000);
+    store.finish('run-1', T0 + ahead + 70 * 60_000, { elapsedMs: 70 * 60_000, distanceM: 5400, pointCount: 1801 });
+    trim(20 * 60_000);
+    const [segment] = store.loadRun('run-1')!.segments;
+    expect(segment!.endedAt).toBe(T0 + ahead + 20 * 60_000);
+    expect(segment!.fixes.at(-1)!.t).toBe(T0 + 20 * 60_000 + (ahead < 0 ? late : 0));
+  });
+
+  it('does not take a late first fix for a clock that differs', () => {
+    const fixes = Array.from({ length: 41 }, (_, i) => fixAt(30_000 + i * 1000, i * 3));
+    const timeline = timelineOf(runData('finished', [{ startedAt: T0, endedAt: T0 + 69_700, fixes }]));
+    expect(cutAt(timeline, 50_000).lastT).toBe(T0 + 50_000);
   });
 
   it('gives the same activity as opening it afterwards, and can be repeated', () => {

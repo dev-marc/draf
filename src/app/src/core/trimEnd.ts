@@ -33,14 +33,19 @@ export type Cut = {
   lastT: number | null;
 };
 
+/** Two clocks that are right can still differ this much. */
+const CLOCK_TOLERANCE_MS = 5000;
+
 /**
- * The phone clock and GPS can differ, by an hour for example, and nothing records by how much. A fix always arrived within its segment, which gives
- * the smallest difference that is possible. That is 0 unless the times contradict it.
+ * The phone clock and GPS can differ, by an hour for example, and nothing records by how much. A fix always arrived within its segment, so the
+ * times can show that the clocks differ. The first fix then comes right after the start: GPS was already searching. The last one says less, because
+ * GPS is often gone at the end. A phone clock that is behind by less than that last part without GPS is not noticed.
  */
 function shiftOf(startedAt: number, endedAt: number, fixes: Fix[]): number {
   const [first, last] = [fixes[0], fixes.at(-1)];
   if (!first || !last) return 0;
-  if (first.t < startedAt) return startedAt - first.t;
+  const isBehind = last.t > endedAt + CLOCK_TOLERANCE_MS;
+  if (first.t < startedAt || isBehind) return startedAt - first.t;
   return Math.min(0, endedAt - last.t);
 }
 

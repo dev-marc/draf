@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react
 import { Display } from './Text';
 import { colors, space } from './tokens';
 
-type Props = { visible: boolean; title: string; onCancel: () => void; /** For a dialog with text fields: stays above the keyboard, and scrolls. */ isForm?: boolean; children: ReactNode };
+type Props = { visible: boolean; title: string; onCancel: () => void; /** For a dialog with text fields or much text: stays above the keyboard, and scrolls. */ isForm?: boolean; children: ReactNode };
 
 export function Dialog({ visible, title, onCancel, isForm = false, children }: Props) {
   return (

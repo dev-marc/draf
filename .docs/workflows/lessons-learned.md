@@ -34,6 +34,9 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   check for the absence of the old text passes for the wrong reason.
 - **Expect a workflow that skips itself in checks of the newest run.** Merging only documentation also makes a run of the
   publishing workflows, without results. A check of only the newest run would then hide an earlier failure.
+- **Choose test data in which an estimate and the stored figure differ.** They were equal in the test data for trimming, so no test noticed
+  when the screen showed the estimate.
+- **Give each checking agent its own scratch folder.** Two agents that ran at the same time used the same one.
 - **Use a separate worktree when another session may use the folder.** One switched the branch while an
   agent was testing.
 - **Search hidden elements too in checks that something is not shown.** React Native Testing Library skips what is hidden from
@@ -75,6 +78,7 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   seconds, so the speed was always 0 and a missing limit was not noticed.
 - **Look at a layout in its fullest state on the smallest phone.** The recording screen was checked while recording, but only did not
   fit in a pause, with one more button.
+- **A dialog with more than one paragraph must scroll.** With the largest text, both buttons of a confirmation were below the screen.
 - **Calculate a layout with Yoga when there is no phone.** An empty space below two tiles showed only on a phone: a browser and Jest do not
   have the layout of React Native. The package `yoga-layout`, outside the repository and with `Errata.All`, did show it.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that

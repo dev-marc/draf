@@ -1,3 +1,4 @@
+import { within } from '@testing-library/react-native/pure';
 import { StyleSheet } from 'react-native';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
@@ -40,6 +41,7 @@ function phoneWith(points = 601): Phone {
   const store = createSqlRunStore(phone.db);
   store.createRun(newRun({ startedAt: START }));
   for (let i = 0; i < points; i++) store.appendFix('run-1', 0, { ...fixAt(0, i <= 200 ? i * 3 : 400 + i), t: START + i * 1000 });
+  store.pause('run-1', START + 600_000);
   store.finish('run-1', START + 600_000, { elapsedMs: 600_000, distanceM: 1000, pointCount: points });
   return phone;
 }
@@ -116,6 +118,52 @@ it('shows while dragging where the end will be, but cannot trim before the finge
   expect([app.end(), app.sees('0.70'), app.isOff(text.action)]).toEqual(['17:40:01', true, true]);
   await app.fireEvent(app.slider(), 'responderTerminate', {});
   expect([app.end(), app.isOff(text.action)]).toEqual(['17:40:01', false]);
+});
+
+it('cannot trim during a second drag either', async () => {
+  const app = await start(phoneWith());
+  await app.openTrim();
+  await app.drag(300);
+  expect(app.isOff(text.action)).toBe(false);
+  await app.drag(200, false);
+  expect([app.end(), app.isOff(text.action), app.sees('0.60')]).toEqual(['17:38:21', true, true]);
+});
+
+it('shows the figures that will be stored, also when those of the whole recording say something else', async () => {
+  const phone: Phone = jest.requireActual('../support/native').newPhone();
+  const store = createSqlRunStore(phone.db);
+  store.createRun(newRun({ startedAt: START }));
+  // Up and down over 2 m after 200 s: standing still in the whole recording, but moving when only a few seconds of it stay.
+  for (let i = 0; i <= 600; i++) store.appendFix('run-1', 0, { ...fixAt(0, i <= 200 ? i * 3 : 600 + (i % 2) * 2), t: START + i * 1000 });
+  store.pause('run-1', START + 600_000);
+  store.finish('run-1', START + 600_000, { elapsedMs: 600_000, distanceM: 600, pointCount: 601 });
+  const app = await start(phone);
+  await app.openTrim();
+  await app.drag(208, false);
+  const shown = () => app.screen.queryAllByText(/^0\.\d\d$/).map(({ props }) => props.children);
+  const estimate = shown();
+  await app.fireEvent(app.slider(), 'responderRelease', {});
+  const [figure] = shown();
+  expect(estimate).not.toEqual([figure]);
+  await app.tap(text.action);
+  await app.confirm();
+  expect(app.sees(`${figure} km`)).toBe(true);
+  expect((app.stored().run.distanceM / 1000).toFixed(2)).toBe(figure);
+});
+
+it('can scroll the confirmation, so that its buttons can be reached with large text', async () => {
+  const app = await start(phoneWith());
+  await app.openTrim();
+  await app.drag(200);
+  await app.tap(text.action);
+  for (const button of [app.screen.getAllByRole('button', { name: text.action }).at(-1)!, app.button(text.cancel)]) {
+    let part = button.parent;
+    while (part && !/ScrollView/.test(String(part.type))) part = part.parent;
+    expect(part).not.toBeNull();
+    // The scroll view of the dialog, not of the page.
+    expect(within(part!).queryByText(text.cancel)).not.toBeNull();
+    expect(within(part!).queryByRole('adjustable')).toBeNull();
+  }
 });
 
 it('moves 10 seconds with the buttons and a screen reader, and never past the ends', async () => {

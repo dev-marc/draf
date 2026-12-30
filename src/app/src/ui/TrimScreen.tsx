@@ -181,7 +181,7 @@ export function TrimScreen({ activity, analysis, showsMap, onShowOnce, onClose, 
         {isMoved ? <Body style={styles.loss}>{t('trim.loss', loss)}</Body> : <Muted small>{t('trim.hint')}</Muted>}
       </View>
       {plan && backups && (
-        <Dialog visible title={t('trim.confirmTitle')} onCancel={() => setBackups(null)}>
+        <Dialog visible isForm title={t('trim.confirmTitle')} onCancel={() => setBackups(null)}>
           <Body>{t('trim.confirm', loss)}</Body>
           {backups.isInCloud && <Body>{t('trim.cloud')}</Body>}
           {backups.backedUp && <Body>{t('trim.export')}</Body>}
