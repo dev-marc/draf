@@ -26,4 +26,6 @@
 
 ## Result
 
-- Pending.
+- `reviewer` approves, without a fix attempt. Its remark on the order of the texts for a screen reader is followed with a test.
+- Passed: 624 unit and 436 interface tests of the app, and 100 of the scripts. The 12 store images are drawn.
+- Not tested on a phone. The steps are in the pull request.

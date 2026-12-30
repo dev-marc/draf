@@ -1,6 +1,7 @@
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import { defaultName } from '../../src/core/runName';
 import en from '../../src/locales/en.json';
+import nl from '../../src/locales/nl.json';
 import { fixAt, newRun } from '../support/fixtures';
 import { closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
@@ -469,6 +470,14 @@ it('shows the moving time and pace in the list, and dashes when they are not kno
   expect([sees(app, '5:33'), app.screen.getAllByText('–').length]).toEqual([true, 2]);
   app.button(/, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre, \w+ \d+ \w+ \d{4} \d\d:\d\d$/);
   app.button(/, 0\.00 km, \w+ \d+ \w+ \d{4} \d\d:\d\d$/);
+});
+
+it('ends every text of the list for a screen reader with the date and time, in both languages', () => {
+  for (const { list } of [en, nl]) {
+    const texts = Object.entries(list).filter(([key]) => key.startsWith('openLabel')).map(([, text]) => text);
+    expect(texts).toHaveLength(5);
+    for (const text of texts) expect(text).toMatch(/^\{\{name\}\}, \{\{distance\}\}.*, \{\{day\}\} \{\{time\}\}$/);
+  }
 });
 
 it.each([
