@@ -34,3 +34,4 @@ The store images do not show this view, so they do not change.
 - Calculated with Yoga: the buttons stand side by side at normal text size, and below each other with large text.
 - Known limit: with very large text, the message that saving failed and an open keyboard, the buttons can be behind the keyboard until it closes.
 - Not tested on a phone. The steps are in the pull request.
+- Pull request: [dev-marc/draf#44](https://github.com/dev-marc/draf/pull/44).
