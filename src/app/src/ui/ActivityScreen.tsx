@@ -24,7 +24,7 @@ import { RouteCard } from './RouteCard';
 import { SplitsCard } from './SplitsCard';
 import { Stat } from './Stat';
 import { Body } from './Text';
-import { Tile, TileRow, Tiles, TileText } from './Tile';
+import { BLOCK_GAP, Tile, TileRow, Tiles, TileText } from './Tile';
 import { colors, space } from './tokens';
 
 function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }) {
@@ -83,23 +83,21 @@ function About({ run }: { run: RunSummary }) {
   const day = formatMediumDay(run.startedAt, run.utcOffsetMin, i18n.language);
   const time = formatTime(run.startedAt, run.utcOffsetMin, i18n.language);
   return (
-    <View style={styles.about}>
-      <Tiles>
-        <TileRow>
-          <Tile heading={t('activity.date')} label={`${t('activity.date')}: ${day}`} icon={<Icon name="calendar" color={colors.limeText} />}>
-            <TileText>{day}</TileText>
-          </Tile>
-          <Tile heading={t('activity.start')} label={`${t('activity.start')}: ${time}`} icon={<Icon name="clock" color={colors.limeText} />}>
-            <TileText>{time}</TileText>
-          </Tile>
-        </TileRow>
-        {run.description !== null && (
-          <Tile heading={t('edit.description')} label={`${t('edit.description')}: ${run.description}`}>
-            <Body style={styles.description}>{run.description}</Body>
-          </Tile>
-        )}
-      </Tiles>
-    </View>
+    <Tiles>
+      <TileRow>
+        <Tile heading={t('activity.date')} label={`${t('activity.date')}: ${day}`} icon={<Icon name="calendar" color={colors.limeText} />}>
+          <TileText>{day}</TileText>
+        </Tile>
+        <Tile heading={t('activity.start')} label={`${t('activity.start')}: ${time}`} icon={<Icon name="clock" color={colors.limeText} />}>
+          <TileText>{time}</TileText>
+        </Tile>
+      </TileRow>
+      {run.description !== null && (
+        <Tile heading={t('edit.description')} label={`${t('edit.description')}: ${run.description}`}>
+          <Body style={styles.description}>{run.description}</Body>
+        </Tile>
+      )}
+    </Tiles>
   );
 }
 
@@ -179,25 +177,27 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
           </View>
         }
       >
-        <About run={shown} />
-        <Card>
-          <View style={styles.stats}>
-            <Stats run={shown} analysis={analysis} />
-          </View>
-          {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
-        </Card>
-        {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
-        {analysis ? (
-          <Details
-            type={shown.type} analysis={analysis} showsMap={showsMap}
-            onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
-          >
-            <GearAndLabels run={shown} />
-          </Details>
-        ) : (
-          // Not before it is known whether there is a map: they would move.
-          activity && <GearAndLabels run={shown} />
-        )}
+        <View style={styles.blocks}>
+          <About run={shown} />
+          <Card>
+            <View style={styles.stats}>
+              <Stats run={shown} analysis={analysis} />
+            </View>
+            {run.pointCount === 0 && <Body>{t('activity.noPointsText')}</Body>}
+          </Card>
+          {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
+          {analysis ? (
+            <Details
+              type={shown.type} analysis={analysis} showsMap={showsMap}
+              onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
+            >
+              <GearAndLabels run={shown} />
+            </Details>
+          ) : (
+            // Not before it is known whether there is a map: they would move.
+            activity && <GearAndLabels run={shown} />
+          )}
+        </View>
       </Page>
     </ScrollView>
   );
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   /** Beside the first line of a long name. */
   icon: { alignSelf: 'flex-start', marginTop: space[2] },
   // Belongs to the title.
-  about: { marginTop: -space[3] },
+  blocks: { gap: BLOCK_GAP, marginTop: -space[3] },
   description: { fontSize: 14, lineHeight: 20 },
   stats: { gap: 20 },
   // A long name can take two lines: the figures stay on one line.

@@ -31,6 +31,8 @@ The basic information of an activity stands in clear tiles that belong together,
   tile of the gear shows the icon of its kind.
 - **Without a route,** or when the analysis failed, gear and labels are below the figures.
 - **Nothing filled in:** no tile.
+- **Space:** all blocks on the page, also the figures, route, charts and splits, have the same small space between them as the date and
+  the description. Asked by the owner on 2026-12-30, after seeing the first build on a phone.
 - No new dependencies, no costs, and no change to stored data.
 
 ## Out of scope
@@ -49,7 +51,8 @@ The basic information of an activity stands in clear tiles that belong together,
 7. After an edit, the tiles show the new description, gear and labels.
 8. A screen reader reads each tile as one item, with its heading and value.
 9. All texts are there in English and Dutch.
-10. The image of this page for Google Play shows the new layout.
+10. The space between all blocks on the page is the same.
+11. The image of this page for Google Play shows the new layout.
 
 ## Open questions
 
