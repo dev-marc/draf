@@ -1,20 +1,14 @@
 import { StyleSheet, View } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import { useLabelName } from './labels';
 import { Body } from './Text';
 import { colors, space } from './tokens';
 
-type Props = { labels: readonly string[]; /** Inside something that already reads them out. */ isReadOut?: boolean };
-
-/** The labels of an activity. Nothing without labels. */
-export function LabelTags({ labels, isReadOut = false }: Props) {
-  const { t } = useTranslation();
+/** The labels of an activity, inside something that already reads them out. */
+export function LabelTags({ labels }: { labels: readonly string[] }) {
   const nameOf = useLabelName();
-  if (labels.length === 0) return null;
-  const names = labels.map(nameOf);
   return (
-    <View style={styles.tags} accessible={!isReadOut} accessibilityLabel={isReadOut ? undefined : t('labels.of', { labels: names.join(', ') })}>
-      {names.map((name) => <Body key={name} style={styles.tag}>{name}</Body>)}
+    <View style={styles.tags}>
+      {labels.map(nameOf).map((name) => <Body key={name} style={styles.tag}>{name}</Body>)}
     </View>
   );
 }

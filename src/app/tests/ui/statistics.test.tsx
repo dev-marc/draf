@@ -73,7 +73,7 @@ async function start(phone: Phone) {
     /** The months or weeks. */
     groups: () => labels('button', /, \d+ activit(y|ies), .* km, /),
     total: () => String(screen.getByLabelText(/^(Total|Totaal), /).props.accessibilityLabel),
-    activities: () => labels('button', / 20\d\d \d\d:\d\d, /),
+    activities: () => labels('button', / 20\d\d \d\d:\d\d$/),
     openList: async (name: 'distance' | 'gear' | 'labels') => {
       await app.tap(text.title);
       await app.tap(name === 'distance' ? `${text.distance}, ${text.distanceHint}` : name === 'gear' ? `${en.gear.title}, ${text.gearHint}` : `${en.labels.title}, ${text.labelsHint}`);
@@ -85,7 +85,7 @@ async function start(phone: Phone) {
     chosen: (label: string) => screen.queryByRole('button', { name: new RegExp(`^${label}: `) })?.props.accessibilityLabel as string | undefined,
     isOpen: (name: RegExp) => app.button(name).props.accessibilityState.expanded as boolean,
     openRow: async (index = 0) => {
-      await app.fireEvent.press(screen.getAllByRole('button', { name: / 20\d\d \d\d:\d\d, / })[index]!);
+      await app.fireEvent.press(screen.getAllByRole('button', { name: / 20\d\d \d\d:\d\d$/ })[index]!);
       await app.wait(0);
     },
     /** `part` is how far to the right the finger is. */
@@ -167,6 +167,9 @@ describe('the page of a label', () => {
     await app.tap(/^October 2026, 1/);
     expect([app.isOpen(/^December 2026, 2/), app.isOpen(/^October 2026, 1/), app.isOpen(/^December 2025, 1/)]).toEqual([true, true, false]);
     expect(app.activities().map((label) => /[\d.]+ km/.exec(label)![0])).toEqual(['2.00 km', '10.00 km', '5.00 km']);
+    // Their labels are only on their own page.
+    expect(app.screen.queryByText('Hills', { includeHiddenElements: true })).toBeNull();
+    expect(app.activities().join()).not.toMatch(/labels|Hills/);
     await app.tap(/^December 2026, 2/);
     expect(app.activities()).toHaveLength(1);
   });

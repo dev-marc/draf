@@ -62,7 +62,7 @@ const rowNames = (app: App) => app.screen.getAllByRole('switch').map(({ props })
 const confirming = (app: App) => app.screen.queryByRole('header', { name: text.deleteTitle }) !== null;
 
 describe('editing an activity', () => {
-  it('chooses labels, which are then on the page and in the list, also for a screen reader', async () => {
+  it('chooses labels, which are then on the page but not in the list, also for a screen reader', async () => {
     const phone = phoneWith([], []);
     const app = await launch(phone);
     await edit(app);
@@ -73,10 +73,9 @@ describe('editing an activity', () => {
     expect(labelsOf(phone)).toEqual(['draf:race', 'draf:recovery']);
     expect(app.screen.getByLabelText('labels: Race, Recovery').props.accessible).toBe(true);
     await app.back();
-    // The row reads them out, so they are not read out twice.
-    expect(app.screen.queryByLabelText('labels: Race, Recovery')).toBeNull();
-    expect(app.button(/Name 1/).props.accessibilityLabel).toMatch(/, labels: Race, Recovery$/);
-    expect(app.button(/Name 2/).props.accessibilityLabel).not.toMatch(/labels/);
+    app.button(/Name 1/);
+    expect([race, recovery].map((name) => app.screen.queryByText(name, { includeHiddenElements: true }))).toEqual([null, null]);
+    expect(app.screen.queryByLabelText(/Race|Recovery|labels/, { includeHiddenElements: true })).toBeNull();
   });
 
   it('makes a label that is there for other activities, also after a restart', async () => {
@@ -238,7 +237,9 @@ describe('managing labels in the settings', () => {
     app.button('Labels, 3 labels, 1 hidden');
     app = await launch(phone);
     // It stays on the activities.
-    app.screen.getAllByText(race);
+    await app.openActivity();
+    app.screen.getByText(race);
+    await app.back();
     await manage(app);
     await app.fireEvent.press(app.screen.getByRole('switch', { name: /Race/ }));
     expect(rowNames(app)[0]![1]).toBe(true);
@@ -257,6 +258,7 @@ describe('managing labels in the settings', () => {
     expect([confirming(app), rowNames(app).length, labelsOf(phone), labelsOf(phone, 'run-2')]).toEqual([false, 2, ['Alps'], []]);
     await app.back();
     await app.back();
+    await app.openActivity();
     expect([sees(app, race), sees(app, 'Alps')]).toEqual([false, true]);
   });
 
@@ -303,6 +305,7 @@ describe('managing labels in the settings', () => {
 
 it('shows the standard labels in the language of the app, and those of the runner as they were typed', async () => {
   const app = await launch({ ...phoneWith(['draf:race', 'Alps']), language: 'nl_NL' });
+  await app.openActivity();
   app.screen.getByText(nl.labels.standard.race);
   app.screen.getByText('Alps');
   expect(sees(app, race)).toBe(false);

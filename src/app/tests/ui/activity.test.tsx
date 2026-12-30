@@ -467,6 +467,16 @@ it('shows the moving time and pace in the list, and dashes when they are not kno
   const app = await launch(phone);
   await app.wait(1);
   expect([sees(app, '5:33'), app.screen.getAllByText('–').length]).toEqual([true, 2]);
-  app.button(/, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre$/);
-  app.button(/, 0\.00 km$/);
+  app.button(/, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre, \w+ \d+ \w+ \d{4} \d\d:\d\d$/);
+  app.button(/, 0\.00 km, \w+ \d+ \w+ \d{4} \d\d:\d\d$/);
+});
+
+it.each([
+  ['en_GB', ['1.50 km', '8:20', '5:33', '/km', 'Wed 23 December 2026, 17:35'], /^Road running, .*, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre, Wednesday 23 December 2026 17:35$/],
+  ['nl_NL', ['1,50 km', '8:20', '5:33', '/km', 'wo 23 december 2026, 17:35'], /^Hardlopen, .*, 1,50 km, beweegtijd 8:20, beweegtempo 5:33 per kilometer, woensdag 23 december 2026 17:35$/],
+])('shows the name, the figures and then the date in the list, also for a screen reader (%s)', async (language, texts, label) => {
+  const app = await launch({ ...phoneWith(), language });
+  await app.wait(1);
+  const row = app.button(label);
+  expect(app.textsIn(row).slice(1)).toEqual(texts);
 });

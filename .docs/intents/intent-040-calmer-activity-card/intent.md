@@ -1,10 +1,10 @@
 # Intent: A calmer activity card in version 1.4.1
 
-- **ID:** intent-039
-- **Status:** draft
+- **ID:** intent-040
+- **Status:** approved
 - **Date:** 2026-12-30
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** the owner
+- **Approval date:** 2026-12-30
 - **Relevant ADRs:** [ADR 016](../../adr/adr-016-one-branch-per-version.md). No new ADR.
 - **Mockups:** [app](designs/app.html)
 
@@ -29,7 +29,7 @@ The figures are directly below the name, and the card has less on it.
 - Both apply to the list and to the activities in Statistics.
 - **Screen reader:** says the same as the card, in the same order after the type, and no labels.
 - **Date and time:** on one line in small, grey, normal letters, such as "Sun 27 December 2026, 08:12". No longer bold or in capitals.
-  This is the style of the date on the activity page.
+  The day of the week stays.
 - The icon, name and figures keep their style.
 - **Release notes:** no extra line. Labels are new in 1.4.1, so runners have never seen them in the list.
 - No new dependencies and no costs.

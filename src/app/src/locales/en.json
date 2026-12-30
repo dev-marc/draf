@@ -111,11 +111,11 @@
   "list": {
     "title": "Activities",
     "empty": "No activities yet.",
-    "openLabel": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per kilometre",
-    "openLabelSpeed": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving speed {{pace}} kilometres per hour",
-    "openLabelNoPace": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}",
-    "openLabelNoTime": "{{name}}, {{day}} {{time}}, {{distance}}",
-    "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per 100 metres"
+    "openLabel": "{{name}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per kilometre, {{day}} {{time}}",
+    "openLabelSpeed": "{{name}}, {{distance}}, moving time {{duration}}, moving speed {{pace}} kilometres per hour, {{day}} {{time}}",
+    "openLabelNoPace": "{{name}}, {{distance}}, moving time {{duration}}, {{day}} {{time}}",
+    "openLabelNoTime": "{{name}}, {{distance}}, {{day}} {{time}}",
+    "openLabel100": "{{name}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per 100 metres, {{day}} {{time}}"
   },
   "activity": {
     "date": "Date",
