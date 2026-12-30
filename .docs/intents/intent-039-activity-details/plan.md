@@ -24,3 +24,10 @@
 ## Check
 
 `reviewer` only: a small change of layout, without new data and away from recording, storage and privacy.
+
+## Result
+
+- `reviewer` approves, without a fix attempt.
+- Passed: 624 unit and 433 interface tests of the app, and 100 of the scripts. The 12 store images are drawn.
+- In the store image, gear and labels are below the edge of the phone, and so is the map.
+- Not tested on a phone. The steps are in the pull request.
