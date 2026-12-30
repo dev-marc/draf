@@ -26,6 +26,7 @@ GitHub builds the test app Draf PR for every pull request, and an APK for every 
 - `src/ui`, `src/App.tsx`: the screen. All text is in `src/locales/`, in English and Dutch. The app follows the phone until the runner chooses a language in the settings.
 - `app.config.ts`, `plugins/`: Android settings and permissions.
 - `modules/autofill`: Draf's own native code, which Expo adds to the app. It tells a password manager when a password can be saved.
+- `modules/gzip`: unpacks the routes in an export of Strava, with a limit on the size.
 
 ## Good to know
 

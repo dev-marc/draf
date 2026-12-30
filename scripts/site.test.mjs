@@ -319,7 +319,7 @@ test('has a roadmap without promises, and links to the story', () => {
     assert.doesNotMatch(text, />(Plans|Plannen)<|These are plans|Dit zijn plannen/);
     assert.equal(roadmap.match(/<dt>/g).length, 4);
     assert.match(roadmap, /Garmin (and|en) Wear OS/);
-    assert.match(roadmap, /Strava/);
+    assert.match(roadmap, /Strava in (English|het Engels)<\/dt>\s*<dd>[^<]*(a beta|bèta)\./);
     assert.doesNotMatch(roadmap, /back-?up|image|afbeelding/i);
     assert.doesNotMatch(text.replace(roadmap, ''), /heart rate|hartslag|statistics on|gebruiksstatistieken|Garmin|Strava|Wear OS/i);
     assert.ok(text.includes('href="https://www.marcmathijssen.nl/2026/12/25/draf/"'));

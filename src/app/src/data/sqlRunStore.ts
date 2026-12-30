@@ -101,6 +101,9 @@ const MAX_ATTEMPTS = 3;
 /** Eight values per fix; SQLite accepts at least 999 per statement. */
 const FIXES_PER_INSERT = 100;
 
+/** Deleting more hidden runs than this at the start would keep the screen empty. */
+const MAX_DISCARDED_AT_START = 100;
+
 const RUN_COLUMNS = `id, status, type, started_at AS startedAt, ended_at AS endedAt,
   utc_offset_min AS utcOffsetMin, time_zone AS timeZone, elapsed_ms AS elapsedMs,
   distance_m AS distanceM, moving_s AS movingS, point_count AS pointCount, name, description, gear_id AS gearId`;
@@ -232,8 +235,8 @@ export function createSqlRunStore(
   }
 
   try {
-    // Left behind when the app was closed during a restore.
-    discardRestored();
+    // Left behind when the app was closed during a restore. A large import is left to discardNext.
+    if (db.getAllSync('SELECT run_id FROM restoring', []).length <= MAX_DISCARDED_AT_START) discardRestored();
   } catch {
     // Still hidden: recording must also work when the storage is full.
   }
@@ -472,15 +475,16 @@ export function createSqlRunStore(
 
     hasRun: (id) => selectRuns('id = ?', [id]).length > 0,
 
-    addRestored({ run, segments }, isInExport = true) {
+    addRestored({ run, segments }, isInExport = true, figures) {
       db.withTransactionSync(() => {
         db.runSync('INSERT INTO restoring(run_id) VALUES (?)', [run.id]);
         db.runSync(
           `INSERT INTO runs(id, status, type, started_at, ended_at, utc_offset_min, time_zone, elapsed_ms,
-             distance_m, point_count, name, description, gear_id, backed_up)
-           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             distance_m, point_count, name, description, gear_id, backed_up, moving_s, analyzed)
+           VALUES (?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [run.id, run.type, run.startedAt, run.endedAt, run.utcOffsetMin, run.timeZone, run.elapsedMs,
-            run.distanceM, run.pointCount, run.name, run.description, run.gear?.id ?? null, isInExport ? 1 : 0],
+            figures?.distanceM ?? run.distanceM, run.pointCount, run.name, run.description, run.gear?.id ?? null, isInExport ? 1 : 0,
+            figures?.movingS ?? null, figures ? 1 : 0],
         );
         saveRunLabels(run.id, run.labels);
         if (run.gear) {
@@ -530,6 +534,21 @@ export function createSqlRunStore(
     },
 
     discardRestored,
+
+    discardNext() {
+      const [next] = db.getAllSync<{ id: string }>('SELECT run_id AS id FROM restoring LIMIT 1', []);
+      if (!next) {
+        // Images can also wait for a run that was on the phone already.
+        discardRestored();
+        return false;
+      }
+      db.withTransactionSync(() => {
+        for (const table of ['fixes', 'segments', 'run_labels', 'restoring_images', 'restoring']) db.runSync(`DELETE FROM ${table} WHERE run_id = ?`, [next.id]);
+        db.runSync('DELETE FROM runs WHERE id = ?', [next.id]);
+        if (db.getAllSync('SELECT run_id FROM restoring LIMIT 1', []).length === 0) db.runSync('DELETE FROM restoring_gear', []);
+      });
+      return true;
+    },
 
     cloudBackups: (role) =>
       db.getAllSync<Omit<CloudBackup, 'isClosed'> & { closed: number }>(

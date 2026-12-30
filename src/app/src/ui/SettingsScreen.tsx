@@ -11,6 +11,7 @@ import { loadGear } from './gear';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { Row } from './Row';
+import { StravaRow } from './StravaRow';
 import { Switch } from './Switch';
 import { Body, Label } from './Text';
 import { colors, space } from './tokens';
@@ -118,9 +119,9 @@ function MapSwitch() {
   );
 }
 
-type Props = { onBack: () => void; onLabels: () => void; onGear: () => void; onCloud: () => void; onExport: () => void; bottomInset: number };
+type Props = { onBack: () => void; onLabels: () => void; onGear: () => void; onCloud: () => void; onExport: () => void; onStrava: () => void; bottomInset: number };
 
-export function SettingsScreen({ onBack, onLabels, onGear, onCloud, onExport, bottomInset }: Props) {
+export function SettingsScreen({ onBack, onLabels, onGear, onCloud, onExport, onStrava, bottomInset }: Props) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
 
@@ -143,6 +144,7 @@ export function SettingsScreen({ onBack, onLabels, onGear, onCloud, onExport, bo
           <GearRow onOpen={onGear} />
           <CloudRow onOpen={onCloud} />
           <ExportRow onOpen={onExport} />
+          <StravaRow onOpen={onStrava} />
         </View>
         <Muted small>
           {PULL_REQUEST === null

@@ -33,7 +33,9 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   const { t, i18n } = useTranslation();
   const rate = useRate(run.type);
   const total = <Stat label={t('activity.totalTime')} value={formatDuration(run.elapsedMs)} />;
-  if (run.pointCount === 0) return total;
+  const distance = <Stat main label={t('record.distance')} value={t('record.km', { value: formatKm(run.distanceM, i18n.language) })} />;
+  // Only an imported activity has a distance without points.
+  if (run.pointCount === 0) return run.distanceM > 0 ? <>{distance}{total}</> : total;
 
   const metres = (label: string, value: number) => (
     <Stat label={label} value={formatMetres(value, i18n.language)} unit={t('activity.metres')} />
@@ -41,7 +43,7 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   const { elevationGainM: gain = null, elevationLossM: loss = null } = analysis ?? {};
   return (
     <>
-      <Stat main label={t('record.distance')} value={t('record.km', { value: formatKm(run.distanceM, i18n.language) })} />
+      {distance}
       {analysis && (
         <View style={styles.row}>
           <Stat label={t('activity.movingTime')} value={formatSeconds(analysis.movingS)} />
