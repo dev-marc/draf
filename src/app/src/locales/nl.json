@@ -118,6 +118,8 @@
     "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per 100 meter"
   },
   "activity": {
+    "date": "Datum",
+    "start": "Start",
     "movingTime": "Beweegtijd",
     "movingPace": "Beweegtempo",
     "totalTime": "Totale tijd",

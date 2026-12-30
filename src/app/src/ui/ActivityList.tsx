@@ -44,7 +44,7 @@ export function ActivityRow({ run, onOpen }: { run: RunSummary; onOpen: (run: Ru
       </View>
       <View style={styles.text}>
         <Body style={styles.name} numberOfLines={2}>{name}</Body>
-        <LabelTags labels={run.labels} inButton />
+        <LabelTags labels={run.labels} isReadOut />
         <View style={styles.line}>
           <Label style={styles.muted}>{formatShortDay(startedAt, utcOffsetMin, i18n.language)}</Label>
           <Body style={styles.time}>{time}</Body>
