@@ -147,7 +147,8 @@
     "mountainbiking": "Mountainbiking",
     "hint": "Draf calculates the figures again. The distance can change a little.",
     "bootcamp": "Bootcamp",
-    "swimming": "Outdoor swimming"
+    "swimming": "Outdoor swimming",
+    "other": "Other"
   },
   "gear": {
     "title": "Gear",

@@ -48,6 +48,8 @@ Unit and interface tests, type check, tests of the scripts, and the screens draw
 ## Result
 
 - The first version was rejected by `reviewer` and `tester`: another text could be saved as the password while Draf was busy, the password did
-  not fit at 320 wide, and some paths had no tests. All fixed in one attempt, which both check again.
+  not fit at 320 wide, and some paths had no tests. Both approve
+  after one fix attempt.
+- `v1.4.1/main` was merged in twice after that. Only the release notes conflicted; all tests ran again.
 - Not tested on a phone. The steps are in the pull request.
 - Pull request: [dev-marc/draf#38](https://github.com/dev-marc/draf/pull/38).

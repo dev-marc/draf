@@ -120,6 +120,14 @@ describe('the lists', () => {
     expect(app.mode()).toBe('idle');
   });
 
+  it('have other activities as a type of its own, with the speed', async () => {
+    const app = await start(phoneWith([...RACES, { at: at(12, 6), km: 18, minutes: 60, type: 'other' }]).phone);
+    await app.openList('distance');
+    expect(app.rows()).toEqual(['Cycling, 40.0 km, 1 activity', 'Other, 18.0 km, 1 activity', 'Road running, 17.0 km, 3 activities']);
+    await app.tap(/^Other, /);
+    expect(app.total()).toBe('Total, 1 activity, 18.00 km, Moving time 1:00:00, Moving speed 18.0 km/h');
+  });
+
   it('have the labels in use, and hidden ones below a heading', async () => {
     const { phone } = phoneWith([...RACES, { at: at(12, 3), km: 90, minutes: 300, labels: ['Commute'] }], (store) => {
       for (const label of ['Unused', 'Commute']) store.addLabel(label);
