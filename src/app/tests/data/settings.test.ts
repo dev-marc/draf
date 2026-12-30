@@ -22,6 +22,18 @@ it('protects exports until the runner turns that off, and keeps that choice', ()
   }
 });
 
+it('starts with the first style of an image, keeps the last choice, and does not trust a style that it does not know', () => {
+  const db = openDb(':memory:');
+  const store = createSqlRunStore(db);
+  expect(store.imageStyle()).toBe('map');
+  for (const style of ['echo', 'poster', 'raceNumber', 'map'] as const) {
+    store.setImageStyle(style);
+    expect(createSqlRunStore(db).imageStyle()).toBe(style);
+  }
+  db.execSync("UPDATE settings SET value = 99 WHERE name = 'image_style'");
+  expect(store.imageStyle()).toBe('map');
+});
+
 it('divides the statistics by month until the runner chooses weeks, and keeps the last choice', () => {
   const db = openDb(':memory:');
   const store = createSqlRunStore(db);
