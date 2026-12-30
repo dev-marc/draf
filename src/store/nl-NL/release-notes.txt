@@ -1,3 +1,4 @@
 Nieuw in Draf 1.4.2:
 • Vergeten te stoppen? Kies Einde inkorten in het menu van een activiteit en schuif naar waar je echt klaar was.
+• Statistieken begint met weken. Je wisselt tussen week en maand in de grafiek. Een eerdere keuze blijft staan.
 • De stijl Startnummer voor gedeelde afbeeldingen is weg. Gebruikte je die, dan krijgt je volgende afbeelding de stijl Kaart.

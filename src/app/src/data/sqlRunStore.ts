@@ -452,7 +452,7 @@ export function createSqlRunStore(
       return IMAGE_STYLES.find((style) => STYLES[style] === value) ?? FIRST_STYLE;
     },
     setImageStyle: (style) => saveSetting('image_style', STYLES[style]),
-    statisticsUnit: () => (setting('statistics_unit') === STATISTICS_UNITS.week ? 'week' : 'month'),
+    statisticsUnit: () => (setting('statistics_unit') === STATISTICS_UNITS.month ? 'month' : 'week'),
     setStatisticsUnit: (unit) => saveSetting('statistics_unit', STATISTICS_UNITS[unit]),
 
     needsOnboarding: () => setting('onboarding') === 1,

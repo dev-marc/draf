@@ -259,6 +259,7 @@ describe('the map', () => {
       await app.tap(en.statistics.title);
       await app.tap(`${en.statistics.distance}, ${en.statistics.distanceHint}`);
       await app.tap(/^Road running, /);
+      await app.fireEvent.press(app.screen.getByRole('radio', { name: en.statistics.units.month }));
       await app.tap(/^December 2026, 2/);
       const rows = app.screen.getAllByRole('button', { name: /^Road running, / });
       await app.fireEvent.press(rows.at(-1)!);
