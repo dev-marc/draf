@@ -47,3 +47,5 @@ a phone: see the pull request.
 Built as in the intent and the mockups. `reviewer` and `tester` approved the first version. One round of fixes followed: the widths of the letters (lines ended
 earlier than in the mockups), then Korean and Japanese text that was cut much too early, the line break in the store image, and tests for behaviour that no
 test noticed.
+
+Pull request: https://github.com/dev-marc/draf/pull/36
