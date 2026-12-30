@@ -102,7 +102,6 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.
-
 - **Remove the line that a new test protects, and see the test fail.** Some new tests of the import could not fail: a point far in the future also had an
   impossible place, and the storage of the test double stayed full after a file was deleted.
 
