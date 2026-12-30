@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
-  backupFileName, createPassword, freeFileName, isLastGroup, normalizePassword, parseRun,
+  backupFileName, createPassword, freeFileName, exportPasswordName, isSamePassword, normalizePassword, parseRun,
   serializeRun, shouldRemind,
 } from '../../src/core/backup';
 import { ACTIVITY_TYPES } from '../../src/core/activityType';
@@ -36,10 +36,16 @@ describe('password', () => {
       expect(normalizePassword(input)).toBe('K7M2P-9XQ4T-HB3WN-R6VDJ-2FYCA');
     });
 
-  it('accepts only the last group', () => {
+  it('accepts only the whole password', () => {
     const p = 'K7M2P-9XQ4T-HB3WN-R6VDJ-2FYCA';
-    expect(['2FYCA', ' 2fyca '].map((s) => isLastGroup(p, s))).toEqual([true, true]);
-    expect(['', '-', 'K7M2P', '2FYC', '2FYCB'].map((s) => isLastGroup(p, s))).toEqual([false, false, false, false, false]);
+    expect([p, ' k7m2p 9xq4t hb3wn r6vdj 2fyca\n', 'K7M2P9XQ4THB3WNR6VDJ2FYCA'].map((s) => isSamePassword(p, s))).toEqual([true, true, true]);
+    expect(['', '-', '2FYCA', p.slice(0, -1), `${p}A`, p.replace('9', '8')].filter((s) => isSamePassword(p, s))).toEqual([]);
+  });
+
+  it('has a name with the local date and time', () => {
+    const at = Date.UTC(2026, 11, 24, 23, 30, 59);
+    expect(exportPasswordName(at, 60)).toBe('Draf export 2026-12-25 00:30');
+    expect(exportPasswordName(at, -300)).toBe('Draf export 2026-12-24 18:30');
   });
 });
 

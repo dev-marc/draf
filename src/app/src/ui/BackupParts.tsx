@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { isLastGroup, type RestoreResult } from '../core/backup';
+import { isSamePassword, type RestoreResult } from '../core/backup';
 import { Button } from './Button';
 import { Notice } from './Notice';
 import { Card, Muted } from './Page';
-import { PasswordInput } from './PasswordInput';
+import { PasswordFields } from './PasswordFields';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
 
@@ -27,23 +27,32 @@ export function NewPassword({ password, explanation, once, copied, waiting, onCo
       </View>
       <Button title={copied ? t('password.copied') : t('password.copy')} disabled={waiting} onPress={onCopy} />
       <Notice error texts={[once]} />
+      <Muted>{t('password.offer')}</Muted>
       <Button title={t('password.saved')} kind="primary" onPress={onSaved} />
     </>
   );
 }
 
-type CheckProps = { password: string; question: string; failed: boolean; waiting: boolean; onChecked: (input: string) => void };
+type CheckProps = {
+  password: string; savedAs: string; label: string; question: string; failed: boolean; waiting: boolean; onChecked: () => void;
+};
 
-export function PasswordCheck({ password, question, failed, waiting, onChecked }: CheckProps) {
+export function PasswordCheck({ password, savedAs, label, question, failed, waiting, onChecked }: CheckProps) {
   const { t } = useTranslation();
   const [input, setInput] = useState('');
-  const submit = () => onChecked(input);
+  const [isWrong, setIsWrong] = useState(false);
+  const submit = () => {
+    if (!input.trim()) return;
+    const isRight = isSamePassword(password, input);
+    setIsWrong(!isRight);
+    if (isRight) onChecked();
+  };
   return (
     <>
       <Body>{question}</Body>
-      <PasswordInput label={question} value={input} onChange={setInput} onSubmit={submit} />
-      {failed && <Notice error texts={[t('password.saveFailed')]} />}
-      <Button title={t('password.continue')} kind="primary" disabled={waiting || !isLastGroup(password, input)} onPress={submit} />
+      <PasswordFields savedAs={savedAs} label={label} value={input} onChange={setInput} onSubmit={submit} />
+      {(isWrong || failed) && <Notice error texts={[t(isWrong ? 'restore.wrong' : 'password.saveFailed')]} />}
+      <Button title={t('password.continue')} kind="primary" disabled={waiting || !input.trim()} onPress={submit} />
     </>
   );
 }

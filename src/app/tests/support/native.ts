@@ -57,6 +57,8 @@ export type Phone = {
   pickerOpen: Promise<void> | null;
   /** Making a zip takes until this is resolved. */
   zipBusy: Promise<void> | null;
+  /** What Android heard about a form with a password, with the fields that were on the screen at that moment. */
+  autofill: { action: 'commit' | 'cancel'; fields: string[] }[];
   /** Names of readable files at every moment that a zip was made or read. */
   readable: string[][];
 };
@@ -67,7 +69,7 @@ export const freshPhone = (): Phone => ({
   location: 'full', notificationsAllowed: true, batteryLimited: true, answers: {}, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFile: null, moveFails: false, notificationBusy: null,
-  freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [],
+  freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [], autofill: [],
 });
 
 /** A phone on which the onboarding is over. */
@@ -75,6 +77,13 @@ export const newPhone = (): Phone => {
   const phone = freshPhone();
   createSqlRunStore(phone.db).finishOnboarding();
   return phone;
+};
+
+/** The values of the fields that are marked for a password manager, by kind. */
+export const autofillFields = (): string[] => {
+  const { screen } = require('@testing-library/react-native/pure') as typeof import('@testing-library/react-native/pure');
+  return screen.root === null ? [] : screen.root.queryAll((node) => node.props.importantForAutofill === 'yes', { includeSelf: true })
+    .map(({ props }) => `${props.autoComplete}: ${props.value}`);
 };
 
 let phone: Phone;
@@ -134,6 +143,9 @@ export function sendPosition(t: number, metresNorth: number, over: object = {}) 
     heading: null, headingAccuracy: null, speed: null, speedAccuracy: null, ...over,
   }));
 }
+
+const noteAutofill = (action: 'commit' | 'cancel') => () => { phone.autofill.push({ action, fields: autofillFields() }); };
+export const drafAutofill = { autofill: { commit: noteAutofill('commit'), cancel: noteAutofill('cancel') } };
 
 export const expoLocationNext = {
   BackgroundSessionState: { NOT_RUNNING: 'NOT_RUNNING', PENDING: 'PENDING', PROMOTED: 'PROMOTED' },

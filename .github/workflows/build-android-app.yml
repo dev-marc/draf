@@ -118,7 +118,7 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('src/app/package-lock.json', 'src/app/app.config.ts', 'src/app/plugins/**', 'docker/android-build/**') }}
+          key: gradle-${{ hashFiles('src/app/package-lock.json', 'src/app/app.config.ts', 'src/app/plugins/**', 'src/app/modules/**', 'docker/android-build/**') }}
           restore-keys: gradle-
       - name: Build, without the real signing key
         env:

@@ -62,6 +62,10 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   behind it, "To activities", then went to the wrong page.
 - **Give a screen that stays open behind another one a back handler that never changes.** An inline function made it listen again after
   the page in front, so the back button closed the wrong one.
+- **A field that a password manager must read has to stay editable.** Android leaves a field with `editable={false}` out of
+  Autofill. Undo changes to a fixed text instead.
+- **Tell Autofill what happened before the fields disappear.** Android takes fields that leave the screen for a form that is done,
+  and could offer to save a wrong password.
 - **Never hold a lock while a picker or share menu is open.** If Android destroys the
   screen meanwhile, Expo's promise never settles and the lock stays forever.
 - **Mark background work as done only after its result is saved.** Runs were marked first, so closing the app halfway would have
