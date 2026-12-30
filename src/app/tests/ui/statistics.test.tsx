@@ -1,4 +1,5 @@
 import type * as ReactNative from 'react-native';
+import { StyleSheet } from 'react-native';
 import type { ActivityType } from '../../src/core/activityType';
 import type { Gear } from '../../src/core/gear';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
@@ -47,6 +48,8 @@ function phoneWith(runs: Run[], fill: (store: Store) => void = () => {}): { phon
     if (minutes === null) phone.db.execSync(`UPDATE runs SET moving_s = NULL WHERE id = '${id}'`);
     if (labels.length > 0) store.editRun(id, { type, name: null, description: null, gear, labels }, null, 1);
   });
+  // Most tests are about months. Those about the default remove this choice.
+  store.setStatisticsUnit('month');
   fill(store);
   return { phone, store };
 }
@@ -352,7 +355,56 @@ describe('the page of a label', () => {
     expect(app.groups()[0]).toBe('December 2026, 1 activity, 10.00 km, Moving time –, Moving pace –');
     await app.touchChart(1);
     // In the month, and in the chart.
-    expect([app.screen.getAllByText('December 2026'), app.screen.getAllByText('–')].map(({ length }) => length)).toEqual([2, 3]);
+    expect([app.screen.getAllByText('December 2026', { includeHiddenElements: true }), app.screen.getAllByText('–')].map(({ length }) => length)).toEqual([2, 3]);
+  });
+});
+
+describe('the switch between week and month', () => {
+  const forget = (phone: Phone) => phone.db.execSync("DELETE FROM settings WHERE name = 'statistics_unit'");
+  const units = (app: Awaited<ReturnType<typeof start>>) =>
+    app.screen.getAllByRole('radio').map(({ props }) => [props.accessibilityLabel, props.accessibilityState.checked]);
+
+  it('has week first, and starts with it on the page of a type, gear and a label', async () => {
+    const gear: Gear = { id: 'g', kind: 'shoes', name: 'Fast', startKm: 0, isHidden: false, changedAt: 1 };
+    const { phone } = phoneWith(RACES.map((run) => ({ ...run, gear })), (store) => store.saveGear(gear, 1));
+    forget(phone);
+    for (const [list, row] of [['distance', /^Road running, /], ['gear', /^Fast, /], ['labels', /^Race, /]] as const) {
+      const app = await start(phone);
+      await app.openList(list);
+      await app.tap(row);
+      expect(units(app)).toEqual([['Week', true], ['Month', false]]);
+      expect(app.groups()[0]).toMatch(/^Week 51, /);
+      expect(app.screen.getByTestId('totalsChart').props.accessibilityLabel).toBe(text.chart.altWeek);
+      await closeApp();
+    }
+  });
+
+  it('has names in Dutch', () => {
+    expect([nl.statistics.units.week, nl.statistics.units.month]).toEqual(['Week', 'Maand']);
+  });
+
+  it('is apart from the chart for a screen reader, and high enough to tap', async () => {
+    const { app } = await openRaces();
+    expect(app.screen.getByTestId('totalsChart').queryAll(({ props }) => props.accessibilityRole === 'radio')).toEqual([]);
+    for (const { props } of app.screen.getAllByRole('radio')) expect(StyleSheet.flatten(props.style).minHeight).toBeGreaterThanOrEqual(48);
+  });
+
+  it('forgets the chosen point, also after going back to the first unit', async () => {
+    const { app } = await openRaces();
+    await app.touchChart(1);
+    expect(app.screen.queryAllByText('December 2026', { includeHiddenElements: true })).toHaveLength(2);
+    await app.choose('Week');
+    await app.choose('Month');
+    expect(app.screen.queryAllByText('December 2026', { includeHiddenElements: true })).toHaveLength(1);
+    expect(app.screen.queryAllByText(text.chart.month, { includeHiddenElements: true })).toHaveLength(1);
+  });
+
+  it('is not there without activities in the period, and keeps the choice', async () => {
+    const { app } = await openRaces([{ at: at(12, 31, 2025), km: 40, minutes: 90, labels: ['draf:race'] }]);
+    await app.filter(text.period, text.spans.year);
+    expect([app.sees(text.none), app.screen.queryAllByRole('radio')]).toEqual([true, []]);
+    await app.filter(text.period, text.spans.all);
+    expect(units(app)).toEqual([['Week', false], ['Month', true]]);
   });
 });
 
@@ -416,6 +468,7 @@ describe('the page of gear', () => {
     const phone: Phone = jest.requireActual('../support/native').newPhone();
     const gear = bike(createSqlRunStore(phone.db));
     const store = createSqlRunStore(phone.db);
+    store.setStatisticsUnit('month');
     ([['road', 5, 12], ['mountainbiking', 20, 11]] as const).forEach(([type, km, month]) => {
       store.createRun(newRun({ id: type, type, startedAt: at(month, 2), gear }));
       store.finish(type, at(month, 2) + 60_000, { elapsedMs: 60_000, distanceM: km * 1000, pointCount: 0 });

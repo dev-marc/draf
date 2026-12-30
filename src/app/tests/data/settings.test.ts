@@ -40,11 +40,11 @@ it('starts with the first style of an image, keeps the last choice, and does not
   }
 });
 
-it('divides the statistics by month until the runner chooses weeks, and keeps the last choice', () => {
+it('divides the statistics by week until the runner chooses months, and keeps the last choice', () => {
   const db = openDb(':memory:');
   const store = createSqlRunStore(db);
-  expect(store.statisticsUnit()).toBe('month');
-  for (const unit of ['week', 'month'] as const) {
+  expect(store.statisticsUnit()).toBe('week');
+  for (const unit of ['month', 'week'] as const) {
     store.setStatisticsUnit(unit);
     expect(createSqlRunStore(db).statisticsUnit()).toBe(unit);
   }

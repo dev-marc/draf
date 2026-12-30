@@ -31,7 +31,7 @@ The store images do not show this view, so they do not change.
 
 - `reviewer` approves, without a fix attempt.
 - Passed: 648 unit and 477 interface tests of the app, and 100 of the scripts.
-- After merging the two other changes of 1.4.2: 670 unit and 486 interface tests of the app, and 100 of the scripts passed.
+- After merging the three other changes of 1.4.2: 670 unit and 491 interface tests of the app, 95 of the web app, and 100 of the scripts passed.
 - Calculated with Yoga: the buttons stand side by side at normal text size, and below each other with large text.
 - Known limit: with very large text, the message that saving failed and an open keyboard, the buttons can be behind the keyboard until it closes.
 - Not tested on a phone. The steps are in the pull request.
