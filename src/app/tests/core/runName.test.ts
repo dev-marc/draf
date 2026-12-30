@@ -42,7 +42,7 @@ it('never changes, not even in a later version', () => {
 });
 
 it('ends with a word for the type, and otherwise stays the same', () =>
-  expect(ACTIVITY_TYPES.map((type) => defaultName(run('run-1', 7, 0, type)))).toEqual(['Dawn Run', 'Dawn Run', 'Dawn Bootcamp', 'Dawn Walk', 'Dawn Ride', 'Dawn Ride', 'Dawn Swim']));
+  expect(ACTIVITY_TYPES.map((type) => defaultName(run('run-1', 7, 0, type)))).toEqual(['Dawn Run', 'Dawn Run', 'Dawn Bootcamp', 'Dawn Walk', 'Dawn Ride', 'Dawn Ride', 'Dawn Swim', 'Dawn Activity']));
 
 it('uses the name that the runner chose', () => expect(nameOf({ ...run('a', 7), name: 'Hills' })).toBe('Hills'));
 

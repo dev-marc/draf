@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { rulesOf, speedOf, type ActivityType } from '../core/activityType';
 import { DASH, formatPace, formatSpeed } from './format';
 
-/** How fast something was: km/h for a ride, min/100 m for a swim, and min/km for everything else. The app always calculates with the pace per kilometre. */
+/** How fast something was: km/h for a ride and for other activities, min/100 m for a swim, and min/km for everything else. The app always calculates with the pace per kilometre. */
 export function useRate(type: ActivityType) {
   const { t, i18n } = useTranslation();
   const { usesSpeed: isSpeed, paceM } = rulesOf(type);
