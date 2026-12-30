@@ -12,7 +12,7 @@ import type { Subject } from './core/statistics';
 import type { RunSummary } from './core/types';
 import './i18n';
 import { onAppActive } from './platform/appState';
-import { cleanUpBackups } from './platform/backupFiles';
+import { cleanUpBackups, inTurn } from './platform/backupFiles';
 import { startLanguage } from './platform/language';
 import { cleanUpImages } from './platform/images';
 import { locationSource } from './platform/locationSource';
@@ -20,6 +20,7 @@ import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
 import { cloud } from './platform/cloud';
 import { cleanUpShares } from './platform/share';
+import { discardLeftovers } from './platform/stravaFiles';
 import { ActivityList } from './ui/ActivityList';
 import { ActivityScreen } from './ui/ActivityScreen';
 import { BackupScreen } from './ui/BackupScreen';
@@ -37,6 +38,7 @@ import { StatisticsMenu } from './ui/StatisticsMenu';
 import { firstView, StatisticsDetail, type DetailView } from './ui/StatisticsDetail';
 import { LabelTotalsScreen, TypeTotalsScreen } from './ui/StatisticsLists';
 import { StopDialog } from './ui/StopDialog';
+import { StravaScreen } from './ui/StravaScreen';
 import { colors } from './ui/tokens';
 import { TopBar } from './ui/TopBar';
 import { useRecorder } from './ui/useRecorder';
@@ -44,6 +46,7 @@ import { useRecorder } from './ui/useRecorder';
 // Once per process: a backup may still be running when Android creates the screen again.
 cleanUpBackups();
 cleanUpImages(store);
+void inTurn(discardLeftovers).catch(() => {});
 startLanguage();
 
 /** The pages of the statistics that need the activities. */
@@ -52,7 +55,7 @@ const listWith = ({ of }: Subject) => (of === 'type' ? 'distance' : of === 'gear
 
 /** Where the runner is, apart from the activities. A reminder opens its page directly. `ready` is after Go and before Start. */
 type OpenPage =
-  | 'ready' | 'statistics' | 'distance' | 'gear' | 'labelTotals' | 'detail' | 'settings' | 'labels' | 'gearSettings' | 'exportFromSettings' | 'exportFromList' | 'cloudFromSettings' | 'cloudFromList' | null;
+  | 'ready' | 'statistics' | 'distance' | 'gear' | 'labelTotals' | 'detail' | 'settings' | 'labels' | 'gearSettings' | 'exportFromSettings' | 'exportFromList' | 'exportFromStrava' | 'strava' | 'cloudFromSettings' | 'cloudFromList' | null;
 
 function finishedRun(id: string): RunSummary | null {
   try {
@@ -285,6 +288,14 @@ function Screen() {
           onGear={() => setPage('gearSettings')}
           onCloud={() => setPage('cloudFromSettings')}
           onExport={() => setPage('exportFromSettings')}
+          onStrava={() => setPage('strava')}
+          bottomInset={insets.bottom}
+        />
+      ) : isIdle && page === 'strava' ? (
+        <StravaScreen
+          onBack={() => setPage('settings')}
+          onExport={() => setPage('exportFromStrava')}
+          onClose={toActivities}
           bottomInset={insets.bottom}
         />
       ) : isIdle && page === 'labels' ? (
@@ -326,7 +337,7 @@ function Screen() {
         </>
       ) : isIdle && page ? (
         <BackupScreen
-          onBack={() => setPage(page === 'exportFromSettings' ? 'settings' : null)}
+          onBack={() => setPage(page === 'exportFromSettings' ? 'settings' : page === 'exportFromStrava' ? 'strava' : null)}
           onClose={toActivities}
           bottomInset={insets.bottom}
         />

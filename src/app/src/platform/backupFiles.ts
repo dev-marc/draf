@@ -143,7 +143,10 @@ function isZip(file: File): boolean {
   }
 }
 
-function reader(zip: File, folder: Directory): ZipReader & ZipImages {
+/** Any file in the zip. It is removed after its use; an error in `use` means that it is damaged. */
+export type ZipFiles = { take: <T>(name: string, password: string | null, use: (file: File) => Promise<T>) => Promise<T> };
+
+function reader(zip: File, folder: Directory): ZipReader & ZipImages & ZipFiles {
   const sizes = new Map<string, number>();
   const freeSpace = (): number => Paths.availableDiskSpace;
 
@@ -155,6 +158,7 @@ function reader(zip: File, folder: Directory): ZipReader & ZipImages {
       else await unzipWithPassword(zip.uri, folder.uri, password, [name]);
       return await use(file);
     } catch (error) {
+      if (error instanceof BackupError) throw error;
       if (errorCode(error) === 'ERR_WRONG_PASSWORD') throw new BackupError('wrongPassword');
       if (!zip.exists) throw new BackupError('unreadable');
       throw new BackupError(freeSpace() < (sizes.get(name) ?? 0) + MARGIN ? 'noSpace' : 'damaged');
@@ -165,6 +169,7 @@ function reader(zip: File, folder: Directory): ZipReader & ZipImages {
 
   return {
     freeSpace,
+    take,
 
     async files() {
       try {
@@ -189,14 +194,15 @@ function reader(zip: File, folder: Directory): ZipReader & ZipImages {
 }
 
 /** `name` is null when the other app does not give a readable one. */
-export type PickedBackup = { zip: ZipReader & ZipImages; name: string | null };
+export type PickedBackup = { zip: ZipReader & ZipImages & ZipFiles; name: string | null };
 
-/** Lets the user choose a file and copies it. Returns null when the user cancels. */
-export async function pickBackup(): Promise<PickedBackup | null> {
+/** Lets the user choose a file and copies it. `onChosen` tells that the picker closed. Returns null when the user cancels. */
+export async function pickBackup(onChosen?: () => void): Promise<PickedBackup | null> {
   // Any type: not every app reports a zip as a zip.
   const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
   if (picked.canceled) return null;
   const { result } = picked;
+  onChosen?.();
   return inTurn(async () => {
     const folder = emptyWorkFolder();
     const copy = new File(folder, 'picked.zip');

@@ -5,6 +5,7 @@ import { BackupError, CLOUD_PASSWORD_NAME, normalizePassword, type RestoreResult
 import type { CloudStatus } from '../core/cloud/cloudBackup';
 import { CloudError } from '../core/cloud/errors';
 import { autofill } from '../platform/autofill';
+import { inTurn } from '../platform/backupFiles';
 import { cloud } from '../platform/cloud';
 import { copyPassword, newPassword } from '../platform/password';
 import { store } from '../platform/recorder';
@@ -292,10 +293,10 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
     };
     setStep({ name: 'restore', failure: null });
     try {
-      const result = await cloud.restore(normalizePassword(input), (done, total) => {
+      const result = await inTurn(() => cloud.restore(normalizePassword(input), (done, total) => {
         opened();
         setStep({ name: 'busy', done, total });
-      });
+      }));
       opened();
       setInput('');
       setStep({ name: 'restored', result });

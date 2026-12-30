@@ -77,7 +77,7 @@ export function cleanUpImages(store: Pick<ImageStore, 'allImages'>): void {
   }
 }
 
-function cleanUpLeftovers(): void {
+export function cleanUpLeftovers(): void {
   for (const name of LEFTOVERS) {
     try {
       const folder = new Directory(Paths.cache, name);
@@ -88,8 +88,8 @@ function cleanUpLeftovers(): void {
   }
 }
 
-/** Makes the smaller, upright copy. It has only the pixels, so not the place and time in the original. */
-async function shrink(uri: string): Promise<string> {
+/** Stores a smaller, upright copy. It has only the pixels, so not the place and time in the original. */
+export async function shrinkImage(uri: string): Promise<string> {
   const context = ImageManipulator.manipulate(uri, { maxWidth: MAX_IMAGE_SIDE, maxHeight: MAX_IMAGE_SIDE });
   const image = await context.renderAsync();
   try {
@@ -127,7 +127,7 @@ export async function pickImages(most: number, onChosen: () => void): Promise<Ad
   // One at a time: a photo takes a lot of memory.
   for (const { uri } of picked.assets.slice(0, most)) {
     try {
-      names.push(await shrink(uri));
+      names.push(await shrinkImage(uri));
     } catch {
       problem = reason();
     }

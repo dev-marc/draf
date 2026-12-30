@@ -95,9 +95,15 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   down or have the wrong scale without a failing test.
 - **After a change in `src/app/src/core/`, also test `src/web`.** The test dashboard uses that code. The plan for labels did not
   mention it, so only GitHub found that a test failed.
+- **Try an import with real data outside the repository, and compare the totals.** Strava's route files still have what the runner cut off, so distances were up to
+  twice as long. No made-up file showed that. Report only totals of real data.
+- **Work that uses the same hidden tables must share one queue.** A restore from the cloud had its own queue, so cleaning up after an import could have deleted
+  what it had just added.
 
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.
+- **Remove the line that a new test protects, and see the test fail.** Some new tests of the import could not fail: a point far in the future also had an
+  impossible place, and the storage of the test double stayed full after a file was deleted.
 
 ## Windows
 
