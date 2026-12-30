@@ -9,7 +9,7 @@ import { Dialog } from './Dialog';
 import { formatDate } from './format';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
-import { PasswordInput } from './PasswordInput';
+import { PasswordFields } from './PasswordFields';
 import { Switch } from './Switch';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
@@ -137,7 +137,7 @@ function Unlock({ step: { picked, wrong }, waiting, actions }: StepProps<'unlock
     <>
       <Body>{t('restore.password')}</Body>
       {picked.name !== null && <Muted>{picked.name}</Muted>}
-      <PasswordInput label={t('restore.password')} value={input} onChange={setInput} onSubmit={submit} />
+      <PasswordFields label={t('password.section')} value={input} waiting={waiting} onChange={setInput} onSubmit={submit} />
       {wrong && <Notice error texts={[t('restore.wrong')]} />}
       <Button title={t('restore.start')} kind="primary" disabled={waiting || !input.trim()} onPress={submit} />
     </>
@@ -176,13 +176,13 @@ export function BackupScreen({ onBack, onClose, bottomInset }: Props) {
       case 'password': return [t('password.title'), (
         <NewPassword
           password={step.password} explanation={t('password.explain')} once={t('password.once')} copied={step.copied}
-          waiting={waiting} onCopy={() => actions.copy(step.password)} onSaved={() => actions.askCheck(step.password)}
+          waiting={waiting} onCopy={() => actions.copy(step)} onSaved={() => actions.askCheck(step)}
         />
       )];
       case 'check': return [t('password.checkTitle'), (
         <PasswordCheck
-          password={step.password} question={t('password.check')} failed={step.failed}
-          waiting={waiting} onChecked={(input) => actions.check(step.password, input)}
+          password={step.password} savedAs={step.savedAs} label={t('password.section')} question={t('password.check')} failed={step.failed}
+          waiting={waiting} onChecked={() => actions.check(step)}
         />
       )];
       case 'busy': return [step.kind === 'make' ? t('backup.title') : t('restore.title'), (

@@ -47,21 +47,32 @@ export type PanelOptions = {
   /** Without it, there is nothing to choose about elevation. */
   hasElevation: boolean;
   hasDescription: boolean;
+  hasLabels: boolean;
+  hasGear: boolean;
+  /** Whether the style can have a map. */
+  hasMap: boolean;
+  /** Without GPS points there is no route to hide, and the only figure is the total time. */
+  hasPoints: boolean;
 };
 
 /** Everything that the runner can choose. */
 export function SharePanel({
-  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription,
+  type, choices, onChange, trims, onTrims, metres, onMetres, hasElevation, hasDescription, hasLabels, hasGear, hasMap, hasPoints,
 }: PanelOptions) {
   const { t } = useTranslation();
+  const isThere = (part: SharePart) =>
+    (part !== 'elevation' || hasElevation) && (part !== 'description' || hasDescription) && (part !== 'labels' || hasLabels)
+    && (part !== 'gear' || hasGear) && (part !== 'map' || hasMap)
+    && (hasPoints || (part !== 'distance' && part !== 'moving'));
   const nameOfPart = (part: SharePart) =>
-    t(rulesOf(type).usesSpeed && (part === 'moving' || part === 'total') ? `share.speedParts.${part}` : `share.parts.${part}`);
+    t(!hasPoints && part === 'total' ? 'activity.totalTime' :
+      rulesOf(type).usesSpeed && (part === 'moving' || part === 'total') ? `share.speedParts.${part}` : `share.parts.${part}`);
   return (
     <Card>
       <Label accessibilityRole="header">{t('share.what')}</Label>
       <Muted small>{t('image.what')}</Muted>
-      <Switch title={t('share.trim')} on={trims} onChange={onTrims} />
-      {trims ? (
+      {hasPoints && <Switch title={t('share.trim')} on={trims} onChange={onTrims} />}
+      {!hasPoints ? null : trims ? (
         <>
           <Muted small>{t('share.trimText')}</Muted>
           <Distances chosen={metres} onChoose={onMetres} />
@@ -70,7 +81,7 @@ export function SharePanel({
         <Body style={styles.warning} accessibilityLiveRegion="polite">{t('share.untrimmed')}</Body>
       )}
       <View>
-        {SHARE_PARTS.filter((part) => (part !== 'elevation' || hasElevation) && (part !== 'description' || hasDescription)).map((part) => {
+        {SHARE_PARTS.filter(isThere).map((part) => {
           const isLast = isLastFigure(choices, part);
           return (
             <View key={part} style={styles.part}>

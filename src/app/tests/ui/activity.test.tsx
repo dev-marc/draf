@@ -1,6 +1,7 @@
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import { defaultName } from '../../src/core/runName';
 import en from '../../src/locales/en.json';
+import nl from '../../src/locales/nl.json';
 import { fixAt, newRun } from '../support/fixtures';
 import { closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
@@ -46,6 +47,15 @@ function phoneWith(runs = 1, over: object = {}): Phone {
 const label = (app: App, name: string | RegExp) => app.screen.queryByLabelText(name) !== null;
 const sees = (app: App, text: string) => app.screen.queryByText(text) !== null;
 const has = (app: App, name: string) => app.screen.queryByRole('button', { name }) !== null;
+/** What a screen reader finds on the page of an activity, from top to bottom. */
+const labelsIn = (app: App) => app.screen.getAllByLabelText(/./).map(({ props }) => String(props.accessibilityLabel));
+/** Fills in every detail of a run. */
+function describeRun(phone: Phone, id = 'run-1'): void {
+  const store = createSqlRunStore(phone.db);
+  const gear = store.saveGear({ id: 'g', kind: 'shoes', name: 'Comet', startKm: 0 }, T0);
+  store.editRun(id, { type: 'road', name: null, description: 'Windy.', labels: ['draf:race', 'Hills'], gear }, null, T0, ['draf:race', 'Hills']);
+}
+const DETAILS = ['Date: 23 Dec 2026', 'Description: Windy.', 'Gear: Comet', 'labels: Race, Hills'];
 const showOnce = (app: App) => app.tap(en.route.once);
 /** With the map on, there is nothing about it being off. */
 const isOn = (app: App) => {
@@ -61,12 +71,40 @@ describe('the page of an activity', () => {
   it('shows the figures, without the time of the pause', async () => {
     const app = await launch(phoneWith());
     await app.openActivity();
-    app.screen.getByText(/^Wednesday 23 December 2026, \d\d:\d\d$/);
-    for (const figure of ['Distance 1.50 km', 'Moving time 8:20', 'Moving pace 5:33 /km', 'Total time 8:20', 'Average pace 5:33 /km',
+    for (const figure of ['Date: 23 Dec 2026', /^Start: \d\d:\d\d$/, 'Distance 1.50 km', 'Moving time 8:20', 'Moving pace 5:33 /km', 'Total time 8:20', 'Average pace 5:33 /km',
       'Elevation gain 0 m', 'Elevation loss 0 m', 'Km 1, Time 5:33, Pace 5:33, Climb 0 m', 'Km 0.50, Time 2:47, Pace 5:33, Climb 0 m',
       en.route.alt, en.charts.paceAlt, en.charts.elevationAlt]) {
       expect([figure, label(app, figure)]).toEqual([figure, true]);
     }
+  });
+
+  it('has the date, start and description above the figures, and the gear and labels between the map and the charts', async () => {
+    const phone = phoneWith();
+    describeRun(phone);
+    const app = await launch(phone);
+    await app.openActivity();
+    const order = ['Date: 23 Dec 2026', 'Description: Windy.', 'Distance 1.50 km', en.route.alt, 'Gear: Comet', 'labels: Race, Hills', en.charts.paceAlt];
+    expect(labelsIn(app).filter((name) => order.includes(name))).toEqual(order);
+    expect(labelsIn(app).findIndex((name) => name.startsWith('Start: '))).toBe(labelsIn(app).indexOf('Date: 23 Dec 2026') + 1);
+    for (const name of DETAILS) expect([name, app.screen.getByLabelText(name).props.accessible]).toEqual([name, true]);
+  });
+
+  it('has only the date and start when nothing else is filled in', async () => {
+    const app = await launch(phoneWith());
+    await app.openActivity();
+    expect([label(app, /^Date: /), label(app, /^Start: /)]).toEqual([true, true]);
+    for (const heading of [en.edit.description, en.gear.title, en.labels.title]) expect([heading, sees(app, heading)]).toEqual([heading, false]);
+  });
+
+  it('has the gear and labels below the figures of an activity without GPS points', async () => {
+    const phone = phoneWith();
+    describeRun(phone);
+    phone.db.execSync("DELETE FROM fixes; UPDATE runs SET point_count = 0, distance_m = 0 WHERE id = 'run-1'");
+    const app = await launch(phone);
+    await app.openActivity();
+    app.screen.getByText(en.activity.noPointsText);
+    const order = ['Description: Windy.', 'Total time 8:20', 'Gear: Comet', 'labels: Race, Hills'];
+    expect(labelsIn(app).filter((name) => order.includes(name))).toEqual(order);
   });
 
   it('shows the same distance in the list and on the page', async () => {
@@ -150,6 +188,7 @@ describe('the page of an activity', () => {
 
   it('keeps the activity and its download when the analysis fails', async () => {
     const phone = phoneWith();
+    describeRun(phone);
     // The clock of the phone jumped ten years: longer than any real run.
     phone.db.execSync('UPDATE fixes SET t = t + 315360000000 WHERE segment = 1');
     const app = await launch(phone);
@@ -158,6 +197,9 @@ describe('the page of an activity', () => {
     expect(label(app, 'Distance 1.78 km')).toBe(true);
     expect(label(app, 'Total time 8:20')).toBe(true);
     expect(label(app, /^Moving/)).toBe(false);
+    expect(labelsIn(app).filter((name) => [...DETAILS, 'Total time 8:20'].includes(name))).toEqual([
+      'Date: 23 Dec 2026', 'Description: Windy.', 'Total time 8:20', 'Gear: Comet', 'labels: Race, Hills',
+    ]);
     expect(app.button(en.share.open).props.accessibilityState).toMatchObject({ disabled: true });
     await app.fromMenu('Download GPX');
     expect(app.native.expoSharing.shareAsync).toHaveBeenCalledTimes(1);
@@ -215,6 +257,9 @@ describe('the map', () => {
     const open = async () => {
       if (from === 'list') return app.openActivity(1);
       await app.tap(en.statistics.title);
+      await app.tap(`${en.statistics.distance}, ${en.statistics.distanceHint}`);
+      await app.tap(/^Road running, /);
+      await app.tap(/^December 2026, 2/);
       const rows = app.screen.getAllByRole('button', { name: /^Road running, / });
       await app.fireEvent.press(rows.at(-1)!);
       await app.wait(0);
@@ -238,7 +283,9 @@ describe('the map', () => {
     expect([title(), isOn(app), app.native.mapState.opened]).toEqual([true, true, 1]);
     // And then to where the activity was opened.
     await app.back();
-    if (from === 'statistics') await app.back();
+    if (from === 'statistics') {
+      for (let page = 0; page < 3; page++) await app.back();
+    }
     expect(app.mode()).toBe('idle');
     await app.tap(en.settings.title);
     await app.back();
@@ -359,7 +406,7 @@ describe('the description', () => {
     await app.openActivity();
     await change(app, ' Windy.\nWith Kim. ');
     expect([stored(phone), sees(app, 'Windy.\nWith Kim.')]).toEqual(['Windy.\nWith Kim.', true]);
-    const texts = app.screen.getAllByText(/ 20\d\d, \d\d:\d\d$|^Windy/).map(({ props }) => String(props.children));
+    const texts = app.screen.getAllByText(/ 20\d\d$|^Windy/).map(({ props }) => String(props.children));
     expect(texts.map((text) => text.startsWith('Windy'))).toEqual([false, true]);
     await app.fromMenu('Download GPX');
     const [uri] = app.native.expoSharing.shareAsync.mock.calls.at(-1)!;
@@ -421,6 +468,24 @@ it('shows the moving time and pace in the list, and dashes when they are not kno
   const app = await launch(phone);
   await app.wait(1);
   expect([sees(app, '5:33'), app.screen.getAllByText('–').length]).toEqual([true, 2]);
-  app.button(/, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre$/);
-  app.button(/, 0\.00 km$/);
+  app.button(/, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre, \w+ \d+ \w+ \d{4} \d\d:\d\d$/);
+  app.button(/, 0\.00 km, \w+ \d+ \w+ \d{4} \d\d:\d\d$/);
+});
+
+it('ends every text of the list for a screen reader with the date and time, in both languages', () => {
+  for (const { list } of [en, nl]) {
+    const texts = Object.entries(list).filter(([key]) => key.startsWith('openLabel')).map(([, text]) => text);
+    expect(texts).toHaveLength(5);
+    for (const text of texts) expect(text).toMatch(/^\{\{name\}\}, \{\{distance\}\}.*, \{\{day\}\} \{\{time\}\}$/);
+  }
+});
+
+it.each([
+  ['en_GB', ['1.50 km', '8:20', '5:33', '/km', 'Wed 23 December 2026, 17:35'], /^Road running, .*, 1\.50 km, moving time 8:20, moving pace 5:33 per kilometre, Wednesday 23 December 2026 17:35$/],
+  ['nl_NL', ['1,50 km', '8:20', '5:33', '/km', 'wo 23 december 2026, 17:35'], /^Hardlopen, .*, 1,50 km, beweegtijd 8:20, beweegtempo 5:33 per kilometer, woensdag 23 december 2026 17:35$/],
+])('shows the name, the figures and then the date in the list, also for a screen reader (%s)', async (language, texts, label) => {
+  const app = await launch({ ...phoneWith(), language });
+  await app.wait(1);
+  const row = app.button(label);
+  expect(app.textsIn(row).slice(1)).toEqual(texts);
 });

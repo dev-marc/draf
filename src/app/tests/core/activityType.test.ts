@@ -9,16 +9,18 @@ import { fixAt, newRun, runData, T0 } from '../support/fixtures';
 
 const FOOT = ['road', 'trail', 'bootcamp', 'walking'] as const;
 const WHEELS = ['cycling', 'mountainbiking'] as const;
-const all = [...FOOT, ...WHEELS, 'swimming'] as const;
+/** With speed and the high limit. */
+const FAST = [...WHEELS, 'other'] as const;
+const all = [...FOOT, ...WHEELS, 'swimming', 'other'] as const;
 
-it('has seven types, each with its own icon', () => {
+it('has eight types, each with its own icon', () => {
   expect(ACTIVITY_TYPES).toEqual(all);
-  expect(new Set(ACTIVITY_TYPES.map((type) => ACTIVITY_ICONS[type])).size).toBe(7);
+  expect(new Set(ACTIVITY_TYPES.map((type) => ACTIVITY_ICONS[type])).size).toBe(8);
 });
 
-it('uses speed and a limit of 100 km/h only on wheels', () => {
+it('uses speed and a limit of 100 km/h only on wheels and for other activities', () => {
   expect(FOOT.map((type) => rulesOf(type))).toEqual(FOOT.map(() => expect.objectContaining({ usesSpeed: false, maxSpeedMps: 10 })));
-  for (const type of WHEELS) {
+  for (const type of FAST) {
     expect(rulesOf(type).usesSpeed).toBe(true);
     expect(rulesOf(type).maxSpeedMps * 3.6).toBeCloseTo(100, 6);
   }
@@ -26,6 +28,10 @@ it('uses speed and a limit of 100 km/h only on wheels', () => {
 
 it('gives a bootcamp the limits of road running', () => {
   expect(rulesOf('bootcamp')).toEqual({ ...rulesOf('road'), word: 'Bootcamp' });
+});
+
+it('gives another activity the rules of cycling', () => {
+  expect(rulesOf('other')).toEqual({ ...rulesOf('cycling'), word: 'Activity', gpx: 'other' });
 });
 
 it('turns a pace into km/h', () => {
@@ -46,7 +52,7 @@ describe('the maximum speed', () => {
   const analysed = (type: (typeof all)[number], kmPerH: number) =>
     analyzeRun(runData('finished', [{ startedAt: T0, endedAt: T0 + 120_000, fixes: fixes(kmPerH) }], { type }))?.distanceM ?? 0;
 
-  it.each(WHEELS)('counts 60 and 95 km/h completely for %s, live and in the analysis', (type) => {
+  it.each(FAST)('counts 60 and 95 km/h completely for %s, live and in the analysis', (type) => {
     for (const speed of [60, 95]) {
       const expected = (120 * speed) / 3.6;
       expect(Math.abs(live(type, speed) / expected - 1)).toBeLessThan(0.01);
@@ -54,8 +60,8 @@ describe('the maximum speed', () => {
     }
   });
 
-  it('does not count 60 km/h on foot, or 110 km/h on wheels', () => {
-    for (const [type, speed] of [...FOOT.map((t) => [t, 60] as const), ...WHEELS.map((t) => [t, 110] as const)]) {
+  it('does not count 60 km/h on foot, or 110 km/h on wheels or for other activities', () => {
+    for (const [type, speed] of [...FOOT.map((t) => [t, 60] as const), ...FAST.map((t) => [t, 110] as const)]) {
       expect([type, live(type, speed)]).toEqual([type, 0]);
       expect(analysed(type, speed)).toBeLessThan(50);
     }
@@ -123,6 +129,6 @@ describe('a slow swim', () => {
 it('has the type in the GPX file', () => {
   const data = (type: (typeof all)[number]) => runData('finished', [{ startedAt: T0, endedAt: T0 + 1000, fixes: [fixAt(0, 0)] }], { type });
   const typeOf = (gpx: string) => /<type>(.*)<\/type>/.exec(gpx)?.[1];
-  expect(all.map((type) => typeOf(writeGpx(data(type), 'x')))).toEqual(all.map((type) => rulesOf(type).gpx));
-  expect(typeOf(writeGpx(data('road'), 'x'))).toBe('running');
+  expect(all.map((type) => typeOf(writeGpx(data(type), 'x', [])))).toEqual(all.map((type) => rulesOf(type).gpx));
+  expect(typeOf(writeGpx(data('road'), 'x', []))).toBe('running');
 });

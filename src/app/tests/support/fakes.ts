@@ -29,7 +29,7 @@ export class FakeStore implements RunStore {
   createRun: RunStore['createRun'] = (run) => this.write('createRun', () => {
     if (this.runs.has(run.id)) throw new Error('duplicate run');
     this.runs.set(run.id, {
-      run: { ...run, status: 'recording', endedAt: null, elapsedMs: 0, distanceM: 0, movingS: null, pointCount: 0, name: null, description: null },
+      run: { ...run, status: 'recording', endedAt: null, elapsedMs: 0, distanceM: 0, movingS: null, pointCount: 0, name: null, description: null, labels: [] },
       segments: [{ seq: 0, startedAt: run.startedAt, endedAt: null, fixes: [] }],
     });
   });

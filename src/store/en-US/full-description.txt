@@ -1,17 +1,19 @@
 Your activity stays yours. Draf records your route, time and pace with GPS and keeps them on your phone. No account, no ads and no tracking.
 
 RECORD
-• Seven types: road running, trailrunning, bootcamp, walking, cycling, mountainbiking and outdoor swimming
+• Eight types: road running, trailrunning, bootcamp, walking, cycling, mountainbiking, outdoor swimming and other
 • Distance, time, and pace or speed, also with the screen off
 • Pause when you want. To stop, hold the button for 2 seconds, so you never stop by accident
 
 LOOK BACK
 • Your route, splits, pace and elevation for each activity
-• Totals for each month and each type of activity
-• Give an activity its own name and description
+• Totals and charts by month or week, for each type of activity, piece of gear and label
+• Give an activity its own name, description and labels, such as race or recovery
+• Add up to five images to an activity. They stay on your phone
+• Kilometres for each pair of shoes, bike or other gear
 
 SHARE WHAT YOU CHOOSE
-• Make an image of your activity on your phone
+• Make an image of your activity on your phone, also with your route on your own image
 • Choose what others see, such as the map, times or date. The type of activity is always shown
 • Your start and finish are hidden, unless you turn that off
 

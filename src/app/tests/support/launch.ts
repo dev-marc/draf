@@ -7,7 +7,7 @@ import type { Phone } from './native';
 export const T0 = Date.UTC(2026, 11, 23, 13, 5, 1);
 
 /** The activities in the list. */
-export const ACTIVITY = / December 2026 \d\d:\d\d, /;
+export const ACTIVITY = / December 2026 \d\d:\d\d$/i;
 
 let close: (() => Promise<void>) | null = null;
 export async function closeApp() {
@@ -70,6 +70,8 @@ export async function launch(phone: Phone, { reducedMotion = false, fetch }: { r
       await wait(0);
     },
     wait, button, vibrate, openSettings, native, fireEvent,
+    /** Everything written in a part of the screen, from top to bottom. */
+    textsIn: (part: ReturnType<typeof button>) => rntl.within(part).getAllByText(/./).map(({ props }) => [props.children].flat().join('')),
     tap: async (name: string | RegExp) => {
       await fireEvent.press(button(name));
       await wait(0);

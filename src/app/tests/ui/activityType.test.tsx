@@ -73,12 +73,12 @@ const words = (app: App) => {
 };
 
 describe('before the start', () => {
-  it('has seven types, first with road running, and records the chosen one', async () => {
+  it('has eight types, first with road running, and records the chosen one', async () => {
     const phone = newPhone();
     const app = await launch(phone);
     await app.tap('Go');
     expect(app.screen.getAllByRole('radio').map(({ props }) => props.accessibilityLabel))
-      .toEqual(['Road running', 'Trailrunning', 'Bootcamp', 'Walking', 'Cycling', 'Mountainbiking', 'Outdoor swimming']);
+      .toEqual(['Road running', 'Trailrunning', 'Bootcamp', 'Walking', 'Cycling', 'Mountainbiking', 'Outdoor swimming', 'Other']);
     expect(chosen(app)).toEqual(['Road running']);
     await choose(app, 'Cycling');
     expect(chosen(app)).toEqual(['Cycling']);
@@ -120,7 +120,7 @@ it('shows the icon, the name for screen readers and the right unit of each activ
   expect(icons(app)).toEqual(['road', 'trail', 'walking', 'cycling', 'mountainbiking']);
   const labels = app.screen.getAllByRole('button', { name: ACTIVITY }).map(({ props }) => String(props.accessibilityLabel));
   expect(labels.map((label) => label.split(', ')[0])).toEqual(['Road running', 'Trailrunning', 'Walking', 'Cycling', 'Mountainbiking']);
-  expect(labels.map((label) => /(3:20 per kilometre|18\.0 kilometres per hour)$/.exec(label)?.[1]))
+  expect(labels.map((label) => /(3:20 per kilometre|18\.0 kilometres per hour), /.exec(label)?.[1]))
     .toEqual([...Array(3).fill('3:20 per kilometre'), ...Array(2).fill('18.0 kilometres per hour')]);
   expect([app.screen.getAllByText('3:20').length, app.screen.getAllByText('18.0').length]).toEqual([3, 2]);
 });
@@ -151,7 +151,7 @@ describe('on the page of an activity', () => {
     expect(list).toBeDefined();
     expect(page).not.toMatch(/\bpace|\/km$/im);
     await app.back();
-    app.screen.getByRole('button', { name: /^Cycling, .* 18\.0 kilometres per hour$/ });
+    app.screen.getByRole('button', { name: /^Cycling, .* 18\.0 kilometres per hour, / });
     expect(createSqlRunStore(phone.db).lastType()).toBe('road');
   });
 
@@ -224,7 +224,7 @@ it('shows a swim in minutes per 100 metres, with splits of 500 metres, and never
   store.finish('run-0', at + 1_500_000, { elapsedMs: 1_500_000, distanceM: 1250, pointCount: 1501 });
   const app = await launch(phone);
   await app.wait(1000);
-  app.screen.getByRole('button', { name: /^Outdoor swimming, .* Swim, .* moving pace 2:00 per 100 metres$/ });
+  app.screen.getByRole('button', { name: /^Outdoor swimming, .* Swim, .* moving pace 2:00 per 100 metres, / });
   await app.openActivity();
   for (const label of ['Moving pace 2:00 /100 m', 'Average pace 2:00 /100 m', 'm 500, Time 10:00, /100 m 2:00, Climb 0 m', 'm 1,000, Time 10:00, /100 m 2:00, Climb 0 m']) {
     app.screen.getByLabelText(label);
@@ -236,6 +236,39 @@ it('shows a swim in minutes per 100 metres, with splits of 500 metres, and never
   expect(textIn(axis)).toContain('2:00');
   expect(textIn(axis).filter((text) => /^\d\d:/.test(text))).toEqual([]);
   expect(words(app)).not.toMatch(/\/km|km\/h|per kilometre|speed/i);
+});
+
+it('records another activity, remembers the type, and shows km/h', async () => {
+  const phone = newPhone();
+  let app = await launch(phone);
+  await app.tap('Go');
+  await choose(app, 'Other');
+  await app.tap('Start');
+  expect(phone.db.getAllSync('SELECT type FROM runs', [])).toEqual([{ type: 'other' }]);
+  expect(createSqlRunStore(phone.db).lastType()).toBe('other');
+
+  const stored = phoneWith('other');
+  app = await launch(stored);
+  await app.wait(1);
+  expect(icons(app)).toEqual(['other']);
+  app.screen.getByRole('button', { name: /^Other, Daylight Activity, .* 18\.0 kilometres per hour, / });
+  await app.openActivity();
+  for (const label of ['Moving speed 18.0 km/h', 'Km 1, Time 3:20, Km/h 18.0, Climb 0 m']) app.screen.getByLabelText(label);
+  await app.tap(en.edit.title);
+  await choose(app, 'Walking');
+  app.screen.getByDisplayValue('Daylight Walk');
+  await app.tap(en.edit.save);
+  expect(typeOf(stored)).toBe('walking');
+});
+
+it('calls another activity "Overig" in Dutch', async () => {
+  const phone = phoneWith('other');
+  phone.language = 'nl_NL';
+  const app = await launch(phone);
+  await app.fireEvent.press(app.screen.getByRole('button', { name: /^Overig, / }));
+  await app.wait(0);
+  await app.tap(nl.edit.title);
+  expect(chosen(app)).toEqual(['Overig']);
 });
 
 it('has a rocket on the Go button', async () => {

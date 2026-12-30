@@ -60,6 +60,12 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   screen took its place.
 - **When a page can be opened from a new place, check every way out of it.** Settings could be opened from an activity, and a button deep
   behind it, "To activities", then went to the wrong page.
+- **Give a screen that stays open behind another one a back handler that never changes.** An inline function made it listen again after
+  the page in front, so the back button closed the wrong one.
+- **A field that a password manager must read has to stay editable.** Android leaves a field with `editable={false}` out of
+  Autofill. Undo changes to a fixed text instead.
+- **Tell Autofill what happened before the fields disappear.** Android takes fields that leave the screen for a form that is done,
+  and could offer to save a wrong password.
 - **Never hold a lock while a picker or share menu is open.** If Android destroys the
   screen meanwhile, Expo's promise never settles and the lock stays forever.
 - **Mark background work as done only after its result is saved.** Runs were marked first, so closing the app halfway would have
@@ -69,8 +75,22 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   seconds, so the speed was always 0 and a missing limit was not noticed.
 - **Look at a layout in its fullest state on the smallest phone.** The recording screen was checked while recording, but only did not
   fit in a pause, with one more button.
+- **Calculate a layout with Yoga when there is no phone.** An empty space below two tiles showed only on a phone: a browser and Jest do not
+  have the layout of React Native. The package `yoga-layout`, outside the repository and with `Errata.All`, did show it.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
   started with a capital, and no test looked at that text in Dutch.
+- **State that belongs to a list must reset with the list.** The page of the images stayed at the last one after all were removed, so the title was wrong
+  when others were added. Test removing everything and adding again.
+- **A native package can report success for a file that was cut off.** `expo-image-manipulator` does not say that the storage was full. Check the end of a file
+  that must be complete, and let the test double fail in that way too.
+- **A preview that is drawn separately needs its own test.** The shared image was tested, but the layer below the finger could show another crop, or no route,
+  without a failing test. Compare both.
+- **Test the line where a screen passes data to a rule.** The rules for labels in GPX files and in the image were tested, but the screens
+  could pass nothing or the wrong names without a failing test.
+- **Test what a chart draws, not only its points.** The points and the text of the statistics chart were tested, but the lines could be upside
+  down or have the wrong scale without a failing test.
+- **After a change in `src/app/src/core/`, also test `src/web`.** The test dashboard uses that code. The plan for labels did not
+  mention it, so only GitHub found that a test failed.
 
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.

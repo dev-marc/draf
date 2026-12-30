@@ -234,7 +234,7 @@ describe('after stopping', () => {
     await app.tap('Pause');
     await app.hold();
     expect(app.mode()).toBe('activity');
-    app.screen.getByText(/, 19:35$/);
+    app.screen.getByLabelText('Start: 19:35');
     app.screen.getByLabelText('Total time 0:20');
     await app.back();
     expect([app.mode(), app.screen.getAllByRole('button', { name: ACTIVITY }).length]).toEqual(['idle', 2]);

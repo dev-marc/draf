@@ -6,11 +6,11 @@ A brief overview of the system and its components. The decisions behind it are i
 [ADR 001](../adr/adr-001-azure-storage-persistence.md).
 
 This is the target design. Built today: the Android recorder with GPX sharing, local
-exports, statistics and an optional map, images of runs, the encrypted cloud backup with its Cloud API, and a local test dashboard for GPX files. All use the same TypeScript analysis.
+images with an activity, exports, statistics and an optional map, images of runs, the encrypted cloud backup with its Cloud API, and a local test dashboard for GPX files. All use the same TypeScript analysis.
 
 ## 1. Components and data flow
 
-A run is any activity: running, a bootcamp, walking, cycling or swimming outdoors ([intent-025](../intents/intent-025-version-1-3/intent.md)). The phone keeps the full original of every run. Every arrow that leaves the phone is
+A run is any activity: running, a bootcamp, walking, cycling, swimming outdoors or anything else ([intent-025](../intents/intent-025-version-1-3/intent.md)). The phone keeps the full original of every run. Every arrow that leaves the phone is
 optional and off until the runner uses it.
 
 ```mermaid

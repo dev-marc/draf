@@ -1,4 +1,5 @@
 import type { ActivityType } from './activityType';
+import type { Gear } from './gear';
 import type { LocationSource, RunStore, Totals } from './ports';
 import { elapsedMs, reduce, type RecorderState } from './recorder';
 import type { Fix, NewRun } from './types';
@@ -27,7 +28,7 @@ export type Controller = {
   /** Turns it off again. Does nothing during a run. */
   stopSearch(): Promise<void>;
   /** Rejects when recording cannot start; the state is then still idle. */
-  start(type: ActivityType): Promise<void>;
+  start(type: ActivityType, gear: Gear | null): Promise<void>;
   pause(): Promise<void>;
   /** Rejects when GPS or storage fails; the run and GPS are then still paused. */
   resume(): Promise<void>;
@@ -40,7 +41,7 @@ export function createController(d: {
   store: RunStore;
   source: LocationSource;
   now(): number;
-  newRun(type: ActivityType): NewRun;
+  newRun(type: ActivityType, gear: Gear | null): NewRun;
 }): Controller {
   const { store, source } = d;
   let view: ControllerView = {
@@ -188,14 +189,14 @@ export function createController(d: {
       });
     },
 
-    start: (type) =>
+    start: (type, gear) =>
       enqueue(async () => {
         if (recoverFailed) await recoverRun();
         if (view.state.phase !== 'idle') return;
         if (recoverFailed) throw new Error(STORAGE_UNAVAILABLE);
         try {
           await startSource();
-          const run = d.newRun(type);
+          const run = d.newRun(type, gear);
           store.createRun(run);
           update({
             state: reduce(view.state, { type: 'START', run }),

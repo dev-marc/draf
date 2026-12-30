@@ -4,18 +4,26 @@ import type Svg from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
 import type { RoutePoint } from '../core/analysis/route';
-import { backgroundSize, BORDER, DESCRIPTION_SIZE, IMAGE, IMAGE_SPACE, layoutImage, MAX_LINES, placeRoute, wrapText } from '../core/shareImage';
+import { DESCRIPTION_SIZE, edgesOf, layoutImage, MAX_LINES, placeTags } from '../core/imageLayout';
+import { MIDDLE, placeCropped, type Crop } from '../core/images';
+import type { ImageStyle } from '../core/imageStyle';
+import { backgroundSize, IMAGE, placeRoute, wrapText, type Box } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import { hasLine } from '../core/sharing/trim';
 import type { RunSummary } from '../core/types';
 import { onAppVisible } from '../platform/appState';
+import { imageUri as photoUri } from '../platform/images';
 import { deleteFile, loadBackground, saveImage, shareImage } from '../platform/shareImage';
 import { Button } from './Button';
+import { useGearName } from './gear';
+import { useLabelName } from './labels';
 import { Notice } from './Notice';
 import { Muted } from './Page';
+import { PhotoCrop, PhotoPicker } from './PhotoCrop';
 import { ShareImage } from './ShareImage';
 import { SharePage } from './SharePage';
 import { SharePanel } from './SharePanel';
+import { StylePicker } from './StylePicker';
 import { Body } from './Text';
 import { colors, space } from './tokens';
 import { useShareOptions, whyNoRoute } from './useShareOptions';
@@ -25,32 +33,60 @@ const DRAW_TIMEOUT_MS = 10_000;
 /** After a change, so that several in a row make one image and ask for one map. */
 const SETTLE_MS = 400;
 
+/** Between the route and the edges of its space. Leaves room for the marks, and for the credit below them. */
+const PADDING: Record<ImageStyle, number> = { map: 90, poster: 60, raceNumber: 62, echo: 90, photo: 90 };
+
 let planCount = 0;
 
-/** What the image must look like. A new one for every change, so that an image always belongs to one set of choices. */
-function planImage(run: RunSummary, choices: ShareChoices, visible: RoutePoint[], density: number) {
-  const lines = wrapText(choices.description ? run.description ?? '' : '', DESCRIPTION_SIZE, IMAGE_SPACE, MAX_LINES);
-  const layout = layoutImage(choices, hasLine(visible), lines.length);
-  const box = { width: IMAGE.width, height: (layout.map?.height ?? 0) - BORDER };
-  const route = layout.map && placeRoute(visible, density, box);
+/** An image of the runner. The size is null until it is known. */
+type Chosen = { name: string; size: Box | null };
+
+type Names = { gear: string | null; labels: string[] };
+
+/** What the image must look like. */
+function planImage(
+  run: RunSummary, names: Names, style: ImageStyle, choices: ShareChoices, visible: RoutePoint[], density: number, photo: Chosen | null,
+) {
+  const { left, right } = edgesOf(style);
+  const lines = wrapText(choices.description ? run.description ?? '' : '', DESCRIPTION_SIZE, right - left, MAX_LINES);
+  const tags = placeTags(choices.gear ? names.gear : null, choices.labels ? names.labels : [], right - left);
+  const layout = layoutImage({ style, choices, hasRoute: photo !== null || hasLine(visible), hasPoints: run.pointCount > 0, lineCount: lines.length, tagRows: tags.rows });
+  const box = layout.route ?? { width: 0, height: 0 };
+  const route = layout.route && placeRoute(visible, density, box, PADDING[style]);
   const size = backgroundSize(density, box);
   return {
-    id: ++planCount, choices, lines, layout, route, size,
+    style, choices, tags, lines, layout, route, size, photo,
     /** The same for every image with the same part of the map. Null without a map: then nothing contacts OpenStreetMap. */
     mapKey: route && choices.map ? JSON.stringify([route.center, route.zoom, size.units]) : null,
   };
 }
-type Plan = ReturnType<typeof planImage>;
+type Base = ReturnType<typeof planImage>;
+/** A new one for every change, so that an image always belongs to one set of choices. Dragging the image only changes the crop. */
+type Plan = Base & { id: number; base: Base; crop: Crop };
 
-type Props = { run: RunSummary; analysis: Analysis; onClose: () => void; bottomInset: number };
+type Props = { run: RunSummary; analysis: Analysis; images: string[]; onClose: () => void; bottomInset: number };
 
 /** Makes the image on the phone, and again after every change. Only the image of the choices on the screen can be shared. */
-export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
+export function ImageScreen({ run, analysis, images, onClose, bottomInset }: Props) {
   const { t } = useTranslation();
   const density = PixelRatio.get();
-  const options = useShareOptions(run, analysis);
-  const { choices, parts: { visible } } = options;
-  const plan = useMemo(() => planImage(run, choices, visible, density), [run, choices, visible, density]);
+  const labelName = useLabelName();
+  const gearName = useGearName();
+  const options = useShareOptions(run, analysis, images.length > 0);
+  const { style, choices, parts: { visible } } = options;
+  const [chosenPhoto, setChosenPhoto] = useState(images[0]);
+  /** Of each image that was dragged, as long as this page is open. */
+  const [crops, setCrops] = useState<Record<string, Crop>>({});
+  const [photoSize, setPhotoSize] = useState<{ name: string; size: Box | null } | null>(null);
+  const photoName = style === 'photo' ? chosenPhoto : undefined;
+  const crop = (photoName !== undefined && crops[photoName]) || MIDDLE;
+  const isMeasured = photoSize?.name === photoName;
+  const measured = isMeasured ? photoSize?.size ?? null : null;
+  const base = useMemo(() => {
+    const names = { gear: run.gear && gearName(run.gear), labels: run.labels.map(labelName) };
+    return planImage(run, names, style, choices, visible, density, photoName === undefined ? null : { name: photoName, size: measured });
+  }, [run, style, choices, visible, density, photoName, measured]);
+  const plan = useMemo((): Plan => ({ ...base, id: ++planCount, base, crop }), [base, crop]);
   /** The plan that is being made. Follows a moment after the last change. */
   const [work, setWork] = useState(plan);
   const [map, setMap] = useState<{ key: string; uri: string } | null>(null);
@@ -66,10 +102,11 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
 
   const isReady = image?.plan === plan;
   const mapHasFailed = failure !== null && 'mapKey' in failure && failure.mapKey === plan.mapKey;
-  const hasFailed = !isReady && (mapHasFailed || (failure !== null && 'plan' in failure && failure.plan === plan));
+  const photoHasFailed = photoName !== undefined && isMeasured && measured === null;
+  const hasFailed = !isReady && (mapHasFailed || photoHasFailed || (failure !== null && 'plan' in failure && failure.plan === plan));
   const isMaking = !isReady && !hasFailed;
   const needsMap = work.mapKey !== null && map?.key !== work.mapKey && !(failure !== null && 'mapKey' in failure);
-  const isDrawing = isMaking && work === plan && (work.mapKey === null || map?.key === work.mapKey);
+  const isDrawing = isMaking && work === plan && (plan.photo === null || plan.photo.size !== null) && (work.mapKey === null || map?.key === work.mapKey);
 
   /** The last plan, or null after leaving. What arrives for another one is too late. */
   const latest = useRef<Plan | null>(null);
@@ -126,6 +163,18 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
     };
     // Not again after a change that has the same map.
   }, [needsMap, work.mapKey, attempt]);
+
+  useEffect(() => {
+    if (photoName === undefined) return;
+    let isOver = false;
+    const keepSize = (size: Box | null) => {
+      if (!isOver) setPhotoSize({ name: photoName, size });
+    };
+    Image.getSize(photoUri(photoName), (width, height) => keepSize(width > 0 && height > 0 ? { width, height } : null), () => keepSize(null));
+    return () => {
+      isOver = true;
+    };
+  }, [photoName, attempt]);
 
   /** Kept for the next image, until there is another map or the runner leaves. */
   const mapUri = map?.uri;
@@ -184,11 +233,16 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
     wasLeft.current = false;
     kept.current = null;
     setMap(null);
+    setPhotoSize(null);
     setFailure(null);
     setAttempt((n) => n + 1);
   }
 
   const problem = whyNoRoute(options);
+  /** The preview still shows this image of the runner, apart from its crop. */
+  const canDrag = plan.photo?.size && plan.layout.route && image?.plan.base === base;
+  /** While only the crop changes, the image below the finger already shows it. */
+  const isOld = !isReady && !canDrag;
   return (
     <SharePage
       title={t('image.title')} disabled={!isReady} onShare={() => { if (isReady) void share(image.uri); }} bottomInset={bottomInset}
@@ -196,12 +250,15 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
       behind={isDrawing && (
         <View
           key={plan.id} style={styles.drawing} pointerEvents="none" importantForAccessibility="no-hide-descendants"
-          onLayout={plan.mapKey === null ? draw : undefined}
+          onLayout={plan.mapKey === null && plan.photo === null ? draw : undefined}
         >
           <ShareImage
-            ref={drawing} run={run} analysis={analysis} choices={plan.choices} layout={plan.layout} lines={plan.lines} route={plan.route}
+            ref={drawing} run={run} analysis={analysis} style={plan.style} choices={plan.choices} layout={plan.layout} tags={plan.tags} lines={plan.lines}
+            route={plan.route}
             // The library does not report a file that it still has in memory. With another address, it reads the file again.
             background={map && plan.mapKey !== null ? { uri: `${map.uri}?${plan.id}`, pixels: plan.size.pixels, onLoad: draw } : null}
+            photo={plan.photo?.size && plan.layout.route
+              ? { uri: `${photoUri(plan.photo.name)}?${plan.id}`, at: placeCropped(plan.photo.size, plan.layout.route, plan.crop), onLoad: draw } : null}
           />
         </View>
       )}
@@ -215,18 +272,26 @@ export function ImageScreen({ run, analysis, onClose, bottomInset }: Props) {
         <View style={styles.frame}>
           {image && (
             <Image
-              source={{ uri: image.uri }} fadeDuration={0} style={[StyleSheet.absoluteFill, !isReady && styles.old]}
+              source={{ uri: image.uri }} fadeDuration={0} style={[StyleSheet.absoluteFill, isOld && styles.old]}
               accessible={isReady} accessibilityRole="image" accessibilityLabel={t('image.alt')}
               importantForAccessibility={isReady ? 'yes' : 'no-hide-descendants'}
             />
           )}
-          {!isReady && (
+          {canDrag && plan.photo?.size && plan.layout.route && (
+            <PhotoCrop
+              key={plan.photo.name} uri={photoUri(plan.photo.name)} size={plan.photo.size} frame={plan.layout.route} route={plan.route} crop={crop}
+              onCrop={(next) => setCrops((now) => ({ ...now, [plan.photo!.name]: next }))}
+            />
+          )}
+          {isOld && (
             <View style={styles.making} accessibilityLiveRegion="polite">
               <Body style={styles.makingText}>{t('image.making')}</Body>
             </View>
           )}
         </View>
       )}
+      <StylePicker style={style} options={options.styles} onChoose={options.onStyle} />
+      {photoName !== undefined && <PhotoPicker images={images} chosen={photoName} onChoose={setChosenPhoto} />}
       {shareFailed && <Notice error texts={[t('image.shareFailed')]} />}
       {problem && <Muted small>{t(problem)}</Muted>}
       <SharePanel {...options.panel} />

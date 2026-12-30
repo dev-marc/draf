@@ -1,4 +1,5 @@
 import type { ActivityType } from './activityType';
+import type { Gear } from './gear';
 
 export type Fix = {
   t: number;
@@ -32,11 +33,15 @@ export type RunSummary = {
   name: string | null;
   /** Written by the runner. Null without one. */
   description: string | null;
+  /** At most three, in the order of the screen; see labels.ts. */
+  labels: string[];
+  /** What the runner used. Null without it. */
+  gear: Gear | null;
 };
 
 /** What the runner can change. A null name is the one from Draf. */
-export type RunEdit = Pick<RunSummary, 'type' | 'name' | 'description'>;
+export type RunEdit = Pick<RunSummary, 'type' | 'name' | 'description' | 'labels' | 'gear'>;
 
-export type NewRun = Pick<RunSummary, 'id' | 'type' | 'startedAt' | 'utcOffsetMin' | 'timeZone'>;
+export type NewRun = Pick<RunSummary, 'id' | 'type' | 'startedAt' | 'utcOffsetMin' | 'timeZone' | 'gear'>;
 
 export type RunData = { run: RunSummary; segments: Array<Segment & { fixes: Fix[] }> };

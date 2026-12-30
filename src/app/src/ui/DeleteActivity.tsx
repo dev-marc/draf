@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ToastAndroid } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { cloud } from '../platform/cloud';
+import { deleteImages } from '../platform/images';
 import { store } from '../platform/recorder';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -32,11 +33,14 @@ export function DeleteActivity({ id, onClose, onFailed, onDeleted }: Props) {
   }, [found]);
 
   function remove() {
+    let images: string[];
     try {
+      images = store.imagesOf(id);
       store.deleteRun(id);
     } catch {
       return onFailed();
     }
+    deleteImages(images);
     cloud.refresh();
     ToastAndroid.show(t('deleteActivity.done'), ToastAndroid.SHORT);
     onDeleted();

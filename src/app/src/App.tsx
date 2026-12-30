@@ -7,11 +7,14 @@ import { analyzeNext } from './core/activity';
 import type { Place } from './core/analysis/geo';
 import { FIRST_TYPE, type ActivityType } from './core/activityType';
 import { STORAGE_UNAVAILABLE } from './core/controller';
+import type { Gear } from './core/gear';
+import type { Subject } from './core/statistics';
 import type { RunSummary } from './core/types';
 import './i18n';
 import { onAppActive } from './platform/appState';
 import { cleanUpBackups } from './platform/backupFiles';
 import { startLanguage } from './platform/language';
+import { cleanUpImages } from './platform/images';
 import { locationSource } from './platform/locationSource';
 import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
@@ -21,14 +24,18 @@ import { ActivityList } from './ui/ActivityList';
 import { ActivityScreen } from './ui/ActivityScreen';
 import { BackupScreen } from './ui/BackupScreen';
 import { formatTime } from './ui/format';
+import { GearScreen } from './ui/GearScreen';
 import { forgetMapNext } from './ui/mapSetting';
 import { Notice } from './ui/Notice';
 import { Onboarding } from './ui/Onboarding';
 import { CloudScreen } from './ui/CloudScreen';
+import { LabelsScreen } from './ui/LabelsScreen';
 import { ReadyView, RecordingView } from './ui/RecordingView';
 import { Reminder } from './ui/Reminder';
 import { SettingsScreen } from './ui/SettingsScreen';
-import { StatisticsScreen } from './ui/StatisticsScreen';
+import { StatisticsMenu } from './ui/StatisticsMenu';
+import { firstView, StatisticsDetail, type DetailView } from './ui/StatisticsDetail';
+import { LabelTotalsScreen, TypeTotalsScreen } from './ui/StatisticsLists';
 import { StopDialog } from './ui/StopDialog';
 import { colors } from './ui/tokens';
 import { TopBar } from './ui/TopBar';
@@ -36,11 +43,16 @@ import { useRecorder } from './ui/useRecorder';
 
 // Once per process: a backup may still be running when Android creates the screen again.
 cleanUpBackups();
+cleanUpImages(store);
 startLanguage();
+
+/** The pages of the statistics that need the activities. */
+const WITH_RUNS = ['distance', 'labelTotals', 'detail'];
+const listWith = ({ of }: Subject) => (of === 'type' ? 'distance' : of === 'gear' ? 'gear' : 'labelTotals');
 
 /** Where the runner is, apart from the activities. A reminder opens its page directly. `ready` is after Go and before Start. */
 type OpenPage =
-  | 'ready' | 'statistics' | 'settings' | 'exportFromSettings' | 'exportFromList' | 'cloudFromSettings' | 'cloudFromList' | null;
+  | 'ready' | 'statistics' | 'distance' | 'gear' | 'labelTotals' | 'detail' | 'settings' | 'labels' | 'gearSettings' | 'exportFromSettings' | 'exportFromList' | 'cloudFromSettings' | 'cloudFromList' | null;
 
 function finishedRun(id: string): RunSummary | null {
   try {
@@ -56,6 +68,24 @@ function lastType(): ActivityType {
     return store.lastType();
   } catch {
     return FIRST_TYPE;
+  }
+}
+
+/** What the runner used the last time for this type. */
+function lastGear(type: ActivityType): Gear | null {
+  try {
+    return store.lastGear(type);
+  } catch {
+    return null;
+  }
+}
+
+/** As it is now, after a visit to the settings. Null when it can no longer be chosen. */
+function currentGear(gear: Gear | null): Gear | null {
+  try {
+    return gear && (store.listGear().find(({ id, isHidden }) => id === gear.id && !isHidden) ?? null);
+  } catch {
+    return gear;
   }
 }
 
@@ -75,24 +105,30 @@ function Screen() {
   const [stopping, setStopping] = useState<string | null>(null);
   const close = useCallback(() => setOpened(null), []);
   const closePage = useCallback(() => setPage(null), []);
+  const openStatistics = useCallback(() => setPage('statistics'), []);
   /** Where the link to the settings was: before Start, or in an activity of the list or the statistics. */
   const [settingsFrom, setSettingsFrom] = useState<OpenPage>(null);
   /** Before Start. Here, because it must survive a visit to the settings. */
   const [type, setType] = useState<ActivityType>(FIRST_TYPE);
+  const [gear, setGear] = useState<Gear | null>(null);
   const [startPlace, setStartPlace] = useState<Place | null>(null);
   /** Goes up when a figure in the list changed. */
   const [analyzed, setAnalyzed] = useState(0);
   /** The reminder stays away until Draf is opened again. */
   const [dismissed, setDismissed] = useState(false);
-  /** Of the statistics. Null is the current month. */
-  const [month, setMonth] = useState<number | null>(null);
+  /** Of the statistics. */
+  const [detail, setDetail] = useState<DetailView | null>(null);
+  const openDetail = (subject: Subject) => {
+    setDetail(firstView(subject));
+    setPage('detail');
+  };
   const isIdle = state.phase === 'idle';
   // While drawing, so that the list does not show in between.
   if (isIdle && stopping !== null) {
     setStopping(null);
     setOpened(finishedRun(stopping));
   }
-  const hasList = isIdle && (!page || page === 'statistics') && !onboarding;
+  const hasList = isIdle && (!page || WITH_RUNS.includes(page)) && !onboarding;
   const showsList = hasList && !opened;
   const runs = useMemo(() => (hasList ? store.listFinished() : []), [hasList, opened, analyzed]);
 
@@ -137,7 +173,7 @@ function Screen() {
 
   async function start(place: Place | null) {
     setStartPlace(place);
-    await controller.start(type);
+    await controller.start(type, gear);
     try {
       store.setLastType(type);
     } catch {
@@ -146,9 +182,17 @@ function Screen() {
     setPage(null);
   }
 
+  function chooseType(next: ActivityType) {
+    if (next === type) return;
+    setType(next);
+    setGear(lastGear(next));
+  }
+
   function openReady() {
     forgetMapNext();
-    setType(lastType());
+    const last = lastType();
+    setType(last);
+    setGear(lastGear(last));
     setPage('ready');
   }
 
@@ -164,6 +208,8 @@ function Screen() {
   }
 
   function leaveSettings() {
+    // It can be changed in the settings. An open activity reads its gear again by itself.
+    setGear(currentGear(gear));
     setPage(settingsFrom);
     setSettingsFrom(null);
   }
@@ -180,11 +226,6 @@ function Screen() {
     forgetMapNext();
     setFailed(false);
     setPage(null);
-  }
-
-  function openStatistics() {
-    setMonth(null);
-    setPage('statistics');
   }
 
   function finishOnboarding() {
@@ -233,33 +274,53 @@ function Screen() {
       ) : isIdle && page === 'ready' ? (
         <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
           <ReadyView
-            view={view} busy={busy} notices={notices} type={type} onType={setType}
+            view={view} busy={busy} notices={notices} type={type} onType={chooseType} gear={gear} onGear={setGear}
             onStart={(place) => void record(() => start(place))} onMapSettings={openMapSettings} onBack={leaveReady}
           />
         </View>
       ) : isIdle && page === 'settings' ? (
         <SettingsScreen
           onBack={leaveSettings}
+          onLabels={() => setPage('labels')}
+          onGear={() => setPage('gearSettings')}
           onCloud={() => setPage('cloudFromSettings')}
           onExport={() => setPage('exportFromSettings')}
           bottomInset={insets.bottom}
         />
+      ) : isIdle && page === 'labels' ? (
+        <LabelsScreen onBack={() => setPage('settings')} bottomInset={insets.bottom} />
       ) : isIdle && (page === 'cloudFromSettings' || page === 'cloudFromList') ? (
         <CloudScreen
           onBack={() => setPage(page === 'cloudFromSettings' ? 'settings' : null)}
           onClose={toActivities}
           bottomInset={insets.bottom}
         />
+      ) : isIdle && (page === 'gear' || page === 'gearSettings') ? (
+        <GearScreen
+          place={page === 'gear' ? 'statistics' : 'settings'}
+          onOpen={(id) => openDetail({ of: 'gear', id })}
+          onBack={() => setPage(page === 'gear' ? 'statistics' : 'settings')}
+          bottomInset={insets.bottom}
+        />
       ) : isIdle && page === 'statistics' ? (
+        <StatisticsMenu
+          onDistance={() => setPage('distance')} onGear={() => setPage('gear')} onLabels={() => setPage('labelTotals')}
+          onBack={closePage} bottomInset={insets.bottom}
+        />
+      ) : isIdle && page === 'distance' ? (
+        <TypeTotalsScreen runs={runs} onOpen={(of) => openDetail({ of: 'type', type: of })} onBack={openStatistics} bottomInset={insets.bottom} />
+      ) : isIdle && page === 'labelTotals' ? (
+        <LabelTotalsScreen runs={runs} onOpen={(label) => openDetail({ of: 'label', label })} onBack={openStatistics} bottomInset={insets.bottom} />
+      ) : isIdle && page === 'detail' && detail ? (
         <>
           {opened && <ActivityScreen run={opened} onClose={close} onMapSettings={leaveActivity} bottomInset={insets.bottom} />}
-          <StatisticsScreen
+          <StatisticsDetail
             runs={runs}
-            month={month}
-            onMonth={setMonth}
+            view={detail}
+            onView={setDetail}
             hidden={opened !== null}
             onOpen={setOpened}
-            onBack={closePage}
+            onBack={() => setPage(listWith(detail.subject))}
             bottomInset={insets.bottom}
           />
         </>
