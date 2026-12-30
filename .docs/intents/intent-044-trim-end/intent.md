@@ -1,6 +1,6 @@
 # Intent: Trim the end of an activity, in version 1.4.2
 
-- **ID:** intent-044 (the owner chose this number to match the expected pull request; 042 and 043 are not used)
+- **ID:** intent-044 (the owner chose this number)
 - **Status:** approved
 - **Date:** 2026-12-30
 - **Approved by:** @dev-marc

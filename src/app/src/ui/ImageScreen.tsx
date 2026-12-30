@@ -4,7 +4,7 @@ import type Svg from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { Analysis } from '../core/analysis/analyze';
 import type { RoutePoint } from '../core/analysis/route';
-import { DESCRIPTION_SIZE, edgesOf, layoutImage, MAX_LINES, placeTags } from '../core/imageLayout';
+import { DESCRIPTION_SIZE, EDGES, layoutImage, MAX_LINES, placeTags } from '../core/imageLayout';
 import { MIDDLE, placeCropped, type Crop } from '../core/images';
 import type { ImageStyle } from '../core/imageStyle';
 import { backgroundSize, IMAGE, placeRoute, wrapText, type Box } from '../core/shareImage';
@@ -34,7 +34,7 @@ const DRAW_TIMEOUT_MS = 10_000;
 const SETTLE_MS = 400;
 
 /** Between the route and the edges of its space. Leaves room for the marks, and for the credit below them. */
-const PADDING: Record<ImageStyle, number> = { map: 90, poster: 60, raceNumber: 62, echo: 90, photo: 90 };
+const PADDING: Record<ImageStyle, number> = { map: 90, poster: 60, echo: 90, photo: 90 };
 
 let planCount = 0;
 
@@ -47,9 +47,9 @@ type Names = { gear: string | null; labels: string[] };
 function planImage(
   run: RunSummary, names: Names, style: ImageStyle, choices: ShareChoices, visible: RoutePoint[], density: number, photo: Chosen | null,
 ) {
-  const { left, right } = edgesOf(style);
-  const lines = wrapText(choices.description ? run.description ?? '' : '', DESCRIPTION_SIZE, right - left, MAX_LINES);
-  const tags = placeTags(choices.gear ? names.gear : null, choices.labels ? names.labels : [], right - left);
+  const width = EDGES.right - EDGES.left;
+  const lines = wrapText(choices.description ? run.description ?? '' : '', DESCRIPTION_SIZE, width, MAX_LINES);
+  const tags = placeTags(choices.gear ? names.gear : null, choices.labels ? names.labels : [], width);
   const layout = layoutImage({ style, choices, hasRoute: photo !== null || hasLine(visible), hasPoints: run.pointCount > 0, lineCount: lines.length, tagRows: tags.rows });
   const box = layout.route ?? { width: 0, height: 0 };
   const route = layout.route && placeRoute(visible, density, box, PADDING[style]);

@@ -388,7 +388,6 @@
     "styles": {
       "map": "Map",
       "poster": "Poster",
-      "raceNumber": "Race number",
       "echo": "Echo",
       "photo": "Photo"
     },

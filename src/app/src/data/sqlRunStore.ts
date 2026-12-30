@@ -83,7 +83,8 @@ const MIGRATIONS = [
 
 /** Settings only hold numbers. Never change one. */
 const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
-const STYLES: Record<ImageStyle, number> = { map: 1, poster: 2, raceNumber: 3, echo: 4, photo: 5 };
+/** 3 was a style of 1.4.1 that is gone. Phones can still have it, so never use it again. */
+const STYLES: Record<ImageStyle, number> = { map: 1, poster: 2, echo: 4, photo: 5 };
 const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7, other: 8 };
 
 const STATISTICS_UNITS: Record<Unit, number> = { month: 1, week: 2 };

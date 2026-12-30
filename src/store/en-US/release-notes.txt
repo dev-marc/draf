@@ -1,2 +1,3 @@
 New in Draf 1.4.2:
-• Forgot to stop? Trim the end of an activity: open it, tap the menu and choose Trim end. Slide to where you really finished, and Draf deletes the rest and calculates everything again.
+• Forgot to stop? Choose Trim end in the menu of an activity, and slide to where you really finished.
+• The style Race number for shared images is gone. If you used it, your next image has the style Map.
