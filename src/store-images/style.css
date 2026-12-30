@@ -53,7 +53,20 @@ svg { display: block; }
 .item + .item { margin-top: -16px; }
 .arrow { width: 10px; height: 10px; border: solid var(--inkMuted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 .arrow.down { margin: -6px 4px 0 0; transform: rotate(135deg); }
-.month { width: 48px; height: 48px; display: grid; place-items: center; border: 2px solid var(--lineStrong); opacity: .4; }
+.compact { gap: 16px; }
+.units { display: grid; grid-template-columns: 1fr 1fr; }
+.units div { height: 48px; display: grid; place-items: center; border: 2px solid var(--lineStrong); }
+.units div:first-child { background: var(--lime); border-color: var(--lime); color: var(--onLime); }
+.caption { margin-bottom: 4px; font-size: 11px; letter-spacing: .3px; }
+.pick { height: 48px; padding: 0 14px 0 12px; border: 2px solid var(--lineStrong); background: var(--surface); }
+.pick b { font-weight: 800; font-size: 14px; }
+.total { display: grid; gap: 4px; padding: 10px 16px; }
+.total .row { gap: 10px; }
+.groups { display: grid; gap: 8px; }
+.three { display: grid; grid-template-columns: 1.25fr 1fr .95fr; gap: 8px; align-items: end; }
+.chart { display: grid; gap: 6px; padding: 12px 12px 4px; }
+.keys { gap: 16px; }
+.keys .row { gap: 6px; }
 .top { justify-content: space-between; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
 .image { width: 281px; margin: 0 auto; border: 1px solid var(--lineStrong); }
 .switch { justify-content: space-between; gap: 16px; }

@@ -21,3 +21,13 @@ it('protects exports until the runner turns that off, and keeps that choice', ()
     expect(createSqlRunStore(db).protectsExport()).toBe(on);
   }
 });
+
+it('divides the statistics by month until the runner chooses weeks, and keeps the last choice', () => {
+  const db = openDb(':memory:');
+  const store = createSqlRunStore(db);
+  expect(store.statisticsUnit()).toBe('month');
+  for (const unit of ['week', 'month'] as const) {
+    store.setStatisticsUnit(unit);
+    expect(createSqlRunStore(db).statisticsUnit()).toBe(unit);
+  }
+});

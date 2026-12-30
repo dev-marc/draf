@@ -4,22 +4,22 @@ import { Muted } from './Page';
 import { Label } from './Text';
 import { colors, space } from './tokens';
 
-/** Points to the page or window behind it. */
-export const Arrow = ({ down = false }: { down?: boolean }) => <View style={[styles.arrow, down && styles.down]} />;
+/** Points to the page or window behind it, or to what is below it: `up` when that is open. */
+export const Arrow = ({ down = false, up = false }: { down?: boolean; up?: boolean }) => <View style={[styles.arrow, up ? styles.up : down && styles.down]} />;
 
-/** Opens another page. `icon` is decoration. */
-export function Row({ title, status, icon, onOpen }: { title: string; status: string; icon?: ReactNode; onOpen: () => void }) {
+/** Opens another page. `icon` is decoration. `compact` takes less room. */
+export function Row({ title, status, icon, compact = false, onOpen }: { title: string; status: string; icon?: ReactNode; compact?: boolean; onOpen: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${status}`}
       onPress={onOpen}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, compact && styles.compact, pressed && styles.pressed]}
     >
       {icon}
       <View style={styles.text}>
         <Label>{title}</Label>
-        <Muted>{status}</Muted>
+        <Muted small={compact}>{status}</Muted>
       </View>
       <Arrow />
     </Pressable>
@@ -38,6 +38,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
   },
+  compact: { minHeight: 64, gap: 14, paddingVertical: 10 },
   pressed: { borderColor: colors.ink },
   text: { flex: 1, gap: space[1] },
   arrow: {
@@ -48,5 +49,6 @@ const styles = StyleSheet.create({
     borderColor: colors.inkMuted,
     transform: [{ rotate: '45deg' }],
   },
+  up: { marginTop: 5, marginRight: space[1], transform: [{ rotate: '-45deg' }] },
   down: { marginTop: -6, marginRight: space[1], transform: [{ rotate: '135deg' }] },
 });
