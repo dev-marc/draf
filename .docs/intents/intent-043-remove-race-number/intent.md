@@ -1,10 +1,10 @@
 # Intent: Remove the style Race number, in version 1.4.2
 
-- **ID:** intent-042
-- **Status:** draft
+- **ID:** intent-043
+- **Status:** approved
 - **Date:** 2026-12-30
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** @dev-marc
+- **Approval date:** 2026-12-30
 - **Relevant ADRs:** [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md) and
   [ADR 016](../../adr/adr-016-one-branch-per-version.md). No new ADR
 - **Mockups:** [the list of styles](designs/app.html)

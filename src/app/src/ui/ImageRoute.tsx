@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { BORDER, type Frame } from '../core/imageLayout';
 import type { ImageStyle } from '../core/imageStyle';
 import { thinLine, type Box, type ImageRoute as Route, type Place } from '../core/shareImage';
-import { colors, fonts, imageColors, mapColors } from './tokens';
+import { colors, fonts, mapColors } from './tokens';
 
 const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
 
@@ -44,7 +44,7 @@ function Rings({ route, height }: { route: Route; height: number }) {
 function Credit({ width, height }: Box) {
   const { t } = useTranslation();
   const credit = t('image.credit');
-  const size = Math.min(26, Math.floor((width - 28) / (credit.length * 0.5)));
+  const size = 26;
   const wide = credit.length * size * 0.5 + 28;
   return (
     <>
@@ -61,7 +61,6 @@ type Props = { style: ImageStyle; route: Route; frame: Frame; /** Null without a
 /** The route on the map, or its shape. What sticks out above or below the frame must be covered. */
 export function ImageRoute({ style, route, frame, background }: Props) {
   const { x, y, width, height } = frame;
-  const isPaper = style === 'raceNumber';
   const isLight = style === 'map';
   return (
     <G transform={`translate(${x} ${y})`}>
@@ -79,25 +78,15 @@ export function ImageRoute({ style, route, frame, background }: Props) {
           <Lines route={route} color={mapColors.line} width={background ? 10 : 14} />
         </>
       )}
-      {isPaper && (
-        <>
-          <Lines route={route} color={background ? mapColors.casing : mapColors.line} width={background ? 16 : 20} />
-          <Lines route={route} color={background ? mapColors.line : mapColors.casing} width={background ? 7 : 8} />
-        </>
-      )}
-      {!isLight && !isPaper && (
+      {!isLight && (
         <>
           {/* Keeps the route apart from the large figure. */}
           {style === 'poster' && <Lines route={route} color={colors.bg} width={40} />}
           <Lines route={route} color={colors.lime} width={18} />
         </>
       )}
-      <Ends route={route} size={isPaper ? 15 : 21} />
+      <Ends route={route} size={21} />
       {background && <Credit width={width} height={height} />}
-      {isPaper && background && (
-        // Its border also covers the parts of the map that are too large.
-        <Rect x={0} y={0} width={width} height={height} fill="none" stroke={imageColors.onPaper} strokeWidth={6} />
-      )}
     </G>
   );
 }
