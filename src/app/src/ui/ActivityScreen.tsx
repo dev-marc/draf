@@ -3,7 +3,7 @@ import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { openActivity, type Activity } from '../core/activity';
 import { rulesOf, type ActivityType } from '../core/activityType';
-import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
+import { NO_POINTS, paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { toChartRows } from '../core/analysis/chart';
 import { nameOf } from '../core/runName';
 import type { RunSummary } from '../core/types';
@@ -61,14 +61,17 @@ function Stats({ run, analysis }: { run: RunSummary; analysis: Analysis | null }
   );
 }
 
-type DetailsProps = { type: ActivityType; analysis: Analysis; /** Below the map. */ children: ReactNode; showsMap: boolean; onShowOnce: () => void; onMapSettings: () => void };
+type DetailsProps = {
+  type: ActivityType; analysis: Analysis; images: string[]; /** Below the map. */ children: ReactNode;
+  showsMap: boolean; onShowOnce: () => void; onMapSettings: () => void;
+};
 
-function Details({ type, analysis, children, ...map }: DetailsProps) {
+function Details({ type, analysis, images, children, ...map }: DetailsProps) {
   const rows = useMemo(() => toChartRows(analysis.points), [analysis]);
   const { usesSpeed, paceM } = rulesOf(type);
   return (
     <>
-      <RouteCard points={analysis.points} {...map} />
+      <RouteCard points={analysis.points} images={images} {...map} />
       {children}
       {usesSpeed ? <SpeedChart rows={rows} /> : <PaceChart rows={rows} paceM={paceM} />}
       {analysis.elevationGainM !== null && <ElevationChart rows={rows} />}
@@ -122,6 +125,14 @@ function GearAndLabels({ run: { gear, labels } }: { run: RunSummary }) {
   );
 }
 
+function imagesOf({ id }: RunSummary): string[] {
+  try {
+    return store.imagesOf(id);
+  } catch {
+    return [];
+  }
+}
+
 function load(run: RunSummary): Activity {
   try {
     const activity = openActivity(store, run.id);
@@ -129,7 +140,7 @@ function load(run: RunSummary): Activity {
   } catch {
     // Shown as a failed analysis: the figures from the list are still there.
   }
-  return { run, analysis: null, failed: true };
+  return { run, analysis: null, failed: true, images: imagesOf(run) };
 }
 
 type Props = {
@@ -162,13 +173,17 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
     return () => subscription.remove();
   }, [onClose]);
 
-  const current: Activity = activity ?? { run, analysis: null, failed: false };
-  const { run: shown, analysis } = current;
+  const [firstImages] = useState(() => imagesOf(run));
+  const current: Activity = activity ?? { run, analysis: null, failed: false, images: firstImages };
+  const { run: shown, analysis, images } = current;
+  // Without GPS points there is still an image to share.
+  const shareable = analysis ?? (run.pointCount === 0 && images.length > 0 ? NO_POINTS : null);
+  const map = { showsMap, onShowOnce: () => setShowsMap(true), onMapSettings: () => onMapSettings(shown) };
 
-  if (sharing && analysis) return <ImageScreen run={shown} analysis={analysis} onClose={closeShare} bottomInset={bottomInset} />;
+  if (sharing && shareable) return <ImageScreen run={shown} analysis={shareable} images={images} onClose={closeShare} bottomInset={bottomInset} />;
   return (
     <ScrollView contentContainerStyle={[styles.content, { paddingBottom: space[8] + bottomInset }]}>
-      <ActivityBar activity={current} canShare={analysis !== null} onEdited={setActivity} onShare={() => setSharing(true)} onDeleted={onClose} />
+      <ActivityBar activity={current} canShare={shareable !== null} onEdited={setActivity} onShare={() => setSharing(true)} onDeleted={onClose} />
       <Page
         title={nameOf(shown)}
         icon={
@@ -187,15 +202,17 @@ export function ActivityScreen({ run, onClose, onMapSettings, bottomInset }: Pro
           </Card>
           {activity?.failed && <Notice error texts={[t('activity.failed')]} />}
           {analysis ? (
-            <Details
-              type={shown.type} analysis={analysis} showsMap={showsMap}
-              onShowOnce={() => setShowsMap(true)} onMapSettings={() => onMapSettings(shown)}
-            >
+            <Details type={shown.type} analysis={analysis} images={images} {...map}>
               <GearAndLabels run={shown} />
             </Details>
           ) : (
             // Not before it is known whether there is a map: they would move.
-            activity && <GearAndLabels run={shown} />
+            activity && (
+              <>
+                {images.length > 0 && <RouteCard points={NO_POINTS.points} images={images} {...map} />}
+                <GearAndLabels run={shown} />
+              </>
+            )
           )}
         </View>
       </Page>

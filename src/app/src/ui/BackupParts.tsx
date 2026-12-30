@@ -72,6 +72,7 @@ export function Progress({ text, done, total }: { text: string; done: number; to
 
 export function Restored({ result, damaged, onClose }: { result: RestoreResult; damaged: string; onClose: () => void }) {
   const { t } = useTranslation();
+  const failedImages = result.images?.failed ?? 0;
   const row = (label: string, value: number) => (
     <View style={styles.row} accessible accessibilityLabel={`${label} ${value}`}>
       <Body>{label}</Body>
@@ -85,8 +86,10 @@ export function Restored({ result, damaged, onClose }: { result: RestoreResult; 
         {row(t('restore.added'), result.added)}
         {row(t('restore.present'), result.present)}
         {row(t('restore.failed'), result.failed)}
+        {result.images !== undefined && result.images.completed > 0 && row(t('restore.completed'), result.images.completed)}
       </Card>
       {result.failed > 0 && <Notice error texts={[damaged]} />}
+      {failedImages > 0 && <Notice error texts={[failedImages === 1 ? t('restore.failedImage') : t('restore.failedImages', { count: failedImages })]} />}
       <Button title={t('restore.toList')} kind="primary" onPress={onClose} />
     </>
   );

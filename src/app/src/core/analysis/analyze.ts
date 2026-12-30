@@ -50,6 +50,12 @@ export type Analysis = {
   points: TrackPoint[];
 };
 
+/** Of an activity without GPS points, which can still be shared with one of its images. */
+export const NO_POINTS: Analysis = {
+  startedAt: 0, distanceM: 0, elapsedS: 0, movingS: 0, movingPaceSPerKm: null, elapsedPaceSPerKm: null, elevationGainM: null, elevationLossM: null,
+  pointCount: 0, splits: [], points: [],
+};
+
 /** `implausible`: longer or further than any real run. */
 export type AnalysisErrorCode = 'no_points' | 'no_timestamps' | 'implausible';
 

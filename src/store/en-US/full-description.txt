@@ -9,10 +9,11 @@ LOOK BACK
 • Your route, splits, pace and elevation for each activity
 • Totals and charts by month or week, for each type of activity, piece of gear and label
 • Give an activity its own name, description and labels, such as race or recovery
+• Add up to five images to an activity. They stay on your phone
 • Kilometres for each pair of shoes, bike or other gear
 
 SHARE WHAT YOU CHOOSE
-• Make an image of your activity on your phone
+• Make an image of your activity on your phone, also with your route on your own image
 • Choose what others see, such as the map, times or date. The type of activity is always shown
 • Your start and finish are hidden, unless you turn that off
 

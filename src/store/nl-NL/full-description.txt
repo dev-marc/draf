@@ -9,10 +9,11 @@ TERUGKIJKEN
 • Je route, splits, tempo en hoogtemeters per activiteit
 • Totalen en grafieken per maand of week, voor elk type activiteit, elke uitrusting en elk label
 • Geef een activiteit een eigen naam, beschrijving en labels, zoals wedstrijd of herstel
+• Voeg tot vijf afbeeldingen toe aan een activiteit. Ze blijven op je telefoon
 • Kilometers per paar schoenen, fiets of andere uitrusting
 
 DEEL WAT JIJ KIEST
-• Maak een afbeelding van je activiteit op je telefoon
+• Maak een afbeelding van je activiteit op je telefoon, ook met je route op je eigen afbeelding
 • Kies wat anderen zien, zoals de kaart, tijden of datum. Het type activiteit is altijd zichtbaar
 • Je start en finish zijn verborgen, tenzij je dat uitzet
 

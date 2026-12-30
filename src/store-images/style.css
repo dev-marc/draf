@@ -80,3 +80,6 @@ svg { display: block; }
 .switch { justify-content: space-between; gap: 16px; }
 .track { width: 36px; height: 20px; padding: 2px; border-radius: 10px; background: var(--lime); border: 2px solid var(--lime); }
 .track i { display: block; width: 12px; height: 12px; margin-left: 16px; border-radius: 6px; background: var(--onLime); }
+.dots { display: flex; justify-content: center; gap: 8px; }
+.dots i { width: 9px; height: 9px; border-radius: 5px; background: var(--lineStrong); }
+.dots i:first-child { background: var(--lime); }

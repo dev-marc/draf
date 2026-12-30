@@ -141,6 +141,8 @@ ${button(label(t('record.begin')), 'large')}</div>`,
     const [run] = ACTIVITIES;
     const at = Date.parse(`${run.at}Z`);
     const [pace, figure, unit] = rate(t, locale, run);
+    // As with three images, to which the runner can swipe.
+    const dots = `<div class="dots">${'<i></i>'.repeat(4)}</div>`;
     const share = `<span class="back">${icon('image', colors.inkMuted, 26, 1.8)}</span><span class="front">${icon('share', colors.limeText, 17, 2.6)}</span>`;
     return `<div class="page"><div class="row">${wordmark(t)}<span class="grow"></span>${square(icon('pencil'))}${square(share)}${square(icon('menu'))}</div>
 <div class="row title">${typeIcon(run.type, colors.limeText, 28)}${display(32, run.name)}</div>
@@ -150,7 +152,7 @@ ${tile(t('edit.description'), `<p>${escape(DESCRIPTION[language])}</p>`)}
 <div class="card" style="display:grid;gap:20px"><div>${label(t('record.distance'), 'muted')}${display(48, t('record.km', { value: formatKm(run.km * 1000, locale) }), 'lime-text')}</div>
 <div class="figures" style="row-gap:20px">${stat(t('activity.movingTime'), run.time)}${stat(pace, figure, unit)}${stat(t('activity.totalTime'), run.time)}${stat(t('activity.averagePace'), figure, unit)}
 ${stat(t('activity.gain'), formatMetres(27, locale), t('activity.metres'))}${stat(t('activity.loss'), formatMetres(32, locale), t('activity.metres'))}</div></div>
-<div class="card" style="display:grid;gap:12px">${label(t('route.title'))}<div style="height:240px">${map([0, 0, 443, 355], route(ROUTE, 9, 4.1))}</div></div>
+<div class="card" style="display:grid;gap:12px">${label(t('route.title'))}<div style="height:240px">${map([0, 0, 443, 355], route(ROUTE, 9, 4.1))}</div>${dots}</div>
 ${tile(t('gear.title'), `<b>${GEAR.name}</b>`, gearIcon(colors.limeText, 20))}${tile(t('labels.title'), tags(t, run), icon('tag', colors.limeText, 20))}</div></div>`;
   },
   '4-list': (t, locale) => `<div class="page"><div class="row">${wordmark(t)}<div class="row go">${icon('rocket', colors.ctaInk, 20)}${label(t('record.start'))}</div>${square(icon('chart'))}${square(icon('gear'))}</div>

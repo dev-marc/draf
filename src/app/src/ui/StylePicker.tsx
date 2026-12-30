@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { IMAGE_STYLES, type ImageStyle } from '../core/imageStyle';
+import { stylesFor, type ImageStyle } from '../core/imageStyle';
 import { Icon } from './Icon';
 import { Arrow } from './Row';
 import { Body, Label } from './Text';
@@ -9,19 +9,20 @@ import { colors, space } from './tokens';
 
 const OPTION_HEIGHT = 48;
 const BORDER = 2;
-const LIST_HEIGHT = IMAGE_STYLES.length * OPTION_HEIGHT + 2 * BORDER;
 
 type Place = { left: number; width: number; top?: number; bottom?: number };
 
 /** Below the row, or above it when only that has room. With large text, the options are higher. */
-export function placeList({ x, y, width, height }: { x: number; y: number; width: number; height: number }, screen: number, fontScale: number): Place {
-  const list = LIST_HEIGHT * Math.max(1, fontScale);
+export function placeList(
+  { x, y, width, height }: { x: number; y: number; width: number; height: number }, screen: number, fontScale: number, count = stylesFor(false).length,
+): Place {
+  const list = (count * OPTION_HEIGHT + 2 * BORDER) * Math.max(1, fontScale);
   const below = y + height;
   return { left: x, width, ...(below + list <= screen || y < list ? { top: below } : { bottom: screen - y }) };
 }
 
 /** One row with the chosen style. It opens a list right below it, or above it when there is no room. */
-export function StylePicker({ style, onChoose }: { style: ImageStyle; onChoose: (style: ImageStyle) => void }) {
+export function StylePicker({ style, options, onChoose }: { style: ImageStyle; options: readonly ImageStyle[]; onChoose: (style: ImageStyle) => void }) {
   const { t } = useTranslation();
   const { height: screen, fontScale } = useWindowDimensions();
   const row = useRef<ViewInstance>(null);
@@ -32,7 +33,7 @@ export function StylePicker({ style, onChoose }: { style: ImageStyle; onChoose: 
 
   function open(): void {
     // The page can be scrolled.
-    row.current?.measureInWindow((x, y, width, height) => setPlace(placeList({ x, y, width, height }, screen, fontScale)));
+    row.current?.measureInWindow((x, y, width, height) => setPlace(placeList({ x, y, width, height }, screen, fontScale, options.length)));
     setIsOpen(true);
   }
 
@@ -50,7 +51,7 @@ export function StylePicker({ style, onChoose }: { style: ImageStyle; onChoose: 
       <Modal visible={isOpen} transparent statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('image.closeStyles')} style={StyleSheet.absoluteFill} onPress={close} />
         <View style={[styles.list, place]} accessibilityRole="radiogroup" accessibilityLabel={t('image.style')}>
-          {IMAGE_STYLES.map((option, i) => {
+          {options.map((option, i) => {
             const isChosen = option === style;
             return (
               <Pressable

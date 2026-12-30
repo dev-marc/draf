@@ -1,7 +1,8 @@
 Nieuw in Draf 1.4.1:
-• Geef een activiteit tot drie labels, zoals Wedstrijd of Herstel, of maak er een.
-• Voeg uitrusting toe, zoals schoenen, en kies die voor de start of later. Ook eerdere kilometers tellen.
-• Statistieken toont per type, uitrusting en label een totaal en grafiek, per maand of week.
-• Labels en uitrusting kunnen op je afbeelding. Kies uit vier stijlen.
-• Neem al het andere op met het type Overig.
-• Je wachtwoordmanager kan je back-up- en exportwachtwoord opslaan en invullen.
+• Voeg tot vijf afbeeldingen toe aan een activiteit. Ze zitten niet in de cloudback-up.
+• Geef labels, zoals Wedstrijd, of maak er een.
+• Voeg uitrusting toe, zoals schoenen. Eerdere kilometers tellen mee.
+• Statistieken per type, uitrusting en label, met grafiek.
+• Deel je route op je eigen afbeelding of in vier andere stijlen, met labels en uitrusting.
+• Neem al het andere op met type Overig.
+• Je wachtwoordmanager kan je wachtwoorden opslaan en invullen.

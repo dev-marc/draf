@@ -13,6 +13,7 @@ import { Button } from './Button';
 import { Checkbox } from './Checkbox';
 import { Dialog } from './Dialog';
 import { formatDate } from './format';
+import { NotInCloud } from './ImagesField';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
 import { PasswordFields } from './PasswordFields';
@@ -71,6 +72,7 @@ function StatusCard({ status }: { status: CloudStatus }) {
       {waiting > 0 && !isBusy && problem === 'refused' && <Body>{t('cloud.refused')}</Body>}
       {tooLarge > 0 && <Body>{tooLarge === 1 ? t('cloud.tooLargeOne') : t('cloud.tooLarge', { count: tooLarge })}</Body>}
       {waiting > 0 && <Button title={t('cloud.tryNow')} disabled={isBusy} onPress={cloud.refresh} />}
+      <NotInCloud />
     </View>
   );
 }
@@ -89,6 +91,7 @@ function Home({ status, offFailed, turningOff, onSetUp, onRestore, onTurnOff }: 
           <Label accessibilityRole="header">{t('cloud.introTitle')}</Label>
           <Body>{t('cloud.intro')}</Body>
           <Muted>{t('cloud.introMore')}</Muted>
+          <NotInCloud />
           <PrivacyLink />
         </View>
         <Button title={t('cloud.setUp')} kind="primary" large onPress={onSetUp} />
@@ -102,6 +105,7 @@ function Home({ status, offFailed, turningOff, onSetUp, onRestore, onTurnOff }: 
     return (
       <>
         <Notice error texts={[t('cloud.closed')]} />
+        <NotInCloud />
         <Button title={t('cloud.setUp')} kind="primary" large onPress={onSetUp} />
         <Section title={t('cloud.restoreTitle')} text={t('cloud.closedRestore')}>
           <Button title={t('cloud.restore')} onPress={onRestore} />
@@ -114,6 +118,7 @@ function Home({ status, offFailed, turningOff, onSetUp, onRestore, onTurnOff }: 
       {status.state === 'locked' ? (
         <>
           <Notice error texts={[t('cloud.locked')]} />
+          <NotInCloud />
           <Button title={t('cloud.enter')} kind="primary" disabled={turningOff} onPress={onRestore} />
         </>
       ) : (

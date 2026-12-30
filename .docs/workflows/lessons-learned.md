@@ -79,6 +79,12 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
   have the layout of React Native. The package `yoga-layout`, outside the repository and with `Errata.All`, did show it.
 - **When a word must disappear, search all translation files for it in a test.** A replacement by script skipped a text that
   started with a capital, and no test looked at that text in Dutch.
+- **State that belongs to a list must reset with the list.** The page of the images stayed at the last one after all were removed, so the title was wrong
+  when others were added. Test removing everything and adding again.
+- **A native package can report success for a file that was cut off.** `expo-image-manipulator` does not say that the storage was full. Check the end of a file
+  that must be complete, and let the test double fail in that way too.
+- **A preview that is drawn separately needs its own test.** The shared image was tested, but the layer below the finger could show another crop, or no route,
+  without a failing test. Compare both.
 - **Test the line where a screen passes data to a rule.** The rules for labels in GPX files and in the image were tested, but the screens
   could pass nothing or the wrong names without a failing test.
 - **Test what a chart draws, not only its points.** The points and the text of the statistics chart were tested, but the lines could be upside

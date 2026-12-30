@@ -1,7 +1,8 @@
 New in Draf 1.4.1:
-• Add up to three labels to an activity, such as Race or Recovery, or make your own.
-• Add gear, such as shoes, and choose it before the start or later. Earlier kilometres count too.
-• Statistics has a total and chart for each type, piece of gear and label, by month or week.
-• Labels and gear can be on the image that you share. Choose from four styles.
+• Add up to five images to an activity. They are not in the cloud backup.
+• Add labels, such as Race, or make your own.
+• Add gear, such as shoes. Earlier kilometres count too.
+• Statistics has a total and chart for each type, piece of gear and label.
+• Share your route on your own image or in one of four other styles, with labels and gear.
 • Record anything else with the new type Other.
-• Your password manager can save and fill in your backup and export passwords.
+• Your password manager can save and fill in your passwords.

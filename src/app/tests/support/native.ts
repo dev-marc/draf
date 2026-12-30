@@ -59,6 +59,14 @@ export type Phone = {
   unpackBusy: Promise<void> | null;
   /** Making a zip takes until this is resolved. */
   zipBusy: Promise<void> | null;
+  /** What the runner chooses in the photo picker; null cancels. 'broken' cannot be read, and 'cut' does not fit on the phone. */
+  photos: string[] | null;
+  /** The photo picker stays open, or making the smaller copies takes, until this is resolved. */
+  photosOpen: Promise<void> | null;
+  shrinking: Promise<void> | null;
+  /** What Draf asked of the photo picker, and of the package that makes the smaller copy. */
+  picks: object[];
+  shrinks: { load: object | undefined; save: object }[];
   /** What Android heard about a form with a password, with the fields that were on the screen at that moment. */
   autofill: { action: 'commit' | 'cancel'; fields: string[] }[];
   /** Names of readable files at every moment that a zip was made or read. */
@@ -72,6 +80,7 @@ export const freshPhone = (): Phone => ({
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFile: null, moveFails: false, notificationBusy: null,
   freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, unpackBusy: null, readable: [], autofill: [],
+  photos: null, photosOpen: null, shrinking: null, picks: [], shrinks: [],
 });
 
 /** A phone on which the onboarding is over. */
@@ -203,12 +212,20 @@ const join = (parts: (string | { uri: string })[]) =>
 
 const nativeError = (code: string) => Object.assign(new Error(code), { code });
 
+/** The first bytes of every JPEG, and a whole one. */
+export const JPEG = '\xff\xd8';
+export const jpegOf = (photo: string): string => `${JPEG}${photo}\xff\xd9`;
+function contentOf(uri: string): Buffer {
+  const { content } = phone.files.get(uri)!;
+  return Buffer.from(content, content.startsWith(JPEG) ? 'latin1' : 'utf8');
+}
+
 class Handle {
-  private at = 0;
+  offset = 0;
   constructor(private readonly uri: string) {}
   readBytesSync(length: number) {
-    const bytes = Buffer.from(phone.files.get(this.uri)!.content).subarray(this.at, this.at + length);
-    this.at += bytes.length;
+    const bytes = contentOf(this.uri).subarray(this.offset, this.offset + length);
+    this.offset += bytes.length;
     return new Uint8Array(bytes);
   }
   close() {}
@@ -223,7 +240,7 @@ class File {
   }
   get name() { return decodeURIComponent(this.uri).split('/').pop()!; }
   get exists() { return phone.files.has(this.uri); }
-  get size() { return Buffer.byteLength(phone.files.get(this.uri)?.content ?? ''); }
+  get size() { return phone.files.has(this.uri) ? contentOf(this.uri).length : 0; }
   get lastModified() { return phone.files.get(this.uri)?.lastModified ?? null; }
   get modificationTime() { return this.lastModified; }
   create() { this.writeSync(''); }
@@ -244,10 +261,51 @@ class Directory {
   list() { return [...phone.files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri)); }
 }
 export const CACHE = 'file:///data/user/0/run.draf.app/cache';
+export const DOCUMENTS = 'file:///data/user/0/run.draf.app/files';
 export const expoFileSystem = {
   File, Directory, FileMode: { ReadOnly: 'r', WriteOnly: 'w' },
-  Paths: { cache: new Directory(CACHE), get availableDiskSpace() { return phone.freeSpace; } },
+  Paths: { cache: new Directory(CACHE), document: new Directory(DOCUMENTS), get availableDiskSpace() { return phone.freeSpace; } },
 };
+
+/** Copies the chosen photos to the cache, as the package does. */
+export const expoImagePicker = {
+  launchImageLibraryAsync: async (options: { selectionLimit: number }) => {
+    phone.picks.push(options);
+    await phone.photosOpen;
+    if (phone.photos === null) return { canceled: true, assets: null };
+    return { canceled: false, assets: phone.photos.map((photo, i) => {
+      const uri = `${CACHE}/ImagePicker/${phone.picks.length}-${i}.jpeg`;
+      phone.files.set(uri, { content: `original ${photo}`, lastModified: Date.now() });
+      return { uri };
+    }) };
+  },
+};
+let shrunk = 0;
+export const expoImageManipulator = {
+  SaveFormat: { JPEG: 'jpeg' },
+  ImageManipulator: {
+    manipulate: (uri: string, load?: object) => ({
+      release: () => {},
+      renderAsync: async () => {
+        await phone.shrinking;
+        const photo = phone.files.get(uri)!.content.replace('original ', '');
+        if (photo === 'broken') throw nativeError('ERR_IMAGE');
+        return {
+          release: () => {},
+          saveAsync: async (save: object) => {
+            phone.shrinks.push({ load, save });
+            const made = `${CACHE}/ImageManipulator/${++shrunk}.jpg`;
+            phone.files.set(made, { content: photo === 'cut' ? `${JPEG}${photo}` : jpegOf(photo), lastModified: Date.now() });
+            return { uri: made };
+          },
+        };
+      },
+    }),
+  },
+};
+
+/** What is in the images that Draf keeps. */
+export const keptImages = () => [...phone.files].filter(([uri]) => uri.startsWith(`${DOCUMENTS}/images/`)).map(([, { content }]) => content.slice(2, -2)).sort();
 
 /** Readable run data in the app's own folders, except files shared with the GPX button. */
 export const readableFiles = () => [...phone.files.keys()].filter((uri) => uri.startsWith(`${CACHE}/backup/`) && !uri.endsWith('.zip'));

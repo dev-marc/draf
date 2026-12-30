@@ -2,7 +2,7 @@ import { Circle, G, Image, Polyline, Rect, Text } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { BORDER, type Frame } from '../core/imageLayout';
 import type { ImageStyle } from '../core/imageStyle';
-import { thinLine, type Box, type ImageRoute as Route } from '../core/shareImage';
+import { thinLine, type Box, type ImageRoute as Route, type Place } from '../core/shareImage';
 import { colors, fonts, imageColors, mapColors } from './tokens';
 
 const ROUND = { strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' } as const;
@@ -101,6 +101,25 @@ export function ImageRoute({ style, route, frame, background }: Props) {
     </G>
   );
 }
+
+/** Lime with a dark edge, so that it stands out on light and dark images. */
+export const LineOnPhoto = ({ route }: { route: Route }) => (
+  <>
+    <Lines route={route} color={mapColors.line} width={22} />
+    <Lines route={route} color={mapColors.casing} width={12} />
+    <Ends route={route} size={21} />
+  </>
+);
+
+export type Photo = { uri: string; at: Place & Box; onLoad: () => void };
+
+/** The image of the runner, with the route on it if there is one. What sticks out must be covered. */
+export const PhotoRoute = ({ photo: { uri, at, onLoad }, route, frame }: { photo: Photo; route: Route | null; frame: Frame }) => (
+  <G transform={`translate(${frame.x} ${frame.y})`}>
+    <Image href={{ uri }} x={at.x} y={at.y} width={at.width} height={at.height} preserveAspectRatio="none" onLoad={onLoad} />
+    {route && <LineOnPhoto route={route} />}
+  </G>
+);
 
 /** Around the route on black: covers what sticks out, before the texts are drawn there. */
 export function AroundRoute({ frame: { y, height }, width, bottom, hasLine }: { frame: Frame; width: number; bottom: number; hasLine: boolean }) {
