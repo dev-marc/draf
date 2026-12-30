@@ -75,6 +75,9 @@ Found a problem? See the [security policy](SECURITY.md).
 **Android app:** see the [app guide](src/app/README.md) for development, and the
 [build guide](docker/android-build/README.md) for building, signing and releasing the app, also for Google Play.
 
+**Watch app:** the app for Wear OS is in `src/watch/` and is not published yet. The [build guide](docker/android-build/README.md#the-watch-app) tells
+how to build it and to put it on a watch.
+
 **Branches:** each version has its own branch, such as `v1.4.0/main`. Features branch from it as `v1.4.0/<feature>` and go back
 to it with a pull request. Merging `v1.4.0/main` to `main` publishes version 1.4.0. Only documentation and the Project Website may go
 straight to `main`. [ADR 016](.docs/adr/adr-016-one-branch-per-version.md) has the reasons.
@@ -99,7 +102,7 @@ Nothing is published until a pull request to `main` is merged.
 
 | Workflow | When | What it does |
 |---|---|---|
-| **Build Android App** | Pull request to a version branch or to `main` | Runs the unit tests and builds "Draf PR", a test app next to the real Draf |
+| **Build Android App** | Pull request to a version branch or to `main` | Runs the unit tests and builds "Draf PR", a test app next to the real Draf, for a phone and for a watch |
 | **Build Play Store Assets** | Pull request to a version branch or to `main` | Draws the store images, checks them and the texts, and shows what changes |
 | **Build Cloud API** | Pull request to a version branch or to `main` | Tests and builds the API |
 | **Test Project Website** | Every pull request | Tests the pages |

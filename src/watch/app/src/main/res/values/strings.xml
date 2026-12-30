@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- For numbers. Another language on the watch gives English texts, and so English numbers. -->
+    <string name="language">en</string>
+    <string name="start">Start</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="stop">Stop</string>
+    <string name="stop_hint">Hold for 2 seconds</string>
+    <string name="keep_holding">Keep holding</string>
+    <string name="stop_question">Stop activity?</string>
+    <string name="stop_confirm">Stop</string>
+    <string name="cancel">Cancel</string>
+    <string name="paused">Paused</string>
+    <string name="interrupted">Interrupted at %1$s</string>
+    <string name="saved">Saved</string>
+    <string name="on_watch">On your watch</string>
+    <string name="save_failed">Saving does not work. Check the storage space of your watch.</string>
+    <string name="save_failed_short">Saving does not work</string>
+    <string name="start_failed">Recording does not work. Try again.</string>
+    <string name="start_failed_short">Recording does not work</string>
+    <string name="time">Time</string>
+    <string name="km">Km</string>
+    <string name="pace">Pace</string>
+    <string name="speed">Km/h</string>
+    <string name="value_km">%1$s km</string>
+    <string name="value_min">%1$d min</string>
+    <string name="average_pace">%1$s /km</string>
+    <string name="average_speed">%1$s km/h</string>
+    <string name="gps_searching">Searching for GPS…</string>
+    <string name="gps_weak">GPS weak</string>
+    <string name="gps_ok">GPS good</string>
+    <string name="location">Location</string>
+    <string name="location_why">Draf needs your precise location to record your activity.</string>
+    <string name="allow">Allow</string>
+    <string name="type_title">Type of activity</string>
+    <string name="type_road">Road running</string>
+    <string name="type_trail">Trailrunning</string>
+    <string name="type_bootcamp">Bootcamp</string>
+    <string name="type_walking">Walking</string>
+    <string name="type_cycling">Cycling</string>
+    <string name="type_mountainbiking">Mountainbiking</string>
+    <string name="type_other">Other</string>
+    <string name="notification_channel">Recording</string>
+    <string name="notification_recording">Recording</string>
+</resources>

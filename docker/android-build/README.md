@@ -195,6 +195,52 @@ The result is `dist\android\draf.apk`: a signed release build for arm64 phones, 
 .\scripts\build-android.ps1 -BuildNumber 12
 ```
 
+## The watch app
+
+The app for Wear OS is in `src/watch/`, in Kotlin; [ADR 022](../../.docs/adr/adr-022-watch-app-in-kotlin.md) has the reasons. It is not published yet: there is only the
+test app "Draf PR", with the public test key. Every pull request builds it too: `draf-watch-<version>-pr<number>` in the workflow **Build Android App**.
+
+Test and build it, only with Docker Desktop:
+
+```powershell
+.\scripts\build-watch.ps1
+```
+
+The result is `dist\watch\draf-watch.apk`, with pictures of all screens in `dist\watch\screens`.
+
+### Install it on a watch
+
+1. On the watch, open **Settings > About watch > Software information** and tap **Software version** seven times. This turns on the developer options.
+2. Connect the watch to the same Wi-Fi as the PC.
+3. Open **Settings > Developer options**, turn on **ADB debugging**, then open **Wireless debugging** and turn it on.
+4. Once per watch, choose **Pair new device** there. Use the address on that screen, and then type the code of the watch:
+
+   ```powershell
+   .\scripts\watch.ps1 -Pair 192.168.1.20:40123
+   ```
+
+5. Go back to the main screen of **Wireless debugging**. It has another port:
+
+   ```powershell
+   .\scripts\watch.ps1 -Install 192.168.1.20:37123
+   ```
+
+Turn **Wireless debugging** off afterwards: it uses battery, and it gives a paired PC access to the watch. A new version keeps the recordings, but only with the same key and a build
+number that is not lower. Removing the app deletes them.
+
+### Judge a recording
+
+This shows for each recording how many seconds have a position and how long the longest gap was. It never shows where you were, and leaves nothing on the PC:
+
+```powershell
+.\scripts\watch.ps1 -Check 192.168.1.20:37123
+```
+
+### Change the recording rules
+
+The watch has its own copy of the recording rules of the phone. `tests/fixtures/synthetic/watch-rules.txt` has the results of the phone, and the watch must give the same. After a
+change in `src/app/src/core/`, a test of the phone app says that the file is old. Its first lines tell how to update it. Then change `src/watch/` until its tests pass too.
+
 ## The signing key
 
 Android only accepts an update signed with the same key. With another key, the app must be uninstalled first, and that deletes the runs stored on the phone. That is why the script stops when the key is missing or differs from the recorded fingerprint.

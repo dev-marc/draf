@@ -95,6 +95,9 @@ remove lessons that no longer apply. The owner approves changes in the pull requ
 - **Let a pull request use the same steps as a release.** Signing without network ran only after the merge. The newer `sudo` of
   Ubuntu 26.04 no longer keeps the environment, so the release of 1.4.0 failed there, while all checks of its pull request passed.
 
+- **Look at a drawn screen, also when all its texts fit.** On the watch, the test passed while figures were behind a button. Test the
+  texts against the areas of the buttons too, with the longest values, the smallest screen and the largest text size.
+
 ## Windows
 
 - **In PowerShell 5.1, use `[IO.File]::ReadAllText` for files that may be empty.**
