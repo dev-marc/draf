@@ -32,3 +32,4 @@
   the sentence about hiding and deleting labels and gear is gone. The `reviewer` approved the merge too.
 - Passed: 590 unit and 387 interface tests of the app, 95 of the test dashboard and 100 of the scripts. The 12 store images are drawn.
 - Not tested on a phone. The steps are in the pull request.
+- Pull request: [dev-marc/draf#37](https://github.com/dev-marc/draf/pull/37).
