@@ -83,7 +83,8 @@ const MIGRATIONS = [
 
 /** Settings only hold numbers. Never change one. */
 const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
-const STYLES: Record<ImageStyle, number> = { map: 1, poster: 2, raceNumber: 3, echo: 4, photo: 5 };
+/** 3 was a style of 1.4.1 that is gone. Phones can still have it, so never use it again. */
+const STYLES: Record<ImageStyle, number> = { map: 1, poster: 2, echo: 4, photo: 5 };
 const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7, other: 8 };
 
 const STATISTICS_UNITS: Record<Unit, number> = { month: 1, week: 2 };
@@ -338,6 +339,21 @@ export function createSqlRunStore(
         }
         if (images) saveImages(id, images);
         // Also when it is waiting: its upload, with the old data, can be under way.
+        db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
+      });
+    },
+
+    trimRun(id, { segment, endedAt, lastT }, { elapsedMs, distanceM, movingS, pointCount }, at) {
+      db.withTransactionSync(() => {
+        requireFinished(id);
+        db.runSync('DELETE FROM fixes WHERE run_id = ? AND (segment > ? OR (segment = ? AND t > ?))', [id, segment, segment, lastT ?? Number.MIN_SAFE_INTEGER]);
+        db.runSync('DELETE FROM segments WHERE run_id = ? AND seq > ?', [id, segment]);
+        db.runSync('UPDATE segments SET ended_at = ? WHERE run_id = ? AND seq = ?', [endedAt, id, segment]);
+        db.runSync(
+          `UPDATE runs SET ended_at = ?, elapsed_ms = ?, distance_m = ?, moving_s = ?, point_count = ?, analyzed = 1, backed_up = 0 WHERE id = ?`,
+          [endedAt, elapsedMs, distanceM, movingS, pointCount, id],
+        );
+        // Also when it is waiting, as in editRun.
         db.runSync(`${REPLACE} WHERE run_id = ? AND state <> 'removing'`, [at, id]);
       });
     },

@@ -10,8 +10,8 @@ import { Body } from './Text';
 
 type Props = { id: string; onClose: () => void; onFailed: () => void; onDeleted: () => void };
 
-/** What the runner loses. Null when that cannot be read. */
-function look(id: string) {
+/** Where else the activity is. Null when that cannot be read. */
+export function lookAtBackups(id: string) {
   try {
     const { state } = cloud.status();
     return {
@@ -26,7 +26,7 @@ function look(id: string) {
 /** Asks before it deletes. */
 export function DeleteActivity({ id, onClose, onFailed, onDeleted }: Props) {
   const { t } = useTranslation();
-  const [found] = useState(() => look(id));
+  const [found] = useState(() => lookAtBackups(id));
 
   useEffect(() => {
     if (!found) onFailed();

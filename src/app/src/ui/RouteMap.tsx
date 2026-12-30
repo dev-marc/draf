@@ -13,13 +13,19 @@ const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
 type Props = {
   points: RoutePoint[];
+  gone?: RoutePoint[] | undefined;
+  area: RoutePoint[];
   label: string;
   canDrag: boolean;
   onShown: () => void;
   onFailed: () => void;
 };
 
-export default function RouteMap({ points, label, canDrag, onShown, onFailed }: Props) {
+const lineOf = (points: RoutePoint[]): GeoJSON.Feature => ({
+  type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: routeLines(points) },
+});
+
+export default function RouteMap({ points, gone, area, label, canDrag, onShown, onFailed }: Props) {
   const failed = useRef(onFailed);
   failed.current = onFailed;
 
@@ -27,10 +33,9 @@ export default function RouteMap({ points, label, canDrag, onShown, onFailed }: 
     onTileFailed(() => failed.current());
   }, []);
 
-  const bounds = useMemo(() => routeBounds(points), [points]);
-  const route = useMemo((): GeoJSON.Feature => ({
-    type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: routeLines(points) },
-  }), [points]);
+  const bounds = useMemo(() => routeBounds(area), [area]);
+  const route = useMemo(() => lineOf(points), [points]);
+  const deleted = useMemo(() => gone && lineOf(gone), [gone]);
   const [start, finish] = [points[0]!, points.at(-1)!];
 
   return (
@@ -51,6 +56,12 @@ export default function RouteMap({ points, label, canDrag, onShown, onFailed }: 
           onDidFinishRenderingMapFully={onShown}
         >
           <Camera initialViewState={{ bounds, padding: PADDING }} maxZoom={MAX_ZOOM} />
+          {deleted && (
+            <GeoJSONSource id="gone" data={deleted}>
+              <Layer id="gone-casing" type="line" layout={ROUND} paint={{ 'line-color': mapColors.goneCasing, 'line-width': 7 }} />
+              <Layer id="gone-line" type="line" layout={ROUND} paint={{ 'line-color': mapColors.gone, 'line-width': 3.5, 'line-dasharray': [0.1, 2] }} />
+            </GeoJSONSource>
+          )}
           <GeoJSONSource id="route" data={route}>
             <Layer
               id="route-casing" type="line" layout={ROUND}

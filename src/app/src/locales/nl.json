@@ -232,6 +232,24 @@
     "cloudExport": "Je krijgt hem alleen terug door een export terug te zetten waar hij in staat.",
     "cloudGone": "Hij staat niet in een export, dus je bent hem dan voorgoed kwijt."
   },
+  "trim": {
+    "title": "Einde inkorten",
+    "action": "Inkorten",
+    "end": "Einde",
+    "newEnd": "Nieuw einde",
+    "gone": "Verwijderd",
+    "earlier": "10 s eerder",
+    "later": "10 s later",
+    "hint": "Schuif naar het punt waar je activiteit echt eindigde.",
+    "loss": "{{time}} en {{distance}} worden verwijderd.",
+    "confirmTitle": "Einde inkorten?",
+    "confirm": "De laatste {{time}} en {{distance}} van deze activiteit worden voorgoed verwijderd. Je kunt dit niet ongedaan maken.",
+    "cloud": "Je versleutelde cloudback-up krijgt ook de kortere versie. Zonder internet doet Draf dat later.",
+    "export": "Exports die je eerder maakte, bevatten nog de hele opname.",
+    "cancel": "Annuleren",
+    "done": "Einde ingekort",
+    "failed": "Het einde kon niet worden ingekort. Er is niets veranderd. Controleer je opslagruimte en probeer het opnieuw."
+  },
   "route": {
     "title": "Route",
     "alt": "Je route, noorden boven",
@@ -370,7 +388,6 @@
     "styles": {
       "map": "Kaart",
       "poster": "Poster",
-      "raceNumber": "Startnummer",
       "echo": "Echo",
       "photo": "Foto"
     },

@@ -1,2 +1,4 @@
 New in Draf 1.4.2:
+• Forgot to stop? Choose Trim end in the menu of an activity, and slide to where you really finished.
 • Statistics starts with weeks. You switch between week and month in the chart. An earlier choice stays.
+• The style Race number for shared images is gone. If you used it, your next image has the style Map.

@@ -43,6 +43,10 @@ export function useMapProgress(wantsMap: boolean): MapProgress {
 type Props = {
   map: MapProgress;
   points: RoutePoint[];
+  /** What will be deleted. */
+  gone?: RoutePoint[];
+  /** What the map shows at first, when that is more than `points`. */
+  area?: RoutePoint[];
   mapLabel: string;
   /** One finger moves the map. Off where it swipes to an image. */
   canDrag?: boolean;
@@ -50,7 +54,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function RouteFrame({ map, points, mapLabel, canDrag = true, children }: Props) {
+export function RouteFrame({ map, points, gone, area = points, mapLabel, canDrag = true, children }: Props) {
   const isShown = map.status === 'shown';
   return (
     <View style={styles.frame}>
@@ -62,7 +66,7 @@ export function RouteFrame({ map, points, mapLabel, canDrag = true, children }: 
         >
           <Suspense fallback={null}>
             <RouteMap
-              points={points} label={mapLabel} canDrag={canDrag}
+              points={points} gone={gone} area={area} label={mapLabel} canDrag={canDrag}
               onShown={() => map.settle('shown')} onFailed={() => map.settle('failed')}
             />
           </Suspense>

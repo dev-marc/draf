@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BORDER, edgesOf, FOOTER, GEAR_NAME_LEFT, GEAR_SIZE, LABEL_SIZE, layoutImage, LINE_HEIGHT, MAX_LINES, nameSpace, PAPER, placeBig, placeTags, TAG_HEIGHT, TYPE_ICON,
+  EDGES, FOOTER, GEAR_NAME_LEFT, GEAR_SIZE, LABEL_SIZE, layoutImage, LINE_HEIGHT, MAX_LINES, placeBig, placeTags, TAG_HEIGHT, TYPE_ICON,
   type Frame, type ImageLayout,
 } from '../../src/core/imageLayout';
 import { canHaveMap, IMAGE_STYLES, type ImageStyle } from '../../src/core/imageStyle';
+import en from '../../src/locales/en.json';
+import nl from '../../src/locales/nl.json';
 import { displayWidth, IMAGE, textWidth } from '../../src/core/shareImage';
 import { FIRST_CHOICES, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
 
@@ -18,7 +20,7 @@ const NOTHING_ELSE = Object.fromEntries(SHARE_PARTS.map((part) => [part, false])
 const layout = (style: ImageStyle, choices = FIRST, over: Partial<Parameters<typeof layoutImage>[0]> = {}): ImageLayout =>
   layoutImage({ style, choices, hasRoute: true, lineCount: 0, tagRows: 0, ...over });
 
-/** The spaces from the top to the bottom. Those of figures next to each other, or next to the route, are one. */
+/** The spaces from the top to the bottom. Those of figures next to each other are one. */
 function spacesOf(of: ImageLayout, lineCount: number, tagRows: number): { name: string; from: number; to: number }[] {
   const tags = tagRows === 0 ? [] : [{ name: 'tags', from: of.tags.y, to: of.tags.y + tagRows * TAG_HEIGHT + (tagRows - 1) * 12 }];
   const lines = lineCount === 0 ? [] : [{ name: 'lines', from: of.description.y, to: of.description.y + lineCount * LINE_HEIGHT }];
@@ -27,11 +29,6 @@ function spacesOf(of: ImageLayout, lineCount: number, tagRows: number): { name: 
   const route = of.route ? [{ name: 'route', from: of.route.y, to: of.route.y + of.route.height }] : [];
   const big = of.big ? [{ name: 'big', from: of.big.space.y, to: of.big.space.y + of.big.space.height }] : [];
   const header = { name: 'header', from: of.header.icon.y, to: of.header.icon.y + TYPE_ICON };
-  if (of.paper) {
-    // The route is at the right of the figures.
-    const low = [...rest, ...route];
-    return [header, ...tags, ...big, ...lines, ...(low.length === 0 ? [] : [{ name: 'low', from: Math.min(...low.map(({ from }) => from)), to: Math.max(...low.map(({ to }) => to)) }])];
-  }
   // The route is drawn over the large figure.
   return [header, ...tags, ...lines, ...(route.length > 0 ? route : big), ...rest];
 }
@@ -39,7 +36,7 @@ function spacesOf(of: ImageLayout, lineCount: number, tagRows: number): { name: 
 describe.each(IMAGE_STYLES)('the layout of %s', (style) => {
   it('keeps everything apart and above the footer, whatever the runner chose', () => {
     expect(all).toHaveLength(1920);
-    const bottom = style === 'raceNumber' ? PAPER.y + PAPER.height - 74 : IMAGE.height - FOOTER;
+    const bottom = IMAGE.height - FOOTER;
     for (const choices of all) {
       for (const [hasRoute, lineCount, tagRows] of [
         [true, 0, 0], [false, 0, 0], [true, 1, 0], [true, MAX_LINES, 0], [false, MAX_LINES, 0], [true, 0, 1], [true, MAX_LINES, 2], [false, MAX_LINES, 2],
@@ -51,7 +48,7 @@ describe.each(IMAGE_STYLES)('the layout of %s', (style) => {
         if (!isApart) expect(spaces, message).toBe('apart');
         if (spaces.at(-1)!.to > bottom) expect(spaces.at(-1), message).toBe('above the footer');
         if ((of.route !== null) !== hasRoute) expect(of.route, message).toBe(hasRoute);
-        if (of.route && of.route.height < (style === 'raceNumber' ? 300 : 380)) expect(of.route, message).toBe('high enough');
+        if (of.route && of.route.height < 380) expect(of.route, message).toBe('high enough');
       }
     }
   });
@@ -66,21 +63,17 @@ describe.each(IMAGE_STYLES)('the layout of %s', (style) => {
   });
 
   it('gives the space of what is off to the route', () => {
-    const heightOf = (lineCount: number, tagRows: number) => {
-      const of = layout(style, FIRST, { lineCount, tagRows });
-      return of.route!.height + (of.paper ? of.big!.space.height : 0);
-    };
+    const heightOf = (lineCount: number, tagRows: number) => layout(style, FIRST, { lineCount, tagRows }).route!.height;
     expect([heightOf(0, 0) > heightOf(0, 1), heightOf(0, 1) > heightOf(0, 2), heightOf(0, 0) > heightOf(1, 0), heightOf(1, 0) > heightOf(4, 0)])
       .toEqual([true, true, true, true]);
   });
 
-  it('keeps the figures next to each other within the edges, and away from the route', () => {
+  it('keeps the figures next to each other within the edges', () => {
     for (const hasRoute of [true, false]) {
       for (const choices of all) {
-        const { figures, route, paper } = layout(style, choices, { hasRoute });
-        for (const { x, width } of figures) {
-          expect(x).toBeGreaterThanOrEqual(edgesOf(style).left);
-          expect(x + width).toBeLessThanOrEqual((paper && route ? route.x : edgesOf(style).right) + 0.001);
+        for (const { x, width } of layout(style, choices, { hasRoute }).figures) {
+          expect(x).toBeGreaterThanOrEqual(EDGES.left);
+          expect(x + width).toBeLessThanOrEqual(EDGES.right + 0.001);
         }
       }
     }
@@ -111,15 +104,25 @@ describe.each(IMAGE_STYLES)('the layout of %s', (style) => {
   });
 });
 
+it('has columns that are wide enough for the name of every figure', () => {
+  const { width } = layout('map').figures[0]!;
+  for (const { record, activity, image } of [en, nl]) {
+    const names = [
+      record.distance, image.gain, activity.movingTime, activity.movingPace, activity.movingSpeed, activity.totalTime, record.averagePace, record.averageSpeed,
+    ];
+    // With the space between the letters.
+    for (const name of names) expect(textWidth(name.toUpperCase()) * 24 + name.length * 0.9, name).toBeLessThan(width - 12);
+  }
+});
+
 describe('the large figure', () => {
-  it('is the first one that is on, only in two styles', () => {
+  it('is the first one that is on, only in Poster', () => {
     for (const style of IMAGE_STYLES) {
       const bigOf = (choices: ShareChoices) => layout(style, choices).big?.figure ?? null;
-      const has = style === 'poster' || style === 'raceNumber';
       expect([
         bigOf(EVERYTHING), bigOf({ ...EVERYTHING, distance: false }), bigOf({ ...EVERYTHING, distance: false, moving: false }),
         bigOf({ ...NOTHING_ELSE, total: true }),
-      ]).toEqual(has ? ['distance', 'movingTime', 'gain', 'totalTime'] : [null, null, null, null]);
+      ]).toEqual(style === 'poster' ? ['distance', 'movingTime', 'gain', 'totalTime'] : [null, null, null, null]);
     }
   });
 
@@ -128,48 +131,33 @@ describe('the large figure', () => {
   ];
 
   it('fits in its space with its unit, also when it is long', () => {
-    for (const style of ['poster', 'raceNumber'] as const) {
-      for (const choices of [FIRST, EVERYTHING, { ...NOTHING_ELSE, distance: true }]) {
-        for (const [hasRoute, lineCount, tagRows] of [[true, 0, 0], [true, 4, 2], [false, 0, 0], [false, 4, 2]] as const) {
-          const big = layout(style, choices, { hasRoute, lineCount, tagRows }).big!;
-          const { space } = big;
-          for (const [value, unit] of VALUES) {
-            const { x, y, size, unitX, unitSize } = placeBig(value, unit, big);
-            const right = unit === undefined ? x + displayWidth(value) * size : unitX + displayWidth(unit) * unitSize;
-            const message = JSON.stringify({ style, value, space });
-            expect(size, message).toBeGreaterThan(100);
-            expect(x, message).toBeGreaterThanOrEqual(space.x);
-            expect(right, message).toBeLessThanOrEqual(space.x + space.width);
-            expect(y - 0.87 * size, message).toBeGreaterThanOrEqual(space.y);
-            // A comma goes below the line.
-            expect(y + 0.12 * size, message).toBeLessThanOrEqual(space.y + space.height);
-            if (unit !== undefined) expect(unitX, message).toBeGreaterThan(x + displayWidth(value) * size);
-          }
+    for (const choices of [FIRST, EVERYTHING, { ...NOTHING_ELSE, distance: true }]) {
+      for (const [hasRoute, lineCount, tagRows] of [[true, 0, 0], [true, 4, 2], [false, 0, 0], [false, 4, 2]] as const) {
+        const big = layout('poster', choices, { hasRoute, lineCount, tagRows }).big!;
+        const { space } = big;
+        for (const [value, unit] of VALUES) {
+          const { x, y, size, unitX, unitSize } = placeBig(value, unit, big);
+          const right = unit === undefined ? x + displayWidth(value) * size : unitX + displayWidth(unit) * unitSize;
+          const message = JSON.stringify({ value, space });
+          expect(size, message).toBeGreaterThan(100);
+          expect(x, message).toBeGreaterThanOrEqual(space.x);
+          expect(right, message).toBeLessThanOrEqual(space.x + space.width);
+          expect(y - 0.87 * size, message).toBeGreaterThanOrEqual(space.y);
+          // A comma goes below the line.
+          expect(y + 0.12 * size, message).toBeLessThanOrEqual(space.y + space.height);
+          if (unit !== undefined) expect(unitX, message).toBeGreaterThan(x + displayWidth(value) * size);
         }
       }
     }
   });
 
   it('is smaller when it is long', () => {
-    const big = layout('raceNumber').big!;
+    const big = layout('poster').big!;
     expect(placeBig('1:46:18', undefined, big).size).toBeLessThan(placeBig('46:18', undefined, big).size);
   });
 });
 
-it('keeps the name on the race number away from the hole at the right', () => {
-  // The hole and its edge are within 74 pixels of the side.
-  expect(200 + nameSpace('raceNumber', 200)).toBeLessThan(PAPER.x + PAPER.width - 74);
-  expect(200 + nameSpace('map', 200)).toBe(1020);
-});
-
-it('has the lime line of the race number between the number and the rest', () => {
-  const { paper, big, description } = layout('raceNumber', EVERYTHING, { lineCount: 2, tagRows: 1 });
-  expect(big!.space.y).toBe(paper!.top);
-  expect(big!.space.y + big!.space.height).toBe(paper!.line);
-  expect(description.y).toBeGreaterThan(paper!.line + BORDER);
-});
-
-it('leaves no room for a map in the styles that have none', () => expect(IMAGE_STYLES.filter(canHaveMap)).toEqual(['map', 'raceNumber']));
+it('leaves no room for a map in the styles that have none', () => expect(IMAGE_STYLES.filter(canHaveMap)).toEqual(['map']));
 
 describe('the gear and the labels', () => {
   const SPACE = 880;
@@ -207,9 +195,7 @@ describe('the gear and the labels', () => {
   });
 });
 
-it('has a frame of the route that is as wide as the image, except on the race number', () => {
+it('has a frame of the route that is as wide as the image', () => {
   const frames = IMAGE_STYLES.map((style) => layout(style).route as Frame);
-  expect(frames.map(({ x, width }) => [x, width])).toEqual([[0, 1080], [0, 1080], [490, 490], [0, 1080], [0, 1080]]);
-  // Without other figures, the route also gets their place.
-  expect(layout('raceNumber', { ...NOTHING_ELSE, distance: true }).route).toMatchObject({ x: 100, width: 880 });
+  expect(frames.map(({ x, width }) => [x, width])).toEqual([[0, 1080], [0, 1080], [0, 1080], [0, 1080]]);
 });

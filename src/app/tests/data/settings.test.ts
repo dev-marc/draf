@@ -26,12 +26,18 @@ it('starts with the first style of an image, keeps the last choice, and does not
   const db = openDb(':memory:');
   const store = createSqlRunStore(db);
   expect(store.imageStyle()).toBe('map');
-  for (const style of ['echo', 'poster', 'raceNumber', 'map'] as const) {
+  // Phones have these numbers, so they never change.
+  for (const [style, number] of [['echo', 4], ['poster', 2], ['photo', 5], ['map', 1]] as const) {
     store.setImageStyle(style);
+    expect(db.getAllSync("SELECT value FROM settings WHERE name = 'image_style'", [])).toEqual([{ value: number }]);
     expect(createSqlRunStore(db).imageStyle()).toBe(style);
   }
-  db.execSync("UPDATE settings SET value = 99 WHERE name = 'image_style'");
-  expect(store.imageStyle()).toBe('map');
+  // 3 was the race number of version 1.4.1, which is gone.
+  for (const value of [3, 99]) {
+    store.setImageStyle('echo');
+    db.runSync("UPDATE settings SET value = ? WHERE name = 'image_style'", [value]);
+    expect(createSqlRunStore(db).imageStyle()).toBe('map');
+  }
 });
 
 it('divides the statistics by week until the runner chooses months, and keeps the last choice', () => {
