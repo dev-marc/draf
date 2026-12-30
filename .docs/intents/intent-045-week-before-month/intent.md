@@ -27,7 +27,8 @@ never chose sees weeks.
 ## Decisions
 
 - The switch is on the same line as the title of the chart, at the right. It still applies to both the chart and the list below it.
-- It looks 32 high, but can be tapped over a height of 48. A name that does not fit beside it takes two lines.
+- It is discreet: a thin border, small text, and the chosen one in green text on a grey area instead of a bright green area.
+- It looks 28 high, but can be tapped over a height of 48. A name that does not fit beside it takes two lines.
 - A tap on the switch does not choose a point in the chart, and a screen reader can reach it apart from the chart.
 - Without activities in the chosen period there is no chart, so no switch either. The choice is kept.
 - Week is at the left and Month at the right, on all detail pages. A screen reader reads them in that order.
