@@ -475,7 +475,7 @@ describe('the image', () => {
     },
   );
 
-  it.each(['mountainbiking', 'walking'] as const)('always has the icon, also when the name and date are off: %s', async (type) => {
+  it.each(['mountainbiking', 'walking', 'other'] as const)('always has the icon, also when the name and date are off: %s', async (type) => {
     const app = await making(phoneWith(3000, false, {}, type));
     await app.open();
     await app.change(text.parts.date);

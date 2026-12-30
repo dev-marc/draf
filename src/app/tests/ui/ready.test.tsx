@@ -43,7 +43,7 @@ it('Go only searches for GPS: nothing is recorded, stored or in the notification
   app.screen.getByText('GPS good');
   // Only the types: there are no figures yet.
   expect(app.screen.queryByLabelText(/^(Time|Distance) /)).toBeNull();
-  expect(app.screen.getAllByRole('radio')).toHaveLength(7);
+  expect(app.screen.getAllByRole('radio')).toHaveLength(8);
   await app.position({ horizontalAccuracy: 60 });
   app.screen.getByText('GPS weak');
   await app.wait(11_000);

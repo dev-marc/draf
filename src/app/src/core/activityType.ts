@@ -1,5 +1,5 @@
 /** In the order of the screens. The values are stored, exported and shared: never change one. */
-export const ACTIVITY_TYPES = ['road', 'trail', 'bootcamp', 'walking', 'cycling', 'mountainbiking', 'swimming'] as const;
+export const ACTIVITY_TYPES = ['road', 'trail', 'bootcamp', 'walking', 'cycling', 'mountainbiking', 'swimming', 'other'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 /** Of everything from before there were types, and the first choice on a new phone. */
@@ -37,6 +37,8 @@ const RULES: Record<ActivityType, Rules> = {
   cycling: { ...ON_WHEELS, word: 'Ride', gpx: 'cycling' },
   mountainbiking: { ...ON_WHEELS, word: 'Ride', gpx: 'mountain_biking' },
   swimming: { ...IN_WATER, word: 'Swim', gpx: 'open_water_swimming' },
+  /** Anything else, such as skating: with the high limit no distance is lost. */
+  other: { ...ON_WHEELS, word: 'Activity', gpx: 'other' },
 };
 
 export const rulesOf = (type: ActivityType): Rules => RULES[type];

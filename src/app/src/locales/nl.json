@@ -147,7 +147,8 @@
     "mountainbiking": "Mountainbiken",
     "hint": "Draf rekent de cijfers opnieuw uit. De afstand kan iets veranderen.",
     "bootcamp": "Bootcamp",
-    "swimming": "Buitenzwemmen"
+    "swimming": "Buitenzwemmen",
+    "other": "Overig"
   },
   "gear": {
     "title": "Uitrusting",

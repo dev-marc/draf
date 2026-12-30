@@ -5,8 +5,8 @@ export const TITLES = {
     'nl-NL': ['Jouw activiteit blijft', 'van jou', 'Neem je route, afstand en tempo op. Zonder account.'],
   },
   '2-types': {
-    'en-US': ['Run, walk, cycle', 'or swim', 'Seven types of activity, each with the right figures.'],
-    'nl-NL': ['Lopen, fietsen', 'of zwemmen', 'Zeven types activiteiten, elk met de juiste cijfers.'],
+    'en-US': ['Run, walk, cycle', 'or swim', 'Eight types of activity, each with the right figures.'],
+    'nl-NL': ['Lopen, fietsen', 'of zwemmen', 'Acht types activiteiten, elk met de juiste cijfers.'],
   },
   '3-activity': {
     'en-US': ['Every kilometre', 'in view', 'Time, pace, elevation and splits.'],

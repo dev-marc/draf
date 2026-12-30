@@ -77,7 +77,7 @@ const MIGRATIONS = [
 
 /** Settings only hold numbers. Never change one. */
 const LANGUAGES: Record<Language, number> = { en: 1, nl: 2 };
-const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7 };
+const TYPES: Record<ActivityType, number> = { road: 1, trail: 2, walking: 3, cycling: 4, mountainbiking: 5, bootcamp: 6, swimming: 7, other: 8 };
 
 const VISIBLE = "status = 'finished' AND id NOT IN (SELECT run_id FROM restoring)";
 

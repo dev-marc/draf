@@ -1,0 +1,30 @@
+# Plan: Another type of activity, "Other"
+
+## Affected parts
+
+| Part | Change |
+|---|---|
+| `src/app/src/core/activityType.ts`, `activityIcons.ts` | The type `other` with the rules of cycling, the word "Activity", and the icon of the mockups |
+| `src/app/src/data/sqlRunStore.ts` | Number 8 for the last chosen type. No new schema version: `runs.type` is text |
+| `src/app/src/locales/` | "Other" and "Overig" |
+| `src/store/`, `src/store-images/`, `src/site/`, `README.md`, `.docs/designs/` | Eight types, and the release notes |
+
+## Steps
+
+1. Type, icon and texts, with tests.
+2. Store, website and documentation.
+3. Draw the store images and the website, and compare the choice of type with the mockup.
+
+## Risks
+
+- **The word "Activity" and the value `other`** can never change after the release.
+- **Older versions** read the type as road running. That is existing behaviour, covered by a test with an unknown type.
+- **Other branches for 1.4.1** change statistics, the shared image and the store texts. Whichever is merged second is adapted to the other.
+
+## Check
+
+`reviewer` and `tester`: this is a new feature, and it adds a value to stored activities and to the limits of GPS recording.
+
+## Result
+
+To be added after the check.

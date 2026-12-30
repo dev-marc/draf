@@ -176,7 +176,7 @@ it('is in Dutch too', async () => {
 it('has a block for each type in the month, the longest distance first, and no total', async () => {
   const at = Date.UTC(2026, 11, 2, 8);
   const app = await start(phoneWith([
-    [at, 10, 50], [at + 1, 30, 75, 'cycling'], [at + 2, 2, 14], [at + 3, 6, 72, 'walking'], [Date.UTC(2026, 10, 2, 8), 8, 60, 'mountainbiking'],
+    [at, 10, 50], [at + 1, 30, 75, 'cycling'], [at + 2, 2, 14], [at + 3, 6, 72, 'walking'], [Date.UTC(2026, 10, 2, 8), 8, 60, 'mountainbiking'], [Date.UTC(2026, 10, 3, 8), 4, 20, 'other'],
   ]));
   await app.openMonths();
   const names = Object.values(en.type);
@@ -190,5 +190,5 @@ it('has a block for each type in the month, the longest distance first, and no t
   ]);
   expect([app.count('4 activities'), app.rows().length]).toEqual([1, 4]);
   await app.tap(text.previous);
-  expect(blocks()).toEqual([['Mountainbiking', '1 activity']]);
+  expect(blocks()).toEqual([['Mountainbiking', '1 activity'], ['Other', '1 activity']]);
 });
