@@ -1,10 +1,10 @@
 # Intent: Clearer details on the activity page, in version 1.4.1
 
 - **ID:** intent-039
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2026-12-30
-- **Approved by:** -
-- **Approval date:** -
+- **Approved by:** the owner
+- **Approval date:** 2026-12-30
 - **Relevant ADRs:** [ADR 016](../../adr/adr-016-one-branch-per-version.md). No new ADR.
 - **Mockups:** [app](designs/app.html)
 

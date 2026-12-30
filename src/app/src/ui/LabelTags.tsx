@@ -4,16 +4,16 @@ import { useLabelName } from './labels';
 import { Body } from './Text';
 import { colors, space } from './tokens';
 
-type Props = { labels: readonly string[]; /** Inside a button that already reads them out. */ inButton?: boolean };
+type Props = { labels: readonly string[]; /** Inside something that already reads them out. */ isReadOut?: boolean };
 
 /** The labels of an activity. Nothing without labels. */
-export function LabelTags({ labels, inButton = false }: Props) {
+export function LabelTags({ labels, isReadOut = false }: Props) {
   const { t } = useTranslation();
   const nameOf = useLabelName();
   if (labels.length === 0) return null;
   const names = labels.map(nameOf);
   return (
-    <View style={styles.tags} accessible={!inButton} accessibilityLabel={inButton ? undefined : t('labels.of', { labels: names.join(', ') })}>
+    <View style={styles.tags} accessible={!isReadOut} accessibilityLabel={isReadOut ? undefined : t('labels.of', { labels: names.join(', ') })}>
       {names.map((name) => <Body key={name} style={styles.tag}>{name}</Body>)}
     </View>
   );
