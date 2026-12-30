@@ -809,6 +809,10 @@ describe('the image', () => {
         .toEqual([['Map', true], ['Poster', false], ['Race number', false], ['Echo', false]]);
       await app.tap(words.closeStyles);
       expect([app.has(label('map')), options(app).length, app.sees(words.title)]).toEqual([true, 0, true]);
+      // The back button of Android.
+      await app.tap(label('map'));
+      await app.fireEvent(app.screen.getByRole('radio', { name: styles.echo }), 'requestClose');
+      expect([app.has(label('map')), options(app).length, app.sees(words.title)]).toEqual([true, 0, true]);
     });
 
     it('makes the image again, and the old one cannot be shared from that moment', async () => {
@@ -914,6 +918,7 @@ describe('the image', () => {
       const app = await inStyle(style, phone);
       await app.layout();
       const count = (word: string) => app.drawn().texts.filter((of) => of === word).length;
+      expect(app.drawn().styles.find(([word]) => word === 'Windy')?.[2]).toBe(38);
       expect(Object.values(WORDS).flat().map(count)).toEqual(Object.values(WORDS).flat().map(() => 1));
       for (const part of Object.keys(WORDS) as (keyof typeof WORDS)[]) {
         await app.change(text.parts[part]);

@@ -7,23 +7,38 @@ export const IMAGE = { width: 1080, height: 1350 } as const;
 /** At the left and right of texts and figures. */
 export const SIDE = 60;
 
-/** About the width of a text in Archivo, as a part of the font size. SVG cannot measure it, so this is on the safe side. */
-export function textWidth(text: string): number {
+/** The widths of the characters from the space to `~` in Archivo, from the font files, in hundredths of the font size and rounded up. */
+const REGULAR = [
+  21, 28, 38, 59, 51, 95, 70, 21, 36, 36, 41, 63, 28, 34, 28, 30, 58, 53, 57, 58, 56, 58, 58, 56, 58, 58, 30, 30, 63, 63, 63, 58,
+  101, 69, 70, 73, 74, 68, 62, 80, 74, 27, 56, 67, 54, 85, 74, 79, 67, 79, 73, 68, 61, 74, 65, 93, 68, 66, 64, 30, 30, 30, 63, 49,
+  19, 55, 57, 52, 57, 55, 29, 56, 57, 23, 23, 52, 23, 86, 57, 57, 57, 57, 34, 51, 30, 57, 51, 73, 52, 51, 50, 36, 25, 36, 63,
+];
+const EXTRA_BOLD = [
+  19, 32, 48, 63, 58, 99, 82, 27, 38, 38, 41, 65, 32, 34, 32, 31, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 34, 34, 65, 65, 65, 62,
+  101, 75, 75, 76, 76, 70, 65, 82, 79, 33, 63, 77, 63, 92, 79, 81, 70, 81, 75, 70, 68, 79, 73, 98, 74, 74, 69, 37, 31, 37, 65, 54,
+  26, 62, 64, 62, 64, 62, 36, 64, 63, 29, 29, 61, 29, 94, 63, 64, 64, 64, 41, 58, 39, 63, 58, 86, 62, 58, 54, 40, 27, 40, 65,
+];
+
+function archivoWidth(text: string, widths: readonly number[]): number {
   let width = 0;
-  for (const char of text) {
-    if (char === ' ') width += 0.22;
-    else if (/[.,:;'!|ijlI]/.test(char)) width += 0.34;
-    else if (/[frt]/.test(char)) width += 0.42;
-    else if (/[a-z0-9]/.test(char)) width += /[mw]/.test(char) ? 0.95 : 0.64;
-    else if (/[A-Z]/.test(char)) width += /[MW]/.test(char) ? 1 : /[GOQ]/.test(char) ? 0.82 : 0.79;
-    else if (/[@%Æ]/.test(char)) width += 1.1;
-    // Accents, other alphabets and emoji.
-    else width += char.codePointAt(0)! < 0x250 ? 0.76 : 1.3;
+  // An accent has no width of its own.
+  for (const char of text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) {
+    const code = char.codePointAt(0)!;
+    if (code >= 32 && code < 127) width += widths[code - 32]!;
+    else if (/[‘’“”–]/.test(char)) width += 66;
+    // Other letters, other alphabets and emoji, on the safe side.
+    else width += code < 0x250 && !/[ŒǄǅǇǊ]/.test(char) ? 101 : char === '…' || char === '—' ? 101 : 145;
   }
-  return width;
+  return width / 100;
 }
 
-/** About the width of a text in Anton, in capitals, in the same way. */
+/** The width of a text in the bold Archivo, as a part of the font size. SVG cannot measure it. */
+export const textWidth = (text: string): number => archivoWidth(text, EXTRA_BOLD);
+
+/** The width of a text in the normal Archivo, that of the description. */
+export const readingWidth = (text: string): number => archivoWidth(text, REGULAR);
+
+/** About the width of a text in Anton, in capitals, on the safe side. */
 export function displayWidth(text: string): number {
   let width = 0;
   for (const char of text.toUpperCase()) {
@@ -31,7 +46,7 @@ export function displayWidth(text: string): number {
     else if (char === '1') width += 0.33;
     else if (/[0-9]/.test(char)) width += 0.49;
     else if (/[MWÆŒĲ…]/.test(char)) width += 0.76;
-    else if (/[@%]/.test(char)) width += 1.1;
+    else if (/[@%©®«»¼½¾]/.test(char)) width += 1.1;
     else width += char.codePointAt(0)! < 0x250 || /[–’]/.test(char) ? 0.52 : 1.3;
   }
   return width;
@@ -48,10 +63,10 @@ export function fitText(text: string, size: number, space: number, widthOf = tex
 /** Divides a text over lines, without its line breaks. The last line ends with dots when there is more. */
 export function wrapText(text: string, size: number, space: number, maxLines: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
-  const fits = (line: string): boolean => textWidth(line) * size <= space;
+  const fits = (line: string): boolean => readingWidth(line) * size <= space;
   const lines: string[] = [];
   while (words.length > 0) {
-    if (lines.length === maxLines - 1) return [...lines, fitText(words.join(' '), size, space)];
+    if (lines.length === maxLines - 1) return [...lines, fitText(words.join(' '), size, space, readingWidth)];
     let line = words.shift()!;
     while (words.length > 0 && fits(`${line} ${words[0]}`)) line += ` ${words.shift()}`;
     if (!fits(line)) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../src/core/analysis/route';
-import { backgroundSize, displayWidth, fitText, placeRoute as place, textWidth, thinLine, wrapText, type Box } from '../../src/core/shareImage';
+import { backgroundSize, displayWidth, fitText, placeRoute as place, readingWidth, textWidth, thinLine, wrapText, type Box } from '../../src/core/shareImage';
 
 const BOX = { width: 1080, height: 700 };
 
@@ -79,6 +79,16 @@ it('measures a name in capitals, because that is how it is drawn', () => {
   expect([short.endsWith('…'), displayWidth(short) * 44 <= 800, short.length > 15]).toEqual([true, true, true]);
 });
 
+it('knows the widths of the letters, so that no line ends too early and none runs over the edge', () => {
+  // Measured with the font file: 809 pixels.
+  const line = 'Heerlijk rustig gelopen met Sam. De laatste twee';
+  expect([readingWidth(line) * 38 >= 805, readingWidth(line) * 38 < 835]).toEqual([true, true]);
+  // The bold letters are wider, an accent changes nothing, and wide letters count as wide.
+  expect(textWidth(line)).toBeGreaterThan(readingWidth(line));
+  expect(readingWidth('één café')).toBe(readingWidth('een cafe'));
+  for (const width of [readingWidth, textWidth]) expect([width('Œ') >= 1.23, width('…') >= 0.99, width('🏃') >= 1.3]).toEqual([true, true, true]);
+});
+
 describe('the lines of the description', () => {
   const [SPACE, SIZE, MAX_LINES] = [960, 38, 4];
   const wrap = (text: string) => wrapText(text, SIZE, SPACE, MAX_LINES);
@@ -92,7 +102,7 @@ describe('the lines of the description', () => {
     const long = Array.from({ length: 100 }, (_, i) => `word${i}`).join(' ');
     const lines = wrap(long);
     expect(lines).toHaveLength(4);
-    expect(lines.every((line) => textWidth(line) * SIZE <= SPACE)).toBe(true);
+    expect(lines.every((line) => readingWidth(line) * SIZE <= SPACE)).toBe(true);
     expect(lines.join(' ')).toMatch(/…$/);
     expect(long.startsWith(lines.join(' ').slice(0, -1).trim())).toBe(true);
   });
@@ -102,7 +112,7 @@ describe('the lines of the description', () => {
       const lines = wrap(word);
       expect(lines.length).toBeGreaterThan(1);
       expect(lines.join('')).toBe(word);
-      expect(lines.every((line) => textWidth(line) * SIZE <= SPACE && line.isWellFormed())).toBe(true);
+      expect(lines.every((line) => readingWidth(line) * SIZE <= SPACE && line.isWellFormed())).toBe(true);
     }
   });
 });

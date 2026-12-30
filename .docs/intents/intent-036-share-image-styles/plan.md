@@ -30,7 +30,7 @@
 
 - When the space for the number, route and figures of Race number runs out, the number becomes smaller first.
 - With more than two small figures, Race number shows them in two columns, as in the mockup with everything on.
-- The estimated widths of letters were too wide, so lines ended too early. They now follow the widths in the font files, still on the safe side.
+- The estimated widths of letters were too wide, so lines ended too early. They now come from the font files.
 - The list opens above the row when there is no room below it.
 
 ## Verification
