@@ -26,3 +26,11 @@ The store images do not show this view, so they do not change.
 ## Check
 
 `reviewer`: a small change of one screen. What is stored, and how, does not change.
+
+## Result
+
+- `reviewer` approves, without a fix attempt.
+- Passed: 648 unit and 477 interface tests of the app, and 100 of the scripts.
+- Calculated with Yoga: the buttons stand side by side at normal text size, and below each other with large text.
+- Known limit: with very large text, the message that saving failed and an open keyboard, the buttons can be behind the keyboard until it closes.
+- Not tested on a phone. The steps are in the pull request.

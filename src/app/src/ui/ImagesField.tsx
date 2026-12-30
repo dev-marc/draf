@@ -36,7 +36,7 @@ export function useImages(before: readonly string[]): EditedImages {
   const [images, setImages] = useState<string[]>([...before]);
   const [isAdding, setIsAdding] = useState(false);
   const [problem, setProblem] = useState<AddedImages['problem']>(null);
-  /** Files that nothing refers to unless the runner saves. Null after the window closed. */
+  /** Files that nothing refers to unless the runner saves. Null after the view closed. */
   const drafts = useRef<Set<string> | null>(new Set());
 
   useEffect(() => {
@@ -52,7 +52,7 @@ export function useImages(before: readonly string[]): EditedImages {
     setProblem(null);
     const added = await pickImages(MAX_IMAGES - images.length, () => setIsAdding(true));
     if (!added) return;
-    // Android can close the window while the picker is open.
+    // Android can close the view while the picker is open.
     if (!drafts.current) return deleteImages(added.names);
     for (const name of added.names) drafts.current.add(name);
     setImages((now) => [...now, ...added.names].slice(0, MAX_IMAGES));
