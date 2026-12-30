@@ -215,6 +215,21 @@ it('uploads an activity again right after its type was changed', async () => {
   expect(cloud.methods().slice(before)).toEqual(['remove', 'add']);
 });
 
+it('uploads an activity again right after its end was trimmed, and says so before', async () => {
+  const app = await start(phoneWith(1));
+  await app.setUp();
+  while (!app.screen.queryAllByRole('button', { name: ACTIVITY }).length) await app.back();
+  const before = cloud.methods().length;
+  await app.openActivity();
+  await app.fromMenu(en.trim.title);
+  await app.tap(en.trim.earlier);
+  await app.tap(en.trim.action);
+  expect(app.sees(en.trim.cloud)).toBe(true);
+  await app.fireEvent.press(app.screen.getAllByRole('button', { name: en.trim.action }).at(-1)!);
+  await app.wait(100);
+  expect(cloud.methods().slice(before)).toEqual(['remove', 'add']);
+});
+
 it('is not confused when the answer to an upload got lost', async () => {
   const app = await start(phoneWith(2));
   cloud.before = (method) => { if (method === 'add') cloud.mode = 'answerLost'; };

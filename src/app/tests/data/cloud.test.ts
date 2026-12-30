@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { RunEdit } from '../../src/core/types';
 import { editActivity, openActivity } from '../../src/core/activity';
+import { planTrim, timelineOf, trimActivity } from '../../src/core/trimEnd';
 import { serializeRun } from '../../src/core/backup';
 import { createCloudBackup } from '../../src/core/cloud/cloudBackup';
 import { deriveKeys, fileNameOf } from '../../src/core/cloud/keys';
@@ -284,6 +285,41 @@ const edit = ({ store }: Pick<typeof a, 'store'>, change: Partial<RunEdit>, id =
   const { type, name, description, labels, gear } = activity.run;
   editActivity(store, activity, { type, name, description, labels, gear, ...change }, clock);
 };
+
+describe('a trimmed end', () => {
+  const trim = (ms: number) => {
+    const data = a.store.loadRun('run-1')!;
+    trimActivity(a.store, openActivity(a.store, 'run-1')!, planTrim(data, timelineOf(data), ms), clock);
+  };
+  const online1 = async () => {
+    const b = phone();
+    await restore(b);
+    return b.store.loadRun('run-1')!.segments;
+  };
+
+  it('replaces the run online, also when it happened without internet', async () => {
+    await a.setUp();
+    online.mode = 'offline';
+    trim(2000);
+    await a.sync();
+    online.mode = 'ok';
+    await a.sync();
+    expect([a.cloud.status().waiting, await online1()]).toEqual([0, a.store.loadRun('run-1')!.segments]);
+  });
+
+  it.each(['remove', 'add'] as const)('is there in the end when it happens during "%s"', async (moment) => {
+    await a.setUp();
+    edit(a, { name: 'Other' });
+    online.before = (method) => {
+      if (method !== moment) return;
+      online.before = null;
+      trim(2000);
+    };
+    await a.sync();
+    await a.sync();
+    expect([a.cloud.status().waiting, await online1()]).toEqual([0, a.store.loadRun('run-1')!.segments]);
+  });
+});
 
 describe('a changed name', () => {
   const nameOnline = async (id = 'run-1') => {

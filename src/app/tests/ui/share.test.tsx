@@ -802,7 +802,7 @@ describe('the image', () => {
       await app.open();
       return app;
     };
-    const ALL = ['map', 'poster', 'raceNumber', 'echo'] as const;
+    const ALL = ['map', 'poster', 'echo'] as const;
     /** The line of the route and those of the rings: the only paths of straight lines with many points. */
     const routes = (app: App) => app.drawn().paths.filter((d) => /^[ML\d\s.,-]+$/.test(d)).map((d) => d.match(/-?[\d.]+/g)!.map(Number)).filter((numbers) => numbers.length > 40)
       .map((numbers) => ({ count: numbers.length / 2, ys: numbers.filter((_, i) => i % 2 === 1) }));
@@ -813,7 +813,7 @@ describe('the image', () => {
       expect([app.has(label('map')), options(app).length]).toEqual([true, 0]);
       await app.tap(label('map'));
       expect(options(app).map(({ props }) => [props.accessibilityLabel, props.accessibilityState.checked]))
-        .toEqual([['Map', true], ['Poster', false], ['Race number', false], ['Echo', false]]);
+        .toEqual([['Map', true], ['Poster', false], ['Echo', false]]);
       const isExpanded = () => app.screen.getByRole('button', { name: label('map'), includeHiddenElements: true }).props.accessibilityState.expanded;
       expect(isExpanded()).toBe(true);
       await app.tap(words.closeStyles);
@@ -844,13 +844,13 @@ describe('the image', () => {
       const phone = phoneWith(3000, false);
       const app = await making(phone);
       await app.open();
-      await pick(app, 'map', 'raceNumber');
+      await pick(app, 'map', 'echo');
       await app.back();
       await app.tap(text.open);
-      expect(app.has(label('raceNumber'))).toBe(true);
+      expect(app.has(label('echo'))).toBe(true);
       const again = await making(phone);
       await again.open();
-      expect(again.has(label('raceNumber'))).toBe(true);
+      expect(again.has(label('echo'))).toBe(true);
     });
 
     it('can still be chosen when it cannot be stored', async () => {
@@ -862,7 +862,7 @@ describe('the image', () => {
       expect([app.has(label('echo')), app.isOld()]).toEqual([true, false]);
     });
 
-    it('asks for no map in Poster and Echo, and brings back the choice for the map in the others', async () => {
+    it('asks for no map in Poster and Echo, and brings back the choice for the map in Map', async () => {
       const app = await inStyle('poster', phoneWith());
       const mapSwitch = () => app.screen.queryByRole('switch', { name: text.parts.map })?.props.accessibilityState.checked ?? null;
       await app.layout();
@@ -871,23 +871,25 @@ describe('the image', () => {
       await app.layout();
       expect([app.isOld(), app.pictures().length, mapSwitch()]).toEqual([false, 0, null]);
       expect(app.drawn().texts).not.toContain(en.route.attribution);
-      await pick(app, 'echo', 'raceNumber');
+      await pick(app, 'echo', 'map');
       expect([app.pictures().length, mapSwitch()]).toEqual([1, true]);
       await app.mapArrives();
       expect([app.isOld(), app.drawn().texts.includes(en.route.attribution)]).toEqual([false, true]);
       await app.change(text.parts.map);
-      await pick(app, 'raceNumber', 'poster');
+      await pick(app, 'map', 'poster');
       await pick(app, 'poster', 'map');
       expect([app.pictures().length, mapSwitch()]).toEqual([1, false]);
     });
 
-    it('asks for a map of its own size, so not that of another style', async () => {
+    it('asks for another map when the space for it becomes smaller', async () => {
       const app = await making();
       await app.open();
       await app.mapArrives();
-      await pick(app, 'map', 'raceNumber');
-      const [wide, small] = app.pictures();
-      expect([app.pictures().length, small!.width < wide!.width / 2, small!.zoom < wide!.zoom]).toEqual([2, true, true]);
+      // A second row of figures.
+      await app.change(text.parts.elevation);
+      await app.settle();
+      const [large, small] = app.pictures();
+      expect([app.pictures().length, small!.height < large!.height, small!.zoom < large!.zoom]).toEqual([2, true, true]);
     });
 
     it('can become one without a map after the map failed', async () => {
@@ -914,7 +916,7 @@ describe('the image', () => {
       expect(Math.max(...routes(app).map(({ count }) => count))).toBe(1001);
     });
 
-    it.each([['map', 'ff0b0b0c', 2], ['poster', 'ffc8ff00', 2], ['raceNumber', 'ffc8ff00', 0], ['echo', 'ffc8ff00', 2]] as const)(
+    it.each([['map', 'ff0b0b0c', 2], ['poster', 'ffc8ff00', 2], ['echo', 'ffc8ff00', 2]] as const)(
       '%s has a route that can be seen, and covers what sticks out of its space', async (style, color, covers) => {
         const app = await inStyle(style);
         await app.layout();
@@ -922,11 +924,11 @@ describe('the image', () => {
       },
     );
 
-    it('has Dutch names, and makes a long name of a figure smaller in a narrow column', async () => {
+    it('has Dutch names, also for the figures', async () => {
       const phone = phoneWith(3000, false);
       const store = createSqlRunStore(phone.db);
       store.setLanguage('nl');
-      store.setImageStyle('raceNumber');
+      store.setImageStyle('poster');
       for (const part of ['elevation', 'total'] as const) store.setSharesPart(part, true);
       const app = await making(phone);
       await app.fireEvent.press(app.screen.getAllByRole('button', { name: / december 2026/ })[0]!);
@@ -934,10 +936,10 @@ describe('the image', () => {
       await app.tap(nl.share.open);
       await app.settle();
       await app.layout();
-      const sizeOf = (word: string) => app.drawn().styles.find(([of]) => of === word)![2];
-      expect([sizeOf('BEWEEGTIJD'), sizeOf('GEMIDDELD TEMPO') < 24, sizeOf('GEMIDDELD TEMPO') > 18]).toEqual([24, true, true]);
-      await app.tap('Stijl: Startnummer');
-      expect(app.screen.getAllByRole('radio').map(({ props }) => props.accessibilityLabel)).toEqual(expect.arrayContaining(['Kaart', 'Poster', 'Startnummer', 'Echo']));
+      expect(app.drawn().texts).toEqual(expect.arrayContaining(['BEWEEGTIJD', 'GEMIDDELD TEMPO']));
+      await app.tap('Stijl: Poster');
+      // After the styles come the distances of the hidden start and finish.
+      expect(app.screen.getAllByRole('radio').map(({ props }) => props.accessibilityLabel).slice(0, 4)).toEqual(['Kaart', 'Poster', 'Echo', '200 meter']);
     });
 
     const WORDS = {
@@ -968,8 +970,8 @@ describe('the image', () => {
       }
     });
 
-    it.each(['poster', 'raceNumber'] as const)('%s has the first figure that is on in large letters', async (style) => {
-      const app = await inStyle(style);
+    it('Poster has the first figure that is on in large letters', async () => {
+      const app = await inStyle('poster');
       await app.layout();
       const sizeOf = (word: string) => app.drawn().styles.find(([of]) => of === word)?.[2] ?? 0;
       expect([sizeOf('3.00') > 200, sizeOf('16:40') < 100, app.drawn().texts.includes('DISTANCE')]).toEqual([true, true, false]);
@@ -991,7 +993,7 @@ describe('the image', () => {
       const row = { x: 16, y: 300, width: 328, height: 56 };
       expect(placeList(row, 640, 1)).toEqual({ left: 16, width: 328, top: 356 });
       expect(placeList({ ...row, y: 500 }, 640, 1)).toEqual({ left: 16, width: 328, bottom: 140 });
-      expect(placeList(row, 640, 1.5)).toEqual({ left: 16, width: 328, bottom: 340 });
+      expect(placeList(row, 640, 2)).toEqual({ left: 16, width: 328, bottom: 340 });
       // No room at all: the end of the list is then nearer than its beginning.
       expect(placeList({ ...row, y: 100 }, 200, 1)).toEqual({ left: 16, width: 328, top: 156 });
     });

@@ -133,7 +133,7 @@ Decisions are in [intent-022](../intents/intent-022-version-1-1/intent.md) and [
 - **Risks (since 1.3.8):** setting up and restoring first show the risks, with a box that has to be ticked. Not for a backup that is on or locked. Nothing about the tick is stored. See [intent-032](../intents/intent-032-risks-of-the-cloud-backup/intent.md).
 - **Code:** the rules are in `src/core/cloud/`, and `src/platform/cloud.ts` has the encryption and the requests.
 - **Keys:** the backup password has 125 random bits. HMAC-SHA256 with a fixed label derives from it the id of the backup, the access key, the encryption key and the key for file names. Only the id, the access key and the names reach the server.
-- **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes: after a run gets another name, type, description, labels or gear (`renamed`), or its gear changes, its file is deleted and uploaded again.
+- **Files:** each run is one file, encrypted with AES-256-GCM. The name of the file is part of what is checked, so the server cannot swap files. The key and the names differ for every password. A file never changes: after a run gets another name, type, description, labels or gear (`renamed`), is trimmed, or its gear changes, its file is deleted and uploaded again.
 - **When:** right after stopping, when the app opens and with **Try now**. Never during a recording. Opening the app makes contact at most once a day.
 - **Schema version 5** adds `cloud_backups` and `cloud_files`. The roles of a backup are current, next (a new password, until everything is uploaded) and retired (must still be closed on the server). A deleted run stays in `cloud_files` as `removing` until the server has deleted it.
 - **New password:** the old backup stays in use until all runs are in the new one.
@@ -146,15 +146,25 @@ Decisions are in [intent-015](../intents/intent-015-delete-activity/intent.md).
 - **Delete:** from the menu of the activity page, after a confirmation. One transaction removes the run, its segments and its fixes. Nothing records that it was deleted, so restoring an export that contains it brings it back.
 - **Confirmation:** its text depends on `runs.backed_up`. That says that the run was once in a confirmed export, not that the file still exists.
 
+### Trimming the end (since 1.4.2)
+
+Decisions are in [intent-044](../intents/intent-044-trim-end/intent.md) and [ADR 021](../adr/adr-021-runner-can-trim-the-end.md).
+
+- **Trim:** from the menu of the activity page, after a confirmation. `trimRun` deletes the later fixes and segments, and stores the new end and figures, in one transaction. Nothing is kept, so it cannot be undone. A run without an analysis, or with fewer than two usable points, cannot be trimmed.
+- **Place:** `src/core/trimEnd.ts` counts in recorded time, without pauses. A pause is therefore one place on the slider, and an end there is the end of the segment before it.
+- **Two clocks:** the end of a segment is by the phone clock and a fix by GPS. The difference is not stored. When fixes lie outside their segment, the clocks differed, and the first fix is taken as the start of the segment. Limit: a phone clock that is behind by less than the time without GPS at the end is not noticed. Points up to that difference before the chosen end are then deleted too; the route on the screen shows it. When a clock that is behind is noticed and the first fix came late, points up to that delay after the chosen end stay.
+- **Figures:** while the finger moves, they come from the analysis of the whole run. When it is gone, what stays is analysed again, and exactly those figures are stored.
+- **Backups:** the run counts as not in an export (`backed_up = 0`), and its cloud file is replaced as after editing.
+
 ### An image of a run (since 1.1.0)
 
 - **Layout:** `src/ui/ShareImage.tsx`, an SVG of 1080 × 1350 (1080 × 1920 before 1.2.0). It has only what the runner chose. From the top: the icon of the type with the name in green, the date and time below it, one line with the gear and then the labels (on at most two rows), the description in at most four lines, and the figures. The share menu opens only with the button. `react-native-svg` turns it into a PNG on the phone.
-- **Styles (since 1.4.1, [intent-036](../intents/intent-036-share-image-styles/intent.md)):** Map (the default), Poster, Race number and Echo, in `src/core/imageStyle.ts`. The app remembers the last one (`image_style`). `src/core/imageLayout.ts` calculates where everything goes, for every style and every choice, without drawing. What is off leaves no gap: the route and the large figure get the space.
-- **Photo (since 1.4.1, [intent-041](../intents/intent-041-images/intent.md)):** a fifth style, only for a run with images. It has the layout of Map, with an image of the runner in the place of the map. `src/core/images.ts` calculates the crop, and `src/ui/PhotoCrop.tsx` lets the runner drag it over the preview.
-- **Large figure:** Poster and Race number show the first figure that is on very large, and not again between the small ones.
+- **Styles (since 1.4.1, [intent-036](../intents/intent-036-share-image-styles/intent.md)):** Map (the default), Poster and Echo, in `src/core/imageStyle.ts`. The app remembers the last one (`image_style`). Race number was there only in 1.4.1 ([intent-043](../intents/intent-043-remove-race-number/intent.md)); who had chosen it gets Map. `src/core/imageLayout.ts` calculates where everything goes, for every style and every choice, without drawing. What is off leaves no gap: the route and the large figure get the space.
+- **Photo (since 1.4.1, [intent-041](../intents/intent-041-images/intent.md)):** a fourth style, only for a run with images. It has the layout of Map, with an image of the runner in the place of the map. `src/core/images.ts` calculates the crop, and `src/ui/PhotoCrop.tsx` lets the runner drag it over the preview.
+- **Large figure:** Poster shows the first figure that is on very large, and not again between the small ones.
 - **Widths:** SVG cannot measure text. `textWidth` (bold Archivo) and `readingWidth` (normal Archivo) add the widths of the letters in the font files, and `displayWidth` (Anton) estimates it. Characters that are not in the lists get a wide estimate.
 - **Echo:** eleven rings around the visible part of the route, each drawn as a wide line with a narrower black one over it. They use fewer points (`thinLine`), because every line is drawn 22 times more.
-- **Without the map:** the shape of the route, in the style Map on light green. Nothing is asked from OpenStreetMap. Poster and Echo never have a map. The switch is then not there, and its choice comes back with another style.
+- **Without the map:** the shape of the route, in the style Map on light green. Nothing is asked from OpenStreetMap. Poster and Echo never have a map. The switch is then not there, and its choice comes back with Map.
 - **Map:** `src/core/shareImage.ts` chooses the middle and the zoom from the visible part only, so the map does not give away the hidden parts. MapLibre makes a picture of the map alone, and the app draws the route on it.
 - **Failure:** MapLibre does not report that a picture failed. The app watches the log for tiles that fail, and stops after 30 seconds. There is no image with an incomplete map.
 - **Follows the choices (since 1.3.8):** `ImageScreen.tsx` makes the image when it opens and 0.4 seconds after the last change. Each image belongs to one plan, and only the image of the plan on the screen can be shared. The picture of the map is kept while the view is open, and asked again only if another part is needed.
@@ -176,7 +186,7 @@ Decisions are in [ADR 012](../adr/adr-012-runner-chooses-what-is-shared.md), [AD
 Decisions are in [intent-009](../intents/intent-009-typescript-analysis/intent.md).
 
 - **Shared analysis:** `src/core/analysis/` is also used by the test dashboard. It uses no packages, and works on the same rounded points as the GPX export (`src/core/runAnalysis.ts`).
-- **Distance:** the live distance of section 4 is shown while recording. After stopping, the analysed distance replaces it in `runs.distance_m`. The recorded fixes never change. If the analysis fails, the live distance stays.
+- **Distance:** the live distance of section 4 is shown while recording. After stopping, the analysed distance replaces it in `runs.distance_m`. The analysis never changes the recorded fixes; only the runner can delete the end of them (see Trimming the end). If the analysis fails, the live distance stays.
 - **When:** the start screen analyses runs one at a time while it is shown, never during a recording. A run is marked first, so that a run on which the app crashes is not tried again at every start (see the three attempts under Time and pace). Opening an activity also analyses it.
 - **Schema version 3** adds `runs.analyzed`. A restored run is analysed again. The setting `always_show_map` is not in an export.
 - **Activity page:** opens from the list, only in the idle mode. Since 1.4.1 its details are in tiles (`Tile.tsx`): the date, start time and description below the name, and the gear and labels below the map, or below the figures without one. Time leaves out pauses, as in the list; pace is that time divided by the distance.

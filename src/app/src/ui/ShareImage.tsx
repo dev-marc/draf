@@ -1,16 +1,16 @@
 import type { Ref } from 'react';
-import Svg, { Circle, G, Path, Rect, Text } from 'react-native-svg';
+import Svg, { G, Path, Rect, Text } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import { paceSPerKm, type Analysis } from '../core/analysis/analyze';
 import { ACTIVITY_ICONS } from '../core/activityIcons';
 import { GEAR_ICONS } from '../core/gearIcons';
 import {
-  BORDER, DESCRIPTION_SIZE, FIRST_LINE, FOOTER, GEAR_ICON, GEAR_NAME_LEFT, GEAR_SIZE, LABEL_SIZE, LINE_HEIGHT, NAME_SIZE, nameSpace, PAPER, placeBig,
-  TAG_HEIGHT, TYPE_ICON, WHEN_SIZE, type ImageFigure, type ImageLayout, type ImageTags, type PlacedFigure,
+  DESCRIPTION_SIZE, FIRST_LINE, FOOTER, GEAR_ICON, GEAR_NAME_LEFT, GEAR_SIZE, LABEL_SIZE, LINE_HEIGHT, NAME_SIZE, placeBig, TAG_HEIGHT,
+  TYPE_ICON, WHEN_SIZE, type ImageFigure, type ImageLayout, type ImageTags, type PlacedFigure,
 } from '../core/imageLayout';
 import { isFramed, type ImageStyle } from '../core/imageStyle';
 import { nameOf } from '../core/runName';
-import { displayWidth, fitText, IMAGE, SIDE, textWidth, type ImageRoute as Route } from '../core/shareImage';
+import { displayWidth, fitText, IMAGE, SIDE, type ImageRoute as Route } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
 import { DASH, formatDate, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
@@ -39,10 +39,10 @@ const Drawing = ({ d, x, y, size }: { d: string; x: number; y: number; size: num
   </G>
 );
 
-type HeaderProps = { style: ImageStyle; run: RunSummary; choices: ShareChoices; header: ImageLayout['header'] };
+type HeaderProps = { run: RunSummary; choices: ShareChoices; header: ImageLayout['header'] };
 
 /** The icon is always there. What is off is not in the texts either. */
-function Header({ style, run, choices, header: { icon, textLeft, name, when: whenY } }: HeaderProps) {
+function Header({ run, choices, header: { icon, textLeft, name, when: whenY } }: HeaderProps) {
   const { i18n } = useTranslation();
   const { startedAt, utcOffsetMin } = run;
   const when = [
@@ -54,7 +54,7 @@ function Header({ style, run, choices, header: { icon, textLeft, name, when: whe
       <Drawing d={ACTIVITY_ICONS[run.type]} x={icon.x} y={icon.y} size={TYPE_ICON} />
       {choices.name && (
         <Display x={textLeft + 4} y={name} size={NAME_SIZE} color={colors.limeText}>
-          {fitText(nameOf(run).toUpperCase(), NAME_SIZE, nameSpace(style, textLeft + 4), displayWidth)}
+          {fitText(nameOf(run).toUpperCase(), NAME_SIZE, RIGHT - (textLeft + 4), displayWidth)}
         </Display>
       )}
       {when !== '' && <Text x={textLeft} y={whenY} fontFamily={fonts.sans} fontSize={WHEN_SIZE} fill={colors.ink}>{when}</Text>}
@@ -115,67 +115,33 @@ function useFigure(run: RunSummary, analysis: Analysis): (figure: ImageFigure) =
   };
 }
 
-function Figure({ at: { x, y, size, width }, of: { label, value, unit }, color }: { at: PlacedFigure; of: Value; color: string }) {
-  const name = label.toUpperCase();
-  // A long name of a figure is a little smaller in a narrow column.
-  const labelSize = Math.min(24, Math.floor((width - 12) / (textWidth(name) + 0.04 * name.length)));
+function Figure({ at: { x, y, size }, of: { label, value, unit } }: { at: PlacedFigure; of: Value }) {
   return (
     <G>
-      <Text x={x} y={y - size - 8} fontFamily={fonts.sans} fontWeight="800" fontSize={labelSize} letterSpacing={0.9} fill={color}>{name}</Text>
-      <Display x={x} y={y} size={size} color={color}>{value}</Display>
-      {unit !== undefined && <Display x={x + displayWidth(value) * size + 10} y={y} size={28} color={color}>{unit}</Display>}
+      <Text x={x} y={y - size - 8} fontFamily={fonts.sans} fontWeight="800" fontSize={24} letterSpacing={0.9} fill={colors.ink}>{label.toUpperCase()}</Text>
+      <Display x={x} y={y} size={size}>{value}</Display>
+      {unit !== undefined && <Display x={x + displayWidth(value) * size + 10} y={y} size={28}>{unit}</Display>}
     </G>
   );
 }
 
-function BigFigure({ big, of: { value, unit }, isPaper }: { big: NonNullable<ImageLayout['big']>; of: Value; isPaper: boolean }) {
+function BigFigure({ big, of: { value, unit } }: { big: NonNullable<ImageLayout['big']>; of: Value }) {
   const { x, y, size, unitX, unitSize } = placeBig(value, unit, big);
   return (
     <>
-      <Display x={x} y={y} size={size} color={isPaper ? imageColors.onPaper : imageColors.poster}>{value}</Display>
-      {unit !== undefined && (
-        <Display x={unitX} y={y} size={unitSize} color={isPaper ? imageColors.onPaper : imageColors.posterUnit}>{unit}</Display>
-      )}
+      <Display x={x} y={y} size={size} color={imageColors.poster}>{value}</Display>
+      {unit !== undefined && <Display x={unitX} y={y} size={unitSize} color={imageColors.posterUnit}>{unit}</Display>}
     </>
   );
 }
 
-const Hole = ({ x, y, fill }: { x: number; y: number; fill: string }) => (
-  <>
-    <Circle cx={x} cy={y} r={15} fill={fill} />
-    <Circle cx={x} cy={y} r={24} fill="none" stroke={imageColors.hole} strokeWidth={4} />
-  </>
-);
-
-/** A race number with a black top, a hole in every corner and a lime line below the number. */
-function Paper({ top, line }: NonNullable<ImageLayout['paper']>) {
-  const { x, y, width, height } = PAPER;
-  const [left, right] = [x + 3, x + width - 3];
-  const [near, far, low] = [x + 50, x + width - 50, y + height - 50];
-  return (
-    <>
-      <Rect x={x} y={y} width={width} height={height} rx={22} fill={imageColors.paper} />
-      <Path
-        d={`M${left} ${top}V${y + 22}a19 19 0 0 1 19 -19H${right - 19}a19 19 0 0 1 19 19V${top}Z`} fill={colors.bg} stroke={colors.lime} strokeWidth={6}
-      />
-      {[near, far].map((at) => (
-        <G key={at}>
-          <Hole x={at} y={y + 50} fill={colors.ink} />
-          <Hole x={at} y={low} fill={colors.bg} />
-        </G>
-      ))}
-      <Rect x={x} y={line} width={width} height={BORDER} fill={colors.lime} />
-    </>
-  );
-}
-
-function Footer({ hasLine }: { hasLine: boolean }) {
+function Footer() {
   const { t } = useTranslation();
   const top = IMAGE.height - FOOTER;
   const base = top + 56;
   return (
     <>
-      {hasLine && <Rect x={LEFT} y={top} width={RIGHT - LEFT} height={2} fill="#3A3A40" />}
+      <Rect x={LEFT} y={top} width={RIGHT - LEFT} height={2} fill="#3A3A40" />
       <Display x={LEFT} y={base} size={36} color={colors.limeText}>{t('app.name')}</Display>
       <G transform={`translate(${LEFT} ${base + 12}) skewX(-30)`}>
         <Rect x={0} y={-4} width={66} height={4} fill={colors.limeText} />
@@ -208,29 +174,26 @@ type Props = {
 /** The image that a runner shares, at the size of the space around it. Only with what the runner chose. */
 export function ShareImage({ ref, style, run, analysis, choices, layout, tags, lines, route, background, photo }: Props) {
   const figureOf = useFigure(run, analysis);
-  const { big, paper, description } = layout;
-  const color = paper ? imageColors.onPaper : colors.ink;
+  const { big, description } = layout;
   const routeOf = photo && layout.route ? <PhotoRoute photo={photo} route={route} frame={layout.route} />
     : route && layout.route && <ImageRoute style={style} route={route} frame={layout.route} background={background} />;
-  const bigOf = big && <BigFigure big={big} of={figureOf(big.figure)} isPaper={paper !== null} />;
   return (
     <Svg ref={ref} width="100%" height="100%" viewBox={`0 0 ${IMAGE.width} ${IMAGE.height}`}>
       <Rect x={0} y={0} width={IMAGE.width} height={IMAGE.height} fill={colors.bg} />
-      {paper && <Paper {...paper} />}
-      {bigOf}
+      {big && <BigFigure big={big} of={figureOf(big.figure)} />}
       {routeOf}
-      {layout.route && !paper && <AroundRoute frame={layout.route} width={IMAGE.width} bottom={IMAGE.height} hasLine={isFramed(style)} />}
-      <Header style={style} run={run} choices={choices} header={layout.header} />
+      {layout.route && <AroundRoute frame={layout.route} width={IMAGE.width} bottom={IMAGE.height} hasLine={isFramed(style)} />}
+      <Header run={run} choices={choices} header={layout.header} />
       <Tags run={run} tags={tags} at={layout.tags} />
       {lines.map((line, i) => (
         <Text
-          key={`line-${i}`} x={description.x} y={description.y + FIRST_LINE + i * LINE_HEIGHT} fontFamily={fonts.sans} fontSize={DESCRIPTION_SIZE} fill={color}
+          key={`line-${i}`} x={description.x} y={description.y + FIRST_LINE + i * LINE_HEIGHT} fontFamily={fonts.sans} fontSize={DESCRIPTION_SIZE} fill={colors.ink}
         >
           {line}
         </Text>
       ))}
-      {layout.figures.map((at) => <Figure key={at.figure} at={at} of={figureOf(at.figure)} color={color} />)}
-      <Footer hasLine={!paper} />
+      {layout.figures.map((at) => <Figure key={at.figure} at={at} of={figureOf(at.figure)} />)}
+      <Footer />
     </Svg>
   );
 }

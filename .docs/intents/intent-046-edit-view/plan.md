@@ -20,7 +20,7 @@ The store images do not show this view, so they do not change.
 
 - **Keyboard:** the footer has room for the navigation bar, which the keyboard covers. That room is subtracted, so that the footer stands
   right above the keyboard. Only a phone shows this for certain.
-- **Release notes:** the other changes for 1.4.2 replace the same lines, so merging gives a conflict there. Keep all the new lines.
+- **Release notes:** the other changes for 1.4.2 changed the same lines. The conflict is solved, with all the new lines kept.
 - **Message in the footer:** it uses the `Notice` of the app, with a red border all around, instead of the red line in the mockup.
 
 ## Check
@@ -31,6 +31,7 @@ The store images do not show this view, so they do not change.
 
 - `reviewer` approves, without a fix attempt.
 - Passed: 648 unit and 477 interface tests of the app, and 100 of the scripts.
+- After merging the two other changes of 1.4.2: 670 unit and 486 interface tests of the app, and 100 of the scripts passed.
 - Calculated with Yoga: the buttons stand side by side at normal text size, and below each other with large text.
 - Known limit: with very large text, the message that saving failed and an open keyboard, the buttons can be behind the keyboard until it closes.
 - Not tested on a phone. The steps are in the pull request.
