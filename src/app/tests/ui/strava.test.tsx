@@ -239,6 +239,35 @@ it('counts rows that cannot be read, and gives the other tags a Dutch label', as
   expect(runs(phone).map(({ labels }) => [...labels].sort())).toEqual([['Lange duurloop', 'Workout'], ['Met huisdier', 'Voor een goed doel', 'draf:recovery']]);
 });
 
+it('stops when the storage gets full while a route is unpacked', async () => {
+  const phone = dutchPhone();
+  const app = await openPreview(phone);
+  // Only full as long as the part that was unpacked is there.
+  const isPartThere = () => [...phone.files.keys()].some((uri) => uri.endsWith('.tcx'));
+  Object.defineProperty(phone, 'freeSpace', { get: () => (isPartThere() ? MB : 1e12) });
+  jest.spyOn(app.native.drafGzip, 'gunzip').mockImplementation(async (_, target) => { target.writeSync('half'); throw new Error('ENOSPC'); });
+  await confirm(app);
+  expect(sees(app, nl.restore.noSpace)).toBe(true);
+  expect([runs(phone), leftovers(phone)]).toEqual([[], []]);
+});
+
+it('counts the room in the database, and sees room that was made in the meantime', async () => {
+  const phone = dutchPhone();
+  phone.freeSpace = 60 * MB;
+  const app = await openPreview(phone);
+  const isOff = () => app.button(/activiteiten importeren$/).props.accessibilityState.disabled as boolean;
+  expect(isOff()).toBe(true);
+  phone.freeSpace = 1e12;
+  await toggle(app, /^Zwemmen, /);
+  expect(isOff()).toBe(false);
+
+  phone.freeSpace = 60 * MB;
+  jest.spyOn((require('../../src/platform/recorder') as typeof import('../../src/platform/recorder')).store, 'reusableSpace').mockReturnValue(500 * MB);
+  await toggle(app, /^Zwemmen, /);
+  expect(isOff()).toBe(false);
+  expect(sees(app, /Vrij op je telefoon: 560 MB/)).toBe(true);
+});
+
 describe('halfway', () => {
   /** The import waits at the first photo. */
   async function halfway(phone: Phone) {
@@ -298,6 +327,23 @@ it('can be cancelled while the zip opens', async () => {
   app.button('3 activiteiten importeren');
 });
 
+it('shows no preview when the zip opened after cancelling', async () => {
+  const phone = dutchPhone();
+  const app = await openPage(phone);
+  const { prototype } = app.native.expoFileSystem.File;
+  const real = prototype.copy;
+  let goOn = () => {};
+  jest.spyOn(prototype, 'copy').mockImplementation(async function (this: InstanceType<typeof app.native.expoFileSystem.File>, to) {
+    await new Promise<void>((done) => { goOn = done; });
+    await real.call(this, to);
+  });
+  await app.tap(nl.strava.choose);
+  await app.tap(nl.strava.cancel);
+  goOn();
+  await app.wait(10);
+  expect([sees(app, nl.strava.first), sees(app, nl.strava.previewTitle), leftovers(phone)]).toEqual([true, false, []]);
+});
+
 it('reads a zip with everything in one folder', async () => {
   const phone = dutchPhone(ROWS, ENTRIES, 'strava_export/');
   await confirm(await openPreview(phone));
@@ -346,7 +392,10 @@ it('stops when Android makes the screen again', async () => {
   await app.tap('Importeren');
   await app.wait(100);
   await app.recreate();
+  // Chosen for another activity in the meantime, and not saved yet.
+  const chosen = `${app.native.DOCUMENTS}/images/chosen.jpg`;
+  phone.files.set(chosen, { content: 'x', lastModified: Date.now() });
   goOn();
   await app.wait(1000);
-  expect([runs(phone), leftovers(phone)]).toEqual([[], []]);
+  expect([runs(phone), leftovers(phone), phone.files.has(chosen)]).toEqual([[], [], true]);
 });

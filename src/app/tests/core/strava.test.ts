@@ -133,8 +133,10 @@ describe('a damaged or strange route', () => {
   });
 
   it('ignores a time far in the future, and keeps what follows', () => {
-    const far = { seconds: 80 * 365 * 86_400 };
-    expect(shape(readGpx(gpxOf([[...points(0, 5), far, ...points(6, 9)]])))).toEqual([[0, 9, 10]]);
+    // With a place that is possible, so that only the time can be the reason.
+    const xml = gpxOf([points(0, 9)]).replace('2026-12-20T08:00:05Z', '2106-12-20T08:00:05Z');
+    expect(xml).toContain('2106');
+    expect(shape(readGpx(xml))).toEqual([[0, 9, 9]]);
   });
 
   it('stops at an endless number of points', () => {
