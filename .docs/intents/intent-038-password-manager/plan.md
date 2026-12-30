@@ -44,3 +44,10 @@ Unit and interface tests, type check, tests of the scripts, and the screens draw
 ## Check
 
 `reviewer` and `tester`: this is a new feature that handles passwords.
+
+## Result
+
+- The first version was rejected by `reviewer` and `tester`: another text could be saved as the password while Draf was busy, the password did
+  not fit at 320 wide, and some paths had no tests. All fixed in one attempt, which both check again.
+- Not tested on a phone. The steps are in the pull request.
+- Pull request: [dev-marc/draf#38](https://github.com/dev-marc/draf/pull/38).
