@@ -32,12 +32,18 @@ function remove(file: File): void {
   }
 }
 
-/** Moves an unpacked image to the others, and returns its new name. Throws when it is not a JPEG. */
+/** Moves an unpacked image to the others, and returns its new name. Throws when it is not a complete JPEG:
+ * the package that makes it does not report that it was cut off by full storage. */
 export async function storeImage(file: File): Promise<string> {
   const handle = file.open(FileMode.ReadOnly);
   try {
-    const [first, second] = handle.readBytesSync(2);
-    if (first !== 0xff || second !== 0xd8) throw new Error('no_jpeg');
+    const isMarker = (code: number) => {
+      const [first, second] = handle.readBytesSync(2);
+      return first === 0xff && second === code;
+    };
+    if (file.size < 4 || !isMarker(0xd8)) throw new Error('no_jpeg');
+    handle.offset = file.size - 2;
+    if (!isMarker(0xd9)) throw new Error('cut_off');
   } finally {
     handle.close();
   }

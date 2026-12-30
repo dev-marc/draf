@@ -55,7 +55,7 @@ const FOLDER = 'file:///data/user/0/run.draf.app/files/images';
 /** Images that were added before. Their names are also what is in them. */
 function withImages(phone: Phone, names: string[], id = 'run-1'): Phone {
   createSqlRunStore(phone.db).saveImages(id, names);
-  names.forEach((name) => phone.files.set(`${FOLDER}/${name}`, { content: `\xff\xd8${name}`, lastModified: 0 }));
+  names.forEach((name) => phone.files.set(`${FOLDER}/${name}`, { content: `\xff\xd8${name}\xff\xd9`, lastModified: 0 }));
   return phone;
 }
 
@@ -64,8 +64,10 @@ type Node = { type?: unknown; props: Record<string, unknown>; children: unknown[
 async function start(phone: Phone, size: [number, number] | null = [1200, 1600]) {
   const app = await launch(phone, { fetch: fetchFrom(server) });
   const RN: typeof ReactNative = require('react-native');
-  const sizes = { of: size };
+  /** 'pending' never answers. */
+  const sizes: { of: [number, number] | 'pending' | null } = { of: size };
   jest.spyOn(RN.Image, 'getSize').mockImplementation(((_: string, done: (w: number, h: number) => void, fail: () => void) => {
+    if (sizes.of === 'pending') return;
     if (sizes.of) done(...sizes.of);
     else fail();
   }) as never);
@@ -83,7 +85,7 @@ async function start(phone: Phone, size: [number, number] | null = [1200, 1600])
   };
   const kept = () => app.native.keptImages();
   return Object.assign(app, {
-    phone, sizes, nodes, kept,
+    phone, sizes, nodes, kept, RN,
     has: (name: string) => screen().queryByRole('button', { name, includeHiddenElements: true }) !== null,
     sees: (words: string) => screen().queryByText(words, { includeHiddenElements: true }) !== null,
     pictures: () => screen().queryAllByRole('image').map(({ props }) => String(props.accessibilityLabel)).filter((label) => label.startsWith('Image ')),
@@ -92,7 +94,7 @@ async function start(phone: Phone, size: [number, number] | null = [1200, 1600])
       phone.photos = photos;
       await app.tap(text.add);
     },
-    stored: (id = 'run-1') => createSqlRunStore(phone.db).imagesOf(id).map((name) => phone.files.get(`${FOLDER}/${name}`)?.content.slice(2)),
+    stored: (id = 'run-1') => createSqlRunStore(phone.db).imagesOf(id).map((name) => phone.files.get(`${FOLDER}/${name}`)?.content.slice(2, -2)),
     leftovers: () => [...phone.files.keys()].filter((uri) => /ImagePicker|ImageManipulator/.test(uri)),
     /** Gives the slides their width. */
     layout: async (width = 300) => {
@@ -169,6 +171,17 @@ describe('in the edit window', () => {
     expect(app.stored()).toEqual(['beach', 'forest', 'lake']);
   });
 
+  it('does not add a copy that was cut off by full storage, and says so', async () => {
+    const app = await start(newPhone());
+    await app.openActivity();
+    await app.edit();
+    app.phone.freeSpace = 1000;
+    await app.pick('beach', 'cut');
+    expect([app.pictures().length, app.sees(text.full), app.leftovers()]).toEqual([1, true, []]);
+    await app.tap(en.edit.save);
+    expect(app.kept()).toEqual(['beach']);
+  });
+
   it('changes nothing when the picker is closed without a choice, and can open it again', async () => {
     const app = await start(newPhone());
     await app.openActivity();
@@ -222,7 +235,7 @@ describe('in the edit window', () => {
 
 it('cleans up files of a window that was open when Draf was closed, and keeps the others', async () => {
   const phone = withImages(newPhone(), ['a.jpg']);
-  phone.files.set(`${FOLDER}/draft.jpg`, { content: '\xff\xd8draft', lastModified: 0 });
+  phone.files.set(`${FOLDER}/draft.jpg`, { content: '\xff\xd8draft\xff\xd9', lastModified: 0 });
   phone.files.set('file:///data/user/0/run.draf.app/cache/ImagePicker/x.jpeg', { content: 'original', lastModified: 0 });
   const app = await start(phone);
   expect([app.kept(), app.leftovers()]).toEqual([['a.jpg'], []]);
@@ -257,8 +270,31 @@ describe('on the page of an activity', () => {
     expect(app.sees(one(2, 2))).toBe(true);
     await swipe(app, 0);
     expect(app.sees(en.route.title)).toBe(true);
+    // The dots follow.
+    type Dot = { borderRadius?: number; backgroundColor?: string } | undefined;
+    const colors = () => app.nodes().filter(({ type }) => type === 'View').map(({ props }) => app.RN.StyleSheet.flatten(props.style as object) as Dot)
+      .filter((style) => style?.borderRadius === 5).map((style) => style!.backgroundColor === '#C8FF00');
+    await swipe(app, 300);
+    expect(colors()).toEqual([false, true, false]);
     // The image is shown completely.
     expect(app.screen.getByLabelText(one(1, 2)).props.resizeMode).toBe('contain');
+  });
+
+  it.each([0, 1])('has the right title after images are removed until %d is left, and others are added', async (left) => {
+    const app = await start(withImages(newPhone(), ['a.jpg', 'b.jpg']));
+    await app.openActivity();
+    await app.layout();
+    await swipe(app, 600);
+    expect(app.sees(one(2, 2))).toBe(true);
+    await app.edit();
+    for (let n = 2; n > left; n--) await app.tap(remove(n));
+    await app.tap(en.edit.save);
+    await app.edit();
+    await app.pick('beach', 'forest');
+    await app.tap(en.edit.save);
+    // The list starts again at the map, or stays at the image that is left.
+    expect([app.sees(en.route.title), app.sees(one(1, 2 + left))]).toEqual([left === 0, left === 1]);
+    expect(app.has(en.route.once)).toBe(left === 0);
   });
 
   it('has the map as before without images', async () => {
@@ -323,6 +359,68 @@ describe('on the page to share', () => {
       },
     });
   }
+  /** Of a line: how many points it has. */
+  const pointsOf = (d: unknown) => String(d).match(/-?[\d.]+/g)!.length / 2;
+  /** What the runner sees below the finger, in the pixels of the image that is shared. */
+  function preview(app: Awaited<ReturnType<typeof sharing>>) {
+    const all: Node[] = [];
+    const collect = (node: Node) => {
+      all.push(node);
+      node.children.forEach((child) => typeof child === 'object' && child && collect(child as Node));
+    };
+    collect(app.crop() as unknown as Node);
+    const flat = (node: Node) => app.RN.StyleSheet.flatten(node.props.style as object) as Record<'top' | 'left' | 'width' | 'height', string>;
+    const [space, image] = [flat(all[0]!), flat(all.find(({ props }) => props.source !== undefined)!)];
+    const [width, height] = [parseFloat(space.width) * 10.8, parseFloat(space.height) * 13.5];
+    return {
+      image: [parseFloat(image.left) * width, parseFloat(image.top) * height, parseFloat(image.width) * width, parseFloat(image.height) * height].map((n) => n / 100),
+      lines: all.filter(({ type, props }) => type === 'RNSVGPath' && /^[ML\d\s.,-]{100,}$/.test(String(props.d))).map(({ props }) => props.d),
+    };
+  }
+  const near = (all: number[]) => all.map((n) => expect.closeTo(n, 1));
+
+  it('hides the start and finish in the image and in the preview, until the runner turns that off', async () => {
+    const phone = withImages(newPhone(), ['a.jpg']);
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone);
+    await app.photoLoads();
+    // Of three kilometres with a point every three metres, at least 400 metres are cut off at each end.
+    const hidden = app.strokes().map(([, , d]) => d);
+    expect(hidden).toHaveLength(2);
+    expect(pointsOf(hidden[0])).toBeLessThan(735);
+    expect(preview(app).lines).toEqual(hidden);
+    await app.fireEvent.press(app.screen.getByRole('switch', { name: en.share.trim }));
+    await app.photoLoads();
+    expect(app.strokes().map(([, , d]) => pointsOf(d)).slice(0, 2)).toEqual([1001, 1001]);
+  });
+
+  it('shows in the preview what is shared, for images of any shape', async () => {
+    const phone = withImages(newPhone(), ['a.jpg', 'b.jpg']);
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone, [1200, 1600]);
+    await app.photoLoads();
+    await app.drag(0, 10);
+    await app.photoLoads();
+    const tall = numbers(app.photo()!);
+    expect(preview(app)).toEqual({ image: near(tall), lines: [app.strokes()[0]![2], app.strokes()[1]![2]] });
+    // Never with the size of the image before it.
+    app.sizes.of = 'pending';
+    await app.fireEvent.press(app.screen.getByRole('radio', { name: one(2, 2) }));
+    const made = app.toDataURL.mock.calls.length;
+    await app.photoLoads();
+    expect([app.isReady(), app.toDataURL.mock.calls.length]).toEqual([false, made]);
+    await app.fireEvent.press(app.screen.getByRole('radio', { name: one(1, 2) }));
+    app.sizes.of = [1600, 400];
+    await app.fireEvent.press(app.screen.getByRole('radio', { name: one(2, 2) }));
+    await app.photoLoads();
+    await app.drag(-30, 0);
+    await app.photoLoads();
+    const [x, y, width, height] = numbers(app.photo()!);
+    expect([width! / height!, y]).toEqual([expect.closeTo(4, 3), 0]);
+    expect(x).toBeCloseTo((1080 - width!) / 2 - 120, 0);
+    expect(preview(app).image).toEqual(near([x!, y!, width!, height!]));
+  });
+
   const numbers = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => [x, y, width, height].map(Number);
 
   it('has no style for an image without images, and starts with the map', async () => {
@@ -372,6 +470,15 @@ describe('on the page to share', () => {
     await app.drag(0, 5000);
     await app.photoLoads();
     expect(numbers(app.photo()!)[1]! + 0).toBeCloseTo(0);
+  });
+
+  it('does not make the image again after a tap on it', async () => {
+    const phone = withImages(newPhone(), ['a.jpg']);
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone);
+    await app.photoLoads();
+    await app.drag(0, 0);
+    expect(app.isReady()).toBe(true);
   });
 
   it('leaves scrolling to the page when a wide image can only go to the side', async () => {
@@ -428,7 +535,57 @@ describe('on the page to share', () => {
 });
 
 describe('in an export', () => {
-  it('has the images, also with the password, and restores them on another phone', async () => {
+  /** Makes an export with a password, and returns both. */
+  async function protectedExport(phone: Phone) {
+    const app = await start(phone);
+    await app.openExport();
+    await app.tap('Export activities');
+    const password = (app.screen.getByText(/^[A-Z2-9]{5}-[A-Z2-9]{5}-\s/).props.children as string).replaceAll('\n', '');
+    await app.tap('I have saved it');
+    await app.fireEvent.changeText(app.screen.getByLabelText(en.password.check), password.slice(-5));
+    await app.tap('Continue');
+    await app.tap('Share');
+    return { password, zip: phone.files.get(app.native.expoSharing.shareAsync.mock.calls.at(-1)![0])! };
+  }
+
+  it('restores them with the password, and tells which activities got them back', async () => {
+    const { password, zip } = await protectedExport(withImages(withImages(newPhone(), ['a.jpg']), ['b.jpg'], 'run-2'));
+    const other = newPhone();
+    createSqlRunStore(other.db).deleteRun('run-2');
+    other.pickedFile = 'content://export.zip';
+    other.files.set(other.pickedFile, zip);
+    const app = await start(other);
+    await app.openExport();
+    await app.tap('Restore export');
+    await app.fireEvent.changeText(app.screen.getByLabelText(en.restore.password), password);
+    await app.tap(en.restore.start);
+    expect([app.stored(), app.stored('run-2'), app.kept()]).toEqual([['a.jpg'], ['b.jpg'], ['a.jpg', 'b.jpg']]);
+    expect(app.sees(en.restore.completed)).toBe(true);
+  });
+
+  it('is still made when a file of an image is gone', async () => {
+    const phone = withImages(newPhone(), ['a.jpg', 'b.jpg']);
+    phone.files.delete(`${FOLDER}/a.jpg`);
+    const { zip } = await protectedExport(phone);
+    const { entries } = JSON.parse(zip.content.slice(2)) as { entries: Record<string, string> };
+    expect(Object.keys(entries).filter((name) => name.endsWith('.jpg'))).toEqual(['run-002-2.jpg']);
+  });
+
+  it('leaves no images behind when restoring stops halfway', async () => {
+    const { password, zip } = await protectedExport(withImages(newPhone(), ['a.jpg']));
+    const other: Phone = jest.requireActual('../support/native').newPhone();
+    other.pickedFile = 'content://export.zip';
+    other.files.set(other.pickedFile, zip);
+    other.db.execSync("CREATE TRIGGER full BEFORE INSERT ON restoring_images BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    const app = await start(other);
+    await app.openExport();
+    await app.tap('Restore export');
+    await app.fireEvent.changeText(app.screen.getByLabelText(en.restore.password), password);
+    await app.tap(en.restore.start);
+    expect([app.kept(), createSqlRunStore(other.db).listFinished()]).toEqual([[], []]);
+  });
+
+  it('has the images without a password, and restores them on another phone', async () => {
     const app = await start(withImages(withImages(newPhone(), ['a.jpg', 'b.jpg']), ['c.jpg'], 'run-2'));
     await app.openExport();
     await app.fireEvent.press(app.screen.getByRole('switch', { name: en.backup.protect }));
@@ -441,7 +598,7 @@ describe('in an export', () => {
 
     const other: Phone = jest.requireActual('../support/native').newPhone();
     // Not an image that Draf can have made.
-    entries['run-002-2.jpg'] = '<script>';
+    entries['run-002-2.jpg'] = `\xff\xd8${'x'.repeat(5 * 1024 * 1024)}\xff\xd9`;
     other.pickedFile = 'content://export.zip';
     other.files.set(other.pickedFile, { content: `PK${JSON.stringify({ password: null, method: null, entries })}`, lastModified: 0 });
     const next = await start(other);
@@ -458,6 +615,19 @@ describe('the message that they are not in the cloud backup', () => {
     await app.tap('Settings');
     await app.tap(/^Encrypted cloud backup, /);
     expect(app.sees(text.notInCloud)).toBe(true);
+  });
+
+  it.each(['closed', 'locked'] as const)('is on the page of a backup that is %s', async (state) => {
+    const phone = newPhone();
+    const store = createSqlRunStore(phone.db);
+    const { id } = store.addCloudBackup({ id: 'a'.repeat(64), accessKey: 'key', role: 'current' });
+    if (state === 'closed') store.closeCloudBackup(id);
+    const app = await start(phone);
+    const { cloud } = require('../../src/platform/cloud');
+    if (state === 'locked') jest.spyOn(cloud, 'status').mockReturnValue({ ...cloud.status(), state });
+    await app.tap('Settings');
+    await app.tap(/^Encrypted cloud backup, /);
+    expect([app.sees(en.cloud[state]), app.sees(text.notInCloud)]).toEqual([true, true]);
   });
 
   it('is in the edit window and on the page when the backup is on', async () => {

@@ -31,7 +31,9 @@ export function PhotoCrop({ uri, size, frame, route, crop, onCrop }: Props) {
   }
 
   function end(event: GestureResponderEvent): void {
-    onCrop(drag(event));
+    const next = drag(event);
+    // Not after a tap: the image would be made again for nothing.
+    if (next.x !== crop.x || next.y !== crop.y) onCrop(next);
     setMoved(null);
   }
 

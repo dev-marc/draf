@@ -17,10 +17,10 @@ export function RouteCard({ points, images, showsMap, onShowOnce, onMapSettings 
   const { t } = useTranslation();
   const route = useMemo(() => projectRoute(points, ROUTE_SIZE), [points]);
   const map = useMapProgress(showsMap && route !== null);
-  const [chosen, setPage] = useState(0);
+  const [page, setPage] = useState(0);
   const hasImages = images.length > 0;
-  // An image can be gone after editing.
-  const page = Math.min(chosen, images.length);
+  // Images can be gone after editing. Kept, because the list does not go back by itself when others are added later.
+  if (page > images.length) setPage(images.length);
 
   const first = route ? (
     <RouteFrame map={map} points={points} mapLabel={t('route.mapAlt')} canDrag={!hasImages}>

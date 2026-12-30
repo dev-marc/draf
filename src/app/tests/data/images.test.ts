@@ -166,5 +166,12 @@ describe('an export', () => {
     const other = phone();
     await restore(other.store, await exported(store));
     expect(other.store.imagesOf('run-1')).toHaveLength(5);
+
+    // The same activity twice.
+    const zip = await exported(store);
+    for (const [name, content] of [...zip.content]) if (name.startsWith('run-001')) zip.content.set(name.replace('001', '002'), content);
+    const third = phone();
+    await restore(third.store, zip);
+    expect(third.store.imagesOf('run-1')).toHaveLength(5);
   });
 });

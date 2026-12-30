@@ -279,10 +279,12 @@ export async function restoreBackup(
     }
   }
 
+  /** The images of these are waiting. A damaged export can have a run twice. */
+  const given = new Set<string>();
   /** For a run without images. Returns whether any was added. */
   async function addImages(runId: string, entry: string): Promise<boolean> {
     const names = imageEntries?.get(entry) ?? [];
-    if (!images || names.length === 0 || images.imagesOf(runId).length > 0) return false;
+    if (!images || names.length === 0 || given.has(runId) || images.imagesOf(runId).length > 0) return false;
     const files: string[] = [];
     for (const name of names) {
       try {
@@ -293,7 +295,10 @@ export async function restoreBackup(
         result.images!.failed++;
       }
     }
-    if (files.length > 0) write(() => images.addRestoredImages(runId, files));
+    if (files.length > 0) {
+      write(() => images.addRestoredImages(runId, files));
+      given.add(runId);
+    }
     return files.length > 0;
   }
 

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { imageUri } from '../platform/images';
@@ -14,14 +14,11 @@ export function ImageSlides({ images, first, page, onPage }: Props) {
   const { t } = useTranslation();
   /** Not known until Android placed it. The map must not begin at another size. */
   const [width, setWidth] = useState(0);
-  const last = useRef(page);
   const count = images.length + 1;
 
   function scrolled(x: number): void {
     const now = Math.min(count - 1, Math.max(0, Math.round(x / width)));
-    if (now === last.current) return;
-    last.current = now;
-    onPage(now);
+    if (now !== page) onPage(now);
   }
 
   const slide = { width, aspectRatio: FRAME_RATIO };

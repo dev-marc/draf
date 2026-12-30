@@ -57,7 +57,7 @@ export type Phone = {
   pickerOpen: Promise<void> | null;
   /** Making a zip takes until this is resolved. */
   zipBusy: Promise<void> | null;
-  /** What the runner chooses in the photo picker; null cancels. 'broken' cannot be read. */
+  /** What the runner chooses in the photo picker; null cancels. 'broken' cannot be read, and 'cut' does not fit on the phone. */
   photos: string[] | null;
   /** The photo picker stays open, or making the smaller copies takes, until this is resolved. */
   photosOpen: Promise<void> | null;
@@ -198,19 +198,20 @@ const join = (parts: (string | { uri: string })[]) =>
 
 const nativeError = (code: string) => Object.assign(new Error(code), { code });
 
-/** The first bytes of every JPEG. */
+/** The first bytes of every JPEG, and a whole one. */
 export const JPEG = '\xff\xd8';
+export const jpegOf = (photo: string): string => `${JPEG}${photo}\xff\xd9`;
 function contentOf(uri: string): Buffer {
   const { content } = phone.files.get(uri)!;
   return Buffer.from(content, content.startsWith(JPEG) ? 'latin1' : 'utf8');
 }
 
 class Handle {
-  private at = 0;
+  offset = 0;
   constructor(private readonly uri: string) {}
   readBytesSync(length: number) {
-    const bytes = contentOf(this.uri).subarray(this.at, this.at + length);
-    this.at += bytes.length;
+    const bytes = contentOf(this.uri).subarray(this.offset, this.offset + length);
+    this.offset += bytes.length;
     return new Uint8Array(bytes);
   }
   close() {}
@@ -225,7 +226,7 @@ class File {
   }
   get name() { return decodeURIComponent(this.uri).split('/').pop()!; }
   get exists() { return phone.files.has(this.uri); }
-  get size() { return Buffer.byteLength(phone.files.get(this.uri)?.content ?? ''); }
+  get size() { return phone.files.has(this.uri) ? contentOf(this.uri).length : 0; }
   get lastModified() { return phone.files.get(this.uri)?.lastModified ?? null; }
   get modificationTime() { return this.lastModified; }
   create() { this.writeSync(''); }
@@ -280,7 +281,7 @@ export const expoImageManipulator = {
           saveAsync: async (save: object) => {
             phone.shrinks.push({ load, save });
             const made = `${CACHE}/ImageManipulator/${++shrunk}.jpg`;
-            phone.files.set(made, { content: `${JPEG}${photo}`, lastModified: Date.now() });
+            phone.files.set(made, { content: photo === 'cut' ? `${JPEG}${photo}` : jpegOf(photo), lastModified: Date.now() });
             return { uri: made };
           },
         };
@@ -290,7 +291,7 @@ export const expoImageManipulator = {
 };
 
 /** What is in the images that Draf keeps. */
-export const keptImages = () => [...phone.files].filter(([uri]) => uri.startsWith(`${DOCUMENTS}/images/`)).map(([, { content }]) => content.replace(JPEG, '')).sort();
+export const keptImages = () => [...phone.files].filter(([uri]) => uri.startsWith(`${DOCUMENTS}/images/`)).map(([, { content }]) => content.slice(2, -2)).sort();
 
 /** Readable run data in the app's own folders, except files shared with the GPX button. */
 export const readableFiles = () => [...phone.files.keys()].filter((uri) => uri.startsWith(`${CACHE}/backup/`) && !uri.endsWith('.zip'));
