@@ -236,6 +236,8 @@ This shows for each recording how many seconds have a position and how long the 
 .\scripts\watch.ps1 -Check 192.168.1.20:37123
 ```
 
+Also read the lines with `LOOK`. A recording that says `GOOD` but has a second part, without a pause of your own, is not good: Draf was closed in between.
+
 ### Change the recording rules
 
 The watch has its own copy of the recording rules of the phone. `tests/fixtures/synthetic/watch-rules.txt` has the results of the phone, and the watch must give the same. After a
