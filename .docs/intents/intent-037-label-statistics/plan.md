@@ -29,6 +29,7 @@
 - **The filter "All" starts the chart** at the first activity that matches the filter on type.
 - **A tap on the chosen point** of the chart hides its figures again.
 - **Open months close** when the runner changes between month and week.
+- **The figures are green for the distance**, as in the list of activities. The owner asked for this after the first build.
 - **The width of figures** in the font Anton is estimated, as for the shared image.
 
 ## Verification

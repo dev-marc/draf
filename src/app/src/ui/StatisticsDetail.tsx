@@ -153,6 +153,11 @@ export function StatisticsDetail({ runs, view, onView, onOpen, onBack, hidden, b
   useEffect(() => {
     if (isGone) onBack();
   }, [isGone, onBack]);
+  // So that it does not come back by itself when the type occurs again.
+  const lostType = !hidden && view.type !== null && type === null;
+  useEffect(() => {
+    if (lostType) onView({ ...view, type: null });
+  }, [lostType, onView, view]);
   if (isGone) return null;
 
   function chooseUnit(next: Unit): void {

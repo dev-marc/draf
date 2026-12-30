@@ -218,6 +218,8 @@ describe('the page of a label', () => {
     const before = [app.total(), app.groups(), app.activities(), app.chosen(text.type), app.chosen(text.period)];
     await app.openRow();
     expect(app.mode()).toBe('activity');
+    // Still there: that keeps the place on the page.
+    expect(app.screen.queryByTestId('totalsChart', { includeHiddenElements: true })).not.toBeNull();
     // It keeps its place behind the activity, and does not go back itself.
     await app.back();
     expect([app.total(), app.groups(), app.activities(), app.chosen(text.type), app.chosen(text.period)]).toEqual(before);
@@ -263,6 +265,60 @@ describe('the page of a label', () => {
     expect([app.chosen(text.type), app.total()]).toEqual([undefined, 'Total, 4 activities, 57.00 km, Moving time 3:04:00, Moving pace 3:14 /km']);
   });
 
+  it('does not choose a type again by itself when it was gone', async () => {
+    const { app } = await openRaces();
+    await app.filter(text.type, 'Cycling');
+    await app.tap(/^December 2025, 1/);
+    for (const type of ['Road running', 'Cycling']) {
+      await app.openRow();
+      await app.tap(en.edit.title);
+      await app.choose(type);
+      await app.tap(en.edit.save);
+      await app.back();
+    }
+    expect(app.chosen(text.type)).toBe('Type of activity: All');
+  });
+
+  it('opens a month to only the activities that match the filters', async () => {
+    const { app } = await openRaces([...RACES, { at: at(12, 6), km: 33, minutes: 90, type: 'cycling', labels: ['draf:race'] }]);
+    await app.filter(text.type, 'Road running');
+    await app.tap(/^December 2026, /);
+    expect(app.activities().map((label) => /[\d.]+ km/.exec(label)![0])).toEqual(['2.00 km', '10.00 km']);
+  });
+
+  it('closes everything when the unit changes', async () => {
+    const { app } = await openRaces();
+    await app.tap(/^December 2026, 2/);
+    await app.choose('Week');
+    await app.choose('Month');
+    expect(app.activities()).toEqual([]);
+  });
+
+  it('has a run on Sunday evening in the week that ends that day, on the clock where it was', async () => {
+    const { phone, store } = phoneWith([]);
+    // 23:30 at UTC-5.
+    const startedAt = Date.UTC(2026, 11, 21, 4, 30);
+    store.createRun(newRun({ id: 'x', startedAt, utcOffsetMin: -300 }));
+    store.finish('x', startedAt + 60_000, { elapsedMs: 60_000, distanceM: 1000, pointCount: 0 });
+    store.saveAnalysis('x', { distanceM: 1000, movingS: 600 });
+    const app = await start(phone);
+    await app.openList('distance');
+    await app.tap(/^Road running, /);
+    await app.choose('Week');
+    expect(app.groups()[0]).toMatch(/^Week 51, 14 – 20 Dec 2026/);
+  });
+
+  it('starts this year on the clock of the phone', async () => {
+    const { phone } = phoneWith(RACES);
+    // It is 2027 on a phone at UTC+5:30.
+    jest.setSystemTime(Date.UTC(2026, 11, 31, 20));
+    const app = await start(phone);
+    await app.openList('labels');
+    await app.tap(/^Race, /);
+    await app.filter(text.period, text.spans.year);
+    expect(app.sees(text.none)).toBe(true);
+  });
+
   it('goes to the list when the last activity is deleted', async () => {
     const { phone } = phoneWith(RACES);
     const app = await start(phone);
@@ -304,6 +360,25 @@ describe('the chart', () => {
     await app.touchChart(0);
     expect(shown(app, 'December 2025')).toBe(2);
     await app.touchChart(0);
+    expect(shown(app, text.chart.month)).toBe(1);
+  });
+
+  it('draws the figures, each with its own scale', async () => {
+    // 30 km in 1 hour, nothing in November, and 10 km in 2 hours.
+    const { app } = await openRaces([{ at: at(12, 2), km: 30, minutes: 60, labels: ['draf:race'] }, { at: at(10, 2), km: 10, minutes: 120, labels: ['draf:race'] }]);
+    const drawn = (type: string) => app.screen.getByTestId('totalsChart').queryAll((node) => String(node.type) === type).map(({ props }) => props);
+    // 110 is 0, and 10 is the top: 30 km at the left and 2.25 hours at the right.
+    expect(drawn('RNSVGPath').map(({ d }) => d as string)).toEqual(['M42.0 76.7 151.0 110.0 260.0 10.0', 'M42.0 21.1 151.0 110.0 260.0 65.6']);
+    expect(drawn('RNSVGTSpan').map(({ content }) => content as string)).toEqual(['0', '0', '10', '0.75', '20', '1.5', '30', '2.25', 'Oct ’26', 'Nov ’26', 'Dec ’26']);
+    expect(drawn('RNSVGCircle')).toHaveLength(6);
+    await app.filter(text.period, text.spans.years5);
+    expect(drawn('RNSVGCircle')).toHaveLength(0);
+  });
+
+  it('forgets the chosen month after another choice', async () => {
+    const { app } = await openRaces();
+    await app.touchChart(1);
+    await app.filter(text.period, text.spans.year);
     expect(shown(app, text.chart.month)).toBe(1);
   });
 
@@ -366,6 +441,23 @@ describe('the page of gear', () => {
     expect([app.sees(en.gear.empty), store.listGear(), store.listFinished().length]).toEqual([true, [], 2]);
     await app.back();
     expect(app.sees(text.labelsHint)).toBe(true);
+  });
+
+  it('goes to the list when the gear was deleted behind an activity', async () => {
+    const { phone, store } = phoneWithBike();
+    for (let i = 0; i <= 100; i++) store.appendFix('road', 0, { ...fixAt(0, i * 3), t: at(12, 2) + i * 1000 });
+    phone.db.execSync("UPDATE runs SET point_count = 101 WHERE id = 'road'");
+    const app = await start(phone);
+    await app.openList('gear');
+    await app.tap(/^Mud, /);
+    await app.tap(/^December 2026, 1/);
+    await app.openRow();
+    await app.fireEvent.press(app.screen.getByRole('link', { name: en.route.settings }));
+    await app.wait(0);
+    store.deleteGear('b', 2);
+    await app.back();
+    await app.back();
+    expect(app.sees(en.gear.empty)).toBe(true);
   });
 
   it('has a text without activities', async () => {
