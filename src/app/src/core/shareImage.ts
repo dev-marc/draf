@@ -1,5 +1,4 @@
 import { routeLines, type RoutePoint } from './analysis/route';
-import type { ShareChoices } from './sharing/choices';
 import { hasLine } from './sharing/trim';
 
 /** In pixels. */
@@ -7,140 +6,69 @@ export const IMAGE = { width: 1080, height: 1350 } as const;
 
 /** At the left and right of texts and figures. */
 export const SIDE = 60;
-export const IMAGE_SPACE = IMAGE.width - 2 * SIDE;
 
-/** The strip with the icon, name and date, and the footer with the logo. */
-const STRIP = 104;
-export const FOOTER = 92;
-/** The gear below the strip: its icon with the name beside it. */
-export const GEAR_ICON = 48;
-export const GEAR_SIZE = 30;
-/** Leaves enough for the widest name in Latin letters. */
-export const GEAR_NAME_LEFT = SIDE + GEAR_ICON + 12;
-export const GEAR_NAME_SPACE = IMAGE.width - SIDE - GEAR_NAME_LEFT;
-/** Between the gear and what follows. */
-const BELOW_GEAR = 20;
-/** The labels below the strip and the gear. */
-export const LABEL_SIZE = 28;
-export const LABEL_HEIGHT = 48;
-export const LABEL_GAP = 12;
-/** At the left and right of the text in a label. */
-const LABEL_SIDE = 20;
-/** Between the last row of labels and what follows. */
-const BELOW_LABELS = 20;
-/** The description below the strip, the gear and the labels, in at most this many lines. */
-export const MAX_LINES = 4;
-export const DESCRIPTION_SIZE = 32;
-export const LINE_HEIGHT = 38;
-/** Between the last line and the map. */
-const BELOW_LINES = 20;
-/** The lime line below the map. */
-export const BORDER = 12;
-/** Of the figures: above and below them, and between the rows. */
-const SPACE = 40;
-const GAP = 26;
-/** From the top of a row to the top of its figures. */
-const LABEL = 38;
-export const FIGURE_SIZE = 64;
-/** The most figures next to each other. */
-export const IN_ROW = 3;
+/** The widths of the characters from the space to `~` in Archivo, from the font files, in hundredths of the font size and rounded up. */
+const REGULAR = [
+  21, 28, 38, 59, 51, 95, 70, 21, 36, 36, 41, 63, 28, 34, 28, 30, 58, 53, 57, 58, 56, 58, 58, 56, 58, 58, 30, 30, 63, 63, 63, 58,
+  101, 69, 70, 73, 74, 68, 62, 80, 74, 27, 56, 67, 54, 85, 74, 79, 67, 79, 73, 68, 61, 74, 65, 93, 68, 66, 64, 30, 30, 30, 63, 49,
+  19, 55, 57, 52, 57, 55, 29, 56, 57, 23, 23, 52, 23, 86, 57, 57, 57, 57, 34, 51, 30, 57, 51, 73, 52, 51, 50, 36, 25, 36, 63,
+];
+const EXTRA_BOLD = [
+  19, 32, 48, 63, 58, 99, 82, 27, 38, 38, 41, 65, 32, 34, 32, 31, 63, 63, 63, 63, 63, 63, 63, 63, 63, 63, 34, 34, 65, 65, 65, 62,
+  101, 75, 75, 76, 76, 70, 65, 82, 79, 33, 63, 77, 63, 92, 79, 81, 70, 81, 75, 70, 68, 79, 73, 98, 74, 74, 69, 37, 31, 37, 65, 54,
+  26, 62, 64, 62, 64, 62, 36, 64, 63, 29, 29, 61, 29, 94, 63, 64, 64, 64, 41, 58, 39, 63, 58, 86, 62, 58, 54, 40, 27, 40, 65,
+];
 
-export type ImageFigure = 'distance' | 'gain' | 'movingTime' | 'movingPace' | 'totalTime' | 'averagePace';
-export type ImageRow = { y: number; figures: ImageFigure[] };
-export type ImageLayout = {
-  /** Always there, because it has the icon of the type. */
-  strip: { height: number };
-  /** Null without gear. */
-  gear: { y: number } | null;
-  /** Where the first line of the description begins. */
-  description: { y: number };
-  /** The map or the shape, with its border. Null without a route. */
-  map: { y: number; height: number } | null;
-  rows: ImageRow[];
-};
+/** An accent has no width of its own. Then puts together again what is one character, such as in Korean and Japanese. */
+const withoutAccents = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
 
-export type ImageLabel = { text: string; x: number; y: number; width: number };
-
-/** Where the labels begin: below the strip, and below the gear if that is there. */
-const labelsTop = (hasGear: boolean): number => STRIP + (hasGear ? GEAR_ICON + BELOW_GEAR : 0);
-
-/** Side by side, on at most two rows. Labels that are too wide for that are cut. */
-export function placeLabels(names: readonly string[], hasGear: boolean): { labels: ImageLabel[]; rows: number } {
-  const place = (space: number) => {
-    const labels: ImageLabel[] = [];
-    let [x, row] = [0, 0];
-    for (const name of names) {
-      const text = fitText(name, LABEL_SIZE, space - 2 * LABEL_SIDE);
-      const width = Math.ceil(textWidth(text) * LABEL_SIZE) + 2 * LABEL_SIDE;
-      if (x > 0 && x + width > IMAGE_SPACE) [x, row] = [0, row + 1];
-      labels.push({ text, x: SIDE + x, y: labelsTop(hasGear) + row * (LABEL_HEIGHT + LABEL_GAP), width });
-      x += width + LABEL_GAP;
-    }
-    return { labels, rows: names.length === 0 ? 0 : row + 1 };
-  };
-  const placed = place(IMAGE_SPACE);
-  return placed.rows <= 2 ? placed : place((IMAGE_SPACE - LABEL_GAP) / 2);
-}
-
-/** What is off leaves no gap: the map takes the space that is left, or the figures go to the middle. */
-export function layoutImage(choices: ShareChoices, hasRoute: boolean, lineCount: number, labelRows: number): ImageLayout {
-  const all: ImageFigure[] = [];
-  if (choices.distance) all.push('distance');
-  if (choices.moving) all.push('movingTime', 'movingPace');
-  if (choices.elevation) all.push('gain');
-  if (choices.total) all.push('totalTime', 'averagePace');
-  const figures: ImageFigure[][] = [];
-  for (let i = 0; i < all.length; i += IN_ROW) figures.push(all.slice(i, i + IN_ROW));
-
-  const rowHeight = LABEL + FIGURE_SIZE;
-  const height = figures.length * rowHeight + GAP * (figures.length - 1);
-  const labelsHeight = labelRows > 0 ? labelRows * (LABEL_HEIGHT + LABEL_GAP) - LABEL_GAP + BELOW_LABELS : 0;
-  const textTop = labelsTop(choices.gear) + labelsHeight;
-  const top = textTop + (lineCount > 0 ? lineCount * LINE_HEIGHT + BELOW_LINES : 0);
-  const bottom = IMAGE.height - FOOTER;
-  const start = hasRoute ? bottom - SPACE - height : top + (bottom - top - height) / 2;
-  return {
-    strip: { height: STRIP },
-    gear: choices.gear ? { y: STRIP } : null,
-    description: { y: textTop },
-    map: hasRoute ? { y: top, height: start - SPACE - top } : null,
-    rows: figures.map((row, i) => ({ y: start + i * (rowHeight + GAP), figures: row })),
-  };
-}
-
-/** About the width of a figure in Anton, as a part of the font size. SVG cannot measure it. */
-export const displayWidth = (value: string): number =>
-  [...value].reduce((width, character) => width + (/[:.,]/.test(character) ? 0.24 : character === '1' ? 0.33 : 0.49), 0);
-
-/** About the width of a text in Archivo, as a part of the font size. SVG cannot measure it, so this is on the safe side. */
-export function textWidth(text: string): number {
+function archivoWidth(text: string, widths: readonly number[]): number {
   let width = 0;
-  for (const char of text) {
-    if (/[ .,:;'!|ijlI]/.test(char)) width += 0.34;
-    else if (/[a-z0-9]/.test(char)) width += /[mw]/.test(char) ? 0.95 : 0.62;
-    else if (/[A-Z]/.test(char)) width += /[MW]/.test(char) ? 1 : 0.76;
-    else if (/[@%Æ]/.test(char)) width += 1.1;
-    // Accents, other alphabets and emoji.
-    else width += char.codePointAt(0)! < 0x250 ? 0.76 : 1.3;
+  for (const char of withoutAccents(text)) {
+    const code = char.codePointAt(0)!;
+    if (code >= 32 && code < 127) width += widths[code - 32]!;
+    else if (/[‘’“”–]/.test(char)) width += 66;
+    // Other letters, other alphabets and emoji, on the safe side.
+    else width += code < 0x250 && !/[ŒǄǅǇǊ]/.test(char) ? 101 : char === '…' || char === '—' ? 101 : 145;
+  }
+  return width / 100;
+}
+
+/** The width of a text in the bold Archivo, as a part of the font size. SVG cannot measure it. */
+export const textWidth = (text: string): number => archivoWidth(text, EXTRA_BOLD);
+
+/** The width of a text in the normal Archivo, that of the description. */
+export const readingWidth = (text: string): number => archivoWidth(text, REGULAR);
+
+/** About the width of a text in Anton, in capitals, on the safe side. */
+export function displayWidth(text: string): number {
+  let width = 0;
+  for (const char of withoutAccents(text.toUpperCase())) {
+    if (/[ .,:;'!|I]/.test(char)) width += 0.24;
+    else if (char === '1') width += 0.33;
+    else if (/[0-9]/.test(char)) width += 0.49;
+    else if (/[MWÆŒĲ…]/.test(char)) width += 0.76;
+    else if (/[@%©®«»¼½¾]/.test(char)) width += 1.1;
+    else width += char.codePointAt(0)! < 0x250 || /[–’]/.test(char) ? 0.52 : 1.3;
   }
   return width;
 }
 
-/** Cuts a text that is too long, with dots at the end. */
-export function fitText(text: string, size: number, space: number): string {
-  if (textWidth(text) * size <= space) return text;
+/** Cuts a text that is too long, with dots at the end. `widthOf` is for the letters that it gets. */
+export function fitText(text: string, size: number, space: number, widthOf = textWidth): string {
+  if (widthOf(text) * size <= space) return text;
   const chars = [...text];
-  while (chars.length > 0 && textWidth(`${chars.join('')}…`) * size > space) chars.pop();
+  while (chars.length > 0 && widthOf(`${chars.join('')}…`) * size > space) chars.pop();
   return `${chars.join('').trimEnd()}…`;
 }
 
 /** Divides a text over lines, without its line breaks. The last line ends with dots when there is more. */
 export function wrapText(text: string, size: number, space: number, maxLines: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
-  const fits = (line: string): boolean => textWidth(line) * size <= space;
+  const fits = (line: string): boolean => readingWidth(line) * size <= space;
   const lines: string[] = [];
   while (words.length > 0) {
-    if (lines.length === maxLines - 1) return [...lines, fitText(words.join(' '), size, space)];
+    if (lines.length === maxLines - 1) return [...lines, fitText(words.join(' '), size, space, readingWidth)];
     let line = words.shift()!;
     while (words.length > 0 && fits(`${line} ${words[0]}`)) line += ` ${words.shift()}`;
     if (!fits(line)) {
@@ -156,8 +84,6 @@ export function wrapText(text: string, size: number, space: number, maxLines: nu
   return lines;
 }
 
-/** Between the route and the edges of the map. */
-const PADDING = 90;
 /** Of the map at zoom 0, in units of the map library. */
 const WORLD = 512;
 /** A very short route still gets some surroundings. */
@@ -184,9 +110,10 @@ export type Box = { width: number; height: number };
 
 /**
  * Where the map and the route on it go, in a box of pixels. `visible` is only the part that is shared, so that the place of the map says
- * nothing about the hidden parts. `density` is the number of pixels in a unit of the map library. Null without a line.
+ * nothing about the hidden parts. `density` is the number of pixels in a unit of the map library, and `padding` what stays free at the
+ * edges. Null without a line.
  */
-export function placeRoute(visible: RoutePoint[], density: number, { width, height }: Box): ImageRoute | null {
+export function placeRoute(visible: RoutePoint[], density: number, { width, height }: Box, padding: number): ImageRoute | null {
   if (!hasLine(visible)) return null;
   const lines = routeLines(visible).map((line) => line.map(([lon, lat]): Place => ({ x: mercatorX(lon), y: mercatorY(lat) })));
   let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
@@ -198,7 +125,7 @@ export function placeRoute(visible: RoutePoint[], density: number, { width, heig
   }
   const middle = { x: (left + right) / 2, y: (top + bottom) / 2 };
   // One of both can be zero, for a route straight along a street.
-  const fits = Math.min((width - 2 * PADDING) / (right - left), (height - 2 * PADDING) / (bottom - top));
+  const fits = Math.min((width - 2 * padding) / (right - left), (height - 2 * padding) / (bottom - top));
   const zoom = Math.min(Math.log2(fits / (WORLD * density)), MAX_ZOOM);
   const scale = WORLD * density * 2 ** zoom;
   const project = ({ x, y }: Place): Place => ({
@@ -212,6 +139,21 @@ export function placeRoute(visible: RoutePoint[], density: number, { width, heig
     start: project(lines[0]![0]!),
     finish: project(lines.at(-1)!.at(-1)!),
   };
+}
+
+/** Between the points of a line for the rings, in pixels. */
+const RING_STEP = 8;
+
+/** With fewer points, because the rings draw every line many times. The first and last point stay. */
+export function thinLine(line: string): string {
+  const points = line.split(' ');
+  let [lastX, lastY] = [Infinity, Infinity];
+  return points.filter((point, i) => {
+    const [x, y] = point.split(',').map(Number) as [number, number];
+    if (i > 0 && i < points.length - 1 && Math.hypot(x - lastX, y - lastY) < RING_STEP) return false;
+    [lastX, lastY] = [x, y];
+    return true;
+  }).join(' ');
 }
 
 /** The map library takes whole units. The background is therefore a little larger than the map, with the same middle. */
