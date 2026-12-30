@@ -28,7 +28,9 @@ The figures are directly below the name, and the card has less on it.
 - **No labels** on the card. This replaces the decision in [intent-034](../intent-034-version-1-4-1/intent.md) that labels are in the list.
 - Both apply to the list and to the activities in Statistics.
 - **Screen reader:** says the same as the card, in the same order after the type, and no labels.
-- The icon, sizes and colours stay as they are.
+- **Date and time:** on one line in small, grey, normal letters, such as "Sun 27 December 2026, 08:12". No longer bold or in capitals.
+  This is the style of the date on the activity page.
+- The icon, name and figures keep their style.
 - **Release notes:** no extra line. Labels are new in 1.4.1, so runners have never seen them in the list.
 - No new dependencies and no costs.
 
@@ -39,7 +41,7 @@ The figures are directly below the name, and the card has less on it.
 
 ## Acceptance criteria
 
-1. In the list, the date and time are below the figures, as in the mockups.
+1. In the list, the date and time are below the figures, in small normal letters, as in the mockups.
 2. An activity with labels shows none of them in the list. Its activity page still does.
 3. Both are also true for the activities in Statistics.
 4. A screen reader says the type, name, figures, date and time, and no labels, in English and Dutch. This also works for an activity
