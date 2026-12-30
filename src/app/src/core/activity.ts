@@ -1,9 +1,9 @@
 import type { Analysis } from './analysis/analyze';
-import type { ActivityStore, RunStore } from './ports';
+import type { ActivityStore, ImageStore, RunStore } from './ports';
 import { analyzeRun } from './runAnalysis';
 import type { RunData, RunEdit, RunSummary } from './types';
 
-type Store = Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'nextUnanalyzed' | 'startAnalysis' | 'finishAnalysis' | 'saveAnalysis'>;
+type Store = Pick<RunStore, 'loadRun'> & Pick<ImageStore, 'imagesOf'> & Pick<ActivityStore, 'nextUnanalyzed' | 'startAnalysis' | 'finishAnalysis' | 'saveAnalysis'>;
 
 export type Activity = {
   /** With the distance and moving time as stored, so that they are the same as in the list. */
@@ -11,6 +11,8 @@ export type Activity = {
   /** Null without GPS points, and when the analysis failed. */
   analysis: Analysis | null;
   failed: boolean;
+  /** Names of files, in the order of the screen. */
+  images: string[];
 };
 
 function tryAnalysis(data: RunData): Pick<Activity, 'analysis' | 'failed'> {
@@ -36,20 +38,32 @@ export function openActivity(store: Store, id: string): Activity | null {
       // Storage is full: the list keeps the old distance, and a dash for the moving time.
     }
   }
-  return { run, analysis, failed };
+  return { run, analysis, failed, images: store.imagesOf(id) };
 }
 
+/** Whether anything but the images is different. */
+export const changesRun = (run: RunSummary, edit: RunEdit, made: readonly string[] = []): boolean =>
+  edit.type !== run.type || edit.name !== run.name || edit.description !== run.description || made.length > 0
+  || edit.labels.join() !== run.labels.join() || edit.gear?.id !== run.gear?.id;
+
 /**
- * Changes the type, name, description, labels and gear. `made` are labels that the runner typed. With another type, everything is calculated again with the limits of that type; the
+ * Changes the type, name, description, labels, gear and images. `made` are labels that the runner typed. With another type, everything is calculated again with the limits of that type; the
  * recorded points stay as they are. Throws when the run cannot be read or saved; nothing is changed then.
  */
 export function editActivity(
-  store: Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'editRun'>, activity: Activity, edit: RunEdit, now: number, made: readonly string[] = [],
+  store: Pick<RunStore, 'loadRun'> & Pick<ActivityStore, 'editRun'> & Pick<ImageStore, 'saveImages'>, activity: Activity, edit: RunEdit, now: number, made: readonly string[] = [],
+  images: string[] = activity.images,
 ): Activity {
   const { id, type } = activity.run;
+  const newImages = images.join() === activity.images.join() ? undefined : images;
+  if (newImages && !changesRun(activity.run, edit, made)) {
+    // The cloud backup has nothing about images, so it does not get this run again.
+    store.saveImages(id, images);
+    return { ...activity, images };
+  }
   if (edit.type === type) {
-    store.editRun(id, edit, null, now, made);
-    return { ...activity, run: { ...activity.run, ...edit } };
+    store.editRun(id, edit, null, now, made, newImages);
+    return { ...activity, run: { ...activity.run, ...edit }, images };
   }
   const data = store.loadRun(id);
   if (!data) throw new Error('run_not_found');
@@ -57,8 +71,8 @@ export function editActivity(
   const { analysis, failed } = tryAnalysis({ ...data, run });
   const figures = analysis ? { distanceM: analysis.distanceM, movingS: analysis.movingS }
     : failed ? { distanceM: run.distanceM, movingS: null } : null;
-  store.editRun(id, edit, figures, now, made);
-  return { run: { ...run, ...figures }, analysis, failed };
+  store.editRun(id, edit, figures, now, made, newImages);
+  return { run: { ...run, ...figures }, analysis, failed, images };
 }
 
 /**

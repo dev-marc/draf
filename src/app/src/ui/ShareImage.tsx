@@ -8,13 +8,13 @@ import {
   BORDER, DESCRIPTION_SIZE, FIRST_LINE, FOOTER, GEAR_ICON, GEAR_NAME_LEFT, GEAR_SIZE, LABEL_SIZE, LINE_HEIGHT, NAME_SIZE, nameSpace, PAPER, placeBig,
   TAG_HEIGHT, TYPE_ICON, WHEN_SIZE, type ImageFigure, type ImageLayout, type ImageTags, type PlacedFigure,
 } from '../core/imageLayout';
-import type { ImageStyle } from '../core/imageStyle';
+import { isFramed, type ImageStyle } from '../core/imageStyle';
 import { nameOf } from '../core/runName';
 import { displayWidth, fitText, IMAGE, SIDE, textWidth, type ImageRoute as Route } from '../core/shareImage';
 import type { ShareChoices } from '../core/sharing/choices';
 import type { RunSummary } from '../core/types';
 import { DASH, formatDate, formatDuration, formatKm, formatMetres, formatSeconds, formatTime } from './format';
-import { AroundRoute, ImageRoute, type Background } from './ImageRoute';
+import { AroundRoute, ImageRoute, PhotoRoute, type Background, type Photo } from './ImageRoute';
 import { useRate } from './rate';
 import { colors, fonts, imageColors } from './tokens';
 
@@ -201,14 +201,17 @@ type Props = {
   route: Route | null;
   /** Null without a map. */
   background: Background | null;
+  /** Only in the style with an image of the runner. */
+  photo: Photo | null;
 };
 
 /** The image that a runner shares, at the size of the space around it. Only with what the runner chose. */
-export function ShareImage({ ref, style, run, analysis, choices, layout, tags, lines, route, background }: Props) {
+export function ShareImage({ ref, style, run, analysis, choices, layout, tags, lines, route, background, photo }: Props) {
   const figureOf = useFigure(run, analysis);
   const { big, paper, description } = layout;
   const color = paper ? imageColors.onPaper : colors.ink;
-  const routeOf = route && layout.route && <ImageRoute style={style} route={route} frame={layout.route} background={background} />;
+  const routeOf = photo && layout.route ? <PhotoRoute photo={photo} route={route} frame={layout.route} />
+    : route && layout.route && <ImageRoute style={style} route={route} frame={layout.route} background={background} />;
   const bigOf = big && <BigFigure big={big} of={figureOf(big.figure)} isPaper={paper !== null} />;
   return (
     <Svg ref={ref} width="100%" height="100%" viewBox={`0 0 ${IMAGE.width} ${IMAGE.height}`}>
@@ -216,7 +219,7 @@ export function ShareImage({ ref, style, run, analysis, choices, layout, tags, l
       {paper && <Paper {...paper} />}
       {bigOf}
       {routeOf}
-      {layout.route && !paper && <AroundRoute frame={layout.route} width={IMAGE.width} bottom={IMAGE.height} hasLine={style === 'map'} />}
+      {layout.route && !paper && <AroundRoute frame={layout.route} width={IMAGE.width} bottom={IMAGE.height} hasLine={isFramed(style)} />}
       <Header style={style} run={run} choices={choices} header={layout.header} />
       <Tags run={run} tags={tags} at={layout.tags} />
       {lines.map((line, i) => (

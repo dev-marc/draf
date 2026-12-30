@@ -13,7 +13,7 @@ export const SHARES_TABLE = `CREATE TABLE shares(
   delete_code TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER)`;
 
 /** Takes away what version 1.4.1 added, for tests of the update. */
-export const DROP_GEAR = 'DROP INDEX runs_by_gear; ALTER TABLE runs DROP COLUMN gear_id; DROP TABLE gear; DROP TABLE restoring_gear';
+export const DROP_GEAR = 'DROP INDEX runs_by_gear; ALTER TABLE runs DROP COLUMN gear_id; DROP TABLE gear; DROP TABLE restoring_gear; DROP TABLE run_images; DROP TABLE restoring_images';
 export const DROP_LABELS = 'DROP TABLE labels; DROP TABLE run_labels';
 
 const M_PER_DEG = 111195;

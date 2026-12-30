@@ -352,7 +352,10 @@
     "notBackup": "This file is not a Draf export. Nothing has changed.",
     "unreadable": "This file is damaged and cannot be read. Nothing has changed.",
     "tooNew": "This export comes from a newer version of Draf. Update Draf and try again.",
-    "noSpace": "There is too little storage space on your phone. Nothing has changed."
+    "noSpace": "There is too little storage space on your phone. Nothing has changed.",
+    "completed": "Images added to",
+    "failedImages": "{{count}} images in the export are damaged and could not be restored.",
+    "failedImage": "1 image in the export is damaged and could not be restored."
   },
   "image": {
     "style": "Style",
@@ -362,21 +365,24 @@
       "map": "Map",
       "poster": "Poster",
       "raceNumber": "Race number",
-      "echo": "Echo"
+      "echo": "Echo",
+      "photo": "Photo"
     },
     "credit": "© OpenStreetMap contributors",
     "title": "Image",
     "making": "Making image…",
     "alt": "The image that you share",
     "dialog": "Share image",
-    "slogan": "The privacy-first activity tracker",
+    "slogan": "Recorded with Draf: the privacy-first activity tracker",
     "site": "draf.run",
     "mapFailed": "The image could not be made, because the map did not load. Check your internet connection, or turn off the map below.",
     "failed": "The image could not be made. Check your storage space and try again.",
     "retry": "Try again",
     "shareFailed": "Sharing does not work. Try again.",
     "gain": "Elevation gain",
-    "what": "You choose what is in the image. The type of activity is always there."
+    "what": "You choose what is in the image. The type of activity is always there.",
+    "photo": "Image",
+    "drag": "Drag the image in the preview to change what is seen."
   },
   "statistics": {
     "title": "Statistics",
@@ -538,5 +544,15 @@
     "deleteConfirm": "Delete label",
     "cancel": "Cancel",
     "readFailed": "Your labels could not be read. Close Draf and try again."
+  },
+  "images": {
+    "title": "Images",
+    "add": "Add images",
+    "adding": "Adding images…",
+    "remove": "Remove image {{n}}",
+    "one": "Image {{n}} of {{count}}",
+    "unreadable": "Not every image could be added. Choose another one, or try again.",
+    "full": "There is not enough storage on your phone to add every image.",
+    "notInCloud": "Images are not in your encrypted cloud backup. Make an export to keep them."
   }
 }

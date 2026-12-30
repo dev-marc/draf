@@ -209,7 +209,7 @@ describe('the gear and the labels', () => {
 
 it('has a frame of the route that is as wide as the image, except on the race number', () => {
   const frames = IMAGE_STYLES.map((style) => layout(style).route as Frame);
-  expect(frames.map(({ x, width }) => [x, width])).toEqual([[0, 1080], [0, 1080], [490, 490], [0, 1080]]);
+  expect(frames.map(({ x, width }) => [x, width])).toEqual([[0, 1080], [0, 1080], [490, 490], [0, 1080], [0, 1080]]);
   // Without other figures, the route also gets their place.
   expect(layout('raceNumber', { ...NOTHING_ELSE, distance: true }).route).toMatchObject({ x: 100, width: 880 });
 });

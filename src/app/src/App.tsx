@@ -14,6 +14,7 @@ import './i18n';
 import { onAppActive } from './platform/appState';
 import { cleanUpBackups } from './platform/backupFiles';
 import { startLanguage } from './platform/language';
+import { cleanUpImages } from './platform/images';
 import { locationSource } from './platform/locationSource';
 import { prepareRecording, type Readiness } from './platform/permissions';
 import { controller, store } from './platform/recorder';
@@ -42,6 +43,7 @@ import { useRecorder } from './ui/useRecorder';
 
 // Once per process: a backup may still be running when Android creates the screen again.
 cleanUpBackups();
+cleanUpImages(store);
 startLanguage();
 
 /** The pages of the statistics that need the activities. */

@@ -14,11 +14,12 @@ const ROUND = { 'line-cap': 'round', 'line-join': 'round' } as const;
 type Props = {
   points: RoutePoint[];
   label: string;
+  canDrag: boolean;
   onShown: () => void;
   onFailed: () => void;
 };
 
-export default function RouteMap({ points, label, onShown, onFailed }: Props) {
+export default function RouteMap({ points, label, canDrag, onShown, onFailed }: Props) {
   const failed = useRef(onFailed);
   failed.current = onFailed;
 
@@ -40,6 +41,8 @@ export default function RouteMap({ points, label, onShown, onFailed }: Props) {
           // Scrolls along with the page, and other views can be on top of it.
           androidView="texture"
           mapStyle={MAP_STYLE}
+          // The library keeps every touch to itself as long as this is on.
+          dragPan={canDrag}
           touchRotate={false}
           touchPitch={false}
           attribution={false}

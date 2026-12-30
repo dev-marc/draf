@@ -1,4 +1,5 @@
-import type { BackupStore, RunStore, ZipReader, ZipWriter } from './ports';
+import { MAX_IMAGES } from './images';
+import type { BackupStore, ImageStore, RunStore, ZipImages, ZipReader, ZipWriter } from './ports';
 import type { Fix, RunData, RunSummary } from './types';
 import { writeGpx } from './gpx';
 import { readActivityType } from './activityType';
@@ -10,6 +11,8 @@ const FORMAT = 1;
 /** Keeps its old name, so that every version can read every file. */
 export const MANIFEST = 'draf-back-up.json';
 const RUN_ENTRY = /^run-\d{3,}\.json$/;
+/** The images of a run have its number. Older versions of Draf ignore them. */
+const IMAGE_ENTRY = /^(run-\d{3,})-([1-9])\.jpg$/;
 
 /** 32 characters without I, O, 0 and 1, so one character is exactly 5 bits. */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -40,7 +43,13 @@ export class BackupError extends Error {
 
 export type Progress = (done: number, total: number) => void;
 
-export type RestoreResult = { added: number; present: number; failed: number };
+export type RestoreResult = {
+  added: number;
+  present: number;
+  failed: number;
+  /** Only of an export. `failed`: images that could not be read. `completed`: activities that were already on the phone, and got their images back. */
+  images?: { failed: number; completed: number };
+};
 
 const group = (text: string): string => (text.match(/.{1,5}/g) ?? []).join('-');
 
@@ -162,7 +171,7 @@ export function parseRun(text: string): RunData {
 
 /** Writes all finished runs, oldest first, and returns their ids. `keywordsOf` gives what is in the GPX file of a run besides its name. Throws when anything fails. */
 export async function writeBackup(
-  store: Pick<RunStore, 'listFinished' | 'loadRun'>,
+  store: Pick<RunStore, 'listFinished' | 'loadRun'> & Pick<ImageStore, 'imagesOf'>,
   zip: ZipWriter,
   onProgress: Progress,
   keywordsOf: (run: RunSummary) => string[],
@@ -174,8 +183,9 @@ export async function writeBackup(
     const data = store.loadRun(run.id);
     if (!data) throw new Error('run_not_found');
     const name = `run-${String(i + 1).padStart(3, '0')}`;
-    const files = [{ name: `${name}.json`, content: serializeRun(data) }];
+    const files: Parameters<ZipWriter['add']>[0] = [{ name: `${name}.json`, content: serializeRun(data) }];
     if (run.pointCount > 0) files.push({ name: `${name}.gpx`, content: writeGpx(data, nameOf(run), keywordsOf(data.run)) });
+    store.imagesOf(run.id).forEach((image, at) => files.push({ name: `${name}-${at + 1}.jpg`, image }));
     await zip.add(files);
   }
   onProgress(runs.length, runs.length);
@@ -186,7 +196,26 @@ const codeOf = (error: unknown): BackupErrorCode | null =>
   error instanceof BackupError ? error.code : null;
 
 /** `password` is null when the file has none. */
-export type OpenBackup = { zip: ZipReader; password: string | null; entries: string[]; missing: number };
+export type OpenBackup = {
+  zip: ZipReader;
+  password: string | null;
+  entries: string[];
+  missing: number;
+  /** By the name of the entry of their run, in their order. */
+  images: Map<string, string[]>;
+};
+
+/** Never more than an activity can have, whatever the file says. */
+function imagesByRun(names: readonly string[]): Map<string, string[]> {
+  const byRun = new Map<string, string[]>();
+  for (const name of [...names].sort()) {
+    const run = IMAGE_ENTRY.exec(name)?.[1];
+    if (run === undefined) continue;
+    const images = byRun.get(`${run}.json`) ?? [];
+    if (images.length < MAX_IMAGES) byRun.set(`${run}.json`, [...images, name]);
+  }
+  return byRun;
+}
 
 /**
  * Tries a password; a file without one ignores it. Returns null when it is wrong; throws a BackupError when
@@ -198,7 +227,8 @@ export async function openBackup(zip: ZipReader, input: string): Promise<OpenBac
   const password = files.some((file) => file.isEncrypted) ? input : null;
   const runFiles = files.filter((file) => RUN_ENTRY.test(file.name));
   const size = runFiles.reduce((sum, file) => sum + file.size, 0);
-  if (size * SPACE_FACTOR > zip.freeSpace()) throw new BackupError('noSpace');
+  const imageSize = files.reduce((sum, file) => sum + (IMAGE_ENTRY.test(file.name) ? file.size : 0), 0);
+  if (size * SPACE_FACTOR + imageSize > zip.freeSpace()) throw new BackupError('noSpace');
   const entries = runFiles.map((file) => file.name).sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
 
   let wrong = 0;
@@ -206,7 +236,7 @@ export async function openBackup(zip: ZipReader, input: string): Promise<OpenBac
     try {
       const content = parseJson(await zip.read(name, password));
       const expected = name === MANIFEST && isCount(content.runs) ? content.runs : 0;
-      return { zip, password, entries, missing: Math.max(0, expected - entries.length) };
+      return { zip, password, entries, missing: Math.max(0, expected - entries.length), images: imagesByRun(files.map((file) => file.name)) };
     } catch (error) {
       const code = codeOf(error);
       if (code === 'wrongPassword') {
@@ -219,15 +249,16 @@ export async function openBackup(zip: ZipReader, input: string): Promise<OpenBac
 }
 
 /**
- * Adds the runs that are not on the phone yet. Damaged runs are counted and skipped. When it throws,
- * no run was added.
+ * Adds the runs that are not on the phone yet, and images to runs without any. What is damaged is counted and skipped. When it throws,
+ * nothing was added. Without `images`, as for the cloud backup, there are only runs.
  */
 export async function restoreBackup(
   store: Pick<BackupStore, 'hasRun' | 'addRestored' | 'commitRestored' | 'discardRestored'>,
-  { zip, password, entries, missing }: OpenBackup,
+  { zip, password, entries, missing, images: imageEntries }: Omit<OpenBackup, 'images'> & Partial<Pick<OpenBackup, 'images'>>,
   onProgress: Progress,
+  images?: Pick<BackupStore, 'addRestoredImages'> & Pick<ImageStore, 'imagesOf'> & ZipImages,
 ): Promise<RestoreResult> {
-  const result: RestoreResult = { added: 0, present: 0, failed: missing };
+  const result: RestoreResult = { added: 0, present: 0, failed: missing, ...(images && { images: { failed: 0, completed: 0 } }) };
 
   /** Only the storage of the phone can make these fail. */
   function write(step: () => void): void {
@@ -248,6 +279,24 @@ export async function restoreBackup(
     }
   }
 
+  /** For a run without images. Returns whether any was added. */
+  async function addImages(runId: string, entry: string): Promise<boolean> {
+    const names = imageEntries?.get(entry) ?? [];
+    if (!images || names.length === 0 || images.imagesOf(runId).length > 0) return false;
+    const files: string[] = [];
+    for (const name of names) {
+      try {
+        files.push(await images.readImage(name, password));
+      } catch (error) {
+        const code = codeOf(error);
+        if (code !== 'damaged' && code !== 'wrongPassword') throw error;
+        result.images!.failed++;
+      }
+    }
+    if (files.length > 0) write(() => images.addRestoredImages(runId, files));
+    return files.length > 0;
+  }
+
   write(() => store.discardRestored());
   try {
     for (const [i, name] of entries.entries()) {
@@ -257,8 +306,10 @@ export async function restoreBackup(
         result.failed++;
       } else if (store.hasRun(data.run.id)) {
         result.present++;
+        if (await addImages(data.run.id, name)) result.images!.completed++;
       } else {
         write(() => store.addRestored(data));
+        await addImages(data.run.id, name);
         result.added++;
       }
     }

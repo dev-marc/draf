@@ -42,10 +42,11 @@ export interface ActivityStore {
   /**
    * Saves everything that the runner can change, completely or not at all. `figures` belong to a new type, and are null when
    * they stay the same. `made` are the labels that the runner typed: from now on they can be chosen, also when they were hidden.
-   * Every cloud backup that has the run gets it again. Throws when the run does not exist.
+   * `images` replace those of the run, as in saveImages. Every cloud backup that has the run gets it again. Throws when the run does not exist.
    */
   editRun(
     id: string, edit: RunEdit, figures: { distanceM: number; movingS: number | null } | null, at: number, made?: readonly string[],
+    images?: readonly string[],
   ): void;
   /** The setting for the map. Without it, the runner can still show the map once. */
   alwaysShowsMap(): boolean;
@@ -76,6 +77,18 @@ export interface GearStore {
   setGearHidden(id: string, isHidden: boolean, at: number): void;
   /** Also takes it off every activity, completely or not at all. */
   deleteGear(id: string, at: number): void;
+}
+
+/**
+ * The images of activities, as names of files in the order of the screen. Never part of a RunSummary or RunData, so that they cannot
+ * end up in the cloud backup. Synchronous; every method throws on failure.
+ */
+export interface ImageStore {
+  imagesOf(runId: string): string[];
+  /** Of all activities, for cleaning up. */
+  allImages(): string[];
+  /** Replaces them, completely or not at all. An activity with a new image counts as not in an export. Throws when the run does not exist. */
+  saveImages(runId: string, files: readonly string[]): void;
 }
 
 /** What is hidden of a shared image. Synchronous; every method throws on failure. */
@@ -221,14 +234,23 @@ export interface BackupStore {
   hasRun(id: string): boolean;
   /** Adds a finished run that stays hidden until commitRestored. */
   addRestored(data: RunData, isInExport?: boolean): void;
-  /** Shows all added runs at once. */
+  /** Images for a run that was added, or for one on the phone that has none. They stay hidden until commitRestored too. */
+  addRestoredImages(runId: string, files: readonly string[]): void;
+  /** Shows all added runs and images at once. */
   commitRestored(): void;
-  /** Deletes the runs that are still hidden. */
+  /** Deletes the runs and images that are still hidden. The files are left to the clean-up. */
   discardRestored(): void;
 }
 
 export interface ZipWriter {
-  add(files: { name: string; content: string }[]): Promise<void>;
+  /** A text, or a copy of a stored image. */
+  add(files: ({ name: string; content: string } | { name: string; image: string })[]): Promise<void>;
+}
+
+/** The images in a zip. Throws a BackupError on failure. */
+export interface ZipImages {
+  /** Stores an image with a new name, and returns that. Only a JPEG of a normal size. */
+  readImage(name: string, password: string | null): Promise<string>;
 }
 
 /** Every method throws a BackupError on failure. */

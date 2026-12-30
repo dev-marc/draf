@@ -352,7 +352,10 @@
     "notBackup": "Dit bestand is geen export van Draf. Er is niets veranderd.",
     "unreadable": "Dit bestand is beschadigd en kan niet worden gelezen. Er is niets veranderd.",
     "tooNew": "Deze export komt uit een nieuwere versie van Draf. Werk Draf bij en probeer het opnieuw.",
-    "noSpace": "Er is te weinig opslagruimte op je telefoon. Er is niets veranderd."
+    "noSpace": "Er is te weinig opslagruimte op je telefoon. Er is niets veranderd.",
+    "completed": "Afbeeldingen aangevuld bij",
+    "failedImages": "{{count}} afbeeldingen in de export zijn beschadigd en konden niet worden teruggezet.",
+    "failedImage": "1 afbeelding in de export is beschadigd en kon niet worden teruggezet."
   },
   "image": {
     "style": "Stijl",
@@ -362,21 +365,24 @@
       "map": "Kaart",
       "poster": "Poster",
       "raceNumber": "Startnummer",
-      "echo": "Echo"
+      "echo": "Echo",
+      "photo": "Foto"
     },
     "credit": "© OpenStreetMap contributors",
     "title": "Afbeelding",
     "making": "Afbeelding maken…",
     "alt": "De afbeelding die je deelt",
     "dialog": "Afbeelding delen",
-    "slogan": "De privacy-first activity tracker",
+    "slogan": "Vastgelegd met Draf: de privacy-first activity tracker",
     "site": "draf.run",
     "mapFailed": "De afbeelding kon niet worden gemaakt, omdat de kaart niet laadde. Controleer je internetverbinding, of zet de kaart hieronder uit.",
     "failed": "De afbeelding kon niet worden gemaakt. Controleer je opslagruimte en probeer het opnieuw.",
     "retry": "Probeer opnieuw",
     "shareFailed": "Delen lukt niet. Probeer het opnieuw.",
     "gain": "Hoogtewinst",
-    "what": "Je kiest zelf wat er in de afbeelding staat. Het type activiteit staat er altijd in."
+    "what": "Je kiest zelf wat er in de afbeelding staat. Het type activiteit staat er altijd in.",
+    "photo": "Afbeelding",
+    "drag": "Sleep de afbeelding in het voorbeeld om de uitsnede te wijzigen."
   },
   "statistics": {
     "title": "Statistieken",
@@ -538,5 +544,15 @@
     "deleteConfirm": "Label verwijderen",
     "cancel": "Annuleren",
     "readFailed": "Je labels konden niet worden gelezen. Sluit Draf en probeer het opnieuw."
+  },
+  "images": {
+    "title": "Afbeeldingen",
+    "add": "Afbeeldingen toevoegen",
+    "adding": "Afbeeldingen toevoegen…",
+    "remove": "Afbeelding {{n}} verwijderen",
+    "one": "Afbeelding {{n}} van {{count}}",
+    "unreadable": "Niet elke afbeelding kon worden toegevoegd. Kies een andere, of probeer het opnieuw.",
+    "full": "Er is te weinig opslagruimte op je telefoon om elke afbeelding toe te voegen.",
+    "notInCloud": "Afbeeldingen zitten niet in je versleutelde cloudback-up. Maak een export om ze te bewaren."
   }
 }

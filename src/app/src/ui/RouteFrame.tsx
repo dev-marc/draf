@@ -44,11 +44,13 @@ type Props = {
   map: MapProgress;
   points: RoutePoint[];
   mapLabel: string;
+  /** One finger moves the map. Off where it swipes to an image. */
+  canDrag?: boolean;
   /** The line, for as long as there is no map. */
   children: ReactNode;
 };
 
-export function RouteFrame({ map, points, mapLabel, children }: Props) {
+export function RouteFrame({ map, points, mapLabel, canDrag = true, children }: Props) {
   const isShown = map.status === 'shown';
   return (
     <View style={styles.frame}>
@@ -60,7 +62,7 @@ export function RouteFrame({ map, points, mapLabel, children }: Props) {
         >
           <Suspense fallback={null}>
             <RouteMap
-              points={points} label={mapLabel}
+              points={points} label={mapLabel} canDrag={canDrag}
               onShown={() => map.settle('shown')} onFailed={() => map.settle('failed')}
             />
           </Suspense>

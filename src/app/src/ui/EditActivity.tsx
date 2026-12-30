@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { editActivity, type Activity } from '../core/activity';
+import { changesRun, editActivity, type Activity } from '../core/activity';
 import type { ActivityType } from '../core/activityType';
 import { hasLabel, MAX_LABELS, sortLabels } from '../core/labels';
 import { cleanDescription, cleanName, defaultName, MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, nameOf } from '../core/runName';
@@ -10,6 +10,7 @@ import { store } from '../platform/recorder';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { GearPicker } from './GearPicker';
+import { ImagesField, useImages } from './ImagesField';
 import { Input } from './Input';
 import { LabelPicker } from './LabelPicker';
 import { labelFrom } from './labels';
@@ -46,6 +47,7 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
   const [typing, setTyping] = useState<string | null>(null);
   // A hidden one that the activity has can be turned off, and on again as long as the window is open.
   const offered = sortLabels([...new Set([...known.shown, ...run.labels, ...made])]);
+  const edited = useImages(activity.images);
   const [failed, setFailed] = useState(false);
   const given = defaultName({ ...run, type });
 
@@ -78,17 +80,16 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
     const clean = cleanName(name);
     // The name from Draf is never stored.
     const edit = { type, name: clean === given ? null : clean, description: cleanDescription(description), labels: typed.labels, gear };
-    if (
-      edit.type !== run.type || edit.name !== run.name || edit.description !== run.description || typed.made.length > 0
-      || edit.labels.join() !== run.labels.join() || gear?.id !== run.gear?.id
-    ) {
+    const hasChanges = changesRun(run, edit, typed.made);
+    if (hasChanges || edited.images.join() !== activity.images.join()) {
       try {
-        onEdited(editActivity(store, activity, edit, Date.now(), typed.made));
+        onEdited(editActivity(store, activity, edit, Date.now(), typed.made, edited.images));
       } catch {
         return setFailed(true);
       }
-      cloud.refresh();
+      if (hasChanges) cloud.refresh();
     }
+    edited.keep();
     onClose();
   }
 
@@ -116,8 +117,9 @@ export function EditActivity({ activity, onEdited, onClose }: Props) {
           style={styles.description}
         />
       </View>
+      <ImagesField edited={edited} />
       {failed && <Notice error texts={[t('edit.failed')]} />}
-      <Button title={t('edit.save')} kind="primary" onPress={save} />
+      <Button title={t('edit.save')} kind="primary" disabled={edited.isAdding} onPress={save} />
       <Button title={t('edit.cancel')} onPress={onClose} />
     </Dialog>
   );

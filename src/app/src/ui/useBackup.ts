@@ -8,6 +8,7 @@ import {
 } from '../core/backup';
 import { cleanUpBackups, createZip, discardZip, inTurn, pickBackup, releaseZip, shareZip, takeBackZip, type PickedBackup } from '../platform/backupFiles';
 import { copyPassword, loadPassword, newPassword, savePassword } from '../platform/password';
+import { cleanUpImages } from '../platform/images';
 import { store } from '../platform/recorder';
 import { useKeywords } from './keywords';
 
@@ -102,11 +103,13 @@ export function useBackup(onBack: () => void) {
       // The phone keeps working without it: the next backup then makes a new one.
       if (stored === null && opened.password !== null) await savePassword(opened.password).catch(() => {});
       const result = await restoreBackup(store, opened, (done, total) =>
-        setStep({ name: 'busy', kind: 'restore', done, total }));
+        setStep({ name: 'busy', kind: 'restore', done, total }), { ...store, readImage: picked.zip.readImage });
       cleanUpBackups();
+      cleanUpImages(store);
       setStep({ name: 'restored', result });
     } catch (error) {
       cleanUpBackups();
+      cleanUpImages(store);
       setStep({ name: 'refused', code: error instanceof BackupError ? error.code : 'unreadable' });
     }
   }

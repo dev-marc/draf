@@ -2,7 +2,9 @@ import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { listContents, unzip, unzipWithPassword, zip as zipFiles, zipWithPassword } from 'react-native-zip-archive';
 import { BackupError, freeFileName } from '../core/backup';
-import type { ZipReader, ZipWriter } from '../core/ports';
+import { MAX_IMAGE_BYTES } from '../core/images';
+import type { ZipImages, ZipReader, ZipWriter } from '../core/ports';
+import { copyImage, storeImage } from './images';
 import { shareFolder } from './share';
 
 const ZIP = 'application/zip';
@@ -65,8 +67,13 @@ export async function createZip<T>(
       async add(contents) {
         const files = contents.map((content) => new File(folder, content.name));
         try {
-          for (const [i, file] of files.entries()) await file.write(contents[i]!.content);
-          const uris = files.map((file) => file.uri);
+          for (const [i, file] of files.entries()) {
+            const content = contents[i]!;
+            if ('image' in content) await copyImage(content.image, file);
+            else await file.write(content.content);
+          }
+          // An image that is gone must not stop every export.
+          const uris = files.filter((file) => file.exists).map((file) => file.uri);
           if (password === null) await zipFiles(uris, target.uri);
           else await zipWithPassword(uris, target.uri, password, 'AES-256');
         } finally {
@@ -136,9 +143,26 @@ function isZip(file: File): boolean {
   }
 }
 
-function reader(zip: File, folder: Directory): ZipReader {
+function reader(zip: File, folder: Directory): ZipReader & ZipImages {
   const sizes = new Map<string, number>();
   const freeSpace = (): number => Paths.availableDiskSpace;
+
+  /** Unpacks one file, and removes it after its use. */
+  async function take<T>(name: string, password: string | null, use: (file: File) => Promise<T>): Promise<T> {
+    const file = new File(folder, name);
+    try {
+      if (password === null) await unzip(zip.uri, folder.uri, { entries: [name] });
+      else await unzipWithPassword(zip.uri, folder.uri, password, [name]);
+      return await use(file);
+    } catch (error) {
+      if (errorCode(error) === 'ERR_WRONG_PASSWORD') throw new BackupError('wrongPassword');
+      if (!zip.exists) throw new BackupError('unreadable');
+      throw new BackupError(freeSpace() < (sizes.get(name) ?? 0) + MARGIN ? 'noSpace' : 'damaged');
+    } finally {
+      remove(file);
+    }
+  }
+
   return {
     freeSpace,
 
@@ -154,26 +178,18 @@ function reader(zip: File, folder: Directory): ZipReader {
       }
     },
 
-    async read(name, password) {
-      const file = new File(folder, name);
-      try {
-        if (password === null) await unzip(zip.uri, folder.uri, { entries: [name] });
-        else await unzipWithPassword(zip.uri, folder.uri, password, [name]);
-        return await file.text();
-      } catch (error) {
-        const code = errorCode(error);
-        if (code === 'ERR_WRONG_PASSWORD') throw new BackupError('wrongPassword');
-        if (!zip.exists) throw new BackupError('unreadable');
-        throw new BackupError(freeSpace() < (sizes.get(name) ?? 0) + MARGIN ? 'noSpace' : 'damaged');
-      } finally {
-        remove(file);
-      }
+    read: (name, password) => take(name, password, (file) => file.text()),
+
+    async readImage(name, password) {
+      // Not unpacked at all when Draf cannot have made it.
+      if ((sizes.get(name) ?? 0) > MAX_IMAGE_BYTES) throw new BackupError('damaged');
+      return take(name, password, storeImage);
     },
   };
 }
 
 /** `name` is null when the other app does not give a readable one. */
-export type PickedBackup = { zip: ZipReader; name: string | null };
+export type PickedBackup = { zip: ZipReader & ZipImages; name: string | null };
 
 /** Lets the user choose a file and copies it. Returns null when the user cancels. */
 export async function pickBackup(): Promise<PickedBackup | null> {

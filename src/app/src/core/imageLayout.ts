@@ -1,4 +1,4 @@
-import type { ImageStyle } from './imageStyle';
+import { isFramed, type ImageStyle } from './imageStyle';
 import { displayWidth, fitText, IMAGE, SIDE, textWidth, type Box, type Place } from './shareImage';
 import type { ShareChoices } from './sharing/choices';
 
@@ -73,7 +73,7 @@ export type ImageLayout = {
   tags: Place;
   /** Where the description begins. */
   description: Place;
-  /** The map, or the shape of the route. Null without a route. */
+  /** The map, the shape of the route, or the image of the runner. Null without any of them. */
   route: Frame | null;
   /** The large figure, and the space for it. Null in a style without one. */
   big: { figure: ImageFigure; space: Frame; isLow: boolean } | null;
@@ -116,13 +116,14 @@ export function placeTags(gear: string | null, labels: readonly string[], space:
   return placed.rows <= 2 ? placed : place((space - TAG_GAP) / 2);
 }
 
-/** Every figure that is on. */
-function figuresOf(choices: ShareChoices): ImageFigure[] {
+/** Every figure that is on. Without GPS points there is no pace. */
+function figuresOf(choices: ShareChoices, hasPoints: boolean): ImageFigure[] {
   const all: ImageFigure[] = [];
   if (choices.distance) all.push('distance');
   if (choices.moving) all.push('movingTime', 'movingPace');
   if (choices.elevation) all.push('gain');
-  if (choices.total) all.push('totalTime', 'averagePace');
+  if (choices.total) all.push('totalTime');
+  if (choices.total && hasPoints) all.push('averagePace');
   return all;
 }
 
@@ -135,7 +136,15 @@ function placeFigures(figures: ImageFigure[], { x, y, size, inRow, column, rowHe
   }));
 }
 
-type Parts = { style: ImageStyle; choices: ShareChoices; hasRoute: boolean; lineCount: number; tagRows: number };
+type Parts = {
+  style: ImageStyle;
+  choices: ShareChoices;
+  /** Also true for an image of the runner, which is in the place of the route. */
+  hasRoute: boolean;
+  hasPoints?: boolean;
+  lineCount: number;
+  tagRows: number;
+};
 
 const tagsHeight = (rows: number): number => (rows === 0 ? 0 : rows * (TAG_HEIGHT + TAG_GAP) - TAG_GAP);
 const linesHeight = (lines: number): number => (lines === 0 ? 0 : lines * LINE_HEIGHT);
@@ -147,13 +156,13 @@ function headerAt(icon: Place, { name, date, time }: ShareChoices): ImageLayout[
 }
 
 /** On black: everything except the race number. */
-function layoutDark({ style, choices, hasRoute, lineCount, tagRows }: Parts): ImageLayout {
+function layoutDark({ style, choices, hasRoute, hasPoints = true, lineCount, tagRows }: Parts): ImageLayout {
   const tags = { x: EDGES.left, y: 136 };
   const description = { x: EDGES.left, y: tags.y + (tagRows > 0 ? tagsHeight(tagRows) + SPACE_BELOW : 0) };
   const top = description.y + (lineCount > 0 ? linesHeight(lineCount) + SPACE_BELOW : 0);
   const bottom = IMAGE.height - FOOTER;
 
-  const all = figuresOf(choices);
+  const all = figuresOf(choices, hasPoints);
   const hasBig = style === 'poster';
   const small = hasBig ? all.slice(1) : all;
   const rowHeight = LABEL + FIGURE_SIZE + GAP;
@@ -166,7 +175,7 @@ function layoutDark({ style, choices, hasRoute, lineCount, tagRows }: Parts): Im
   return {
     header: headerAt({ x: EDGES.left, y: 34 }, choices),
     tags, description,
-    route: hasRoute ? { ...space, height: space.height - (style === 'map' ? BORDER : 0) } : null,
+    route: hasRoute ? { ...space, height: space.height - (isFramed(style) ? BORDER : 0) } : null,
     big: hasBig ? { figure: all[0]!, space: { ...space, x: EDGES.left, width: EDGES.right - EDGES.left }, isLow: hasRoute } : null,
     figures: placeFigures(small, { x: EDGES.left, y: start, size: FIGURE_SIZE, inRow: IN_ROW, column: (EDGES.right - EDGES.left) / IN_ROW, rowHeight }),
     paper: null,
@@ -174,10 +183,10 @@ function layoutDark({ style, choices, hasRoute, lineCount, tagRows }: Parts): Im
 }
 
 /** The number takes the space that the rest leaves. The route is at the right of the figures. */
-function layoutPaper({ choices, hasRoute, lineCount, tagRows }: Parts): ImageLayout {
+function layoutPaper({ choices, hasRoute, hasPoints = true, lineCount, tagRows }: Parts): ImageLayout {
   const tags = { x: PAPER_LEFT, y: 184 };
   const top = tagRows > 0 ? tags.y + tagsHeight(tagRows) + SPACE_BELOW : 182;
-  const [first, ...small] = figuresOf(choices);
+  const [first, ...small] = figuresOf(choices, hasPoints);
   const space = PAPER_RIGHT - PAPER_LEFT;
 
   // One column of large figures beside the route, or two of smaller ones when there are more. Without a route, they have the full width.

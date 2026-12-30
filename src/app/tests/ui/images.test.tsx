@@ -1,0 +1,476 @@
+import type * as ReactNative from 'react-native';
+import { createSqlRunStore } from '../../src/data/sqlRunStore';
+import en from '../../src/locales/en.json';
+import { FakeCloud } from '../support/cloud';
+import { fetchFrom } from '../support/cloudFetch';
+import { fixAt, newRun } from '../support/fixtures';
+import { closeApp, launch, T0 } from '../support/launch';
+import type { Phone } from '../support/native';
+
+jest.mock('expo-location/next', () => require('../support/native').expoLocationNext);
+jest.mock('expo-sqlite', () => require('../support/native').expoSqlite);
+jest.mock('expo-file-system', () => require('../support/native').expoFileSystem);
+jest.mock('expo-image-picker', () => require('../support/native').expoImagePicker);
+jest.mock('expo-image-manipulator', () => require('../support/native').expoImageManipulator);
+jest.mock('expo-sharing', () => require('../support/native').expoSharing);
+jest.mock('react-native-zip-archive', () => require('../support/native').zipArchive);
+jest.mock('expo-secure-store', () => require('../support/native').expoSecureStore);
+jest.mock('expo-clipboard', () => require('../support/native').expoClipboard);
+jest.mock('expo-crypto', () => require('../support/native').expoCrypto);
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+jest.mock('react-native/Libraries/Components/ToastAndroid/ToastAndroid', () => ({
+  __esModule: true, default: { SHORT: 0, show: jest.fn() },
+}));
+jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
+jest.mock('react-native-svg/lib/commonjs/fabric/NativeSvgViewModule', () => ({ __esModule: true, default: { toDataURL: jest.fn() } }));
+
+const text = en.images;
+const one = (n: number, count: number) => text.one.replace('{{n}}', `${n}`).replace('{{count}}', `${count}`);
+const remove = (n: number) => text.remove.replace('{{n}}', `${n}`);
+
+let server: FakeCloud;
+beforeEach(() => {
+  jest.useFakeTimers({ now: T0 });
+  server = new FakeCloud();
+});
+afterEach(async () => {
+  await closeApp();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+/** run-1 is the newest: three kilometres. run-2 has no GPS points. */
+function newPhone(metres = 3000): Phone {
+  const phone: Phone = jest.requireActual('../support/native').newPhone();
+  const store = createSqlRunStore(phone.db);
+  const at = T0 - 3_600_000;
+  store.createRun(newRun({ id: 'run-1', startedAt: at }));
+  for (let i = 0; i * 3 <= metres; i++) store.appendFix('run-1', 0, { ...fixAt(0, i * 3), t: at + i * 1000 });
+  store.finish('run-1', at + metres * 400, { elapsedMs: metres * 400, distanceM: metres, pointCount: metres / 3 + 1 });
+  store.createRun(newRun({ id: 'run-2', startedAt: at - 3_600_000 }));
+  store.finish('run-2', at - 3_000_000, { elapsedMs: 60_000, distanceM: 0, pointCount: 0 });
+  return phone;
+}
+const FOLDER = 'file:///data/user/0/run.draf.app/files/images';
+/** Images that were added before. Their names are also what is in them. */
+function withImages(phone: Phone, names: string[], id = 'run-1'): Phone {
+  createSqlRunStore(phone.db).saveImages(id, names);
+  names.forEach((name) => phone.files.set(`${FOLDER}/${name}`, { content: `\xff\xd8${name}`, lastModified: 0 }));
+  return phone;
+}
+
+type Node = { type?: unknown; props: Record<string, unknown>; children: unknown[] };
+
+async function start(phone: Phone, size: [number, number] | null = [1200, 1600]) {
+  const app = await launch(phone, { fetch: fetchFrom(server) });
+  const RN: typeof ReactNative = require('react-native');
+  const sizes = { of: size };
+  jest.spyOn(RN.Image, 'getSize').mockImplementation(((_: string, done: (w: number, h: number) => void, fail: () => void) => {
+    if (sizes.of) done(...sizes.of);
+    else fail();
+  }) as never);
+  const screen = () => app.screen;
+  const nodes = (): Node[] => {
+    const all: Node[] = [];
+    const collect = (node: Node) => {
+      all.push(node);
+      node.children.forEach((child) => typeof child === 'object' && child && collect(child as Node));
+    };
+    let root = screen().root as unknown as Node & { parent: Node | null };
+    while (root.parent) root = root.parent as typeof root;
+    collect(root);
+    return all;
+  };
+  const kept = () => app.native.keptImages();
+  return Object.assign(app, {
+    phone, sizes, nodes, kept,
+    has: (name: string) => screen().queryByRole('button', { name, includeHiddenElements: true }) !== null,
+    sees: (words: string) => screen().queryByText(words, { includeHiddenElements: true }) !== null,
+    pictures: () => screen().queryAllByRole('image').map(({ props }) => String(props.accessibilityLabel)).filter((label) => label.startsWith('Image ')),
+    edit: () => app.tap(en.edit.title),
+    pick: async (...photos: string[]) => {
+      phone.photos = photos;
+      await app.tap(text.add);
+    },
+    stored: (id = 'run-1') => createSqlRunStore(phone.db).imagesOf(id).map((name) => phone.files.get(`${FOLDER}/${name}`)?.content.slice(2)),
+    leftovers: () => [...phone.files.keys()].filter((uri) => /ImagePicker|ImageManipulator/.test(uri)),
+    /** Gives the slides their width. */
+    layout: async (width = 300) => {
+      const view = nodes().find(({ type, props }) => type === 'View' && typeof props.onLayout === 'function'
+        && (RN.StyleSheet.flatten(props.style as object) as { aspectRatio?: number })?.aspectRatio === 300 / 236)!;
+      await app.report(() => (view.props.onLayout as (event: object) => void)({ nativeEvent: { layout: { width } } }));
+    },
+  });
+}
+
+describe('in the edit window', () => {
+  it('adds small copies from the photo picker, in the chosen order, and only after saving', async () => {
+    const app = await start(newPhone());
+    await app.openActivity();
+    await app.edit();
+    expect([app.sees('0 / 5'), app.sees(text.notInCloud)]).toEqual([true, false]);
+    await app.pick('beach', 'forest');
+    expect(app.phone.picks).toEqual([expect.objectContaining({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 5, orderedSelection: true, exif: false })]);
+    expect(app.phone.shrinks[0]).toEqual({ load: { maxWidth: 1600, maxHeight: 1600 }, save: { compress: 0.8, format: 'jpeg' } });
+    expect([app.pictures(), app.sees('2 / 5'), app.stored()]).toEqual([[one(1, 2), one(2, 2)], true, []]);
+    // The copies of the packages still have the place and time of the photo.
+    expect(app.leftovers()).toEqual([]);
+    await app.tap(en.edit.save);
+    expect([app.stored(), app.kept()]).toEqual([['beach', 'forest'], ['beach', 'forest']]);
+  });
+
+  it('leaves nothing behind after cancelling, also when a stored one was removed', async () => {
+    const app = await start(withImages(newPhone(), ['old.jpg']));
+    await app.openActivity();
+    await app.edit();
+    await app.pick('beach');
+    await app.tap(remove(1));
+    expect(app.pictures()).toEqual([one(1, 1)]);
+    await app.tap(en.edit.cancel);
+    expect([app.stored(), app.kept()]).toEqual([['old.jpg'], ['old.jpg']]);
+  });
+
+  it('deletes the copy of an image that was removed, after saving', async () => {
+    const app = await start(withImages(newPhone(), ['a.jpg', 'b.jpg']));
+    await app.openActivity();
+    await app.edit();
+    await app.pick('beach', 'forest');
+    await app.tap(remove(3));
+    await app.tap(remove(1));
+    expect(app.kept()).toHaveLength(4);
+    await app.tap(en.edit.save);
+    expect([app.stored(), app.kept()]).toEqual([['b.jpg', 'forest'], ['b.jpg', 'forest']]);
+  });
+
+  it('never has more than five, and asks for no more than fit', async () => {
+    const app = await start(withImages(newPhone(), ['a.jpg', 'b.jpg', 'c.jpg']));
+    await app.openActivity();
+    await app.edit();
+    // The picker of an old phone does not keep to the limit.
+    await app.pick('1', '2', '3');
+    expect(app.phone.picks).toEqual([expect.objectContaining({ selectionLimit: 2 })]);
+    expect([app.pictures().length, app.has(text.add), app.sees('5 / 5')]).toEqual([5, false, true]);
+    await app.tap(remove(1));
+    expect(app.has(text.add)).toBe(true);
+    await app.tap(en.edit.save);
+    expect([app.stored(), app.kept().length]).toEqual([['b.jpg', 'c.jpg', '1', '2'], 4]);
+  });
+
+  it.each([[1e12, text.unreadable], [1000, text.full]])('keeps the good ones and says why another is missing, with %d bytes left', async (free, message) => {
+    const app = await start(newPhone());
+    await app.openActivity();
+    await app.edit();
+    app.phone.freeSpace = free;
+    await app.pick('beach', 'broken', 'forest');
+    expect([app.pictures().length, app.sees(message), app.leftovers()]).toEqual([2, true, []]);
+    await app.pick('lake');
+    expect([app.pictures().length, app.sees(message)]).toEqual([3, false]);
+    await app.tap(en.edit.save);
+    expect(app.stored()).toEqual(['beach', 'forest', 'lake']);
+  });
+
+  it('changes nothing when the picker is closed without a choice, and can open it again', async () => {
+    const app = await start(newPhone());
+    await app.openActivity();
+    await app.edit();
+    await app.tap(text.add);
+    await app.pick('beach');
+    expect(app.pictures()).toHaveLength(1);
+  });
+
+  it('can be used while the picker never answers, but does not save while copies are made', async () => {
+    const phone = newPhone();
+    const app = await start(phone);
+    await app.openActivity();
+    await app.edit();
+    phone.photosOpen = new Promise(() => {});
+    await app.pick('lost');
+    const isOff = () => app.button(en.edit.save).props.accessibilityState.disabled as boolean;
+    expect([isOff(), app.has(text.add)]).toEqual([false, true]);
+    phone.photosOpen = null;
+    let done!: () => void;
+    phone.shrinking = new Promise((resolve) => { done = resolve; });
+    await app.pick('beach');
+    expect([isOff(), app.has(text.adding)]).toEqual([true, true]);
+    await app.report(done);
+    expect([isOff(), app.pictures().length]).toEqual([false, 1]);
+  });
+
+  it('deletes copies that are ready after the window was closed', async () => {
+    const phone = newPhone();
+    const app = await start(phone);
+    await app.openActivity();
+    await app.edit();
+    let done!: () => void;
+    phone.shrinking = new Promise((resolve) => { done = resolve; });
+    await app.pick('beach');
+    await app.tap(en.edit.cancel);
+    await app.report(done);
+    expect([app.kept(), app.leftovers(), app.stored()]).toEqual([[], [], []]);
+  });
+
+  it('keeps the window open with everything in it when saving fails', async () => {
+    const app = await start(withImages(newPhone(), ['a.jpg']));
+    app.phone.db.execSync("CREATE TRIGGER full BEFORE INSERT ON run_images BEGIN SELECT RAISE(ABORT, 'disk full'); END");
+    await app.openActivity();
+    await app.edit();
+    await app.pick('beach');
+    await app.tap(en.edit.save);
+    expect([app.sees(en.edit.failed), app.pictures().length, app.stored(), app.kept()]).toEqual([true, 2, ['a.jpg'], ['a.jpg', 'beach']]);
+  });
+});
+
+it('cleans up files of a window that was open when Draf was closed, and keeps the others', async () => {
+  const phone = withImages(newPhone(), ['a.jpg']);
+  phone.files.set(`${FOLDER}/draft.jpg`, { content: '\xff\xd8draft', lastModified: 0 });
+  phone.files.set('file:///data/user/0/run.draf.app/cache/ImagePicker/x.jpeg', { content: 'original', lastModified: 0 });
+  const app = await start(phone);
+  expect([app.kept(), app.leftovers()]).toEqual([['a.jpg'], []]);
+});
+
+it('deletes the files together with the activity', async () => {
+  const app = await start(withImages(withImages(newPhone(), ['a.jpg']), ['b.jpg'], 'run-2'));
+  await app.openActivity();
+  await app.fromMenu(en.deleteActivity.open);
+  await app.tap(en.deleteActivity.confirm);
+  expect(app.kept()).toEqual(['b.jpg']);
+});
+
+describe('on the page of an activity', () => {
+  const swipe = async (app: Awaited<ReturnType<typeof start>>, x: number) => {
+    const list = app.nodes().find(({ props }) => props.pagingEnabled === true)!;
+    await app.report(() => (list.props.onScroll as (event: object) => void)({ nativeEvent: { contentOffset: { x, y: 0 } } }));
+  };
+
+  it('swipes from the map to the images, with their number in place of the title', async () => {
+    const phone = withImages(newPhone(), ['a.jpg', 'b.jpg']);
+    createSqlRunStore(phone.db).setAlwaysShowsMap(true);
+    const app = await start(phone);
+    await app.openActivity();
+    await app.layout();
+    expect([app.sees(en.route.title), app.pictures()]).toEqual([true, [one(1, 2), one(2, 2)]]);
+    // One finger then swipes instead of moving the map.
+    expect(app.native.mapState.map).toMatchObject({ dragPan: false });
+    await swipe(app, 160);
+    expect([app.sees(en.route.title), app.sees(one(1, 2))]).toEqual([false, true]);
+    await swipe(app, 600);
+    expect(app.sees(one(2, 2))).toBe(true);
+    await swipe(app, 0);
+    expect(app.sees(en.route.title)).toBe(true);
+    // The image is shown completely.
+    expect(app.screen.getByLabelText(one(1, 2)).props.resizeMode).toBe('contain');
+  });
+
+  it('has the map as before without images', async () => {
+    const phone = newPhone();
+    createSqlRunStore(phone.db).setAlwaysShowsMap(true);
+    const app = await start(phone);
+    await app.openActivity();
+    expect([app.native.mapState.map, app.nodes().some(({ props }) => props.pagingEnabled === true)]).toEqual([expect.objectContaining({ dragPan: true }), false]);
+  });
+
+  it('shows images of an activity without GPS points, after the message that there is no route', async () => {
+    const app = await start(withImages(newPhone(), ['a.jpg'], 'run-2'));
+    await app.openActivity(1);
+    await app.layout();
+    expect([app.sees(en.route.none), app.pictures()]).toEqual([true, [one(1, 1)]]);
+  });
+});
+
+describe('on the page to share', () => {
+  const { styles } = en.image;
+  const label = (style: keyof typeof styles) => en.image.styleLabel.replace('{{name}}', styles[style]);
+
+  async function sharing(phone: Phone, size?: [number, number] | null, index = 0) {
+    const app = await start(phone, size);
+    const { toDataURL } = (require('react-native-svg/lib/commonjs/fabric/NativeSvgViewModule') as { default: { toDataURL: jest.Mock } }).default;
+    let drawn: Node[] = [];
+    toDataURL.mockImplementation((_: unknown, _size: object, done: (base64: string) => void) => {
+      drawn = app.nodes();
+      done('UE5H');
+    });
+    await app.openActivity(index);
+    await app.tap(en.share.open);
+    const crop = () => app.screen.queryByTestId('crop', { includeHiddenElements: true });
+    return Object.assign(app, {
+      toDataURL, crop,
+      isReady: () => app.button(en.share.send).props.accessibilityState.disabled !== true,
+      /** The image of the runner was read, and then the image to share is made. */
+      photoLoads: async () => {
+        await app.wait(400);
+        const photo = app.nodes().find(({ type }) => type === 'RNSVGImage');
+        if (photo) await app.report(() => (photo.props.onLoad as (event: object) => void)({ nativeEvent: {} }));
+        await app.wait(100);
+      },
+      photo: () => drawn.find(({ type }) => type === 'RNSVGImage')?.props as { src: { uri: string }; x: number; y: number; width: number; height: number } | undefined,
+      texts: () => drawn.filter(({ type }) => type === 'RNSVGTSpan').map(({ props }) => props.content).filter(Boolean),
+      strokes: () => drawn.filter(({ type, props }) => type === 'RNSVGPath' && /^[ML\d\s.,-]{100,}$/.test(String(props.d)))
+        .map(({ props }) => [((props.stroke as { payload: number }).payload >>> 0).toString(16), props.strokeWidth, props.d]),
+      choose: async (from: keyof typeof styles, to: keyof typeof styles) => {
+        await app.tap(label(from));
+        await app.fireEvent.press(app.screen.getByRole('radio', { name: styles[to] }));
+      },
+      drag: async (x: number, y: number) => {
+        const at = (pageX: number, pageY: number) => ({ nativeEvent: { pageX, pageY } });
+        const { props } = crop()!;
+        await app.report(() => props.onLayout({ nativeEvent: { layout: { width: 270 } } }));
+        const starts: boolean = crop()!.props.onStartShouldSetResponder(at(100, 100));
+        const moves: boolean = crop()!.props.onMoveShouldSetResponder(at(100 + x, 100 + y));
+        if (!starts && !moves) return false;
+        await app.report(() => crop()!.props.onResponderMove(at(100 + x, 100 + y)));
+        await app.report(() => crop()!.props.onResponderRelease(at(100 + x, 100 + y)));
+        return true;
+      },
+    });
+  }
+  const numbers = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => [x, y, width, height].map(Number);
+
+  it('has no style for an image without images, and starts with the map', async () => {
+    const phone = newPhone();
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone);
+    expect([app.has(label('map')), app.crop()]).toEqual([true, null]);
+    await app.tap(label('map'));
+    expect(app.screen.queryByRole('radio', { name: styles.photo })).toBeNull();
+    // The choice comes back with an activity that has an image.
+    expect(createSqlRunStore(phone.db).imageStyle()).toBe('photo');
+  });
+
+  it('draws the route on the middle of the first image, and contacts no map server', async () => {
+    const phone = withImages(newPhone(), ['a.jpg', 'b.jpg']);
+    createSqlRunStore(phone.db).setAlwaysShowsMap(true);
+    const app = await sharing(phone);
+    const before = app.native.mapState.pictures.length;
+    await app.choose('map', 'photo');
+    expect(app.isReady()).toBe(false);
+    await app.photoLoads();
+    expect(app.isReady()).toBe(true);
+    const [x, y, width, height] = numbers(app.photo()!);
+    expect([x, width, height]).toEqual([0, 1080, 1440]);
+    const frame = 1440 + 2 * y!;
+    expect(frame).toBeGreaterThan(380);
+    expect(String(app.photo()!.src.uri)).toContain('/images/a.jpg');
+    // A dark edge below the lime line.
+    expect(app.strokes().map(([color, wide]) => [color, Number(wide)])).toEqual([['ff0b0b0c', 22], ['ffc8ff00', 12]]);
+    expect([app.texts().includes(en.image.slogan), app.texts().includes(en.image.credit)]).toEqual([true, false]);
+    expect(app.native.mapState.pictures.length).toBe(before);
+    expect(app.screen.queryByRole('switch', { name: en.share.parts.map })).toBeNull();
+  });
+
+  it('moves the image with the finger while the route stays, and never shares the old crop', async () => {
+    const phone = withImages(newPhone(), ['a.jpg']);
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone);
+    await app.photoLoads();
+    const [, y] = numbers(app.photo()!);
+    const route = app.strokes()[0]![2];
+    // 270 on the screen are 1080 in the image.
+    expect(await app.drag(0, 10)).toBe(true);
+    expect([app.isReady(), app.sees(en.image.making)]).toEqual([false, false]);
+    await app.photoLoads();
+    expect([app.isReady(), numbers(app.photo()!)[1], app.strokes()[0]![2]]).toEqual([true, expect.closeTo(y! + 40, 3), route]);
+    await app.drag(0, 5000);
+    await app.photoLoads();
+    expect(numbers(app.photo()!)[1]! + 0).toBeCloseTo(0);
+  });
+
+  it('leaves scrolling to the page when a wide image can only go to the side', async () => {
+    const phone = withImages(newPhone(), ['a.jpg']);
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone, [1600, 400]);
+    await app.photoLoads();
+    expect(await app.drag(2, 30)).toBe(false);
+    expect(await app.drag(30, 2)).toBe(true);
+  });
+
+  it('has the images below the styles, and forgets the chosen one and the crop at the next visit', async () => {
+    const phone = withImages(newPhone(), ['a.jpg', 'b.jpg']);
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone);
+    await app.photoLoads();
+    const [, middle] = numbers(app.photo()!);
+    await app.drag(0, 10);
+    const thumb = (n: number) => app.screen.getByRole('radio', { name: one(n, 2) });
+    expect([1, 2].map((n) => thumb(n).props.accessibilityState.checked)).toEqual([true, false]);
+    await app.fireEvent.press(thumb(2));
+    expect(app.isReady()).toBe(false);
+    await app.photoLoads();
+    expect([app.photo()!.src.uri.includes('b.jpg'), numbers(app.photo()!)[1]]).toEqual([true, middle]);
+    await app.back();
+    await app.tap(en.share.open);
+    await app.photoLoads();
+    expect([app.has(label('photo')), app.photo()!.src.uri.includes('a.jpg'), numbers(app.photo()!)[1]]).toEqual([true, true, middle]);
+  });
+
+  it('shares an image of an activity without GPS points, with only the total time', async () => {
+    const phone = withImages(newPhone(), ['a.jpg'], 'run-2');
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone, [1200, 1600], 1);
+    await app.photoLoads();
+    expect([app.isReady(), app.strokes(), app.sees(en.route.none)]).toEqual([true, [], true]);
+    expect([app.texts().includes('TOTAL TIME'), app.texts().includes('1:00'), app.texts().includes('/KM'), app.texts().includes('KM')]).toEqual([true, true, false, false]);
+    expect(app.screen.getAllByRole('switch').map(({ props }) => props.accessibilityLabel)).toEqual([
+      en.share.parts.date, en.share.parts.name, en.share.parts.time, en.activity.totalTime,
+    ]);
+  });
+
+  it('says so when the image cannot be read, and tries again', async () => {
+    const phone = withImages(newPhone(), ['a.jpg']);
+    createSqlRunStore(phone.db).setImageStyle('photo');
+    const app = await sharing(phone, null);
+    await app.wait(400);
+    expect([app.sees(en.image.failed), app.isReady()]).toEqual([true, false]);
+    app.sizes.of = [1200, 1600];
+    await app.tap(en.image.retry);
+    await app.photoLoads();
+    expect([app.sees(en.image.failed), app.isReady()]).toEqual([false, true]);
+  });
+});
+
+describe('in an export', () => {
+  it('has the images, also with the password, and restores them on another phone', async () => {
+    const app = await start(withImages(withImages(newPhone(), ['a.jpg', 'b.jpg']), ['c.jpg'], 'run-2'));
+    await app.openExport();
+    await app.fireEvent.press(app.screen.getByRole('switch', { name: en.backup.protect }));
+    await app.tap('Export activities');
+    await app.tap('Share');
+    const zip = app.phone.files.get(app.native.expoSharing.shareAsync.mock.calls.at(-1)![0])!;
+    const { entries } = JSON.parse(zip.content.slice(2)) as { entries: Record<string, string> };
+    expect(Object.keys(entries).filter((name) => name.endsWith('.jpg'))).toEqual(['run-001-1.jpg', 'run-002-1.jpg', 'run-002-2.jpg']);
+    expect(app.native.readableFiles()).toEqual([]);
+
+    const other: Phone = jest.requireActual('../support/native').newPhone();
+    // Not an image that Draf can have made.
+    entries['run-002-2.jpg'] = '<script>';
+    other.pickedFile = 'content://export.zip';
+    other.files.set(other.pickedFile, { content: `PK${JSON.stringify({ password: null, method: null, entries })}`, lastModified: 0 });
+    const next = await start(other);
+    await next.openExport();
+    await next.tap('Restore export');
+    expect(next.sees(en.restore.failedImage)).toBe(true);
+    expect([next.stored(), next.stored('run-2'), next.kept(), next.native.readableFiles()]).toEqual([['a.jpg'], ['c.jpg'], ['a.jpg', 'c.jpg'], []]);
+  });
+});
+
+describe('the message that they are not in the cloud backup', () => {
+  it('is on the page of the cloud backup before it is set up', async () => {
+    const app = await start(newPhone());
+    await app.tap('Settings');
+    await app.tap(/^Encrypted cloud backup, /);
+    expect(app.sees(text.notInCloud)).toBe(true);
+  });
+
+  it('is in the edit window and on the page when the backup is on', async () => {
+    const phone = newPhone();
+    createSqlRunStore(phone.db).addCloudBackup({ id: 'a'.repeat(64), accessKey: 'key', role: 'current' });
+    const app = await start(phone);
+    await app.openActivity();
+    await app.edit();
+    expect(app.sees(text.notInCloud)).toBe(true);
+    await app.tap(en.edit.cancel);
+    await app.back();
+    await app.tap('Settings');
+    await app.tap(/^Encrypted cloud backup, /);
+    expect(app.sees(text.notInCloud)).toBe(true);
+  });
+});
