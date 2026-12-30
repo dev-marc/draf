@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { RoutePoint } from '../../src/core/analysis/route';
-import {
-  backgroundSize, BORDER, FIGURE_SIZE, fitText, FOOTER, GEAR_NAME_SPACE, GEAR_SIZE, IMAGE, IMAGE_SPACE, LABEL_SIZE, layoutImage, LINE_HEIGHT, MAX_LINES, placeLabels, placeRoute, SIDE,
-  textWidth, wrapText,
-} from '../../src/core/shareImage';
-import { FIRST_CHOICES, SHARE_PARTS, type ShareChoices } from '../../src/core/sharing/choices';
+import { backgroundSize, displayWidth, fitText, placeRoute as place, readingWidth, textWidth, thinLine, wrapText, type Box } from '../../src/core/shareImage';
 
 const BOX = { width: 1080, height: 700 };
 
+const placeRoute = (points: RoutePoint[], density: number, box: Box, padding = 90) => place(points, density, box, padding);
 const point = (lat: number, lon: number, segment = 0): RoutePoint => ({ lat, lon, segment });
 const places = (line: string) => line.split(' ').map((place) => place.split(',').map(Number) as [number, number]);
 
@@ -53,100 +50,17 @@ it('has no map without a line', () => {
   expect(placeRoute([point(52, 4), point(52, 4)], 3, BOX)).toBeNull();
 });
 
-it('has room for a name of gear of 30 characters, also the widest', () => {
-  for (const name of ['W'.repeat(30), 'Snelle blauwe hardloopschoenen']) expect(fitText(name, GEAR_SIZE, GEAR_NAME_SPACE)).toBe(name);
+it('keeps the padding free that a style asks for', () => {
+  const ys = (padding: number) => places(placeRoute([point(-45, 10), point(-44.9, 10)], 3, BOX, padding)!.lines[0]!).map(([, y]) => y);
+  expect([ys(90), ys(60)]).toEqual([[610, 90], [640, 60]]);
 });
 
-describe('the layout', () => {
-  /** Every combination that has a figure. */
-  const all = Array.from({ length: 2 ** SHARE_PARTS.length }, (_, n) =>
-    Object.fromEntries(SHARE_PARTS.map((part, i) => [part, Boolean(n & (2 ** i))])) as ShareChoices)
-    .filter(({ distance, moving, elevation, total }) => distance || moving || elevation || total);
-
-  it('keeps everything apart and above the footer, whatever the runner chose', () => {
-    expect(all).toHaveLength(1920);
-    for (const choices of all) {
-      for (const [hasRoute, lines, labelRows] of [
-        [true, 0, 0], [false, 0, 0], [true, 1, 0], [true, MAX_LINES, 0], [false, MAX_LINES, 0], [true, 0, 1], [true, MAX_LINES, 2], [false, MAX_LINES, 2],
-      ] as const) {
-        const { strip, gear, description, map, rows } = layoutImage(choices, hasRoute, lines, labelRows);
-        const message = JSON.stringify({ choices, hasRoute, lines, labelRows });
-        // The icon is always there.
-        expect(strip.height, message).toBeGreaterThan(100);
-        expect(map !== null, message).toBe(hasRoute);
-        expect(gear, message).toEqual(choices.gear ? { y: strip.height } : null);
-        // Without gear and labels there is no gap.
-        expect(description.y, message).toBe(strip.height + (choices.gear ? 68 : 0) + [0, 68, 128][labelRows]!);
-        let y = description.y + (lines > 0 ? lines * LINE_HEIGHT + 20 : 0);
-        if (map) {
-          expect(map.y, message).toBe(y);
-          expect(map.height - BORDER, message).toBeGreaterThan(400);
-          y += map.height;
-        }
-        for (const row of rows) {
-          expect(row.y, message).toBeGreaterThan(y);
-          // The bottom of the figures: see ShareImage.
-          y = row.y + 32 + FIGURE_SIZE;
-        }
-        expect(y, message).toBeLessThan(IMAGE.height - FOOTER);
-      }
-    }
-  });
-
-  it('has at most three figures next to each other, and never starts a row too early', () => {
-    for (const choices of all) {
-      const counts = layoutImage(choices, true, 0, 0).rows.map(({ figures }) => figures.length);
-      expect(counts.slice(0, -1).every((count) => count === 3) && counts.at(-1)! >= 1 && counts.at(-1)! <= 3, JSON.stringify(choices)).toBe(true);
-    }
-    const everything = { ...FIRST_CHOICES, elevation: true, total: true, map: true };
-    expect(layoutImage(everything, true, MAX_LINES, 0).rows.map(({ figures }) => figures))
-      .toEqual([['distance', 'movingTime', 'movingPace'], ['gain', 'totalTime', 'averagePace']]);
-  });
-
-  it('has exactly the figures that are on', () => {
-    const of = { distance: ['distance'], elevation: ['gain'], moving: ['movingTime', 'movingPace'], total: ['totalTime', 'averagePace'] };
-    for (const choices of all) {
-      const expected = Object.entries(of).flatMap(([part, figures]) => (choices[part as keyof typeof of] ? figures : []));
-      expect(layoutImage(choices, true, 0, 0).rows.flatMap(({ figures }) => figures).sort()).toEqual(expected.sort());
-    }
-    expect(layoutImage({ ...FIRST_CHOICES, map: true }, true, 0, 0).rows.map(({ figures }) => figures)).toEqual([['distance', 'movingTime', 'movingPace']]);
-  });
-});
-
-describe('the labels', () => {
-  const within = (names: string[]) => {
-    const { labels, rows } = placeLabels(names, false);
-    for (const { text, x, width } of labels) {
-      expect(x).toBeGreaterThanOrEqual(SIDE);
-      expect(x + width).toBeLessThanOrEqual(SIDE + IMAGE_SPACE);
-      expect(textWidth(text) * LABEL_SIZE).toBeLessThan(width);
-    }
-    // Two in the same row never touch.
-    for (const a of labels) for (const b of labels) if (a !== b && a.y === b.y) expect(a.x + a.width < b.x || b.x + b.width < a.x).toBe(true);
-    return { texts: labels.map(({ text }) => text), rows };
-  };
-
-  it('are side by side, and take no space when there are none', () => {
-    expect(within([])).toEqual({ texts: [], rows: 0 });
-    expect(within(['Race', 'Recovery', 'Long run'])).toEqual({ texts: ['Race', 'Recovery', 'Long run'], rows: 1 });
-  });
-
-  it('go down exactly as far as the text below them when there is gear', () => {
-    const yOf = (gear: boolean) => placeLabels(['Race'], gear).labels[0]!.y;
-    const textOf = (gear: boolean) => layoutImage({ ...FIRST_CHOICES, map: true, gear }, true, 1, 1).description.y;
-    expect([yOf(false), yOf(true) - yOf(false), textOf(true) - textOf(false)]).toEqual([104, 68, 68]);
-  });
-
-  it('fit on two rows with three labels of 20 characters', () => {
-    const long = ['Long run on Saturday', 'Together with Sammie', 'Training for October'];
-    expect(within(long)).toEqual({ texts: long, rows: 2 });
-  });
-
-  it('are cut when they are too wide for two rows', () => {
-    const { texts, rows } = within(['W'.repeat(20), 'M'.repeat(20), '🏃'.repeat(20)]);
-    expect(rows).toBe(2);
-    for (const text of texts) expect(text).toMatch(/^.{5,}…$/u);
-  });
+it('has fewer points for the rings, but the same ends', () => {
+  const line = Array.from({ length: 1001 }, (_, i) => `${i / 10},${i % 2}`).join(' ');
+  const thin = thinLine(line).split(' ');
+  expect([thin[0], thin.at(-1), thin.length > 10, thin.length < 20]).toEqual(['0,0', '100,0', true, true]);
+  expect(thin.every((of) => line.split(' ').includes(of))).toBe(true);
+  expect(thinLine('0,0 1,1')).toBe('0,0 1,1');
 });
 
 it('cuts off a name that does not fit, also between emoji', () => {
@@ -159,8 +73,35 @@ it('cuts off a name that does not fit, also between emoji', () => {
   }
 });
 
+it('measures a name in capitals, because that is how it is drawn', () => {
+  expect(displayWidth('sunrise')).toBe(displayWidth('SUNRISE'));
+  const short = fitText('w'.repeat(60), 44, 800, displayWidth);
+  expect([short.endsWith('…'), displayWidth(short) * 44 <= 800, short.length > 15]).toEqual([true, true, true]);
+});
+
+it('knows the widths of the letters, so that no line ends too early and none runs over the edge', () => {
+  // Measured with the font file: 809 pixels.
+  const line = 'Heerlijk rustig gelopen met Sam. De laatste twee';
+  expect([readingWidth(line) * 38 >= 805, readingWidth(line) * 38 < 835]).toEqual([true, true]);
+  // The bold letters are wider, an accent changes nothing, and wide letters count as wide.
+  expect(textWidth(line)).toBeGreaterThan(readingWidth(line));
+  expect(readingWidth('één café')).toBe(readingWidth('een cafe'));
+  expect(displayWidth('Ŵ')).toBe(displayWidth('W'));
+  // One character of Korean or Japanese is one, not its parts.
+  expect([readingWidth('한') < 1.5, readingWidth('が') < 1.5, displayWidth('한') < 1.5]).toEqual([true, true, true]);
+  for (const width of [readingWidth, textWidth]) expect([width('Œ') >= 1.23, width('…') >= 0.99, width('🏃') >= 1.3]).toEqual([true, true, true]);
+});
+
 describe('the lines of the description', () => {
-  const wrap = (text: string) => wrapText(text, 32, IMAGE_SPACE, MAX_LINES);
+  const [SPACE, SIZE, MAX_LINES] = [960, 38, 4];
+
+  it('fill the space with the widths of the normal letters, also the last one', () => {
+    const line = 'Heerlijk rustig gelopen met Sam. De laatste twee';
+    expect(wrapText(`${line} kilometer`, SIZE, 830, MAX_LINES)).toEqual([line, 'kilometer']);
+    expect(wrapText(line, SIZE, 830, 1)).toEqual([line]);
+  });
+
+  const wrap = (text: string) => wrapText(text, SIZE, SPACE, MAX_LINES);
 
   it('are only as many as needed, without its line breaks', () => {
     expect(wrap('')).toEqual([]);
@@ -171,7 +112,7 @@ describe('the lines of the description', () => {
     const long = Array.from({ length: 100 }, (_, i) => `word${i}`).join(' ');
     const lines = wrap(long);
     expect(lines).toHaveLength(4);
-    expect(lines.every((line) => textWidth(line) * 32 <= IMAGE_SPACE)).toBe(true);
+    expect(lines.every((line) => readingWidth(line) * SIZE <= SPACE)).toBe(true);
     expect(lines.join(' ')).toMatch(/…$/);
     expect(long.startsWith(lines.join(' ').slice(0, -1).trim())).toBe(true);
   });
@@ -181,7 +122,7 @@ describe('the lines of the description', () => {
       const lines = wrap(word);
       expect(lines.length).toBeGreaterThan(1);
       expect(lines.join('')).toBe(word);
-      expect(lines.every((line) => textWidth(line) * 32 <= IMAGE_SPACE && line.isWellFormed())).toBe(true);
+      expect(lines.every((line) => readingWidth(line) * SIZE <= SPACE && line.isWellFormed())).toBe(true);
     }
   });
 });
