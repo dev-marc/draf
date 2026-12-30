@@ -24,12 +24,12 @@ RUN sed -i 's/\r$//' /tmp/install-sdk.sh && bash /tmp/install-sdk.sh build \
  && chmod -R a+rX "$ANDROID_HOME" \
  && rm -rf /root/.android /root/.cache /tmp/install-sdk.sh
 
-COPY build.sh sign.sh create-keystore.sh fingerprint.sh check-manifest.mjs sbom.mjs libraries.gradle /usr/local/bin/
+COPY build.sh build-watch.sh watch.sh sign.sh create-keystore.sh fingerprint.sh check-manifest.mjs sbom.mjs libraries.gradle /usr/local/bin/
 RUN sed -i 's/\r$//' /usr/local/bin/*.sh /usr/local/bin/*.mjs && chmod 755 /usr/local/bin/*.sh
 
 # Builds run without root. The SDK stays read-only, so a missing component fails the
 # build instead of being downloaded unnoticed each time: add it to install-sdk.sh.
-RUN mkdir -p /cache/npm /cache/gradle /work && chown -R node:node /cache /work
+RUN mkdir -p /cache/npm /cache/gradle /cache/adb /work && chown -R node:node /cache /work
 ENV npm_config_cache=/cache/npm \
     GRADLE_USER_HOME=/cache/gradle \
     EXPO_NO_TELEMETRY=1 \

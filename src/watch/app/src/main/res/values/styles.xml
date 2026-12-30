@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <color name="background">#0B0B0C</color>
+    <style name="Draf" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@color/background</item>
+        <!-- MainActivity does this on Wear OS 5: Android would close Draf from every screen. -->
+        <item name="android:windowSwipeToDismiss" tools:ignore="WearBackNavigation">false</item>
+    </style>
+</resources>

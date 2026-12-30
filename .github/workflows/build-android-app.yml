@@ -167,6 +167,63 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Only the test app: publishing the watch app comes in step 3 of .docs/intents/intent-048-wear-os/intent.md.
+  watch:
+    name: Test and build the watch app
+    if: github.event_name == 'pull_request'
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      DRAF_VERSION: ${{ needs.version.outputs.version }}
+      DRAF_BUILD: ${{ needs.version.outputs.build }}
+      DRAF_PR: ${{ github.event.pull_request.number }}
+      STAGING: ${{ runner.temp }}/staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: ./.github/actions/android-tools
+        with:
+          for: build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-watch-${{ hashFiles('src/watch/**/*.kts', 'src/watch/gradle/**', 'docker/android-build/**') }}
+          restore-keys: gradle-watch-
+      - name: Test, build and check Draf PR for a watch
+        env:
+          REPO: ${{ github.workspace }}
+          WORK: ${{ runner.temp }}/work
+        run: |
+          mkdir "$STAGING" "$RUNNER_TEMP/apk"
+          bash docker/android-build/build-watch.sh
+          name="draf-watch-$DRAF_VERSION-pr$DRAF_PR.apk"
+          mv "$STAGING/draf-watch.apk" "$RUNNER_TEMP/apk/$name"
+          echo "**$name**, build $DRAF_BUILD: Draf PR for a Wear OS watch." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: draf-watch-${{ needs.version.outputs.version }}-pr${{ github.event.pull_request.number }}
+          path: ${{ runner.temp }}/apk/
+          if-no-files-found: error
+          retention-days: 14
+      # All screens, and the results when a test fails.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: watch-screens-and-tests
+          path: |
+            ${{ runner.temp }}/staging/screens
+            ${{ runner.temp }}/staging/test-results
+          retention-days: 14
+
   # A serious vulnerability stops publishing. See .docs/adr/adr-006-security-checks-gate-releases.md.
   packages:
     name: Check packages for vulnerabilities

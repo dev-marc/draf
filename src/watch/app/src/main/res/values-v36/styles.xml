@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From Wear OS 6, swiping goes back one screen by itself. -->
+    <style name="Draf" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowBackground">@color/background</item>
+    </style>
+</resources>

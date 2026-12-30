@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="language">nl</string>
+    <string name="start">Start</string>
+    <string name="pause">Pauze</string>
+    <string name="resume">Verder</string>
+    <string name="stop">Stop</string>
+    <string name="stop_hint">Houd 2 seconden vast</string>
+    <string name="keep_holding">Blijf vasthouden</string>
+    <string name="stop_question">Activiteit stoppen?</string>
+    <string name="stop_confirm">Stoppen</string>
+    <string name="cancel">Annuleren</string>
+    <string name="paused">Gepauzeerd</string>
+    <string name="interrupted">Onderbroken om %1$s</string>
+    <string name="saved">Bewaard</string>
+    <string name="on_watch">Op je horloge</string>
+    <string name="save_failed">Opslaan lukt niet. Controleer de opslagruimte van je horloge.</string>
+    <string name="save_failed_short">Opslaan lukt niet</string>
+    <string name="start_failed">Opnemen lukt niet. Probeer het opnieuw.</string>
+    <string name="start_failed_short">Opnemen lukt niet</string>
+    <string name="time">Tijd</string>
+    <string name="km">Km</string>
+    <string name="pace">Tempo</string>
+    <string name="speed">Km/u</string>
+    <string name="value_km">%1$s km</string>
+    <string name="value_min">%1$d min</string>
+    <string name="average_pace">%1$s /km</string>
+    <string name="average_speed">%1$s km/u</string>
+    <string name="gps_searching">Zoeken naar GPS…</string>
+    <string name="gps_weak">GPS zwak</string>
+    <string name="gps_ok">GPS goed</string>
+    <string name="location">Locatie</string>
+    <string name="location_why">Draf heeft je precieze locatie nodig om je activiteit op te nemen.</string>
+    <string name="allow">Toestaan</string>
+    <string name="type_title">Type activiteit</string>
+    <string name="type_road">Hardlopen</string>
+    <string name="type_trail">Trailrunning</string>
+    <string name="type_bootcamp">Bootcamp</string>
+    <string name="type_walking">Wandelen</string>
+    <string name="type_cycling">Fietsen</string>
+    <string name="type_mountainbiking">Mountainbiken</string>
+    <string name="type_other">Overig</string>
+    <string name="notification_channel">Opname</string>
+    <string name="notification_recording">Opname loopt</string>
+</resources>
