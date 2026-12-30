@@ -4,6 +4,7 @@ import type { Gear } from '../../src/core/gear';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
 import nl from '../../src/locales/nl.json';
+import { colors } from '../../src/ui/tokens';
 import { fixAt, newRun } from '../support/fixtures';
 import { closeApp, launch, T0 } from '../support/launch';
 import type { Phone } from '../support/native';
@@ -387,6 +388,13 @@ it('is in Dutch too', async () => {
   expect(app.total()).toBe('Totaal, 4 activiteiten, 57,00 km, Beweegtijd 3:04:00, Snelheid 18,6 km/u');
   await app.choose('Week');
   expect(app.button(/^Week 1, 29 dec 2025 – 4 jan 2026, 1 activiteit/)).toBeTruthy();
+});
+
+it('has the distance in green in the total and the months, and the other figures in white', async () => {
+  const { app } = await openRaces([RACES[0]!]);
+  const RN: typeof ReactNative = require('react-native');
+  const colorsOf = (words: string) => app.screen.getAllByText(words).map(({ props }) => RN.StyleSheet.flatten(props.style).color);
+  expect([colorsOf('10.00 km'), colorsOf('50:00'), colorsOf('5:00')]).toEqual([[colors.limeText, colors.limeText], [colors.ink, colors.ink], [colors.ink, colors.ink]]);
 });
 
 it('makes all figures smaller together when one does not fit', async () => {

@@ -157,7 +157,7 @@ ${display(32, t('list.title'))}${ACTIVITIES.map((run) => {
 <div class="row switch"><span class="small">${t('share.trim')}</span><span class="track"><i></i></span></div><div class="small muted">${t('share.trimText')}</div></div></div>`,
   '6-stats': (t, locale) => {
     const figures = (name, { km, minutes, count }, more = '') => `<div class="card total"><div class="row">${label(name)}<span class="grow"></span><span class="small muted">${t('statistics.count', { count })}</span>${more}</div>
-<div class="three">${display(20, t('record.km', { value: formatKm(km * 1000, locale) }))}${display(20, formatSeconds(minutes * 60))}${value(20, formatSeconds((minutes * 60) / km), t('activity.perKm'))}</div></div>`;
+<div class="three">${display(20, t('record.km', { value: formatKm(km * 1000, locale) }), 'lime-text')}${display(20, formatSeconds(minutes * 60))}${value(20, formatSeconds((minutes * 60) / km), t('activity.perKm'))}</div></div>`;
     const sum = (key) => MONTHS.reduce((total, of) => total + of[key], 0);
     const start = (ago) => Date.UTC(2026, 11 - ago, 1);
     return `<div class="page compact"><div class="row title">${display(32, t('type.road'))}</div>

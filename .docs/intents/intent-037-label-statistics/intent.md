@@ -80,10 +80,10 @@ activities behind them, for the time and type that the runner chooses.
 
 ### Figures
 
-- In the total, months and weeks, the distance, moving time, and pace or speed are side by side in the same columns, in white and
-  equally large, without names above them. Figures that do not fit, such as on a phone of 320 wide, become smaller together.
+- In the total, months and weeks, the distance, moving time, and pace or speed are side by side in the same columns and
+  equally large, without names above them. The distance is green and the rest is white, as in the list of activities. Figures that do not fit, such as on a phone of 320 wide, become smaller together.
 - The pages are compact: little space between and in the parts, and a low chart. What can be tapped stays at least 48 high.
-- The rows of activities stay as they are in the list of activities, with the distance in green.
+- The rows of activities stay as they are in the list of activities.
 - The time is the moving time. Activities without a known moving time do not add to it. If it is not known for any, there is a dash.
 - An activity with several labels counts fully for each of them.
 - An activity belongs to the month or week in which it started, on the clock of that place.

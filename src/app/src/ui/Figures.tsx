@@ -31,7 +31,7 @@ export function useTotals(rateType: ActivityType) {
   };
 }
 
-/** Side by side. When one of them does not fit, all become smaller. */
+/** Side by side, with the distance in green as in the list of activities. When one of them does not fit, all become smaller. */
 export function Figures({ distance, time, rate, unit }: { distance: string; time: string; rate: string; unit: string | undefined }) {
   const { width, fontScale } = useWindowDimensions();
   const room = (width - SIDES - 2 * GAP) / COLUMNS.reduce((sum, part) => sum + part, 0) / Math.min(fontScale, LARGEST_FONT);
@@ -41,7 +41,7 @@ export function Figures({ distance, time, rate, unit }: { distance: string; time
   const size = Math.min(SIZE, ...sizes);
   return (
     <View style={styles.figures}>
-      <View style={styles.distance}><Display size={size} numberOfLines={1}>{distance}</Display></View>
+      <View style={styles.distance}><Display size={size} color={colors.limeText} numberOfLines={1}>{distance}</Display></View>
       <View style={styles.time}><Display size={size} numberOfLines={1}>{time}</Display></View>
       <View style={styles.rate}>
         <Display size={size} numberOfLines={1}>{rate}</Display>
