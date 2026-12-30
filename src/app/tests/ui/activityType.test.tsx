@@ -238,7 +238,7 @@ it('shows a swim in minutes per 100 metres, with splits of 500 metres, and never
   expect(words(app)).not.toMatch(/\/km|km\/h|per kilometre|speed/i);
 });
 
-it('records another activity with km/h, and keeps the type after a restart', async () => {
+it('records another activity, remembers the type, and shows km/h', async () => {
   const phone = newPhone();
   let app = await launch(phone);
   await app.tap('Go');

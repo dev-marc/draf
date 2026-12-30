@@ -37,7 +37,7 @@ const RULES: Record<ActivityType, Rules> = {
   cycling: { ...ON_WHEELS, word: 'Ride', gpx: 'cycling' },
   mountainbiking: { ...ON_WHEELS, word: 'Ride', gpx: 'mountain_biking' },
   swimming: { ...IN_WATER, word: 'Swim', gpx: 'open_water_swimming' },
-  /** Anything else, such as skating: with the high limit no distance is lost. */
+  /** Anything else, such as skating. The high limit keeps fast activities, but filters GPS errors less well in slow ones. */
   other: { ...ON_WHEELS, word: 'Activity', gpx: 'other' },
 };
 
