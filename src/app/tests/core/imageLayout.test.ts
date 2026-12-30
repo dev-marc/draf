@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BORDER, edgesOf, FOOTER, GEAR_NAME_LEFT, GEAR_SIZE, LABEL_SIZE, layoutImage, LINE_HEIGHT, MAX_LINES, PAPER, placeBig, placeTags, TAG_HEIGHT, TYPE_ICON,
+  BORDER, edgesOf, FOOTER, GEAR_NAME_LEFT, GEAR_SIZE, LABEL_SIZE, layoutImage, LINE_HEIGHT, MAX_LINES, nameSpace, PAPER, placeBig, placeTags, TAG_HEIGHT, TYPE_ICON,
   type Frame, type ImageLayout,
 } from '../../src/core/imageLayout';
 import { canHaveMap, IMAGE_STYLES, type ImageStyle } from '../../src/core/imageStyle';
@@ -86,6 +86,18 @@ describe.each(IMAGE_STYLES)('the layout of %s', (style) => {
     }
   });
 
+  it('has columns that are wide enough for the longest values', () => {
+    for (const hasRoute of [true, false]) {
+      for (const choices of all) {
+        for (const { size, width } of layout(style, choices, { hasRoute }).figures) {
+          for (const [value, unit] of [['11:23:20', ''], ['1.234', 'M'], ['312.35', 'KM'], ['28.4', 'KM/H'], ['10:22', '/100 M']] as const) {
+            expect(displayWidth(value) * size + 10 + displayWidth(unit) * 28).toBeLessThan(width);
+          }
+        }
+      }
+    }
+  });
+
   it('has the date and time below the name, and puts one of them alone beside the middle of the icon', () => {
     const { header } = layout(style);
     expect(header.when - header.name).toBeGreaterThan(32);
@@ -142,6 +154,12 @@ describe('the large figure', () => {
     const big = layout('raceNumber').big!;
     expect(placeBig('1:46:18', undefined, big).size).toBeLessThan(placeBig('46:18', undefined, big).size);
   });
+});
+
+it('keeps the name on the race number away from the hole at the right', () => {
+  // The hole and its edge are within 74 pixels of the side.
+  expect(200 + nameSpace('raceNumber', 200)).toBeLessThan(PAPER.x + PAPER.width - 74);
+  expect(200 + nameSpace('map', 200)).toBe(1020);
 });
 
 it('has the lime line of the race number between the number and the rest', () => {

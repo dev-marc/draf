@@ -66,7 +66,9 @@ function sharedImage(t, locale, language) {
   const slanted = (x, y, size, content, color = colors.ink) => `<g transform="translate(${x} ${y}) skewX(-8)"><text font-family="Anton" font-size="${size}" fill="${color}">${content.toUpperCase()}</text></g>`;
   const at = Date.parse(`${run.at}Z`);
   const words = DESCRIPTION[language].split(' ');
-  const middle = Math.ceil(words.length * 0.6);
+  // The app breaks the line at the same word.
+  let middle = 1;
+  while (words.slice(0, middle + 1).join(' ').length <= 56) middle++;
   const [, pace, unit] = rate(t, locale, run);
   const figures = [[t('record.distance'), formatKm(run.km * 1000, locale), t('record.km', { value: '' }).trim(), 118], [t('activity.movingTime'), run.time, ''], [t('activity.movingPace'), pace, unit, 118]];
   const [start, finish] = [ROUTE[0], ROUTE.at(-1)];

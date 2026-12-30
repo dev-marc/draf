@@ -4,6 +4,7 @@ import type { ActivityType } from '../../src/core/activityType';
 import { GEAR_ICONS } from '../../src/core/gearIcons';
 import { createSqlRunStore } from '../../src/data/sqlRunStore';
 import en from '../../src/locales/en.json';
+import nl from '../../src/locales/nl.json';
 import { fixAt, newRun } from '../support/fixtures';
 import { placeList } from '../../src/ui/StylePicker';
 import { closeApp, launch, T0 } from '../support/launch';
@@ -245,7 +246,7 @@ describe('the image', () => {
         all.push(node);
         node.children.forEach((child) => typeof child === 'object' && child && collect(child as Node));
       };
-      let root = app.screen.getAllByText(words.title)[0] as unknown as Node & { parent: Node | null };
+      let root = [words.title, nl.image.title].flatMap((title) => app.screen.queryAllByText(title))[0] as unknown as Node & { parent: Node | null };
       while (root.parent) root = root.parent as typeof root;
       collect(root);
       return all;
@@ -275,6 +276,12 @@ describe('the image', () => {
         /** What is above the map makes it lower. */
         mapHeight: Math.max(...drawn.filter(({ type, props }) => type === 'RNSVGRect' && Number(props.width) === 1080 && Number(props.height) < 1350)
           .map(({ props }) => Number(props.height))),
+        /** Of the lines with many points: their colours, from the lowest to the highest. */
+        strokes: drawn.filter(({ type, props }) => type === 'RNSVGPath' && /^[ML\d\s.,-]{100,}$/.test(String(props.d)))
+          .map(({ props }) => ((props.stroke as { payload: number }).payload >>> 0).toString(16)),
+        /** The black parts over what sticks out of the space of the route. */
+        covers: drawn.filter(({ type, props }) => type === 'RNSVGRect' && Number(props.width) === 1080 && Number(props.height) < 1350
+          && ((props.fill as { payload: number }).payload >>> 0).toString(16) === 'ff0b0b0c').length,
         /** Of each text: its colour and size. */
         styles: drawn.filter(({ type }) => type === 'RNSVGText').map((node) => {
           const span = node.children.find((child) => typeof child === 'object') as unknown as Node;
@@ -807,7 +814,10 @@ describe('the image', () => {
       await app.tap(label('map'));
       expect(options(app).map(({ props }) => [props.accessibilityLabel, props.accessibilityState.checked]))
         .toEqual([['Map', true], ['Poster', false], ['Race number', false], ['Echo', false]]);
+      const isExpanded = () => app.screen.getByRole('button', { name: label('map'), includeHiddenElements: true }).props.accessibilityState.expanded;
+      expect(isExpanded()).toBe(true);
       await app.tap(words.closeStyles);
+      expect(isExpanded()).toBe(false);
       expect([app.has(label('map')), options(app).length, app.sees(words.title)]).toEqual([true, 0, true]);
       // The back button of Android.
       await app.tap(label('map'));
@@ -902,6 +912,32 @@ describe('the image', () => {
       await app.settle();
       await app.layout();
       expect(Math.max(...routes(app).map(({ count }) => count))).toBe(1001);
+    });
+
+    it.each([['map', 'ff0b0b0c', 2], ['poster', 'ffc8ff00', 2], ['raceNumber', 'ffc8ff00', 0], ['echo', 'ffc8ff00', 2]] as const)(
+      '%s has a route that can be seen, and covers what sticks out of its space', async (style, color, covers) => {
+        const app = await inStyle(style);
+        await app.layout();
+        expect([app.drawn().strokes.at(-1), app.drawn().covers]).toEqual([color, covers]);
+      },
+    );
+
+    it('has Dutch names, and makes a long name of a figure smaller in a narrow column', async () => {
+      const phone = phoneWith(3000, false);
+      const store = createSqlRunStore(phone.db);
+      store.setLanguage('nl');
+      store.setImageStyle('raceNumber');
+      for (const part of ['elevation', 'total'] as const) store.setSharesPart(part, true);
+      const app = await making(phone);
+      await app.fireEvent.press(app.screen.getAllByRole('button', { name: / december 2026/ })[0]!);
+      await app.settle();
+      await app.tap(nl.share.open);
+      await app.settle();
+      await app.layout();
+      const sizeOf = (word: string) => app.drawn().styles.find(([of]) => of === word)![2];
+      expect([sizeOf('BEWEEGTIJD'), sizeOf('GEMIDDELD TEMPO') < 24, sizeOf('GEMIDDELD TEMPO') > 18]).toEqual([24, true, true]);
+      await app.tap('Stijl: Startnummer');
+      expect(app.screen.getAllByRole('radio').map(({ props }) => props.accessibilityLabel)).toEqual(expect.arrayContaining(['Kaart', 'Poster', 'Startnummer', 'Echo']));
     });
 
     const WORDS = {

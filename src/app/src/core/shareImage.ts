@@ -19,10 +19,12 @@ const EXTRA_BOLD = [
   26, 62, 64, 62, 64, 62, 36, 64, 63, 29, 29, 61, 29, 94, 63, 64, 64, 64, 41, 58, 39, 63, 58, 86, 62, 58, 54, 40, 27, 40, 65,
 ];
 
+/** An accent has no width of its own. Then puts together again what is one character, such as in Korean and Japanese. */
+const withoutAccents = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+
 function archivoWidth(text: string, widths: readonly number[]): number {
   let width = 0;
-  // An accent has no width of its own.
-  for (const char of text.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) {
+  for (const char of withoutAccents(text)) {
     const code = char.codePointAt(0)!;
     if (code >= 32 && code < 127) width += widths[code - 32]!;
     else if (/[‘’“”–]/.test(char)) width += 66;
@@ -41,8 +43,8 @@ export const readingWidth = (text: string): number => archivoWidth(text, REGULAR
 /** About the width of a text in Anton, in capitals, on the safe side. */
 export function displayWidth(text: string): number {
   let width = 0;
-  for (const char of text.toUpperCase()) {
-    if (/[ .,:;'!|IÌÍÎÏ]/.test(char)) width += 0.24;
+  for (const char of withoutAccents(text.toUpperCase())) {
+    if (/[ .,:;'!|I]/.test(char)) width += 0.24;
     else if (char === '1') width += 0.33;
     else if (/[0-9]/.test(char)) width += 0.49;
     else if (/[MWÆŒĲ…]/.test(char)) width += 0.76;

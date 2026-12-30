@@ -41,3 +41,9 @@ a phone: see the pull request.
 ## Check
 
 `reviewer` and `tester`: this is a new feature that changes how what is shared is shown, and it must not show hidden parts of a route.
+
+## Result
+
+Built as in the intent and the mockups. `reviewer` and `tester` approved the first version. One round of fixes followed: the widths of the letters (lines ended
+earlier than in the mockups), then Korean and Japanese text that was cut much too early, the line break in the store image, and tests for behaviour that no
+test noticed.

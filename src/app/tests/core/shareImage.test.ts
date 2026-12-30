@@ -86,11 +86,21 @@ it('knows the widths of the letters, so that no line ends too early and none run
   // The bold letters are wider, an accent changes nothing, and wide letters count as wide.
   expect(textWidth(line)).toBeGreaterThan(readingWidth(line));
   expect(readingWidth('één café')).toBe(readingWidth('een cafe'));
+  expect(displayWidth('Ŵ')).toBe(displayWidth('W'));
+  // One character of Korean or Japanese is one, not its parts.
+  expect([readingWidth('한') < 1.5, readingWidth('が') < 1.5, displayWidth('한') < 1.5]).toEqual([true, true, true]);
   for (const width of [readingWidth, textWidth]) expect([width('Œ') >= 1.23, width('…') >= 0.99, width('🏃') >= 1.3]).toEqual([true, true, true]);
 });
 
 describe('the lines of the description', () => {
   const [SPACE, SIZE, MAX_LINES] = [960, 38, 4];
+
+  it('fill the space with the widths of the normal letters, also the last one', () => {
+    const line = 'Heerlijk rustig gelopen met Sam. De laatste twee';
+    expect(wrapText(`${line} kilometer`, SIZE, 830, MAX_LINES)).toEqual([line, 'kilometer']);
+    expect(wrapText(line, SIZE, 830, 1)).toEqual([line]);
+  });
+
   const wrap = (text: string) => wrapText(text, SIZE, SPACE, MAX_LINES);
 
   it('are only as many as needed, without its line breaks', () => {
