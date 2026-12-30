@@ -40,3 +40,10 @@ The phone app does not change.
 ## Not in step 1
 
 Publishing, the SBOM, the release build and CodeQL for Kotlin belong to step 3. `v2.0.0/main` must not be merged before that.
+
+## Step 1: result
+
+- The owner agreed on 2026-12-30 with the packages that are only in tests: JUnit, AndroidX Test, Compose UI Test and Robolectric.
+- All 197 tests of the watch pass, and the 650 of the phone rules. `reviewer` and `tester` rejected the first version and approved the second.
+- Pairing and installing worked on the Galaxy Watch 7 of the owner.
+- **Still open:** the real run of at least 30 minutes. Step 2 only starts when that is good.
