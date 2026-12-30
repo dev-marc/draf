@@ -34,3 +34,4 @@
 - The built component was compared with the mockup in a browser, at 360 and 320 wide. The images for Google Play follow the rules.
 - A tap on Month while it was already chosen was never stored, also not in 1.4.1. Such a runner sees weeks after the update.
 - Not tested on a phone. The steps are in the pull request.
+- Pull request: [dev-marc/draf#45](https://github.com/dev-marc/draf/pull/45).
