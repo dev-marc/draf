@@ -18,7 +18,7 @@ export const colors = {
 } as const;
 
 /** The map has light tiles in every theme. */
-export const mapColors = { bg: '#EBEBE6', line: '#0B0B0C', casing: '#C8FF00', /** Behind a route without a map. */ plain: '#EEFFB8' } as const;
+export const mapColors = { bg: '#EBEBE6', line: '#0B0B0C', casing: '#C8FF00', /** Behind a route without a map. */ plain: '#EEFFB8', /** What will be deleted. */ gone: '#C4281A', goneCasing: '#FFFFFF' } as const;
 
 /** Only in a shared image: the large figure of the poster. */
 export const imageColors = { poster: '#4A4A52', posterUnit: '#8A8A92' } as const;

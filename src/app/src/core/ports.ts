@@ -4,6 +4,7 @@ import type { ImageStyle } from './imageStyle';
 import type { LabelInfo } from './labels';
 import type { KeptPart } from './sharing/choices';
 import type { TrimExtra } from './sharing/trim';
+import type { Cut } from './trimEnd';
 import type { Unit } from './statistics';
 import type { Fix, NewRun, RunData, RunEdit, RunSummary } from './types';
 
@@ -48,6 +49,11 @@ export interface ActivityStore {
     id: string, edit: RunEdit, figures: { distanceM: number; movingS: number | null } | null, at: number, made?: readonly string[],
     images?: readonly string[],
   ): void;
+  /**
+   * Deletes everything of a finished run after the cut, completely or not at all. It then counts as not in an export, and every cloud backup that
+   * has the run gets it again. Throws when the run does not exist.
+   */
+  trimRun(id: string, cut: Cut, figures: { elapsedMs: number; distanceM: number; movingS: number; pointCount: number }, at: number): void;
   /** The setting for the map. Without it, the runner can still show the map once. */
   alwaysShowsMap(): boolean;
   setAlwaysShowsMap(on: boolean): void;

@@ -46,6 +46,10 @@ export function formatWeek(monday: number, sunday: number, locale: string): stri
 export const formatTime = (t: number, utcOffsetMin: number, locale: string): string =>
   local(t, utcOffsetMin, locale, TIME);
 
+/** With seconds, such as "18:35:01". */
+export const formatClock = (t: number, utcOffsetMin: number, locale: string): string =>
+  local(t, utcOffsetMin, locale, { ...TIME, second: '2-digit' });
+
 export const formatShort = (t: number, utcOffsetMin: number, locale: string): string =>
   `${local(t, utcOffsetMin, locale, SHORT_DAY)} ${formatTime(t, utcOffsetMin, locale)}`;
 

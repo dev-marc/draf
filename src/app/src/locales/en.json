@@ -232,6 +232,24 @@
     "cloudExport": "You can only get it back by restoring an export that contains it.",
     "cloudGone": "It is not in an export, so it is gone for good."
   },
+  "trim": {
+    "title": "Trim end",
+    "action": "Trim",
+    "end": "End",
+    "newEnd": "New end",
+    "gone": "Deleted",
+    "earlier": "10 s earlier",
+    "later": "10 s later",
+    "hint": "Move the slider to where your activity really ended.",
+    "loss": "{{time}} and {{distance}} will be deleted.",
+    "confirmTitle": "Trim end?",
+    "confirm": "The last {{time}} and {{distance}} of this activity will be deleted for good. You cannot undo this.",
+    "cloud": "Your encrypted cloud backup gets the shorter version too. Without internet, Draf does that later.",
+    "export": "Exports that you made earlier still contain the whole recording.",
+    "cancel": "Cancel",
+    "done": "End trimmed",
+    "failed": "The end could not be trimmed. Nothing has changed. Check your storage space and try again."
+  },
   "route": {
     "title": "Route",
     "alt": "Your route, north up",
