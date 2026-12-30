@@ -1,7 +1,8 @@
 Nieuw in Draf 1.4.1:
-• Voeg tot vijf afbeeldingen toe aan een activiteit. Ze blijven op je telefoon en in je exports, niet in de cloudback-up.
-• Deel je route op je eigen afbeelding, of kies uit vier andere stijlen.
-• Geef een activiteit labels, zoals Wedstrijd, of maak er zelf een.
-• Voeg uitrusting toe, zoals schoenen. Kilometers van vóór Draf tellen mee.
-• Statistieken per type, uitrusting en label, met een grafiek.
-• Labels en uitrusting kunnen op je gedeelde afbeelding.
+• Voeg tot vijf afbeeldingen toe aan een activiteit. Ze zitten niet in de cloudback-up.
+• Geef labels, zoals Wedstrijd, of maak er een.
+• Voeg uitrusting toe, zoals schoenen. Eerdere kilometers tellen mee.
+• Statistieken per type, uitrusting en label, met grafiek.
+• Deel je route op je eigen afbeelding of in vier andere stijlen, met labels en uitrusting.
+• Neem al het andere op met type Overig.
+• Je wachtwoordmanager kan je wachtwoorden opslaan en invullen.

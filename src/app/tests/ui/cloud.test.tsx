@@ -19,6 +19,7 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 jest.mock('react-native/Libraries/Components/ToastAndroid/ToastAndroid', () => ({
   __esModule: true, default: { SHORT: 0, show: jest.fn() },
 }));
+jest.mock('../../src/platform/autofill', () => require('../support/native').drafAutofill);
 jest.mock('@maplibre/maplibre-react-native', () => require('../support/native').mapLibre());
 
 const text = en.cloud;
@@ -62,7 +63,7 @@ async function start(phone: Phone) {
   const confirm = async (): Promise<string> => {
     const password = (screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
     await app.tap(en.password.saved);
-    await type(text.passwordCheck, password.slice(-5));
+    await type(text.passwordTitle, password);
     await app.tap(en.password.continue);
     await app.wait(100);
     return password;
@@ -107,11 +108,16 @@ it('goes online only after the runner showed to have the password, with all runs
   const password = phone.clipboard!.text;
   expect(phone.clipboard!.isSensitive).toBe(true);
   await app.tap(en.password.saved);
-  await app.type(text.passwordCheck, 'WRONG');
-  expect(app.button(en.password.continue).props.accessibilityState).toMatchObject({ disabled: true });
-  expect(cloud.requests).toEqual([]);
+  await app.type(text.passwordTitle, password.slice(-5));
+  await app.tap(en.password.continue);
+  expect(app.sees(en.restore.wrong)).toBe(true);
+  expect([cloud.requests, phone.autofill]).toEqual([[], []]);
   await app.pressBack();
   await app.confirm();
+  expect(phone.autofill).toEqual([
+    { action: 'cancel', fields: ['username: Draf backup', `password: ${password.slice(-5)}`] },
+    { action: 'commit', fields: ['username: Draf backup', `password: ${password}`] },
+  ]);
 
   expect([app.sees(text.complete), app.has(text.tryNow)]).toEqual([true, false]);
   expect(cloud.files(cloud.only).size).toBe(2);
@@ -282,6 +288,73 @@ it('keeps what was typed when restoring fails, and says why', async () => {
   expect(app.sees(en.restore.done)).toBe(true);
 });
 
+it('lets a password manager save a typed password only after it opened the backup', async () => {
+  const password = await (await start(phoneWith(1))).setUp();
+  const phone = phoneWith(0);
+  const app = await start(phone);
+  await app.openCloud();
+  await app.tap(text.restore);
+  await app.accept();
+  await app.restore('ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ2');
+  expect([app.sees(text.notFound), phone.autofill]).toEqual([true, []]);
+  await app.type(en.password.nameOptional, 'Draf backup');
+  await app.restore(password);
+  expect(app.sees(en.restore.done)).toBe(true);
+  expect(phone.autofill).toEqual([{ action: 'commit', fields: ['username: Draf backup', `password: ${password}`] }]);
+});
+
+it('keeps the fields as they are while the backup is turned on', async () => {
+  const phone = phoneWith(1);
+  const app = await start(phone);
+  await app.openCloud();
+  await app.tap(text.setUp);
+  await app.accept();
+  const password = (app.screen.getByText(SHOWN).props.children as string).replaceAll('\n', '');
+  await app.tap(en.password.saved);
+  await app.type(text.passwordTitle, password);
+  const { cloud: ofPhone } = require('../../src/platform/cloud');
+  let done = () => {};
+  jest.spyOn(ofPhone, 'setUp').mockReturnValue(new Promise<void>((resolve) => { done = resolve; }));
+  await app.tap(en.password.continue);
+  await app.type(text.passwordTitle, 'CHANGED');
+  await app.fireEvent(app.screen.getByLabelText(text.passwordTitle), 'submitEditing');
+  expect([app.sees(en.restore.wrong), phone.autofill]).toEqual([false, []]);
+  done();
+  await app.wait(0);
+  expect(phone.autofill).toEqual([{ action: 'commit', fields: ['username: Draf backup', `password: ${password}`] }]);
+});
+
+it('lets the password of a backup without activities be saved too', async () => {
+  const password = await (await start(phoneWith(0))).setUp();
+  const phone = phoneWith(0);
+  const app = await start(phone);
+  await app.openCloud();
+  await app.tap(text.restore);
+  await app.accept();
+  await app.restore(password);
+  expect([app.sees(en.restore.done), phone.autofill.map(({ action }) => action)]).toEqual([true, ['commit']]);
+});
+
+it('shows that it is busy while the password is checked, and lets nothing be saved after leaving', async () => {
+  const phone = phoneWith(0);
+  const app = await start(phone);
+  await app.openCloud();
+  await app.tap(text.restore);
+  await app.accept();
+  await app.type(text.restoreLabel, 'WRONG');
+  let answer = () => {};
+  const { cloud: ofPhone } = require('../../src/platform/cloud');
+  jest.spyOn(ofPhone, 'restore').mockReturnValue(new Promise((_, reject) => { answer = () => reject(new Error()); }));
+  await app.tap(text.start);
+  await app.type(text.restoreLabel, 'CHANGED');
+  expect(app.button(text.restoring).props.accessibilityState).toMatchObject({ disabled: true });
+  answer();
+  await app.wait(0);
+  expect([app.sees(text.unavailable), app.has(text.start), phone.autofill]).toEqual([true, true, []]);
+  await app.pressBack();
+  expect(phone.autofill).toEqual([{ action: 'cancel', fields: ['username: ', 'password: WRONG'] }]);
+});
+
 it('makes a new password: everything goes to a new backup, and the old one is closed', async () => {
   const phone = phoneWith(2);
   const app = await start(phone);
@@ -336,7 +409,8 @@ it('says that the backup was turned off on another phone, and uploads nothing mo
 });
 
 it('does not turn the backup on again without the risks, when another phone turned it off during a new password', async () => {
-  const app = await start(phoneWith(1));
+  const phone = phoneWith(1);
+  const app = await start(phone);
   await app.setUp();
   await app.tap(text.renew);
   const backup = cloud.backups.get(cloud.only)!;
@@ -344,7 +418,9 @@ it('does not turn the backup on again without the risks, when another phone turn
   backup.files.clear();
   jest.setSystemTime(Date.now() + 2 * DAY);
   await app.reopen();
+  phone.autofill = [];
   await app.confirm();
+  expect(phone.autofill.map(({ action }) => action)).toEqual(['cancel']);
   expect([cloud.backups.size, app.sees(text.closed)]).toEqual([1, true]);
   await app.tap(text.setUp);
   await app.accept();
@@ -368,6 +444,7 @@ it('does not restore without the risks, when another phone turned the backup off
   const before = cloud.requests.length;
   await app.restore('ABCDE-FGHJK-LMNPQ-RSTUV-WXYZ2');
   expect([cloud.requests.length, app.screen.queryByLabelText(text.restoreLabel), backup!.closed]).toEqual([before, null, false]);
+  expect(phone.autofill.at(-1)!.action).toBe('cancel');
 });
 
 it('asks for the password again when the phone cannot read it any more', async () => {
@@ -397,6 +474,7 @@ it('does not turn on when the password cannot be kept', async () => {
   const app = await start(phone);
   phone.secretsBroken = true;
   await app.setUp();
+  expect(phone.autofill).toEqual([]);
   expect([app.sees(en.password.saveFailed), cloud.backups.size === 0 || cloud.files(cloud.only).size === 0]).toEqual([true, true]);
 });
 

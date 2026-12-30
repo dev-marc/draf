@@ -8,7 +8,7 @@
 [![Security Scan Packages](https://github.com/dev-marc/draf/actions/workflows/security-scan-packages.yml/badge.svg?branch=main)](https://github.com/dev-marc/draf/releases/latest)
 
 Draf is a privacy-first activity tracker. It records road running, trailrunning, bootcamp, walking,
-cycling, mountainbiking and outdoor swimming with GPS on an Android phone and keeps it there. This page is about the code. What the
+cycling, mountainbiking, outdoor swimming and any other activity with GPS on an Android phone and keeps it there. This page is about the code. What the
 app does, how it handles your data and how to install it are on the website, in
 [English](https://draf.run/) and [Dutch](https://draf.run/nl/).
 
@@ -26,6 +26,7 @@ app does, how it handles your data and how to install it are on the website, in
 | Cycling | 1.8 km/h | 100 km/h | km/h | 1 km |
 | Mountainbiking | 1.8 km/h | 100 km/h | km/h | 1 km |
 | Outdoor swimming | 0.9 km/h | 10 km/h | min/100 m | 500 m |
+| Other | 1.8 km/h | 100 km/h | km/h | 1 km |
 
 Standing still does not count as moving time, and a GPS error does not count as distance. Every type shows its distance
 in kilometres. The values are in [`activityType.ts`](src/app/src/core/activityType.ts).

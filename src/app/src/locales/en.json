@@ -118,6 +118,8 @@
     "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, moving time {{duration}}, moving pace {{pace}} per 100 metres"
   },
   "activity": {
+    "date": "Date",
+    "start": "Start",
     "movingTime": "Moving time",
     "movingPace": "Moving pace",
     "totalTime": "Total time",
@@ -147,7 +149,8 @@
     "mountainbiking": "Mountainbiking",
     "hint": "Draf calculates the figures again. The distance can change a little.",
     "bootcamp": "Bootcamp",
-    "swimming": "Outdoor swimming"
+    "swimming": "Outdoor swimming",
+    "other": "Other"
   },
   "gear": {
     "title": "Gear",
@@ -311,9 +314,12 @@
     "copy": "Copy",
     "copied": "Copied",
     "once": "Draf shows this password only once. Without it nobody can open your export, not even the Draf developers.",
+    "offer": "Your password manager may offer to save it after the next step.",
     "saved": "I have saved it",
     "checkTitle": "Check",
-    "check": "Enter the last 5 characters of your export password.",
+    "check": "Enter your whole export password. You can paste it.",
+    "name": "Name",
+    "nameOptional": "Name (optional)",
     "continue": "Continue",
     "saveFailed": "Saving your password does not work. Try again."
   },
@@ -463,7 +469,7 @@
     "passwordTitle": "Backup password",
     "passwordText": "This password opens your encrypted cloud backup. Keep it in your password manager. It is not your export password.",
     "passwordOnce": "Draf shows this password only once. Lose it together with your phone, and nobody can open your backup, not even the Draf developers.",
-    "passwordCheck": "Enter the last 5 characters of your backup password.",
+    "passwordCheck": "Enter your whole backup password. You can paste it.",
     "last": "Last backup",
     "never": "None yet",
     "empty": "There are no activities yet.",

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BackupError, isLastGroup, normalizePassword, type RestoreResult } from '../core/backup';
+import { BackupError, CLOUD_PASSWORD_NAME, normalizePassword, type RestoreResult } from '../core/backup';
 import type { CloudStatus } from '../core/cloud/cloudBackup';
 import { CloudError } from '../core/cloud/errors';
+import { autofill } from '../platform/autofill';
 import { cloud } from '../platform/cloud';
 import { copyPassword, newPassword } from '../platform/password';
 import { store } from '../platform/recorder';
@@ -15,7 +16,7 @@ import { formatDate } from './format';
 import { NotInCloud } from './ImagesField';
 import { Notice } from './Notice';
 import { Card, Muted, Page } from './Page';
-import { PasswordInput } from './PasswordInput';
+import { PasswordFields } from './PasswordFields';
 import { PrivacyLink } from './PrivacyLink';
 import { Body, Display, Label } from './Text';
 import { colors, space } from './tokens';
@@ -167,9 +168,11 @@ function Risks({ onAccepted }: { onAccepted: () => void }) {
   );
 }
 
-type RestoreProps = { failure: RestoreFailure | null; input: string; onChange: (input: string) => void; onSubmit: () => void };
+type RestoreProps = {
+  failure: RestoreFailure | null; waiting: boolean; input: string; onChange: (input: string) => void; onSubmit: () => void;
+};
 
-function Restore({ failure, input, onChange, onSubmit }: RestoreProps) {
+function Restore({ failure, waiting, input, onChange, onSubmit }: RestoreProps) {
   const { t } = useTranslation();
   const submit = () => {
     if (input.trim()) onSubmit();
@@ -185,9 +188,11 @@ function Restore({ failure, input, onChange, onSubmit }: RestoreProps) {
   return (
     <>
       <Body>{t('cloud.restoreAsk')}</Body>
-      <PasswordInput label={t('cloud.restoreLabel')} value={input} onChange={onChange} onSubmit={submit} />
+      <PasswordFields label={t('cloud.restoreLabel')} value={input} waiting={waiting} onChange={onChange} onSubmit={submit} />
       {text && <Notice error texts={[text]} />}
-      <Button title={t('cloud.start')} kind="primary" large disabled={!input.trim()} onPress={submit} />
+      <Button
+        title={t(waiting ? 'cloud.restoring' : 'cloud.start')} kind="primary" large disabled={waiting || !input.trim()} onPress={submit}
+      />
     </>
   );
 }
@@ -219,6 +224,7 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
 
   function back(): void {
     if (isWaiting.current) return;
+    if (step.name === 'check' || step.name === 'restore') autofill.cancel();
     setInput('');
     if (step.name === 'home') onBack();
     else if (step.name === 'check') setStep({ ...step, name: 'password', copied: false, failed: false });
@@ -258,13 +264,18 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
     setStep({ name: 'password', password, copied: true, failed: false });
   });
 
-  const turnOn = (password: string, input: string) => run(async () => {
-    if (!isLastGroup(password, input)) return;
+  const leaveForm = () => {
+    autofill.cancel();
+    setStep(HOME);
+  };
+
+  const turnOn = (password: string) => run(async () => {
     // The page then says that the backup was turned off.
-    if (needsAnswer()) return setStep(HOME);
+    if (needsAnswer()) return leaveForm();
     try {
       const { state } = cloud.status();
       await (state === 'on' || state === 'locked' ? cloud.renew(password) : cloud.setUp(password));
+      autofill.commit();
       setStep(HOME);
     } catch {
       setStep({ name: 'check', password, copied: false, failed: true });
@@ -272,10 +283,20 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
   });
 
   const restore = () => run(async () => {
-    if (needsAnswer()) return setStep(HOME);
-    setStep({ name: 'busy', done: 0, total: 0 });
+    if (needsAnswer()) return leaveForm();
+    let isOpened = false;
+    /** Only an opened backup shows that the password is right, so the fields stay until then. */
+    const opened = () => {
+      if (!isOpened) autofill.commit();
+      isOpened = true;
+    };
+    setStep({ name: 'restore', failure: null });
     try {
-      const result = await cloud.restore(normalizePassword(input), (done, total) => setStep({ name: 'busy', done, total }));
+      const result = await cloud.restore(normalizePassword(input), (done, total) => {
+        opened();
+        setStep({ name: 'busy', done, total });
+      });
+      opened();
       setInput('');
       setStep({ name: 'restored', result });
     } catch (error) {
@@ -309,12 +330,12 @@ export function CloudScreen({ onBack, onClose, bottomInset }: Props) {
       )];
       case 'check': return [t('password.checkTitle'), (
         <PasswordCheck
-          password={step.password} question={t('cloud.passwordCheck')} failed={step.failed}
-          waiting={waiting} onChecked={(input) => void turnOn(step.password, input)}
+          password={step.password} savedAs={CLOUD_PASSWORD_NAME} label={t('cloud.passwordTitle')} question={t('cloud.passwordCheck')} failed={step.failed}
+          waiting={waiting} onChecked={() => void turnOn(step.password)}
         />
       )];
       case 'restore': return [t('cloud.restoreTitle'), (
-        <Restore failure={step.failure} input={input} onChange={setInput} onSubmit={() => void restore()} />
+        <Restore failure={step.failure} waiting={waiting} input={input} onChange={setInput} onSubmit={() => void restore()} />
       )];
       case 'busy': return [t('cloud.restoreTitle'), <Progress text={t('cloud.restoring')} done={step.done} total={step.total} />];
       case 'restored': return [t('cloud.restoreTitle'), (

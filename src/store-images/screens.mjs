@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { ACTIVITY_ICONS } from '../app/src/core/activityIcons.ts';
 import { GEAR_ICONS } from '../app/src/core/gearIcons.ts';
-import { formatDate, formatDay, formatKm, formatMetres, formatMonth, formatMonthName, formatScale, formatSeconds, formatShortDay, formatSpeed, formatTime } from '../app/src/ui/format.ts';
+import { formatDate, formatKm, formatMediumDay, formatMetres, formatMonth, formatMonthName, formatScale, formatSeconds, formatShortDay, formatSpeed, formatTime } from '../app/src/ui/format.ts';
 import { ICONS } from '../app/src/ui/icons.ts';
 import { colors, mapColors } from '../app/src/ui/tokens.ts';
 import { map, points, ROUTE } from './map.mjs';
@@ -54,6 +54,9 @@ const rate = (t, locale, { type, rate: of }) => {
   if (typeof of === 'number') return [t('activity.movingSpeed'), formatSpeed(of, locale), t('activity.perHour')];
   return [t('activity.movingPace'), of, t(type === 'swimming' ? 'activity.per100' : 'activity.perKm')];
 };
+
+/** Like src/app/src/ui/Tile.tsx. */
+const tile = (heading, content, image = '') => `<div class="row tile">${image && `<div class="box">${image}</div>`}<div>${label(heading, 'muted')}${content}</div></div>`;
 
 /** The map while recording, around where the runner is. */
 const live = (t, over, height) => `<div class="live" style="height:${height}px">${map([180, 16, 148, 148], over)}<span class="credit">${t('route.attribution')}</span></div>`;
@@ -143,11 +146,14 @@ ${button(label(t('record.begin')), 'large')}</div>`,
     const share = `<span class="back">${icon('image', colors.inkMuted, 26, 1.8)}</span><span class="front">${icon('share', colors.limeText, 17, 2.6)}</span>`;
     return `<div class="page"><div class="row">${wordmark(t)}<span class="grow"></span>${square(icon('pencil'))}${square(share)}${square(icon('menu'))}</div>
 <div class="row title">${typeIcon(run.type, colors.limeText, 28)}${display(32, run.name)}</div>
-<div style="margin-top:-12px;display:grid;gap:8px"><div class="small muted">${formatDay(at, 0, locale)}, ${formatTime(at, 0, locale)}</div><div class="row" style="gap:8px">${gearIcon()}<b style="font-weight:800;font-size:14px;line-height:20px">${GEAR.name}</b></div>${tags(t, run)}<div>${escape(DESCRIPTION[language])}</div></div>
+<div class="tiles" style="margin-top:-12px">
+<div class="row">${tile(t('activity.date'), `<b>${formatMediumDay(at, 0, locale)}</b>`, icon('calendar', colors.limeText, 20))}${tile(t('activity.start'), `<b>${formatTime(at, 0, locale)}</b>`, icon('clock', colors.limeText, 20))}</div>
+${tile(t('edit.description'), `<p>${escape(DESCRIPTION[language])}</p>`)}
 <div class="card" style="display:grid;gap:20px"><div>${label(t('record.distance'), 'muted')}${display(48, t('record.km', { value: formatKm(run.km * 1000, locale) }), 'lime-text')}</div>
 <div class="figures" style="row-gap:20px">${stat(t('activity.movingTime'), run.time)}${stat(pace, figure, unit)}${stat(t('activity.totalTime'), run.time)}${stat(t('activity.averagePace'), figure, unit)}
 ${stat(t('activity.gain'), formatMetres(27, locale), t('activity.metres'))}${stat(t('activity.loss'), formatMetres(32, locale), t('activity.metres'))}</div></div>
-<div class="card" style="display:grid;gap:12px">${label(t('route.title'))}<div style="height:240px">${map([0, 0, 443, 355], route(ROUTE, 9, 4.1))}</div>${dots}</div></div>`;
+<div class="card" style="display:grid;gap:12px">${label(t('route.title'))}<div style="height:240px">${map([0, 0, 443, 355], route(ROUTE, 9, 4.1))}</div>${dots}</div>
+${tile(t('gear.title'), `<b>${GEAR.name}</b>`, gearIcon(colors.limeText, 20))}${tile(t('labels.title'), tags(t, run), icon('tag', colors.limeText, 20))}</div></div>`;
   },
   '4-list': (t, locale) => `<div class="page"><div class="row">${wordmark(t)}<div class="row go">${icon('rocket', colors.ctaInk, 20)}${label(t('record.start'))}</div>${square(icon('chart'))}${square(icon('gear'))}</div>
 ${display(32, t('list.title'))}${ACTIVITIES.map((run) => {

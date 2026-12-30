@@ -118,6 +118,8 @@
     "openLabel100": "{{name}}, {{day}} {{time}}, {{distance}}, beweegtijd {{duration}}, beweegtempo {{pace}} per 100 meter"
   },
   "activity": {
+    "date": "Datum",
+    "start": "Start",
     "movingTime": "Beweegtijd",
     "movingPace": "Beweegtempo",
     "totalTime": "Totale tijd",
@@ -147,7 +149,8 @@
     "mountainbiking": "Mountainbiken",
     "hint": "Draf rekent de cijfers opnieuw uit. De afstand kan iets veranderen.",
     "bootcamp": "Bootcamp",
-    "swimming": "Buitenzwemmen"
+    "swimming": "Buitenzwemmen",
+    "other": "Overig"
   },
   "gear": {
     "title": "Uitrusting",
@@ -311,9 +314,12 @@
     "copy": "Kopiëren",
     "copied": "Gekopieerd",
     "once": "Draf laat dit wachtwoord maar één keer zien. Zonder wachtwoord kan niemand je export openen, ook de Draf-ontwikkelaars niet.",
+    "offer": "Je wachtwoordmanager kan na de volgende stap aanbieden om het op te slaan.",
     "saved": "Ik heb het bewaard",
     "checkTitle": "Controle",
-    "check": "Vul de laatste 5 tekens van je exportwachtwoord in.",
+    "check": "Vul je hele exportwachtwoord in. Je kunt het plakken.",
+    "name": "Naam",
+    "nameOptional": "Naam (niet verplicht)",
     "continue": "Verder",
     "saveFailed": "Je wachtwoord opslaan lukt niet. Probeer het opnieuw."
   },
@@ -463,7 +469,7 @@
     "passwordTitle": "Back-upwachtwoord",
     "passwordText": "Met dit wachtwoord open je je versleutelde cloudback-up. Bewaar het in je wachtwoordmanager. Het is niet je exportwachtwoord.",
     "passwordOnce": "Draf laat dit wachtwoord maar één keer zien. Raak je het samen met je telefoon kwijt, dan kan niemand je back-up openen, ook de Draf-ontwikkelaars niet.",
-    "passwordCheck": "Vul de laatste 5 tekens van je back-upwachtwoord in.",
+    "passwordCheck": "Vul je hele back-upwachtwoord in. Je kunt het plakken.",
     "last": "Laatste back-up",
     "never": "Nog geen",
     "empty": "Er zijn nog geen activiteiten.",

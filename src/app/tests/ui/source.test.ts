@@ -42,6 +42,29 @@ it('never writes to the log: it could hold a password or a location', () => {
   expect(files.filter((f) => /\bconsole\./.test(readFileSync(join(src, f), 'utf8')))).toEqual([]);
 });
 
+it('calls the native Autofill module by the names that it has', () => {
+  // Without a match the app goes on without it, so nothing else would show a mistake.
+  const read = (path: string) => readFileSync(join(__dirname, '../..', path), 'utf8');
+  const kotlin = read('modules/autofill/android/src/main/java/run/draf/autofill/AutofillModule.kt');
+  const typescript = read('src/platform/autofill.ts');
+  const name = /requireOptionalNativeModule<.*>\('(\w+)'\)/.exec(typescript)?.[1];
+  expect(/Name\("(\w+)"\)/.exec(kotlin)?.[1]).toBe(name);
+  expect([...kotlin.matchAll(/Function\("(\w+)"\)/g)].map((m) => m[1])).toEqual([...typescript.matchAll(/attempt\('(\w+)'\)/g)].map((m) => m[1]));
+  for (const action of ['commit', 'cancel']) {
+    expect(kotlin.replace(/\s+/g, ' ')).toContain(`Function("${action}") { manage { it.${action}() } }`);
+  }
+  const { modules } = JSON.parse(read('modules/autofill/expo-module.config.json')).android;
+  expect(modules).toEqual([`${/^package (.*)$/m.exec(kotlin)?.[1]}.${/^class (\w+)/m.exec(kotlin)?.[1]}`]);
+});
+
+it('marks no other field for a password manager', () => {
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx$/.test(f));
+  expect(files.filter((f) => readFileSync(join(src, f), 'utf8').includes('importantForAutofill="yes"'))).toEqual([join('ui', 'PasswordFields.tsx')]);
+  const inputs = files.filter((f) => /<TextInput\b/.test(readFileSync(join(src, f), 'utf8')));
+  expect(inputs).toEqual([join('ui', 'Input.tsx')]);
+  expect(readFileSync(join(src, 'ui/Input.tsx'), 'utf8')).toContain('autoComplete="off" importantForAutofill="no"');
+});
+
 describe('interface text', () => {
   const flatten = (o: object, prefix = ''): [string, string][] => Object.entries(o).flatMap(([k, v]) =>
     typeof v === 'string' ? [[prefix + k, v] as [string, string]] : flatten(v, `${prefix}${k}.`));

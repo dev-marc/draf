@@ -542,7 +542,7 @@ describe('in an export', () => {
     await app.tap('Export activities');
     const password = (app.screen.getByText(/^[A-Z2-9]{5}-[A-Z2-9]{5}-\s/).props.children as string).replaceAll('\n', '');
     await app.tap('I have saved it');
-    await app.fireEvent.changeText(app.screen.getByLabelText(en.password.check), password.slice(-5));
+    await app.fireEvent.changeText(app.screen.getByLabelText(en.password.section), password);
     await app.tap('Continue');
     await app.tap('Share');
     return { password, zip: phone.files.get(app.native.expoSharing.shareAsync.mock.calls.at(-1)![0])! };
@@ -557,7 +557,7 @@ describe('in an export', () => {
     const app = await start(other);
     await app.openExport();
     await app.tap('Restore export');
-    await app.fireEvent.changeText(app.screen.getByLabelText(en.restore.password), password);
+    await app.fireEvent.changeText(app.screen.getByLabelText(en.password.section), password);
     await app.tap(en.restore.start);
     expect([app.stored(), app.stored('run-2'), app.kept()]).toEqual([['a.jpg'], ['b.jpg'], ['a.jpg', 'b.jpg']]);
     expect(app.sees(en.restore.completed)).toBe(true);
@@ -580,7 +580,7 @@ describe('in an export', () => {
     const app = await start(other);
     await app.openExport();
     await app.tap('Restore export');
-    await app.fireEvent.changeText(app.screen.getByLabelText(en.restore.password), password);
+    await app.fireEvent.changeText(app.screen.getByLabelText(en.password.section), password);
     await app.tap(en.restore.start);
     expect([app.kept(), createSqlRunStore(other.db).listFinished()]).toEqual([[], []]);
   });
@@ -605,7 +605,7 @@ describe('in an export', () => {
     const next = await start(other);
     await next.openExport();
     await next.tap('Restore export');
-    expect(next.sees(en.restore.failedImage)).toBe(true);
+    expect(next.sees(en.restore.failedImages.replace('{{count}}', '2'))).toBe(true);
     expect([next.stored(), next.stored('run-2'), next.kept(), next.native.readableFiles()]).toEqual([['a.jpg'], ['c.jpg'], ['a.jpg', 'c.jpg'], []]);
   });
 });

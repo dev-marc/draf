@@ -1,6 +1,6 @@
 # Intent: Images with an activity, in version 1.4.1
 
-- **ID:** intent-039
+- **ID:** intent-040 (approved as intent-039; that number was also given to [the details of an activity](../intent-039-activity-details/intent.md))
 - **Status:** approved
 - **Date:** 2026-12-30
 - **Approved by:** @dev-marc

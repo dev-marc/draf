@@ -55,6 +55,8 @@ export type Phone = {
   notificationBusy: Promise<void> | null;
   /** The file picker stays open until this is resolved. */
   pickerOpen: Promise<void> | null;
+  /** Unpacking a file takes until this is resolved. */
+  unpackBusy: Promise<void> | null;
   /** Making a zip takes until this is resolved. */
   zipBusy: Promise<void> | null;
   /** What the runner chooses in the photo picker; null cancels. 'broken' cannot be read, and 'cut' does not fit on the phone. */
@@ -65,6 +67,8 @@ export type Phone = {
   /** What Draf asked of the photo picker, and of the package that makes the smaller copy. */
   picks: object[];
   shrinks: { load: object | undefined; save: object }[];
+  /** What Android heard about a form with a password, with the fields that were on the screen at that moment. */
+  autofill: { action: 'commit' | 'cancel'; fields: string[] }[];
   /** Names of readable files at every moment that a zip was made or read. */
   readable: string[][];
 };
@@ -75,7 +79,7 @@ export const freshPhone = (): Phone => ({
   location: 'full', notificationsAllowed: true, batteryLimited: true, answers: {}, servicesOn: true, turnsServicesOn: false,
   watchRefused: false, watchFails: false, sessions: [], stopTakesMs: 0, stoppingUntil: 0,
   secrets: new Map(), secretsBroken: false, clipboard: null, pickedFile: null, moveFails: false, notificationBusy: null,
-  freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, readable: [],
+  freeSpace: 1e12, zipFails: false, unpackFails: false, copyFails: false, pickerOpen: null, zipBusy: null, unpackBusy: null, readable: [], autofill: [],
   photos: null, photosOpen: null, shrinking: null, picks: [], shrinks: [],
 });
 
@@ -84,6 +88,13 @@ export const newPhone = (): Phone => {
   const phone = freshPhone();
   createSqlRunStore(phone.db).finishOnboarding();
   return phone;
+};
+
+/** The values of the fields that are marked for a password manager, by kind. */
+export const autofillFields = (): string[] => {
+  const { screen } = require('@testing-library/react-native/pure') as typeof import('@testing-library/react-native/pure');
+  return screen.root === null ? [] : screen.root.queryAll((node) => node.props.importantForAutofill === 'yes', { includeSelf: true })
+    .map(({ props }) => `${props.autoComplete}: ${props.value}`);
 };
 
 let phone: Phone;
@@ -143,6 +154,9 @@ export function sendPosition(t: number, metresNorth: number, over: object = {}) 
     heading: null, headingAccuracy: null, speed: null, speedAccuracy: null, ...over,
   }));
 }
+
+const noteAutofill = (action: 'commit' | 'cancel') => () => { phone.autofill.push({ action, fields: autofillFields() }); };
+export const drafAutofill = { autofill: { commit: noteAutofill('commit'), cancel: noteAutofill('cancel') } };
 
 export const expoLocationNext = {
   BackgroundSessionState: { NOT_RUNNING: 'NOT_RUNNING', PENDING: 'PENDING', PROMOTED: 'PROMOTED' },
@@ -331,6 +345,7 @@ export const zipArchive = {
     return takeFromZip(zip, folder, name);
   },
   unzipWithPassword: async (uri: string, folder: string, password: string, [name]: string[]) => {
+    await phone.unpackBusy;
     const zip = loadZip(uri);
     if (zip.password === null) throw nativeError('ERR_NOT_PASSWORD_PROTECTED');
     if (zip.password !== password) throw nativeError('ERR_WRONG_PASSWORD');
