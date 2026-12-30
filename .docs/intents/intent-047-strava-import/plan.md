@@ -1,0 +1,37 @@
+# Plan: Import activities from Strava (beta)
+
+Builds [intent-047](intent.md) on branch `v1.4.2/strava-import`, from and to `v1.4.2/main`.
+
+## Affected parts
+
+| Part | Change |
+|---|---|
+| `src/app/src/core/strava/` | New: reading the CSV file, GPX, TCX and FIT, what will be imported, and the import |
+| `src/app/modules/gzip` | New: own Android module that unpacks `.gz`, with a limit on the size |
+| `src/app/src/platform/stravaFiles.ts`, `backupFiles.ts`, `images.ts` | Reading a zip of Strava with the existing code for exports |
+| `src/app/src/data/sqlRunStore.ts`, `core/ports.ts` | An import uses the hidden restore that exists. New: figures with a restored activity, and clearing one activity at a time |
+| `src/app/src/ui/StravaScreen.tsx`, `useStrava.ts` | New: the page and its steps |
+| `SettingsScreen.tsx`, `App.tsx`, `Checkbox.tsx`, `ActivityScreen.tsx` | The row, opening the page, a row with a checkbox, and distance without GPS points |
+| Texts, website, privacy page, release notes, app design, READMEs | Updated |
+
+The store images do not change: they do not show the settings. The schema of the database does not change.
+
+## Choices
+
+- **The import analyses each activity itself.** Otherwise the list would analyse thousands of them afterwards, and be read again after each one.
+- **Cleaning up goes one activity at a time**, with room for the screen in between. Deleting millions of points at once blocks the screen, and needs hundreds of
+  MB for the journal just when the storage may be full. After a crash, this happens in the background after the start of Draf.
+- **The activities get the ID `strava-` with the number of Strava**, so that a next import and an export recognise them.
+- **A route that `activities.csv` names but that is not in the zip** counts as failed, and is not imported without its route.
+
+## Risks
+
+- **Speed and memory on a phone:** measured with the real export on a computer, and by the owner on a phone.
+- **Damaged or hostile files:** limits on the size, the number of points and the names of files. A damaged file costs only its own activity.
+- **Changing what is on the phone:** everything stays hidden until one last transaction. Tests stop the import at every kind of moment.
+- **Real data in the repository:** tests make their own files. The real export stays outside it, and only totals are reported.
+
+## Check
+
+`reviewer` and `tester`, separately: this is a new feature that adds stored activities and reads files from outside. There are no screenshots of the built
+screens: this environment has no Android device or emulator.
