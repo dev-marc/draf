@@ -77,12 +77,15 @@ Runners see their personal records per distance, and activities get badges for w
 - **Activity page, between gear and labels:** a block "Personal records" and a block "Badges", always visible when there is something in them.
 - **Statistics:** a new row "Personal records" opens a page with one type of activity at a time and the top 3 for each distance. Each line
   has the name of the activity, and below it the time, pace or speed, and date. Pressing it opens the activity. The other rows do not change.
-- **Shared image:** the records and badges are below the name, date, gear, labels and description, with a thin line between them. First the
-  records, each with its medal and written in full, such as "Personal record 5 km" ("Persoonlijk record 5 km"). Then the badges on a new
-  line, each with its shield and written in full, such as "2nd fastest 10 km ever".
-- There are two next to each other, or one on a line when the texts are longer. Together they take at most three lines, with at most two
-  records, the best first. What does not fit is left out of the image, so that the map keeps its room.
-- All icons on the image are in one column, and the name, date, gear, records and badges start at the same place beside it. This also moves
+- **Shared image, records:** at most two, the best first, below each other in the top right corner. Each has its medal and "PR" with the
+  distance, such as "PR 5K" or "PR half marathon" ("PR halve marathon"). When the name or date leaves no room, they are on a line of their
+  own above the badges; the name is not cut for them.
+- **Shared image, badges:** on their own lines below the name, date, gear, labels and description, with a thin line in between. Each has its
+  shield and is written in full, such as "2nd fastest 10K ever". There are two next to each other, or one when the texts are longer, on at
+  most two lines, the best first. What does not fit is left out of the image, so that the map keeps its room.
+- On the image, distances are short: K for kilometres and M for miles, in both languages. Half marathon and marathon are written in full, and
+  500 m for swimming stays as it is. The app itself keeps "5 km" and "10 miles".
+- All icons on the image are in one column, and the name, date, gear and badges start at the same place beside it. This also moves
   the gear on images without records and badges.
 - **Shared image, switches:** "Personal records" and "Badges" each have one. Both are on at first and remembered. A switch is hidden when the
   activity has none of them, also when they are hidden in the settings.
@@ -129,9 +132,10 @@ Runners see their personal records per distance, and activities get badges for w
    halfway loses nothing.
 10. After an export and a restore on an empty phone, records and badges are the same.
 11. Every switch hides exactly what it says, everywhere, survives a restart and brings the same back.
-12. The image has records and badges only when their switches are on. Off leaves no gap, and with both off there is no thin line. Without
-    records there is no switch for them, and the same for badges. Nothing overlaps or is cut in both languages and each style of the image,
-    also with nine badges, two rows of gear and labels and a description of four lines.
+12. The image has records and badges only when their switches are on. Off leaves no gap, and with nothing below it there is no thin line.
+    With a short name the records are in the corner, and with a long one above the badges. Without records there is no switch for them, and
+    the same for badges. Nothing overlaps or is cut in both languages and each style of the image, also with nine badges, two rows of gear
+    and labels and a description of four lines.
 13. The screens look like the mockups, and fit on a phone of 320 wide and with large text.
 14. A screen reader says the place, distance and time of each record and badge, and what the marks in the overview mean.
 
