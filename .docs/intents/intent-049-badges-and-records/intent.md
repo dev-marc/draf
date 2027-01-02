@@ -69,15 +69,18 @@ Runners see their personal records per distance, and activities get badges for w
 
 ### Where it shows
 
-- **Overview:** below the icon of the type. A medal in the color of the best current record, without a number. Without a record, a shield with the
-  number of badges. Without both, nothing.
+- **Overview:** below the icon of the type. A medal with the place of the best current record, in its color. Without a record, a shield: with one
+  badge that badge with its symbol and place, and with more the number of badges. Without both, nothing. A medal or shield never
+  appears without a number.
 - **Activity page, next to the distance:** the same medal and the same shield, side by side. Pressing one scrolls to its block. The owner
   decides on these marks when approving the mockups.
 - **Activity page, between gear and labels:** a block "Personal records" and a block "Badges", always visible when there is something in them.
-- **Statistics:** a new row "Personal records" opens a page with one type of activity at a time and the top 3 for each distance. Pressing a
-  line opens the activity. The other rows do not change.
-- **Shared image:** below the gear and labels, one line with at most three medals and one with at most three shields, the best first. Each line
-  has its own switch, "Personal records" and "Badges". Both are on at first, remembered, and only shown when the activity has any.
+- **Statistics:** a new row "Personal records" opens a page with one type of activity at a time and the top 3 for each distance. Each line
+  has the name of the activity, and below it the time, pace or speed, and date. Pressing it opens the activity. The other rows do not change.
+- **Shared image:** the same medal and shield as next to the distance, with a short text below: the distance of the record, and the number of
+  badges or what the only one is for. They are in the top right corner when the name and date leave room for them. Otherwise they are on a line
+  below the gear and labels; the name is not cut for them. Each has its own switch, "Personal records" and "Badges". Both are on at first,
+  remembered, and only shown when the activity has any.
 - There is no notification when a runner earns something.
 
 ### Settings
@@ -121,8 +124,9 @@ Runners see their personal records per distance, and activities get badges for w
    halfway loses nothing.
 10. After an export and a restore on an empty phone, records and badges are the same.
 11. Every switch hides exactly what it says, everywhere, survives a restart and brings the same back.
-12. The image has medals and shields only when their switches are on. Off leaves no gap. Without any, there is no switch. Everything fits in
-    each style of the image, also with two rows of gear and labels and a long description.
+12. The image has the medal and shield only when their switches are on: in the corner with a short name, and on their own line with a long
+    one. Off leaves no gap. Without any, there is no switch. Everything fits in each style of the image, also with two rows of gear and
+    labels and a long description.
 13. The screens look like the mockups, and fit on a phone of 320 wide and with large text.
 14. A screen reader says the place, distance and time of each record and badge, and what the marks in the overview mean.
 
