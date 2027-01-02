@@ -77,10 +77,12 @@ Runners see their personal records per distance, and activities get badges for w
 - **Activity page, between gear and labels:** a block "Personal records" and a block "Badges", always visible when there is something in them.
 - **Statistics:** a new row "Personal records" opens a page with one type of activity at a time and the top 3 for each distance. Each line
   has the name of the activity, and below it the time, pace or speed, and date. Pressing it opens the activity. The other rows do not change.
-- **Shared image:** the same medal and shield as next to the distance, with a short text below: the distance of the record, and the number of
-  badges or what the only one is for. They are in the top right corner when the name and date leave room for them. Otherwise they are on a line
-  below the gear and labels; the name is not cut for them. Each has its own switch, "Personal records" and "Badges". Both are on at first,
-  remembered, and only shown when the activity has any.
+- **Shared image, personal records:** the medal of the best record in the top right corner, with "PR" above it and the distance below it. When
+  the name or date leaves no room, the medal is on a line below the gear and labels; the name is not cut for it.
+- **Shared image, badges:** on their own lines below the gear and labels, each with its shield and written in full, such as "2nd fastest 10 km
+  ever". At most four, the best first, and then the number of others, such as "and 3 more".
+- **Shared image, switches:** "Personal records" and "Badges" each have one. Both are on at first and remembered. A switch is hidden when the
+  activity has none of them, also when they are hidden in the settings.
 - There is no notification when a runner earns something.
 
 ### Settings
@@ -124,9 +126,9 @@ Runners see their personal records per distance, and activities get badges for w
    halfway loses nothing.
 10. After an export and a restore on an empty phone, records and badges are the same.
 11. Every switch hides exactly what it says, everywhere, survives a restart and brings the same back.
-12. The image has the medal and shield only when their switches are on: in the corner with a short name, and on their own line with a long
-    one. Off leaves no gap. Without any, there is no switch. Everything fits in each style of the image, also with two rows of gear and
-    labels and a long description.
+12. The image has the medal and the badges only when their switches are on: the medal in the corner with a short name, and on its own line with
+    a long one. Off leaves no gap. Without records there is no switch for them, and the same for badges. With nine badges, the image has four
+    and "and 5 more". Everything fits in each style of the image, also with two rows of gear and labels and a long description.
 13. The screens look like the mockups, and fit on a phone of 320 wide and with large text.
 14. A screen reader says the place, distance and time of each record and badge, and what the marks in the overview mean.
 
