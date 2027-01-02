@@ -1,10 +1,10 @@
 # Intent: Badges and personal records, in version 1.5.0
 
 - **ID:** intent-049
-- **Status:** draft
+- **Status:** approved
 - **Date:** 2027-01-02
-- **Approved by:**
-- **Approval date:**
+- **Approved by:** the owner
+- **Approval date:** 2027-01-02
 - **Relevant ADRs:** [ADR 003](../../adr/adr-003-phone-first-storage.md), [ADR 012](../../adr/adr-012-runner-chooses-what-is-shared.md),
   [ADR 016](../../adr/adr-016-one-branch-per-version.md) and [ADR 017](../../adr/adr-017-cloud-api-without-shared-runs.md). No new ADR: the
   owner decided that more details in the shared image are not an architecture decision. They follow ADR 012.
@@ -72,8 +72,7 @@ Runners see their personal records per distance, and activities get badges for w
 - **Overview:** below the icon of the type. A medal with the place of the best current record, in its color. Without a record, a shield: with one
   badge that badge with its symbol and place, and with more the number of badges. Without both, nothing. A medal or shield never
   appears without a number.
-- **Activity page, next to the distance:** the same medal and the same shield, side by side. Pressing one scrolls to its block. The owner
-  decides on these marks when approving the mockups.
+- **Activity page, next to the distance:** the same medal and the same shield, side by side. Pressing one scrolls to its block.
 - **Activity page, between gear and labels:** a block "Personal records" and a block "Badges", always visible when there is something in them.
 - **Statistics:** a new row "Personal records" opens a page with one type of activity at a time and the top 3 for each distance. Each line
   has the name of the activity, and below it the time, pace or speed, and date. Pressing it opens the activity. The other rows do not change.
